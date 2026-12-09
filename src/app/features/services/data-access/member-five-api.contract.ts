@@ -1,38 +1,80 @@
-/**
- * Member 5 API contract (backend endpoints are not present in this Angular repo).
- *
- * Offerings API
- *   GET    /api/offerings?type=service|venue|catering&search=&city=&category=&minPrice=&maxPrice=&minRating=&guests=&sort=
- *   GET    /api/offerings/:id
- *   POST   /api/seller/offerings
- *   PATCH  /api/seller/offerings/:id
- *   DELETE /api/seller/offerings/:id
- *   Query filters: type, search, city, category, minPrice, maxPrice, minRating, guests, sort.
- *   Body: CreateOfferingInput / Offering. Response: Offering. The response includes
- *   id, type, title, subtitle, description, category, companyId/companyName, city/area,
- *   priceFrom/priceUnit, rating/reviewCount, capacity or minimumGuests, duration,
- *   amenities, images, packages, featured, and active.
- *
- * Bookings API
- *   POST  /api/bookings
- *   GET   /api/bookings/mine?status=&page=&pageSize=
- *   GET   /api/seller/bookings?status=&from=&to=&page=&pageSize=
- *   PATCH /api/seller/bookings/:id/status
- *   Body: CreateBookingInput or BookingStatusUpdate. Response: Booking.
- *   Create payload fields: offeringId, eventDate, eventTime, eventType, guestCount,
- *   location, packageId, customerName, customerEmail, phone, notes.
- *   Booking response fields also include company/offering labels, packageName,
- *   estimatedTotal, currency, status, and createdAt.
- *
- * Authentication, company identity/approval, catalog categories, and cross-domain
- * availability remain owned by their respective team members. Availability must be
- * confirmed against the shared calendar before a backend accepts a booking. Seller endpoints
- * must use the shared authenticated account; a UI check is not authorization.
+/** Wire contracts for Diaa's two MockAPI resources. Keep these field names aligned with
+ * Eventora_Team_API_Assignment.html: /services (24 fields) and /bookings (21 fields).
  */
-export const MEMBER_FIVE_API = {
-  offerings: '/api/offerings',
-  sellerOfferings: '/api/seller/offerings',
-  bookings: '/api/bookings',
-  myBookings: '/api/bookings/mine',
-  sellerBookings: '/api/seller/bookings',
-} as const;
+export type ApiServiceType = 'service' | 'venue' | 'catering' | 'package';
+export type ApiPricingType = 'fixed' | 'perPerson' | 'perHour' | 'perDay';
+export type ApiServiceStatus = 'draft' | 'active' | 'suspended';
+
+export interface ApiLocation {
+  city: string;
+  area?: string;
+  address?: string;
+  serviceArea?: string[];
+}
+
+export interface ApiServicePackage {
+  id: string;
+  name: string;
+  price: number;
+  pricingType: ApiPricingType;
+}
+
+export interface ApiService {
+  id: string;
+  companyId: string;
+  categoryId: string;
+  name: string;
+  type: ApiServiceType;
+  description: string;
+  images: string[];
+  price: number;
+  pricingType: ApiPricingType;
+  location: ApiLocation;
+  capacity: number | null;
+  minimumGuests: number | null;
+  amenities: string[];
+  menu: Array<Record<string, unknown>>;
+  packages: ApiServicePackage[];
+  supportedEventTypes: string[];
+  serviceDetails: Record<string, unknown>;
+  bookingTerms: Record<string, unknown>;
+  status: ApiServiceStatus;
+  createdAt: string;
+  tags: string[];
+  venueDimensions: { lengthM: number; widthM: number; heightM?: number } | null;
+  equipmentIncluded: Array<Record<string, unknown>>;
+  sustainabilityDetails: Record<string, unknown>;
+}
+
+export type CreateApiService = Omit<ApiService, 'id'>;
+export type UpdateApiService = Partial<CreateApiService>;
+
+export type ApiBookingType = 'service' | 'venue' | 'catering' | 'package';
+export type ApiBookingStatus = 'pending' | 'confirmed' | 'rejected' | 'completed' | 'cancelled';
+
+export interface ApiBooking {
+  id: string;
+  bookingNumber: string;
+  userId: string;
+  companyId: string;
+  serviceId: string;
+  eventId: string | null;
+  bookingType: ApiBookingType;
+  packageId: string | null;
+  packageSnapshot: Record<string, unknown>;
+  eventType: string;
+  bookingDate: string;
+  startTime: string;
+  endTime: string;
+  guestsCount: number;
+  location: ApiLocation;
+  specialRequirements: string;
+  totalPrice: number;
+  payment: { status: 'unpaid' | 'paid' | 'refunded'; isMock: true };
+  status: ApiBookingStatus;
+  statusHistory: Array<{ status: ApiBookingStatus; changedAt: string; changedBy: string; note?: string }>;
+  createdAt: string;
+}
+
+export type CreateApiBooking = Omit<ApiBooking, 'id'>;
+export type UpdateApiBooking = Partial<Pick<ApiBooking, 'status' | 'statusHistory'>>;

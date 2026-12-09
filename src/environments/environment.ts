@@ -14,6 +14,10 @@ export const environment = {
     eventPlanning: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1', // 06 events, aiSessions
     admin: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1', // 07 categories, notifications
   },
+  memberFiveApiUrl: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1',
+  memberOneApiUrl: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io',
+  memberSixApiUrl: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1',
+  memberSevenApiUrl: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1',
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
     authDomain: 'munasaba-bc894.firebaseapp.com',

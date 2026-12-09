@@ -1,3 +1,5 @@
+@use './app/features/services/pages/offering-workspace-page.scss';
+
 /* =========================================================
    THEME — change these variables to restyle the whole site.
    Every component should use var(--...) instead of hard-coded colors.
@@ -115,4 +117,4 @@ a {
   font-size: 0.875rem;
 }
 
-@use './app/features/services/pages/offering-workspace-page.scss';
+
