@@ -26,12 +26,20 @@ h1 {
   font-size: 0.9rem;
 }
 
+.hint {
+  margin-top: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .account-types {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 
   label {
-    flex: 1;
+    flex: 1 1 30%;
+    font-size: 0.9rem;
     display: flex;
     align-items: center;
     gap: 0.4rem;

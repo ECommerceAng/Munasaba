@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AccountType } from '@core/auth/account-type';
+import { RegisterRole } from '@core/models/user.model';
 import { AuthService, authErrorMessage } from '@core/auth/auth.service';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -20,14 +20,17 @@ export class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly accountTypes: { value: AccountType; label: string }[] = [
+  protected readonly roles: { value: RegisterRole; label: string }[] = [
     { value: 'customer', label: 'Customer' },
-    { value: 'vendor', label: 'Vendor / Supplier' },
+    { value: 'equipmentOwner', label: 'Equipment owner' },
+    { value: 'serviceProvider', label: 'Service provider' },
   ];
 
   protected readonly form = inject(FormBuilder).nonNullable.group(
     {
-      accountType: ['customer' as AccountType, Validators.required],
+      role: ['customer' as RegisterRole, Validators.required],
+      fullName: ['', Validators.required],
+      phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9 ]{7,15}$/)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required],
@@ -45,9 +48,9 @@ export class Register {
     this.loading.set(true);
     this.error.set('');
     try {
-      const { email, password, accountType } = this.form.getRawValue();
-      await this.auth.register(email, password, accountType);
-      await this.router.navigateByUrl(accountType === 'vendor' ? '/seller' : '/');
+      const { role, fullName, phone, email, password } = this.form.getRawValue();
+      const user = await this.auth.register({ role, fullName, phone, email, password });
+      await this.router.navigateByUrl(this.auth.homeUrlFor(user));
     } catch (err) {
       this.error.set(authErrorMessage(err));
     } finally {
