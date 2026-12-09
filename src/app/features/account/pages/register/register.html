@@ -6,13 +6,33 @@
       <div class="form-field">
         <span>Account type</span>
         <div class="account-types">
-          @for (type of accountTypes; track type.value) {
-            <label [class.selected]="form.controls.accountType.value === type.value">
-              <input type="radio" formControlName="accountType" [value]="type.value" />
-              {{ type.label }}
+          @for (r of roles; track r.value) {
+            <label [class.selected]="form.controls.role.value === r.value">
+              <input type="radio" formControlName="role" [value]="r.value" />
+              {{ r.label }}
             </label>
           }
         </div>
+      </div>
+
+      @if (form.controls.role.value !== 'customer') {
+        <p class="hint">Supplier accounts are reviewed by the admin before you can use the dashboard.</p>
+      }
+
+      <div class="form-field">
+        <label for="fullName">Full name</label>
+        <input id="fullName" type="text" formControlName="fullName" autocomplete="name" />
+        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+          <span class="error-text">Full name is required.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="phone">Phone</label>
+        <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="+962 7X XXX XXXX" />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <span class="error-text">Enter a valid phone number.</span>
+        }
       </div>
 
       <div class="form-field">
