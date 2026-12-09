@@ -53,13 +53,16 @@ export class VerifyEmail implements OnInit, OnDestroy {
       this.code.reset();
       this.cooldown.set(this.otp.cooldownLeft(this.uid));
       this.message.set(
-        this.configured
+        this.otp.isTestEmail(user.email!)
+          ? 'Test account: enter the code 123456.'
+          : this.configured
           ? 'We sent a 6-digit code to your email. Check your inbox and spam folder.'
           : 'EmailJS is not set up yet: the code is printed in the browser console (F12).',
       );
     } catch (err) {
       console.error('EmailJS error', err);
-      this.error.set("We couldn't send the email. Try again in a minute.");
+      const detail = (err as { text?: string })?.text ?? (err as Error)?.message ?? '';
+      this.error.set(`We couldn't send the email. ${detail}`.trim());
     } finally {
       this.sending.set(false);
     }

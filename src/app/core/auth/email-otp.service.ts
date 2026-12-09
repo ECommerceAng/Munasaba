@@ -43,11 +43,20 @@ export class EmailOtpService {
     return Math.max(0, Math.ceil((otp.sentAt + RESEND_COOLDOWN_S * 1000 - Date.now()) / 1000));
   }
 
+  /** TEMP (dev only): fake test accounts like admin@munasaba.com get the fixed code 123456. */
+  isTestEmail(email: string): boolean {
+    const domain = environment.testEmailDomain;
+    return !!domain && email.toLowerCase().endsWith(domain.toLowerCase());
+  }
+
   /** Creates a new code, saves its hash and emails it. */
   async send(uid: string, email: string, name: string): Promise<void> {
-    const code = this.generateCode();
+    const testAccount = this.isTestEmail(email);
+    const code = testAccount ? '123456' : this.generateCode();
     const now = Date.now();
     this.write(uid, { hash: await this.hash(uid, code), expiresAt: now + CODE_LIFETIME_MS, attempts: 0, sentAt: now });
+
+    if (testAccount) return; // no real inbox: don't call EmailJS
 
     if (!this.isConfigured) {
       // EmailJS keys not set yet: show the code in the console so you can still test.

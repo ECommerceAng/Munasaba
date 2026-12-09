@@ -14,11 +14,17 @@ export const environment = {
     eventPlanning: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1', // 06 events, aiSessions
     admin: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1', // 07 categories, notifications
   },
+  // Old per-member keys still used by the services feature (same URLs as api.*).
+  memberOneApiUrl: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io',
+  memberFiveApiUrl: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1',
+  memberSixApiUrl: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1',
+  memberSevenApiUrl: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1',
+  testEmailDomain: '', // test shortcut is OFF in production
   // EmailJS (sends the 6-digit email code). From https://dashboard.emailjs.com
   emailjs: {
-    serviceId: 'YOUR_SERVICE_ID', // Email Services > your Gmail service
-    templateId: 'YOUR_TEMPLATE_ID', // Email Templates > your OTP template
-    publicKey: 'YOUR_PUBLIC_KEY', // Account > General > Public Key
+    serviceId: 'service_icd85hj', // Email Services > your Gmail service
+    templateId: 'template_sf6gawa', // Email Templates > your OTP template
+    publicKey: '777keLDqXxKg8_EZd', // Account > General > Public Key
   },
   // reCAPTCHA v2 checkbox site key from https://www.google.com/recaptcha/admin
   // The key below is Google's official TEST key (always passes). Replace it with yours.
