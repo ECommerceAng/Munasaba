@@ -1,0 +1,115 @@
+<div class="workspace" dir="ltr">
+  <header class="topbar">
+    <a class="brand" routerLink="/services" aria-label="Munasaba home"><span class="brand-mark">M</span><span><b>Munasaba</b><small>EVENT PLANNING MARKETPLACE</small></span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a routerLink="/services" [class.active-link]="kind === 'service'">Services</a>
+      <a routerLink="/venues" [class.active-link]="kind === 'venue'">Venues</a>
+      <a routerLink="/catering" [class.active-link]="kind === 'catering'">Catering</a>
+      <a routerLink="/services/my-bookings" class="booking-link">My bookings <span>↗</span></a>
+    </nav>
+    <a routerLink="/services/manage" class="seller-link">Vendor studio <span>→</span></a>
+  </header>
+
+  <main>
+    <section class="hero" *ngIf="view === 'listing'">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> MAKE ROOM FOR A GREAT EVENT</span>
+        <h1>{{ kind === 'venue' ? 'Find a place that feels just right.' : kind === 'catering' ? 'Good food brings everyone together.' : 'Make the details feel effortless.' }}</h1>
+        <p>{{ kind === 'venue' ? 'Explore thoughtfully selected venues, compare the details, and ask about your date.' : kind === 'catering' ? 'Browse local catering teams and menus with clear per guest pricing.' : 'From planning and photography to sound and styling, find a team for your kind of event.' }}</p>
+        <div class="hero-proof"><span>✦ Local event professionals</span><i></i><span>No commitment to request a quote</span></div>
+      </div>
+      <div class="hero-image" [class.venue-hero]="kind === 'venue'" [class.catering-hero]="kind === 'catering'">
+        <div class="image-note"><span class="note-star">✦</span><span><b>{{ kind === 'venue' ? 'A setting to remember' : kind === 'catering' ? 'Thoughtful menus, made local' : 'Your day, beautifully planned' }}</b><small>Explore event-ready spaces and services</small></span></div>
+      </div>
+      <div class="hero-index"><b>01</b><span>/</span> 03</div>
+    </section>
+
+    <section class="page-heading" *ngIf="view !== 'listing' && view !== 'details' && view !== 'booking'">
+      <a class="back-link" [routerLink]="kind === 'venue' ? '/venues' : kind === 'catering' ? '/catering' : '/services'">← Back to marketplace</a>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> {{ view === 'manage' || view === 'manage-bookings' ? 'VENDOR STUDIO' : 'YOUR EVENT SPACE' }}</span>
+      <h1>{{ pageTitle }}</h1>
+      <p>{{ view === 'my-bookings' ? 'Keep track of your event requests and the latest response.' : view === 'manage-bookings' ? 'Review incoming requests and update each booking status.' : 'Manage your services, packages, and pricing in one place.' }}</p>
+    </section>
+
+    <section class="seller-toolbar" *ngIf="view === 'manage'"><div><span class="section-kicker">YOUR LISTINGS</span><h2>Everything in one place</h2><p>Demo listings for Citrus Events. Saved locally in this browser.</p></div><div class="seller-actions"><a class="secondary-button" routerLink="/services/manage-bookings">Manage booking requests</a><button class="secondary-button" (click)="suggestPackage()">✦ Suggest a package</button><button class="primary-button" (click)="startCreateOffering()">+ Add a new offer</button></div></section>
+    <section class="package-builder" *ngIf="view === 'manage'"><div><span class="section-kicker">PACKAGE ASSISTANT</span><h3>Build a first-pass event package</h3><p>Suggestions use local demo listings and need provider review before publishing.</p></div><div class="package-input"><label>Guest count <input type="number" min="1" [(ngModel)]="packageGuests"></label><button class="secondary-button" (click)="suggestPackage()">Generate suggestion</button></div></section>
+    <section class="suggestion-card" *ngIf="packageSuggestion && view === 'manage'"><div><span class="section-kicker">DRAFT SUGGESTION · NOT A FINAL QUOTE</span><h3>{{ packageSuggestion.title }}</h3><p>Based on {{ packageGuests }} guests. Review and adjust before sharing.</p></div><div class="suggestion-items"><span *ngFor="let item of packageSuggestion.items">{{ item.title }} <b>{{ packagePrice(item) | number }} {{ currencyLabel }}</b></span></div><div class="suggestion-total">Estimated total <b>{{ packageSuggestion.estimatedTotal | number }} {{ currencyLabel }}</b></div></section>
+
+    <section class="detail-heading" *ngIf="view === 'details' && offering">
+      <a class="back-link" [routerLink]="basePath">← Back to {{ pageTitle }}</a>
+      <div class="crumb">Marketplace <span>/</span> {{ kindLabel(offering.kind) }} <span>/</span> {{ offering.category }}</div>
+      <h1>{{ offering.title }}</h1>
+      <p>{{ offering.subtitle }}</p>
+      <div class="detail-meta"><span>★ {{ offering.rating }} <small>({{ offering.reviewCount }} reviews)</small></span><i></i><span>{{ offering.area }}, {{ offering.city }}</span><i></i><span>{{ offering.companyName }}</span></div>
+    </section>
+
+    <section class="filters-panel" *ngIf="view === 'listing' || view === 'manage'">
+      <div class="search-box"><span>⌕</span><input type="search" [(ngModel)]="search" placeholder="Search by name, location, or service" aria-label="Search offers"></div>
+      <label class="select-box"><span>LOCATION</span><select [(ngModel)]="selectedArea"><option value="">All locations</option><option *ngFor="let area of areas.slice(1)" [value]="area">{{ area }}</option></select></label>
+      <label class="select-box" *ngIf="categories.length"><span>CATEGORY</span><select [(ngModel)]="categoryFilter"><option value="">All categories</option><option *ngFor="let category of categories" [value]="category">{{ category }}</option></select></label>
+      <div class="sort-filters" aria-label="Sort results"><button *ngFor="let filter of filters" [class.selected-filter]="activeFilter === filter" (click)="setStatusFilter(filter)">{{ filter }}</button></div>
+    </section>
+
+    <div class="section-intro" *ngIf="view === 'listing'"><div><span class="section-kicker">CURATED FOR YOUR NEXT EVENT</span><h2>Explore {{ pageTitle }}</h2></div><span class="results-count">{{ filteredOfferings.length }} available <span>✦</span></span></div>
+
+    <section class="offer-grid" *ngIf="view === 'listing' || view === 'manage'">
+      <article class="offer-card" *ngFor="let item of filteredOfferings; let i = index">
+        <div class="offer-image" [style.background-image]="'url(' + item.images[0] + ')'" (click)="openDetails(item)" role="button" tabindex="0" (keydown.enter)="openDetails(item)">
+          <span class="offer-kind">{{ kindLabel(item.kind) }}</span><span class="image-count">{{ i + 1 | number:'2.0' }} <i>/</i> {{ filteredOfferings.length | number:'2.0' }}</span>
+        </div>
+        <div class="offer-content">
+          <div class="offer-title-row"><div><span class="offer-category">{{ item.category }}</span><h3>{{ item.title }}</h3></div><span class="rating">★ {{ item.rating || 'New' }}</span></div>
+          <p class="offer-subtitle">{{ item.subtitle }}</p>
+          <div class="offer-details"><span>⌖ {{ item.area }}, {{ item.city }}</span><span *ngIf="item.capacity">◉ Up to {{ item.capacity }} guests</span><span *ngIf="item.minimumGuests">◉ Min. {{ item.minimumGuests }} guests</span></div>
+          <div class="offer-footer"><p>From <b>{{ item.priceFrom | number }} <small>{{ currencyLabel }}</small></b><span> / {{ item.priceUnit === 'person' ? 'person' : 'event' }}</span></p><div class="card-actions" *ngIf="view === 'listing'"><button class="arrow-button" (click)="openDetails(item)" aria-label="View offer details">→</button><button class="text-action" (click)="openBooking(item)">Request a quote</button></div><div class="manage-actions" *ngIf="view === 'manage'"><button (click)="startEditOffering(item)">Edit</button><button (click)="deleteOffering(item)">Delete</button></div></div>
+        </div>
+      </article>
+      <div class="empty-state" *ngIf="filteredOfferings.length === 0"><span>⌕</span><h3>No matching offers</h3><p>Try a different search or location.</p><button (click)="search=''; selectedArea=''; categoryFilter=''; activeFilter='All'">Clear filters</button></div>
+    </section>
+
+    <section class="detail-layout" *ngIf="view === 'details' && offering">
+      <div class="detail-main">
+        <div class="gallery"><img class="gallery-main" [src]="offering.images[0]" [alt]="offering.title"><img *ngIf="offering.images[1]" class="gallery-side" [src]="offering.images[1]" [alt]="offering.title + ' additional view'"></div>
+        <div class="provider-line"><div class="provider-avatar">{{ offering.companyName.slice(0,1) }}</div><div><b>{{ offering.companyName }}</b><span>Event service provider</span></div><span class="verified">✓ VERIFIED</span></div>
+        <div class="description-block"><span class="section-kicker">ABOUT THIS {{ kindLabel(offering.kind) | uppercase }}</span><h2>{{ offering.subtitle }}</h2><p>{{ offering.description }}</p></div>
+        <div class="amenities-block"><span class="section-kicker">OFFER DETAILS</span><h2>What’s included</h2><div class="amenity-list"><span *ngFor="let amenity of offering.amenities"><b>✓</b>{{ amenity }}</span></div><div class="capacity-row" *ngIf="offering.capacity || offering.minimumGuests"><span *ngIf="offering.capacity">Maximum capacity <b>{{ offering.capacity }} guests</b></span><span *ngIf="offering.minimumGuests">Minimum order <b>{{ offering.minimumGuests }} guests</b></span><span *ngIf="offering.duration">Duration <b>{{ offering.duration }}</b></span></div></div>
+        <div class="package-block"><span class="section-kicker">FLEXIBLE OPTIONS</span><h2>Packages</h2><div class="package-card" *ngFor="let pack of offering.packages"><div><b>{{ pack.name }}</b><p>{{ pack.description }}</p><div class="package-includes"><span *ngFor="let include of pack.includes">✓ {{ include }}</span></div></div><strong>{{ pack.price | number }} <small>{{ currencyLabel }} / {{ pack.priceUnit === 'person' ? 'person' : 'event' }}</small></strong></div></div>
+      </div>
+      <aside class="booking-aside"><span class="aside-kicker">PLAN YOUR BOOKING</span><div class="aside-price"><b>{{ offering.priceFrom | number }} <small>{{ currencyLabel }}</small></b><span>/ {{ offering.priceUnit === 'person' ? 'person' : 'event' }}</span></div><p>Send a request to the provider. Your booking is confirmed only after they accept.</p><div class="aside-facts"><span>★ {{ offering.rating }} <small>({{ offering.reviewCount }} reviews)</small></span><span>⌖ {{ offering.city }}, {{ offering.area }}</span><span *ngIf="offering.capacity">◉ Capacity {{ offering.capacity }}</span></div><button class="primary-button" (click)="openBooking(offering)">Choose a date <span>→</span></button><small class="secure-note">No payment is taken at this stage.</small></aside>
+    </section>
+    <section class="not-found" *ngIf="(view === 'details' || view === 'booking') && !offering"><h2>Offer not found</h2><p>This offer may have been removed or its link has changed.</p><a [routerLink]="basePath">Back to offers →</a></section>
+
+    <section class="booking-layout" *ngIf="view === 'booking' && offering && !bookingSuccess">
+      <form class="booking-form-card" [formGroup]="bookingForm" (ngSubmit)="submitBooking()" novalidate>
+        <div class="form-title"><span class="section-kicker">YOUR EVENT DETAILS</span><h2>Request a {{ kindLabel(offering.kind) | lowercase }} booking</h2><p>Send your event details to the provider. The booking is confirmed after their approval.</p></div>
+        <div class="form-grid">
+          <label>Event date <input type="date" [min]="today" formControlName="eventDate"><small class="error" *ngIf="bookingForm.controls.eventDate.touched && bookingForm.controls.eventDate.invalid">Choose a valid future date.</small></label>
+          <label>Start time <input type="time" formControlName="eventTime"><small class="error" *ngIf="bookingForm.controls.eventTime.touched && bookingForm.controls.eventTime.invalid">Choose an event start time.</small></label>
+          <label>Event type <select formControlName="eventType"><option value="">Select event type</option><option>Wedding</option><option>Engagement</option><option>Corporate meeting</option><option>Conference</option><option>Graduation</option><option>Birthday</option><option>Other</option></select><small class="error" *ngIf="bookingForm.controls.eventType.touched && bookingForm.controls.eventType.invalid">Enter an event type.</small></label>
+          <label>Number of guests <input type="number" min="1" step="1" [attr.max]="offering.capacity || null" formControlName="guestCount"><small class="error" *ngIf="bookingForm.controls.guestCount.touched && bookingForm.controls.guestCount.invalid">Enter a whole number greater than zero.</small><small class="error" *ngIf="offering.capacity && (bookingForm.controls.guestCount.value || 0) > offering.capacity">Maximum capacity is {{ offering.capacity }} guests.</small><small class="error" *ngIf="offering.minimumGuests && (bookingForm.controls.guestCount.value || 0) < offering.minimumGuests">Minimum order is {{ offering.minimumGuests }} guests.</small></label>
+          <label class="full-field">Event location <input type="text" formControlName="location" placeholder="Area or event address"><small class="error" *ngIf="bookingForm.controls.location.touched && bookingForm.controls.location.invalid">Enter an event location.</small></label>
+          <label class="full-field" *ngIf="offering.packages.length">Package <select formControlName="packageId"><option value="">Select a package (optional)</option><option *ngFor="let pack of offering.packages" [value]="pack.id">{{ pack.name }} · {{ pack.price }} {{ currencyLabel }} / {{ pack.priceUnit === 'person' ? 'person' : 'event' }}</option></select></label>
+          <label>Full name <input type="text" formControlName="customerName" placeholder="Your name"><small class="error" *ngIf="bookingForm.controls.customerName.touched && bookingForm.controls.customerName.invalid">Enter your name.</small></label>
+          <label>Email address <input type="email" formControlName="customerEmail" placeholder="name@example.com"><small class="error" *ngIf="bookingForm.controls.customerEmail.touched && bookingForm.controls.customerEmail.invalid">Enter a valid email address.</small></label>
+          <label>Phone number <input type="tel" formControlName="phone" placeholder="07X XXX XXXX"><small class="error" *ngIf="bookingForm.controls.phone.touched && bookingForm.controls.phone.invalid">Enter a phone number between 8 and 18 characters.</small></label>
+          <label class="full-field">Additional notes <textarea rows="3" formControlName="notes" placeholder="Share any special requirements"></textarea></label>
+        </div>
+        <button class="primary-button submit-booking" type="submit">Send booking request <span>→</span></button><small class="secure-note">This is a request, not a confirmed booking.</small>
+      </form>
+      <aside class="booking-summary"><img [src]="offering.images[0]" [alt]="offering.title"><span class="offer-category">{{ offering.category }}</span><h3>{{ offering.title }}</h3><span class="summary-provider">{{ offering.companyName }} · {{ offering.city }}</span><div class="summary-price"><span>Starting price</span><b>{{ offering.priceFrom | number }} {{ currencyLabel }} <small>/ {{ offering.priceUnit === 'person' ? 'person' : 'event' }}</small></b></div><div class="summary-total"><span>Estimated package total</span><b>{{ getPackageTotal(offering) | number }} {{ currencyLabel }}</b></div><small>Final pricing may change after the provider reviews your event details.</small></aside>
+    </section>
+
+    <section class="success-card" *ngIf="view === 'booking' && bookingSuccess"><div class="success-icon">✓</div><span class="section-kicker">REQUEST SENT</span><h2>Your request is on its way.</h2><p>Request number <b>{{ bookingSuccess.id }}</b>. Track the provider’s response in My bookings.</p><div class="success-actions"><a routerLink="/services/my-bookings" class="primary-button">View my bookings <span>→</span></a><a [routerLink]="basePath" class="secondary-button">Back to marketplace</a></div></section>
+
+    <div class="page-heading" *ngIf="view === 'manage-bookings'"><a class="secondary-button" routerLink="/services/manage">← Manage offers</a></div>
+    <section class="bookings-panel" *ngIf="view === 'my-bookings' || view === 'manage-bookings'">
+      <div class="bookings-toolbar"><div class="status-legend"><span><i class="status-dot requested"></i> Awaiting response</span><span><i class="status-dot accepted"></i> Accepted</span><span><i class="status-dot rejected"></i> Declined</span></div><span class="results-count">{{ bookings.length }} requests</span></div>
+      <article class="booking-row" *ngFor="let booking of bookings"><div class="booking-date"><b>{{ booking.eventDate | date:'dd' }}</b><span>{{ booking.eventDate | date:'MMM' }}</span></div><div class="booking-info"><div class="booking-title-row"><div><span class="offer-category">{{ kindLabel(booking.offeringKind) }} · {{ booking.companyName }}</span><h3>{{ booking.offeringTitle }}</h3></div><span class="status-badge" [ngClass]="booking.status">{{ statusLabel(booking.status) }}</span></div><p>⌖ {{ booking.location }} <i></i> ◉ {{ booking.guestCount }} guests · {{ booking.eventTime }} <i></i> {{ booking.eventType }}</p><small *ngIf="view === 'manage-bookings'">Requested by {{ booking.customerName }} · {{ booking.phone }} · {{ booking.customerEmail }}</small><small *ngIf="booking.notes">Note: {{ booking.notes }}</small></div><div class="booking-value"><b>{{ booking.estimatedTotal | number }} {{ currencyLabel }}</b><span>Estimate</span><div class="booking-actions" *ngIf="view === 'manage-bookings' && booking.status === 'requested'"><button class="accept" (click)="updateBooking(booking, 'accepted')">Accept</button><button class="reject" (click)="updateBooking(booking, 'rejected')">Decline</button></div><button class="complete" *ngIf="view === 'manage-bookings' && booking.status === 'accepted'" (click)="updateBooking(booking, 'completed')">Mark complete</button></div></article>
+      <div class="empty-state" *ngIf="bookings.length === 0"><span>▤</span><h3>No bookings yet</h3><p>New requests will appear here.</p></div>
+    </section>
+
+    <div class="modal-backdrop" *ngIf="isOfferingFormOpen" (click)="isOfferingFormOpen=false"><section class="offer-modal" (click)="$event.stopPropagation()"><button class="modal-close" (click)="isOfferingFormOpen=false">×</button><span class="section-kicker">VENDOR STUDIO</span><h2>{{ editingOfferingId ? 'Edit offer' : 'Add a new offer' }}</h2><p>Enter the listing details. Company identity will connect to the shared account API later.</p><form [formGroup]="offeringForm" (ngSubmit)="saveOffering()"><div class="form-grid"><label>Offer type<select formControlName="kind"><option value="service">Service</option><option value="venue">Venue</option><option value="catering">Catering</option></select></label><label>Category<input formControlName="category" placeholder="e.g. Photography"></label><label class="full-field">Offer name<input formControlName="title"></label><label class="full-field">Short description<input formControlName="subtitle"></label><label class="full-field">Full description<textarea rows="3" formControlName="description"></textarea></label><label>Company name<input formControlName="companyName"></label><label>City<select formControlName="city"><option>Amman</option><option>Zarqa</option><option>Irbid</option></select></label><label>Area<input formControlName="area"></label><label>Starting price<input type="number" min="1" formControlName="priceFrom"></label><label>Price unit<select formControlName="priceUnit"><option value="event">Per event</option><option value="person">Per person</option></select></label><label *ngIf="offeringForm.controls.kind.value === 'venue'">Maximum capacity<input type="number" min="1" formControlName="capacity"></label><label *ngIf="offeringForm.controls.kind.value === 'catering'">Minimum guests<input type="number" min="1" formControlName="minimumGuests"></label><label>Primary package name<input formControlName="packageName" placeholder="Optional"></label><label>Package price<input type="number" min="1" formControlName="packagePrice"></label><label>Package price unit<select formControlName="packagePriceUnit"><option value="event">Per event</option><option value="person">Per person</option></select></label><label>Package description<input formControlName="packageDescription"></label><label class="full-field">Package inclusions, separated by commas<textarea rows="2" formControlName="packageIncludes" placeholder="Setup, service staff, menu"></textarea></label></div><button class="primary-button submit-booking" type="submit">Save offer</button></form></section></div>
+  </main>
+  <footer class="site-footer"><div class="footer-brand"><span class="brand-mark">M</span><b>Munasaba</b></div><span>Thoughtful planning starts here.</span><small>Listings and prices shown are sample data for a student project.</small></footer>
+  <div class="toast" *ngIf="toast">✓ {{ toast }}</div>
+</div>
