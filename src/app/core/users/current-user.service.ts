@@ -22,7 +22,7 @@ export class CurrentUserService {
   /** users.id of the signed-in user; null when signed out or no profile exists yet. */
   async id(): Promise<string | null> {
     await this.auth.ready;
-    const uid = this.auth.user()?.uid;
+    const uid = this.auth.firebaseUser()?.uid;
     if (!uid) return null;
     if (this.cache?.uid !== uid) {
       const id = firstValueFrom(
