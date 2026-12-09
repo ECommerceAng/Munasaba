@@ -43,16 +43,16 @@ export class CompaniesApiService {
     return this.http.put<Company>(`${this.url}/${id}`, changes);
   }
 
-  /** All companies (admin). */
+  /** All companies, any status (admin). */
   list(): Observable<Company[]> {
     return this.http.get<Company[]>(this.url).pipe(catchError(emptyOn404<Company>));
   }
 
   remove(id: string): Observable<Company> {
-    return this.http.delete<Company>(`${this.url}/${encodeURIComponent(id)}`);
+    return this.http.delete<Company>(`${this.url}/${id}`);
   }
 
   setStatus(id: string, status: Company['status']): Observable<Company> {
-    return this.http.put<Company>(`${this.url}/${encodeURIComponent(id)}`, { status });
+    return this.update(id, { status });
   }
 }

@@ -1,12 +1,15 @@
-import { Pipe, PipeTransform, inject } from '@angular/core';
-import { LanguageService } from '@core/i18n/language.service';
+import { inject, Pipe, PipeTransform } from '@angular/core';
+import { LanguageService } from '../../core/i18n/language.service';
 
-/** {{ 'nav.home' | t }} -> text in the current language. */
-@Pipe({ name: 't', standalone: false, pure: false })
+@Pipe({ name: 'translate', standalone: false, pure: false })
 export class TranslatePipe implements PipeTransform {
-  private readonly language = inject(LanguageService);
+  private language = inject(LanguageService);
+  transform(value: unknown): string { return this.language.translate(value); }
+}
 
-  transform(key: string): string {
-    return this.language.translate(key);
-  }
+// Alias used by the team's keyed translations; both pipes share one language service.
+@Pipe({ name: 't', standalone: false, pure: false })
+export class KeyTranslatePipe implements PipeTransform {
+  private language = inject(LanguageService);
+  transform(value: unknown): string { return this.language.translate(value); }
 }
