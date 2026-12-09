@@ -1,0 +1,200 @@
+<section id="rental-flow-explainer" aria-labelledby="rental-flow-title">
+  <style>
+    #rental-flow-explainer {
+      --rf-ink: var(--foreground, CanvasText);
+      --rf-muted: var(--muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas));
+      --rf-line: color-mix(in srgb, var(--foreground, CanvasText) 18%, var(--background, Canvas));
+      --rf-good: var(--viz-series-1, var(--primary, var(--foreground, CanvasText)));
+      --rf-warn: var(--viz-series-2, var(--orange, var(--foreground, CanvasText)));
+      --rf-blue: var(--viz-series-3, var(--blue, var(--foreground, CanvasText)));
+      color: var(--rf-ink);
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.45;
+    }
+    #rental-flow-explainer * { box-sizing: border-box; }
+    #rental-flow-explainer .heading { margin-bottom: 1.25rem; }
+    #rental-flow-explainer .eyebrow {
+      margin: 0 0 .35rem;
+      color: var(--rf-good);
+      font: 500 .75rem/1.3 ui-monospace, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    #rental-flow-explainer h1 { margin: 0; font-size: 1.45rem; font-weight: 500; letter-spacing: -.025em; }
+    #rental-flow-explainer .subtitle { margin: .35rem 0 0; color: var(--rf-muted); }
+    #rental-flow-explainer h2 { margin: 0 0 .4rem; font-size: 1rem; font-weight: 500; }
+    #rental-flow-explainer p { margin: 0; }
+    #rental-flow-explainer .section-label {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 1.4rem 0 .7rem;
+      color: var(--rf-muted);
+      font: 500 .75rem/1.3 ui-monospace, monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    #rental-flow-explainer .section-label::after { height: 1px; flex: 1; background: var(--rf-line); content: ""; }
+    #rental-flow-explainer .request-flow,
+    #rental-flow-explainer .completion-flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr);
+      align-items: stretch;
+      gap: .45rem;
+    }
+    #rental-flow-explainer .flow-node { min-width: 0; padding: .9rem; }
+    #rental-flow-explainer .node-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .65rem; }
+    #rental-flow-explainer .step-number { color: var(--rf-muted); font: 500 .72rem/1 ui-monospace, monospace; }
+    #rental-flow-explainer .node-type { color: var(--rf-good); font-size: .72rem; font-weight: 500; }
+    #rental-flow-explainer .node-copy { color: var(--rf-muted); font-size: .86rem; }
+    #rental-flow-explainer .api-tag {
+      display: inline-flex;
+      margin-top: .65rem;
+      padding: .2rem .45rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--rf-good) 12%, var(--background, Canvas));
+      color: var(--rf-good);
+      font-size: .7rem;
+      font-weight: 500;
+    }
+    #rental-flow-explainer .connector { display: grid; place-items: center; color: var(--rf-muted); font-size: 1.25rem; }
+    #rental-flow-explainer .branch {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: .75rem;
+      margin-top: .75rem;
+    }
+    #rental-flow-explainer .branch-path { padding: .8rem .9rem; border-inline-start: 3px solid var(--rf-good); }
+    #rental-flow-explainer .branch-path.unavailable { border-inline-start-color: var(--rf-warn); }
+    #rental-flow-explainer .branch-title { display: flex; align-items: center; gap: .45rem; margin-bottom: .35rem; font-size: .88rem; font-weight: 500; }
+    #rental-flow-explainer .branch-title .dot { width: .48rem; height: .48rem; border-radius: 50%; background: var(--rf-good); }
+    #rental-flow-explainer .unavailable .dot { background: var(--rf-warn); }
+    #rental-flow-explainer .branch-copy { color: var(--rf-muted); font-size: .82rem; }
+    #rental-flow-explainer .branch-copy strong { color: var(--rf-ink); font-weight: 500; }
+    #rental-flow-explainer .branch-copy + .branch-copy { margin-top: .4rem; }
+    #rental-flow-explainer .completion-flow { grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr) 2.2rem minmax(0, 1fr); }
+    #rental-flow-explainer .return-outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .65rem; }
+    #rental-flow-explainer .outcome { padding: .55rem; border-radius: .55rem; background: color-mix(in srgb, var(--foreground, CanvasText) 5%, var(--background, Canvas)); font-size: .76rem; }
+    #rental-flow-explainer .outcome strong { display: block; margin-bottom: .15rem; font-weight: 500; }
+    #rental-flow-explainer .advisor {
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+      margin-top: 1rem;
+      padding: .85rem 1rem;
+      border-inline-start: 3px solid var(--rf-blue);
+      background: color-mix(in srgb, var(--rf-blue) 7%, var(--background, Canvas));
+    }
+    #rental-flow-explainer .advisor-mark { flex: 0 0 auto; color: var(--rf-blue); font: 500 .74rem/1.5 ui-monospace, monospace; }
+    #rental-flow-explainer .advisor p { color: var(--rf-muted); font-size: .82rem; }
+    #rental-flow-explainer .team-apis { display: flex; flex-wrap: wrap; gap: .45rem 1rem; padding-top: .7rem; border-top: 1px solid var(--rf-line); color: var(--rf-muted); font-size: .75rem; }
+    #rental-flow-explainer .team-apis strong { color: var(--rf-ink); font-weight: 500; }
+    @media (max-width: 600px) {
+      #rental-flow-explainer .request-flow,
+      #rental-flow-explainer .completion-flow { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+      #rental-flow-explainer .connector { min-height: 1rem; transform: rotate(90deg); }
+      #rental-flow-explainer .branch { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+
+  <header class="heading">
+    <p class="eyebrow">Munasaba · Equipment rental</p>
+    <h1 id="rental-flow-title">From availability to return</h1>
+    <p class="subtitle">One clear journey for the customer, the equipment company, and the rental service.</p>
+  </header>
+
+  <p class="section-label">01 · Request & availability</p>
+  <div class="request-flow" aria-label="Customer request and availability check">
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 01</span><span class="node-type">CUSTOMER</span></div>
+      <h2>Choose equipment</h2>
+      <p class="node-copy">Select an item, rental dates, quantity, and delivery address.</p>
+      <span class="api-tag">Products · Amal</span>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 02</span><span class="node-type">RENTAL SERVICE</span></div>
+      <h2>Check availability</h2>
+      <p class="node-copy">Compare requested dates with approved rentals and active stock blocks.</p>
+      <span class="api-tag">Rentals + availability · Saja</span>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 03</span><span class="node-type">DECISION</span></div>
+      <h2>Can it be rented?</h2>
+      <p class="node-copy">The service returns available quantity for every day in the selected period.</p>
+    </article>
+  </div>
+
+  <div class="branch" aria-label="Availability outcomes">
+    <div class="branch-path">
+      <p class="branch-title"><span class="dot" aria-hidden="true"></span>YES · Continue to checkout</p>
+      <p class="branch-copy">Calculate rental price, delivery, refundable deposit, and total.</p>
+      <p class="branch-copy">Customer reviews the rental terms and accepts them before sending the request.</p>
+    </div>
+    <div class="branch-path unavailable">
+      <p class="branch-title"><span class="dot" aria-hidden="true"></span>NO · Availability assistant</p>
+      <p class="branch-copy">Suggest a smaller available quantity, the next available dates, or matching equipment from another company.</p>
+      <p class="branch-copy"><strong>Split option:</strong> each company gets a separate request, payment, and delivery.</p>
+    </div>
+  </div>
+
+  <p class="section-label">02 · Approval & delivery</p>
+  <div class="completion-flow" aria-label="Order approval and delivery">
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 04</span><span class="node-type">CUSTOMER → COMPANY</span></div>
+      <h2>Submit request</h2>
+      <p class="node-copy">The rental is saved as <strong>Pending</strong> for the equipment company.</p>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 05</span><span class="node-type">EQUIPMENT COMPANY</span></div>
+      <h2>Review & approve</h2>
+      <p class="node-copy">The company confirms stock, then accepts or rejects the request.</p>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 06</span><span class="node-type">PAYMENT · MOCK</span></div>
+      <h2>Pay, then deliver</h2>
+      <p class="node-copy">Customer completes the demo payment. The company records delivery and item condition.</p>
+    </article>
+  </div>
+
+  <p class="section-label">03 · Return & settlement</p>
+  <div class="completion-flow" aria-label="Return and deposit settlement">
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 07</span><span class="node-type">EQUIPMENT COMPANY</span></div>
+      <h2>Record actual return</h2>
+      <p class="node-copy">The company records the return date and the equipment condition.</p>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">STEP 08</span><span class="node-type">RENTAL SERVICE</span></div>
+      <h2>Settle the deposit</h2>
+      <div class="return-outcomes">
+        <div class="outcome"><strong>On time</strong>Refund the held deposit.</div>
+        <div class="outcome"><strong>Late</strong>Charge extra days against deposit; collect any remainder.</div>
+      </div>
+      <p class="node-copy" style="margin-top:.6rem">Early return keeps the agreed rental price.</p>
+    </article>
+    <div class="connector" aria-hidden="true">→</div>
+    <article class="card flow-node">
+      <div class="node-top"><span class="step-number">DONE</span><span class="node-type">RENTAL COMPLETE</span></div>
+      <h2>Close the order</h2>
+      <p class="node-copy">Save the final status, payment, deposit settlement, and return details in the rental record.</p>
+    </article>
+  </div>
+
+  <aside class="advisor">
+    <span class="advisor-mark">OPTIONAL</span>
+    <div><h2>Purchase vs. rental advisor</h2><p>On the equipment page, compare buying and renting for the same quantity and period. The refundable deposit is shown in the amount due, separate from the cost comparison.</p></div>
+  </aside>
+
+  <p class="section-label">Team API touchpoints</p>
+  <div class="team-apis">
+    <span><strong>Amal</strong> · Products</span>
+    <span><strong>Saja</strong> · Rentals + availability</span>
+    <span><strong>Fatima</strong> · Users + companies</span>
+    <span><strong>Member 06</strong> · Events + shared AI sessions</span>
+  </div>
+</section>

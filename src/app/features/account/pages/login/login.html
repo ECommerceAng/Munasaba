@@ -2,6 +2,38 @@
   <div class="card">
     <h1>Login</h1>
 
+    @if (auth.lockedProfile(); as locked) {
+      <!-- Locked session on this device: unlock with face or fingerprint -->
+      <div class="locked">
+        <p>Welcome back, <strong>{{ locked.fullName }}</strong></p>
+        <p class="hint">{{ locked.email }}</p>
+
+        @if (scanningFace()) {
+          <app-face-scanner
+            mode="verify"
+            [target]="locked.faceDescriptor ?? null"
+            (done)="onFaceMatched()"
+            (cancelled)="scanningFace.set(false)"
+          />
+        } @else {
+          <div class="bio-buttons">
+            @if (locked.faceDescriptor?.length) {
+              <button class="btn" type="button" (click)="scanningFace.set(true)">🙂 Login with face</button>
+            }
+            @if (fingerprintReady()) {
+              <button class="btn" type="button" (click)="unlockWithFingerprint()" [disabled]="unlocking()">
+                👆 Login with fingerprint
+              </button>
+            }
+          </div>
+        }
+        @if (error()) {
+          <p class="error-text">{{ error() }}</p>
+        }
+        <p class="or">or log in with your password</p>
+      </div>
+    }
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="form-field">
         <label for="email">Email</label>
@@ -19,6 +51,9 @@
         }
       </div>
 
+      @if (idleMessage) {
+        <p class="hint">You were logged out after 30 minutes of inactivity.</p>
+      }
       @if (error()) {
         <p class="error-text">{{ error() }}</p>
       }
@@ -27,6 +62,10 @@
         {{ loading() ? 'Logging in…' : 'Login' }}
       </button>
     </form>
+
+    @if (auth.lockedProfile()) {
+      <button class="text-btn switch" type="button" (click)="useAnotherAccount()">Use another account</button>
+    }
 
     <div class="links">
       <a routerLink="/account/forgot-password">Forgot password?</a>

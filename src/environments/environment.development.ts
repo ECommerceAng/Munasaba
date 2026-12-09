@@ -13,12 +13,20 @@ export const environment = {
     eventPlanning: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1', // 06 events, aiSessions
     admin: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1', // 07 categories, notifications
   },
-  memberFiveApiUrl: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1',
-  memberOneApiUrl: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io',
-  memberSixApiUrl: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1',
-  memberSevenApiUrl: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1',
+
+  // EmailJS (sends the 6-digit email code). From https://dashboard.emailjs.com
+  emailjs: {
+    serviceId: 'YOUR_SERVICE_ID', // Email Services > your Gmail service
+    templateId: 'YOUR_TEMPLATE_ID', // Email Templates > your OTP template
+    publicKey: 'YOUR_PUBLIC_KEY', // Account > General > Public Key
+  },
+  // reCAPTCHA v2 checkbox site key from https://www.google.com/recaptcha/admin
+  // The key below is Google's official TEST key (always passes). Replace it with yours.
+  recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
+
   // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
   ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
+
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
     authDomain: 'munasaba-bc894.firebaseapp.com',

@@ -15,6 +15,8 @@ import { environment } from '../../../environments/environment';
 import { UsersApiService } from '../api/users-api.service';
 import { AppUser, RegisterRole, SUPPLIER_ROLES } from '../models/user.model';
 
+const LOCK_KEY = 'locked_session_uid';
+
 export interface RegisterData {
   fullName: string;
   email: string;
@@ -39,6 +41,21 @@ export class AuthService {
   readonly profile = signal<AppUser | null>(null);
 
   readonly isLoggedIn = computed(() => this.firebaseUser() !== null);
+
+  /**
+   * "Locked" session = the user logged out but turned on face/fingerprint login.
+   * Firebase stays signed in on this device; the app treats the user as logged out
+   * until they unlock with their face or fingerprint (no password needed).
+   * DEMO NOTE: without a server this is a convenience lock on this device, not server-side security.
+   */
+  readonly lockedProfile = signal<AppUser | null>(null);
+  /**
+   * Email is confirmed when the user entered the 6-digit code (saved as users.emailVerified),
+   * or when Firebase already marked it verified (older accounts that used the email link).
+   */
+  readonly emailVerified = computed(
+    () => this.firebaseUser()?.emailVerified === true || this.profile()?.emailVerified === true,
+  );
   readonly role = computed(() => this.profile()?.role ?? null);
   readonly isSupplier = computed(() => SUPPLIER_ROLES.includes(this.role()!));
   readonly isAdmin = computed(() => this.role() === 'admin');
@@ -49,6 +66,14 @@ export class AuthService {
   constructor() {
     this.ready = new Promise((resolve) => {
       onAuthStateChanged(this.auth, async (user) => {
+        if (user && localStorage.getItem(LOCK_KEY) === user.uid) {
+          // Session is locked: keep it, but don't log the user in yet
+          this.firebaseUser.set(null);
+          this.profile.set(null);
+          this.lockedProfile.set(await this.fetchProfile(user.uid));
+          resolve();
+          return;
+        }
         this.firebaseUser.set(user);
         if (!user) {
           this.profile.set(null);
@@ -61,12 +86,15 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<AppUser | null> {
+    this.clearLock();
     const cred = await signInWithEmailAndPassword(this.auth, email, password);
+    this.firebaseUser.set(cred.user);
     return this.loadProfile(cred.user.uid);
   }
 
   async register(data: RegisterData): Promise<AppUser> {
     this.registering = true;
+    this.clearLock();
     try {
       const cred = await createUserWithEmailAndPassword(this.auth, data.email, data.password);
       const isSupplier = SUPPLIER_ROLES.includes(data.role);
@@ -83,6 +111,7 @@ export class AuthService {
           wishlist: [],
           cart: [],
           preferences: { language: 'en', currency: 'JOD' },
+          emailVerified: false,
           createdAt: new Date().toISOString(),
         }),
       ).catch(async (err) => {
@@ -97,13 +126,68 @@ export class AuthService {
     }
   }
 
+  /** Saves profile changes to the API (PUT /users/:id) and updates the signal. */
+  async updateProfile(changes: Partial<AppUser>): Promise<AppUser> {
+    const current = this.profile();
+    if (!current) throw new Error('Not logged in');
+    const updated = await firstValueFrom(this.usersApi.update(current.id, { ...current, ...changes }));
+    this.profile.set(updated);
+    return updated;
+  }
+
+  /** Called after the user enters the correct email code. */
+  async markEmailVerified(): Promise<void> {
+    await this.updateProfile({ emailVerified: true });
+  }
+
   resetPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(this.auth, email);
   }
 
+  /** Has the user turned on face or fingerprint login? */
+  hasBiometrics(user: AppUser | null = this.profile()): boolean {
+    return !!user && (!!user.faceDescriptor?.length || !!user.biometricCredentials?.length);
+  }
+
+  /**
+   * Logout. If face/fingerprint login is on, the session is only locked on this device
+   * so it can be unlocked later without a password. Otherwise it's a normal sign-out.
+   */
   async logout(): Promise<void> {
+    const user = this.profile();
+    const firebaseUser = this.firebaseUser();
+    if (user && firebaseUser && this.hasBiometrics(user)) {
+      localStorage.setItem(LOCK_KEY, firebaseUser.uid);
+      this.lockedProfile.set(user);
+      this.firebaseUser.set(null);
+      this.profile.set(null);
+      return;
+    }
+    await this.signOutCompletely();
+  }
+
+  /** Real Firebase sign-out (also forgets a locked session). */
+  async signOutCompletely(): Promise<void> {
+    this.clearLock();
     await signOut(this.auth);
+    this.firebaseUser.set(null);
     this.profile.set(null);
+  }
+
+  /** Called after a successful face / fingerprint check on the login page. */
+  unlock(): AppUser | null {
+    const user = this.auth.currentUser;
+    const profile = this.lockedProfile();
+    if (!user || !profile || profile.firebaseUid !== user.uid) return null;
+    this.clearLock();
+    this.firebaseUser.set(user);
+    this.profile.set(profile);
+    return profile;
+  }
+
+  private clearLock(): void {
+    localStorage.removeItem(LOCK_KEY);
+    this.lockedProfile.set(null);
   }
 
   /** Token to send to a real API later as `Authorization: Bearer <token>`. */
@@ -113,6 +197,7 @@ export class AuthService {
 
   /** Where to send the user right after login / register. */
   homeUrlFor(user: AppUser | null): string {
+    if (this.isLoggedIn() && !this.emailVerified()) return '/account/verify-email';
     if (!user) return '/';
     if (user.role === 'admin') return '/admin';
     if (SUPPLIER_ROLES.includes(user.role)) {
@@ -122,13 +207,16 @@ export class AuthService {
   }
 
   private async loadProfile(uid: string): Promise<AppUser | null> {
+    const user = await this.fetchProfile(uid);
+    this.profile.set(user);
+    return user;
+  }
+
+  private async fetchProfile(uid: string): Promise<AppUser | null> {
     try {
-      const user = await firstValueFrom(this.usersApi.getByFirebaseUid(uid));
-      this.profile.set(user);
-      return user;
+      return await firstValueFrom(this.usersApi.getByFirebaseUid(uid));
     } catch (err) {
       console.error('Could not load user profile', err);
-      this.profile.set(null);
       return null;
     }
   }

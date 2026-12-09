@@ -5,9 +5,11 @@
       @switch (user.status) {
         @case ('pending') {
           <p>Your supplier account is <strong>pending review</strong>. You'll get access to the dashboard once the admin approves it.</p>
+          <a class="btn" routerLink="/seller/company">Set up your company profile</a>
         }
         @case ('rejected') {
-          <p class="error-text">Your supplier account was rejected. Please contact support.</p>
+          <p class="error-text">Your supplier account was rejected. Check your company details or contact support.</p>
+          <a class="btn btn-outline" routerLink="/seller/company">My company</a>
         }
         @case ('suspended') {
           <p class="error-text">Your account is suspended. Please contact support.</p>

@@ -1,0 +1,22 @@
+/* Shared look for simple content pages (about, contact, ...) */
+.page {
+  max-width: 760px;
+  padding-block: calc(var(--space) * 3);
+  line-height: 1.7;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+textarea {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: vertical;
+}

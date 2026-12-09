@@ -1,0 +1,76 @@
+@if (state().loading) {
+  <p class="container muted">{{ 'common.loading' | t }}</p>
+} @else if (state().company; as c) {
+  <section class="cover" [style.background-image]="c.coverImage ? 'url(' + c.coverImage + ')' : null"></section>
+
+  <section class="container profile">
+    <div class="profile-head">
+      @if (c.logo) {
+        <img class="logo big" [src]="c.logo" [alt]="c.name" />
+      } @else {
+        <div class="logo big placeholder">{{ c.name.charAt(0) }}</div>
+      }
+      <div>
+        <h1>{{ c.name }}</h1>
+        <p class="muted">{{ 'companies.' + c.businessType | t }} @if (c.location?.city) { · {{ c.location.city }} }</p>
+        @if (c.status !== 'approved') {
+          <span class="badge">{{ c.status }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="main">
+        <div class="card">
+          <h2>{{ 'companies.about' | t }}</h2>
+          <p>{{ c.description }}</p>
+        </div>
+
+        <!-- PRODUCTS: Member 02 fills this (GET /products?companyId={{ c.id }} from their MockAPI) -->
+        <div class="card">
+          <h2>{{ 'companies.products' | t }}</h2>
+          <p class="muted">{{ 'companies.comingSoon' | t }}</p>
+        </div>
+
+        <!-- SERVICES: Member 05 fills this (services by companyId) -->
+        <div class="card">
+          <h2>{{ 'companies.services' | t }}</h2>
+          <p class="muted">{{ 'companies.comingSoon' | t }}</p>
+        </div>
+
+        @if (c.gallery?.length) {
+          <div class="card">
+            <h2>{{ 'companies.gallery' | t }}</h2>
+            <div class="gallery">
+              @for (img of c.gallery; track img) {
+                <img [src]="img" alt="" />
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <aside class="card side">
+        <h2>{{ 'companies.contact' | t }}</h2>
+        @if (c.phone) {
+          <p>📞 <a [href]="'tel:' + c.phone">{{ c.phone }}</a></p>
+        }
+        @if (c.email) {
+          <p>✉️ <a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
+        }
+        @if (c.location?.address) {
+          <p>📍 {{ c.location.address }}</p>
+        }
+        @if (c.businessHours?.open) {
+          <h2>{{ 'companies.hours' | t }}</h2>
+          <p>{{ c.businessHours.open }} – {{ c.businessHours.close }}</p>
+        }
+      </aside>
+    </div>
+  </section>
+} @else {
+  <section class="container profile">
+    <p class="error-text">{{ 'companies.notFound' | t }}</p>
+    <a routerLink="/companies">{{ 'common.back' | t }}</a>
+  </section>
+}

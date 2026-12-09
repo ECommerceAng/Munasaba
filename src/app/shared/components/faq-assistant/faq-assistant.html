@@ -1,0 +1,42 @@
+<div class="faq">
+  @if (open()) {
+    <div class="panel card">
+      <div class="panel-head">
+        <strong>{{ 'faq.title' | t }}</strong>
+        <button type="button" class="close" (click)="open.set(false)" aria-label="Close">✕</button>
+      </div>
+
+      <input
+        class="search"
+        type="text"
+        [placeholder]="'faq.placeholder' | t"
+        [value]="query()"
+        (input)="onInput($any($event.target).value)"
+      />
+
+      @if (selected(); as item) {
+        <div class="answer">
+          <p class="question">{{ item.q[language.lang()] }}</p>
+          <p>{{ item.a[language.lang()] }}</p>
+          <button type="button" class="link" (click)="selected.set(null)">{{ 'common.back' | t }}</button>
+        </div>
+      } @else {
+        @let list = query() ? results() : popular;
+        @if (!query()) {
+          <p class="muted">{{ 'faq.popular' | t }}</p>
+        }
+        @for (item of list; track item.q.en) {
+          <button type="button" class="question-btn" (click)="selected.set(item)">
+            {{ item.q[language.lang()] }}
+          </button>
+        } @empty {
+          <p class="muted">{{ 'faq.noResult' | t }}</p>
+        }
+      }
+
+      <a class="contact" routerLink="/contact" (click)="open.set(false)">{{ 'faq.contact' | t }}</a>
+    </div>
+  }
+
+  <button type="button" class="toggle btn" (click)="open.set(!open())" aria-label="Help">?</button>
+</div>
