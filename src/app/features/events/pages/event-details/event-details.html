@@ -75,7 +75,58 @@
     </div>
 
     <div class="card section">
-      <h2>Budget plan</h2>
+      <div class="row">
+        <h2>Budget plan</h2>
+        <button
+          class="btn btn-outline"
+          type="button"
+          [disabled]="aiBusy()"
+          (click)="suggestBudget()"
+        >
+          {{
+            aiBusy() && !aiPlan()
+              ? 'Thinking…'
+              : budgetPlan().length
+                ? '✨ Re-plan with AI'
+                : '✨ Plan with AI'
+          }}
+        </button>
+      </div>
+
+      @if (aiError()) {
+        <p class="error-text" role="alert">{{ aiError() }}</p>
+      }
+
+      @if (aiPlan(); as s) {
+        <div class="ai-suggestion">
+          <strong>AI suggestion</strong>
+          <ul>
+            @for (item of aiPlanEntries(); track item[0]) {
+              <li>{{ item[0] | titlecase }}: {{ item[1] | number }} JOD</li>
+            }
+          </ul>
+          @if (s.tips.length) {
+            <p class="muted">Tips:</p>
+            <ul>
+              @for (tip of s.tips; track $index) {
+                <li>{{ tip }}</li>
+              }
+            </ul>
+          }
+          <small class="muted"
+            >AI suggestions can be wrong. Review the amounts before applying.</small
+          >
+          <div class="actions">
+            <button class="btn" type="button" [disabled]="aiBusy()" (click)="applyBudget()">
+              Apply plan
+            </button>
+            <button class="btn btn-outline" type="button" (click)="aiPlan.set(null)">
+              Discard
+            </button>
+          </div>
+        </div>
+      }
+
       @if (budgetPlan().length) {
         <ul>
           @for (item of budgetPlan(); track item[0]) {
@@ -89,7 +140,7 @@
           }
         </p>
       } @else {
-        <p class="muted">No budget plan yet. The AI Budget Planner will fill this.</p>
+        <p class="muted">No budget plan yet.</p>
       }
     </div>
 

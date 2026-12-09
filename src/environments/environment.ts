@@ -2,7 +2,7 @@
 // Firebase console > Project settings > General > Your apps > Web app config
 export const environment = {
   production: true,
-  apiUrl: '', // external API base URL (comes later)
+  apiUrl: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io', // same as api.accounts
   // MockAPI base URLs, one project per team member. Append /<resource>.
   // MockAPI filters (?userId=1) match substrings, so also check the value exactly in code.
   api: {
@@ -23,6 +23,8 @@ export const environment = {
   // reCAPTCHA v2 checkbox site key from https://www.google.com/recaptcha/admin
   // The key below is Google's official TEST key (always passes). Replace it with yours.
   recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
+  // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
+  ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
     authDomain: 'munasaba-bc894.firebaseapp.com',
