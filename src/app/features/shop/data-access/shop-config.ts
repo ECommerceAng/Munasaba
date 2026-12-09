@@ -8,7 +8,7 @@ export const shopConfig = {
   // معامل تحويل تجريبي للـSandbox، وليس سعر صرف مباشرًا.
   paypalDemoUsdPerJod: 1.41,
   // أوقف المعاينة عند ربط حسابات الفريق بمعرف Firebase الحقيقي.
-  previewMode: true,
+  previewMode: false,
   previewUserId: '1',
   previewCompanyId: '1',
 };

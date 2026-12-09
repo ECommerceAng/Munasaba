@@ -36,7 +36,7 @@ export class ShopSession {
       users = [user];
     } else {
       await this.auth.ready;
-      const firebaseUser = this.auth.user();
+      const firebaseUser = this.auth.firebaseUser();
       if (!firebaseUser) {
         throw new Error('سجّل الدخول أولًا لاستخدام حسابك.');
       }

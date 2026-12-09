@@ -9,11 +9,11 @@ describe('Firebase to MockAPI profile matching', () => {
   let session: ShopSession;
   let users: ShopUser[];
   const http = { get: vi.fn() };
-  const auth = { ready: Promise.resolve(), user: vi.fn() };
+  const auth = { ready: Promise.resolve(), firebaseUser: vi.fn() };
 
   beforeEach(() => {
     vi.resetAllMocks();
-    auth.user.mockReturnValue({ uid: 'firebase-customer' });
+    auth.firebaseUser.mockReturnValue({ uid: 'firebase-customer' });
     users = [
       {
         id: '6',
@@ -27,7 +27,7 @@ describe('Firebase to MockAPI profile matching', () => {
     ];
     http.get.mockImplementation(() => of(users));
     session = new ShopSession(http as unknown as HttpClient, auth as unknown as AuthService);
-    Object.defineProperty(session, 'previewMode', { value: false });
+
   });
 
   it('uses the exact firebaseUid and returns users.id for business data', async () => {
@@ -39,8 +39,19 @@ describe('Firebase to MockAPI profile matching', () => {
     });
   });
 
+  it('resolves a separate cart when the signed-in account changes', async () => {
+    users[0].cart = [{ productId: 'product-a', quantity: 1, offerType: 'sale' }];
+    users.push({ ...users[0], id: '7', firebaseUid: 'firebase-other',
+      cart: [{ productId: 'product-b', quantity: 2, offerType: 'sale' }] });
+    expect(session.previewMode).toBe(false);
+    expect((await session.getUser()).cart[0].productId).toBe('product-a');
+    auth.firebaseUser.mockReturnValue({ uid: 'firebase-other' });
+    const other = await session.getUser();
+    expect(other.id).toBe('7');
+    expect(other.cart[0].productId).toBe('product-b');
+  });
   it('requires a signed-in Firebase user', async () => {
-    auth.user.mockReturnValue(null);
+    auth.firebaseUser.mockReturnValue(null);
     await expect(session.getUser()).rejects.toThrow('سجّل الدخول');
     expect(http.get).not.toHaveBeenCalled();
   });
