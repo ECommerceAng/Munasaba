@@ -1,1 +1,16 @@
-<router-outlet />
+<div class="admin-shell" dir="ltr" lang="en">
+  <aside class="sidebar" aria-label="Admin navigation">
+    <a class="brand" routerLink="/admin">Munasaba<span>MUNASABA</span></a>
+    <p class="sidebar-label">ADMIN WORKSPACE</p>
+    <nav><a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span> Overview</a>
+      <a routerLink="/admin/users" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">◎</span> Manage users</a>
+      <a routerLink="/admin/companies" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span> Manage companies</a>
+    </nav>
+    <a class="back-link" routerLink="/">Back to website <span aria-hidden="true">→</span></a>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span>Platform administration</span><span class="admin-label">Administrator</span></header>
+    <main><router-outlet /></main>
+    <footer>Munasaba · Platform administration</footer>
+  </div>
+</div>
