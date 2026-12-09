@@ -45,6 +45,7 @@ export const environment = {
   // The key below is Google's official TEST key (always passes). Replace it with yours.
   recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
   // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
+  equipmentAi: {url: '/ollama-api', model: 'qwen3.5:4b', visionModel: 'gemma3:4b'},
   ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',

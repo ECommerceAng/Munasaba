@@ -65,12 +65,19 @@ export class RentalCheckout {
     streetAddress: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
   protected readonly isLoggedIn = this.auth.isLoggedIn;
-  protected readonly demoCustomer = signal(false);
   protected readonly acceptedTerms = signal(false);
   protected readonly termsVersion = RENTAL_TERMS_VERSION;
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
   protected readonly submitted = signal<Rental | null>(null);
+
+  constructor() {
+    void this.auth.ready.then(() => {
+      const user = this.auth.profile();
+      const saved = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0];
+      this.address.patchValue({contactName: user?.fullName || '', city: saved?.city || '', streetAddress: saved?.street || ''});
+    });
+  }
 
   protected retry(): void {
     this.reload.next();
@@ -103,27 +110,25 @@ export class RentalCheckout {
       await this.auth.ready;
       const profile = this.auth.profile();
       const signedIn = this.auth.isLoggedIn();
-      const userId = this.demoCustomer()
-        ? '1'
-        : profile?.role === 'customer' ? profile.id : undefined;
+      const userId = profile?.role === 'customer' ? profile.id : undefined;
       if (!userId) {
         this.error.set(signedIn
           ? 'Your account is not linked to a customer profile in the team API.'
-          : 'Sign in or select the demo customer account.');
+          : 'Sign in with your customer account.');
         return;
       }
       const saved = await firstValueFrom(this.rentals.createRental({
         ...selection,
         productId: product.id,
         userId,
-        eventId: this.demoCustomer() ? null : eventId,
+        eventId,
         deliveryAddress,
         acceptedTermsVersion: this.termsVersion,
         expectedTotal: quote.total,
       }));
       this.submitted.set(saved);
       await this.router.navigate(['/rentals/orders', saved.id, 'confirmation'], {
-        queryParams: this.demoCustomer() ? { demo: '1' } : {},
+
       });
     } catch (error) {
       this.error.set(error instanceof Error && !(error instanceof HttpErrorResponse)

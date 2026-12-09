@@ -33,6 +33,7 @@
     <div class="compare-options"><label *ngFor="let p of filteredProducts"><input type="checkbox" [checked]="selectedIds().has(p.id || '')" (change)="toggle(p.id, $any($event.target).checked)"> {{ p.name }} <span class="muted">· {{ companyName(p) | translate }}</span></label></div>
     <p class="empty-state" *ngIf="!loading() && !error() && filteredProducts.length === 0">{{ 'No products match your search and filters.' | translate }}</p>
   </section>
+  <a *ngIf="auth.canUseCustomerFeatures() && products.length >= 2 && products.length <= 4" class="button" routerLink="/ai/comparison" [queryParams]="{ids:comparisonIds}">{{ 'Compare these offers with AI' | translate }}</a>
   <section class="content-panel" *ngIf="products.length">
     <h2>{{ 'Comparison' | translate }}</h2>
     <div class="table-scroll"><table><thead><tr><th>{{ 'Feature' | translate }}</th><th *ngFor="let p of products">{{ p.name }}</th></tr></thead><tbody>

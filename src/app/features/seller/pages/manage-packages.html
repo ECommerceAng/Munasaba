@@ -1,0 +1,90 @@
+<main class="page-shell">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'Your company' | translate }}</span>
+      <h1>{{ 'Manage packages' | translate }}</h1>
+      <p>{{ 'Create collections from your own published offerings.' | translate }}</p>
+    </div>
+    <a class="button button-light" routerLink="/packages">{{
+      'View public packages' | translate
+    }}</a>
+  </header>
+  <p class="notice" *ngIf="loading()">{{ 'Loading…' | translate }}</p>
+  <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
+  @if (context(); as c) {
+    <form class="content-panel form-grid" #packageForm="ngForm" (ngSubmit)="save()">
+      <label
+        >{{ 'Package name' | translate
+        }}<input name="name" [(ngModel)]="name" required maxlength="120"
+      /></label>
+      @if (c.actor.role === 'equipmentOwner') {
+        <label
+          >{{ 'Description' | translate
+          }}<textarea name="description" [(ngModel)]="description" required></textarea>
+        </label>
+        <div class="wide">
+          <p class="muted">
+            {{
+              'Set zero to exclude an item. Quantities and prices are checked again at checkout.'
+                | translate
+            }}
+          </p>
+          <label class="cycle-row" *ngFor="let p of c.products"
+            ><span>{{ p.name }} · {{ p.offerType | translate }}</span
+            ><input
+              [name]="'qty' + p.id"
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="quantities[p.id!]"
+              style="max-width: 100px"
+          /></label>
+        </div>
+      } @else {
+        <label
+          >{{ 'Service' | translate
+          }}<select name="service" [(ngModel)]="serviceId" required>
+            <option value="">{{ 'Choose a service' | translate }}</option>
+            <option *ngFor="let s of c.services" [value]="s.id">{{ s.name }}</option>
+          </select></label
+        ><label
+          >{{ 'Package price' | translate
+          }}<input name="price" type="number" min="0.001" step="0.001" [(ngModel)]="price" required
+        /></label>
+        <p class="muted wide">
+          {{
+            'The package uses the selected offering’s pricing unit, availability and booking process.'
+              | translate
+          }}
+        </p>
+      }
+      <button class="button" [disabled]="busy() || packageForm.invalid">
+        {{ 'Save package' | translate }}
+      </button>
+    </form>
+    <section class="content-panel">
+      <h2>{{ 'Your packages' | translate }}</h2>
+      @for (s of c.services; track s.id) {
+        @if (s.type === 'package' && s.status === 'active') {
+          <article class="cycle-row">
+            <strong>{{ s.name }}</strong
+            ><button class="button button-light" (click)="remove(s.id, null)" [disabled]="busy()">
+              {{ 'Archive' | translate }}
+            </button>
+          </article>
+        }
+        @for (p of s.packages; track p.id) {
+          <article class="cycle-row">
+            <div>
+              <strong>{{ p.name }}</strong>
+              <p>{{ s.name }} · {{ p.price | money }}</p>
+            </div>
+            <button class="button button-light" (click)="remove(s.id, p.id)" [disabled]="busy()">
+              {{ 'Remove' | translate }}
+            </button>
+          </article>
+        }
+      }
+    </section>
+  }
+</main>

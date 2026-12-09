@@ -13,7 +13,7 @@ import {
 } from 'firebase/auth';
 import { environment } from '../../../environments/environment';
 import { UsersApiService } from '../api/users-api.service';
-import { AppUser, RegisterRole, SUPPLIER_ROLES } from '../models/user.model';
+import { AppUser, RegisterRole, SUPPLIER_ROLES, UserRole } from '../models/user.model';
 
 const LOCK_KEY = 'locked_session_uid';
 
@@ -59,6 +59,42 @@ export class AuthService {
   readonly role = computed(() => this.profile()?.role ?? null);
   readonly isSupplier = computed(() => SUPPLIER_ROLES.includes(this.role()!));
   readonly isAdmin = computed(() => this.role() === 'admin');
+  readonly accountActive = computed(
+    () =>
+      this.isLoggedIn() &&
+      this.emailVerified() &&
+      !!this.profile() &&
+      ['active', 'approved'].includes(this.profile()!.status) &&
+      this.profile()!.firebaseUid === this.firebaseUser()?.uid,
+  );
+  readonly canUseCustomerFeatures = computed(
+    () => this.accountActive() && this.role() === 'customer',
+  );
+  readonly canManageEquipment = computed(
+    () => this.accountActive() && this.role() === 'equipmentOwner',
+  );
+  readonly canManageServices = computed(
+    () => this.accountActive() && this.role() === 'serviceProvider',
+  );
+
+  /** Shared account policy for private customer/supplier services. */
+  requireAccount(roles: readonly UserRole[], allowPending = false): AppUser {
+    const user = this.profile();
+    if (
+      !user ||
+      !this.isLoggedIn() ||
+      !this.emailVerified() ||
+      user.firebaseUid !== this.firebaseUser()?.uid
+    )
+      throw new Error('Sign in with your own verified account.');
+    if (
+      !['active', 'approved'].includes(user.status) &&
+      !(allowPending && ['pending', 'rejected'].includes(user.status))
+    )
+      throw new Error('Your account is not active.');
+    if (!roles.includes(user.role)) throw new Error('Your role cannot access this section.');
+    return user;
+  }
 
   /** Resolves once the session (and profile) has been restored on page load. */
   readonly ready: Promise<void>;
@@ -70,10 +106,16 @@ export class AuthService {
           // Session is locked: keep it, but don't log the user in yet
           this.firebaseUser.set(null);
           this.profile.set(null);
-          this.lockedProfile.set(await this.fetchProfile(user.uid));
+          const locked = await this.fetchProfile(user.uid);
+          if (
+            this.auth.currentUser?.uid === user.uid &&
+            localStorage.getItem(LOCK_KEY) === user.uid
+          )
+            this.lockedProfile.set(locked);
           resolve();
           return;
         }
+        if (this.profile()?.firebaseUid !== user?.uid) this.profile.set(null);
         this.firebaseUser.set(user);
         if (!user) {
           this.profile.set(null);
@@ -88,6 +130,7 @@ export class AuthService {
   async login(email: string, password: string): Promise<AppUser | null> {
     this.clearLock();
     const cred = await signInWithEmailAndPassword(this.auth, email, password);
+    this.profile.set(null);
     this.firebaseUser.set(cred.user);
     return this.loadProfile(cred.user.uid);
   }
@@ -119,6 +162,11 @@ export class AuthService {
         await cred.user.delete();
         throw err;
       });
+      if (
+        this.auth.currentUser?.uid !== cred.user.uid ||
+        this.firebaseUser()?.uid !== cred.user.uid
+      )
+        throw new Error('The account changed. Please try again.');
       this.profile.set(created);
       return created;
     } finally {
@@ -129,8 +177,31 @@ export class AuthService {
   /** Saves profile changes to the API (PUT /users/:id) and updates the signal. */
   async updateProfile(changes: Partial<AppUser>): Promise<AppUser> {
     const current = this.profile();
-    if (!current) throw new Error('Not logged in');
-    const updated = await firstValueFrom(this.usersApi.update(current.id, { ...current, ...changes }));
+    if (!current || this.firebaseUser()?.uid !== current.firebaseUid)
+      throw new Error('Not logged in');
+    const allowed: (keyof AppUser)[] = [
+      'fullName',
+      'phone',
+      'avatar',
+      'addresses',
+      'wishlist',
+      'cart',
+      'preferences',
+      'emailVerified',
+      'faceDescriptor',
+      'biometricCredentials',
+    ];
+    const editable = Object.fromEntries(
+      Object.entries(changes).filter(([key]) => allowed.includes(key as keyof AppUser)),
+    ) as Partial<AppUser>;
+    const updated = await firstValueFrom(this.usersApi.update(current.id, editable));
+    if (
+      this.profile()?.id !== current.id ||
+      this.firebaseUser()?.uid !== current.firebaseUid ||
+      updated.id !== current.id ||
+      updated.firebaseUid !== current.firebaseUid
+    )
+      throw new Error('The account changed. Please try again.');
     this.profile.set(updated);
     return updated;
   }
@@ -169,9 +240,9 @@ export class AuthService {
   /** Real Firebase sign-out (also forgets a locked session). */
   async signOutCompletely(): Promise<void> {
     this.clearLock();
-    await signOut(this.auth);
     this.firebaseUser.set(null);
     this.profile.set(null);
+    await signOut(this.auth);
   }
 
   /** Called after a successful face / fingerprint check on the login page. */
@@ -208,6 +279,7 @@ export class AuthService {
 
   private async loadProfile(uid: string): Promise<AppUser | null> {
     const user = await this.fetchProfile(uid);
+    if (this.firebaseUser()?.uid !== uid || this.auth.currentUser?.uid !== uid) return null;
     this.profile.set(user);
     return user;
   }

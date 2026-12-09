@@ -54,7 +54,7 @@
           <button class="btn" type="submit" [disabled]="saving() || form.pristine">
             {{ saving() ? 'Saving…' : 'Save changes' }}
           </button>
-          <a class="btn btn-outline" routerLink="/account/addresses">My addresses</a>
+          <a *ngIf="auth.canUseCustomerFeatures()" class="btn btn-outline" routerLink="/account/addresses">My addresses</a>
           <a class="btn btn-outline" routerLink="/account/biometrics">Face & fingerprint login</a>
           <a routerLink="/account/forgot-password">Change password</a>
         </div>

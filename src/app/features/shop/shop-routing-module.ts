@@ -1,24 +1,19 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { MyOrders } from './pages/my-orders/my-orders';
-import { OrderDetails } from './pages/order-details/order-details';
-import { Cart } from './pages/cart/cart';
-import { Checkout } from './pages/checkout/checkout';
-import { Payment } from './pages/payment/payment';
-import { OrderConfirmation } from './pages/order-confirmation/order-confirmation';
+import { customerGuard, roleGuard } from '@core/auth/auth.guard';
 import { Rfqs } from './pages/rfqs/rfqs';
+import { Payment } from './pages/payment/payment';
 import { ManageOrders } from '../seller/pages/manage-orders/manage-orders';
+import { ShopPage } from './pages/shop-page';
 
 const routes: Routes = [
-  { path: '', redirectTo: 'cart', pathMatch: 'full' },
-  { path: 'cart', component: Cart },
-  { path: 'checkout', component: Checkout },
-  { path: 'payment', component: Payment },
-  { path: 'confirmation', component: OrderConfirmation },
-  { path: 'rfqs', component: Rfqs },
-  { path: 'manage-orders', component: ManageOrders },
-  { path: 'orders', component: MyOrders },
-  { path: 'orders/:id', component: OrderDetails },
+  { path: '', pathMatch: 'full', redirectTo: 'cart' },
+  ...['cart', 'checkout', 'confirmation', 'orders', 'quotes'].map(view => ({ path: view, component: ShopPage, canActivate: [customerGuard], data: { view } })),
+  { path: 'payment/:id', component: ShopPage, canActivate: [customerGuard], data: { view: 'payment' } },
+  { path: 'orders/:id', component: ShopPage, canActivate: [customerGuard], data: { view: 'detail' } },
+  { path: 'rfqs', component: Rfqs, canActivate: [customerGuard] },
+  { path: 'payment', component: Payment, canActivate: [customerGuard] },
+  { path: 'manage-orders', component: ManageOrders, canActivate: [roleGuard(['equipmentOwner'])] },
 ];
 
 @NgModule({

@@ -8,13 +8,15 @@ import { Cart } from './pages/cart/cart';
 import { Checkout } from './pages/checkout/checkout';
 import { Payment } from './pages/payment/payment';
 import { OrderConfirmation } from './pages/order-confirmation/order-confirmation';
-import { Rfqs } from './pages/rfqs/rfqs';
+import { RfqsModule } from './rfqs-module';
 import { ShopLayout } from './components/shop-layout/shop-layout';
 import { PaypalButton } from './components/paypal-button/paypal-button';
 import { ManageOrders } from '../seller/pages/manage-orders/manage-orders';
 
+import { ShopPage } from './pages/shop-page';
+
 @NgModule({
-  declarations: [MyOrders, OrderDetails, Cart, Checkout, Payment, OrderConfirmation, Rfqs],
-  imports: [SharedModule, ShopRoutingModule, ShopLayout, PaypalButton, ManageOrders],
+  declarations: [ShopPage, MyOrders, OrderDetails, Cart, Checkout, Payment, OrderConfirmation],
+  imports: [SharedModule, RfqsModule, ShopRoutingModule, ShopLayout, PaypalButton, ManageOrders],
 })
 export class ShopModule {}

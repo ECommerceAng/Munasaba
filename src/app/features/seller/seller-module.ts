@@ -1,3 +1,5 @@
+import { RfqsModule } from '../shop/rfqs-module';
+import { ManagePackages } from './pages/manage-packages';
 import { NgModule } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 
@@ -10,11 +12,11 @@ import { InventoryManagementComponent } from './pages/inventory-management/inven
 
 import { MyCompany } from './pages/my-company/my-company';
 import { SellerHome } from './pages/seller-home/seller-home';
+import { SupplierWorkspace } from './pages/supplier-workspace';
+import { SalesOrders } from './pages/sales-orders';
 
 @NgModule({
-
-  declarations: [ManageProductsComponent, InventoryManagementComponent, MyCompany, SellerHome],
-  imports: [SharedModule, SellerRoutingModule, ManageOrders],
-
+  declarations: [ManageProductsComponent, InventoryManagementComponent, MyCompany, SellerHome, SalesOrders, SupplierWorkspace, ManagePackages],
+  imports: [RfqsModule, SharedModule, SellerRoutingModule, ManageOrders],
 })
 export class SellerModule {}

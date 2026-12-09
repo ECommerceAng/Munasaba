@@ -4,22 +4,22 @@
       class="btn btn-outline"
       type="button"
       (click)="switchMode()"
-      [disabled]="isBusy || isLoading"
+      [disabled]="isBusy() || isLoading()"
     >
-      {{ supplierMode ? 'واجهة العميل' : 'واجهة المورد' }}</button><span class="muted">{{
-      supplierMode ? 'طلبات موجهة لشركتك وعروضك عليها' : 'أنشئ طلبًا وقارن عروض الموردين'
+      {{ supplierMode() ? 'واجهة العميل' : 'واجهة المورد' }}</button><span class="muted">{{
+      supplierMode() ? 'طلبات موجهة لشركتك وعروضك عليها' : 'أنشئ طلبًا وقارن عروض الموردين'
     }}</span>
   </div>
-  @if (errorMessage) {
-    <p class="error notice" role="alert">{{ errorMessage }}</p>
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
   }
-  @if (successMessage) {
-    <p class="success" role="status">{{ successMessage }}</p>
+  @if (successMessage()) {
+    <p class="success" role="status">{{ successMessage() }}</p>
   }
-  @if (isLoading) {
+  @if (isLoading()) {
     <p role="status">جاري التحميل...</p>
   } @else {
-    @if (!supplierMode) {
+    @if (!supplierMode()) {
       <details class="panel">
         <summary>إنشاء طلب عرض سعر</summary>
         <form (ngSubmit)="create()" #rfqForm="ngForm">
@@ -121,7 +121,7 @@
             إضافة احتياج
           </button>
           <h3>الشركات المدعوة</h3>
-          @for (company of companies; track company.id) {
+          @for (company of companies(); track company.id) {
             <label class="check"
               ><input
                 type="checkbox"
@@ -132,7 +132,7 @@
             >
           }
           <div class="actions">
-            <button class="btn" type="submit" [disabled]="isBusy || rfqForm.invalid">
+            <button class="btn" type="submit" [disabled]="isBusy() || rfqForm.invalid">
               إرسال طلب عروض الأسعار
             </button>
           </div>
@@ -143,7 +143,7 @@
       <section>
         <div class="panel">
           <h2>الطلبات</h2>
-          @for (request of requests; track request.id) {
+          @for (request of requests(); track request.id) {
             <div class="list-item">
               <div>
                 <h3>{{ request.title }}</h3>
@@ -152,8 +152,8 @@
               <button
                 type="button"
                 class="btn btn-outline"
-                (click)="selected = request"
-                [disabled]="isBusy"
+                (click)="selected.set(request)"
+                [disabled]="isBusy()"
               >
                 فتح
               </button>
@@ -162,27 +162,27 @@
             <p>لا توجد طلبات عروض أسعار.</p>
           }
         </div>
-        @if (selected) {
+        @if (selected(); as currentRequest) {
           <section class="panel">
-            <h2>{{ selected.title }}</h2>
-            <p>{{ selected.description }}</p>
-            <p>{{ selected.location }} — {{ selected.eventDate | date: 'dd/MM/yyyy' }}</p>
+            <h2>{{ currentRequest.title }}</h2>
+            <p>{{ currentRequest.description }}</p>
+            <p>{{ currentRequest.location }} — {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}</p>
             <p>
-              الميزانية {{ selected.budget | number: '1.2-2' }} د.أ — آخر موعد
-              {{ selected.deadline | date: 'dd/MM/yyyy' }}
+              الميزانية {{ currentRequest.budget | number: '1.2-2' }} د.أ — آخر موعد
+              {{ currentRequest.deadline | date: 'dd/MM/yyyy' }}
             </p>
             <ul>
-              @for (requirement of selected.requirements; track $index) {
+              @for (requirement of currentRequest.requirements; track $index) {
                 <li>{{ requirement.name }} × {{ requirement.quantity }}</li>
               }
             </ul>
-            @if (!supplierMode && selected.status === 'open') {
-              <button class="text-button" type="button" (click)="cancel()" [disabled]="isBusy">
+            @if (!supplierMode() && currentRequest.status === 'open') {
+              <button class="text-button" type="button" (click)="cancel()" [disabled]="isBusy()">
                 إلغاء الطلب
               </button>
             }
           </section>
-          <h2>{{ supplierMode ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
+          <h2>{{ supplierMode() ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
           @for (offer of offers; track offer.id) {
             <article class="panel">
               <div class="row">
@@ -191,11 +191,11 @@
               </div>
               <span class="badge">{{ labels[offer.status] || offer.status }}</span>
               <p>{{ offer.terms }}</p>
-              @if (selected.selectedOfferId === offer.id) {
+              @if (currentRequest.selectedOfferId === offer.id) {
                 <p class="success">هذا هو العرض الذي اخترته.</p>
               }
-              @if (!supplierMode && selected.status === 'open') {
-                <button class="btn" type="button" (click)="select(offer)" [disabled]="isBusy">
+              @if (!supplierMode() && currentRequest.status === 'open') {
+                <button class="btn" type="button" (click)="select(offer)" [disabled]="isBusy()">
                   اختيار هذا العرض
                 </button>
               }
@@ -210,19 +210,19 @@
                 } @empty {
                   <p class="muted">لا توجد رسائل بعد.</p>
                 }
-                @if (selected.status === 'open') {
+                @if (currentRequest.status === 'open') {
                   <label [for]="'message-' + offer.id">رسالتك</label
                   ><textarea
                     [id]="'message-' + offer.id"
                     maxlength="2000"
                     [(ngModel)]="messages[offer.id]"
-                    [disabled]="isBusy"
+                    [disabled]="isBusy()"
                   ></textarea
                   ><button
                     class="btn btn-outline"
                     type="button"
                     (click)="send(offer)"
-                    [disabled]="isBusy"
+                    [disabled]="isBusy()"
                   >
                     إرسال
                   </button>
@@ -233,7 +233,7 @@
         }
       </section>
       <aside class="panel">
-        @if (supplierMode && selected && selected.status === 'open') {
+        @if (supplierMode() && selected()?.status === 'open') {
           <h2>تقديم عرض أو تحديثه</h2>
           <form (ngSubmit)="submitOffer()" #offerForm="ngForm">
             <label for="offer-price">السعر النهائي شامل الرسوم بالدينار</label
@@ -255,7 +255,7 @@
               [(ngModel)]="offerTerms"
             ></textarea>
             <div class="actions">
-              <button class="btn" type="submit" [disabled]="isBusy || offerForm.invalid">
+              <button class="btn" type="submit" [disabled]="isBusy() || offerForm.invalid">
                 حفظ العرض
               </button>
             </div>

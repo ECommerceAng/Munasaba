@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { Booking, BookingStatus } from '../../services/data-access/booking.model';
 import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
@@ -11,7 +11,7 @@ type BookingFilter = 'all' | BookingStatus;
 @Component({
   selector: 'app-manage-bookings',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink],
   templateUrl: './manage-bookings.html',
   styleUrl: './manage-bookings.scss',
 })
@@ -27,63 +27,63 @@ export class ManageBookings implements OnInit, OnDestroy {
   readonly bookingKinds = { service: 'Service', venue: 'Venue', catering: 'Catering' };
   readonly fallbackImage = 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg';
 
-  companyId = '';
-  companyName = 'Your provider company';
-  profileEmail = '';
-  profileUserId = '';
-  bookings: Booking[] = [];
-  customers = new Map<string, TeamUser>();
+  readonly companyId = signal('');
+  readonly companyName = signal('Your provider company');
+  readonly profileEmail = signal('');
+  readonly profileUserId = signal('');
+  readonly bookings = signal<Booking[]>([]);
+  readonly customers = signal(new Map<string, TeamUser>());
   selectedFilter: BookingFilter = 'all';
-  loading = true;
-  busyId = '';
-  error = '';
-  toast = '';
+  readonly loading = signal(true);
+  readonly busyId = signal('');
+  readonly error = signal('');
+  readonly toast = signal('');
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
-    this.profileEmail = this.auth.profile()?.email ?? this.auth.firebaseUser()?.email ?? '';
+    this.profileEmail.set(this.auth.profile()?.email ?? this.auth.firebaseUser()?.email ?? '');
     const uid = this.auth.firebaseUser()?.uid;
     if (!uid) {
-      this.error = 'Sign in with your provider account to review booking requests.';
-      this.loading = false;
+      this.error.set('Sign in with your provider account to review booking requests.');
+      this.loading.set(false);
       return;
     }
     try {
       const { user, serviceCompany } = await this.data.getSignedInUser(uid);
-      this.profileUserId = user.id;
+      this.profileUserId.set(user.id);
       if (!serviceCompany) {
-        this.error = 'This account is not connected to an approved service-provider company.';
+        this.error.set('This account is not connected to an approved service-provider company.');
         return;
       }
-      this.companyId = serviceCompany.id;
-      this.companyName = serviceCompany.name;
+      this.companyId.set(serviceCompany.id);
+      this.companyName.set(serviceCompany.name);
       await this.reload();
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not load your provider bookings.';
-    } finally { this.loading = false; }
+      this.error.set(error instanceof Error ? error.message : 'Could not load your provider bookings.');
+    } finally { this.loading.set(false); }
   }
 
   get visibleBookings(): Booking[] {
-    return this.selectedFilter === 'all' ? this.bookings : this.bookings.filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
+    return this.selectedFilter === 'all' ? this.bookings() : this.bookings().filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
   }
-  get pendingCount(): number { return this.bookings.filter((booking) => booking.status === 'pending').length; }
+  get pendingCount(): number { return this.bookings().filter((booking) => booking.status === 'pending').length; }
   get confirmedUpcomingCount(): number {
     const today = this.today();
-    return this.bookings.filter((booking) => booking.status === 'confirmed' && booking.bookingDate >= today).length;
+    return this.bookings().filter((booking) => booking.status === 'confirmed' && booking.bookingDate >= today).length;
   }
   get inProgressTodayCount(): number {
-    return this.bookings.filter((booking) => booking.status === 'in-progress' && booking.bookingDate === this.today()).length;
+    return this.bookings().filter((booking) => booking.status === 'in-progress' && booking.bookingDate === this.today()).length;
   }
   get completedThisMonthCount(): number {
     const now = new Date();
-    return this.bookings.filter((booking) => {
+    return this.bookings().filter((booking) => {
       const date = new Date(booking.completedAt ?? booking.bookingDate);
       return booking.status === 'completed' && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
     }).length;
   }
-  count(filter: BookingFilter): number { return filter === 'all' ? this.bookings.length : this.bookings.filter((booking) => filter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === filter).length; }
-  customer(booking: Booking): TeamUser | undefined { return this.customers.get(booking.userId); }
+  count(filter: BookingFilter): number { return filter === 'all' ? this.bookings().length : this.bookings().filter((booking) => filter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === filter).length; }
+  customer(booking: Booking): TeamUser | undefined { return this.customers().get(booking.userId); }
   customerLabel(booking: Booking): string { return this.customer(booking)?.fullName ?? `Customer #${booking.userId}`; }
   customerEmail(booking: Booking): string { return this.customer(booking)?.email ?? ''; }
   image(booking: Booking): string { return booking.offeringImage || this.fallbackImage; }
@@ -97,32 +97,32 @@ export class ManageBookings implements OnInit, OnDestroy {
   trackById(_index: number, booking: Booking): string { return booking.id; }
 
   async reload(): Promise<void> {
-    if (!this.companyId) return;
-    this.loading = true;
+    if (!this.companyId()) return;
+    this.loading.set(true);
     try {
-      this.bookings = await this.data.getSellerBookings(this.companyId);
-      const userIds = [...new Set(this.bookings.map((booking) => booking.userId).filter(Boolean))];
+      this.bookings.set(await this.data.getSellerBookings(this.companyId()));
+      const userIds = [...new Set(this.bookings().map((booking) => booking.userId).filter(Boolean))];
       const profiles = await Promise.all(userIds.map(async (id) => {
         try { return await this.data.getCustomer(id); } catch { return undefined; }
       }));
-      this.customers = new Map(profiles.filter((user): user is TeamUser => Boolean(user)).map((user) => [user.id, user]));
-      this.error = '';
+      this.customers.set(new Map(profiles.filter((user): user is TeamUser => Boolean(user)).map((user) => [user.id, user])));
+      this.error.set('');
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not load booking requests from the Bookings API.';
-    } finally { this.loading = false; }
+      this.error.set(error instanceof Error ? error.message : 'Could not load booking requests from the Bookings API.');
+    } finally { this.loading.set(false); }
   }
 
   async updateStatus(booking: Booking, status: BookingStatus): Promise<void> {
-    if (this.busyId) return;
+    if (this.busyId()) return;
     if (status === 'rejected' && !window.confirm(`Reject the booking request for “${booking.offeringTitle}”?`)) return;
-    this.busyId = booking.id;
+    this.busyId.set(booking.id);
     try {
-      const updated = await this.data.updateBookingStatus(booking.id, { status }, this.profileUserId);
+      const updated = await this.data.updateBookingStatus(booking.id, { status }, this.profileUserId());
       if (!updated) { this.notify('This booking cannot move to that status from its current state.'); return; }
       await this.reload();
       this.notify(status === 'confirmed' ? 'Booking accepted.' : status === 'rejected' ? 'Booking request rejected.' : status === 'in-progress' ? 'Booking marked in progress.' : 'Booking marked completed.');
     } catch (error) { this.notify(error instanceof Error ? error.message : 'Could not update this booking.'); }
-    finally { this.busyId = ''; }
+    finally { this.busyId.set(''); }
   }
 
   messageCustomer(booking: Booking): void {
@@ -131,9 +131,9 @@ export class ManageBookings implements OnInit, OnDestroy {
     window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Munasaba booking ${this.reference(booking)}`)}`;
   }
   notify(message: string): void {
-    this.toast = message;
+    this.toast.set(message);
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast = '', 3800);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 3800);
   }
   ngOnDestroy(): void { if (this.toastTimer) clearTimeout(this.toastTimer); }
 }

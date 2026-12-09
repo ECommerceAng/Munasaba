@@ -2,10 +2,10 @@
   <p class="notice">
     تجربة Sandbox فقط. يستخدم الزر حسابات PayPal التجريبية، وتُحفظ النتيجة في الطلب كدفع تجريبي.
   </p>
-  @if (errorMessage) {
-    <p class="error notice" role="alert">{{ errorMessage }}</p>
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
   }
-  @if (isLoading) {
+  @if (isLoading()) {
     <p role="status">جاري تحميل الطلب...</p>
   } @else if (orders.length === 0) {
     <div class="panel empty">
@@ -16,7 +16,7 @@
     <div class="grid">
       <section class="panel">
         <h2>مراجعة المبلغ</h2>
-        @for (order of orders; track order.id) {
+        @for (order of orders(); track order.id) {
           <p class="row">
             <bdi>{{ order.orderNumber }}</bdi><strong
               >{{ order.totalPrice | number: '1.2-2' }} د.أ</strong
@@ -33,7 +33,7 @@
           step="0.0001"
           min="0.0001"
           [(ngModel)]="conversionRate"
-          [disabled]="isBusy || canRecover || paypalOpen"
+          [disabled]="isBusy() || canRecover || paypalOpen()"
         />
         <p class="muted">المعامل قابل للتعديل للعرض التجريبي، وليس سعر صرف مباشرًا.</p>
         <p class="row total">
@@ -42,7 +42,7 @@
       </section>
       <section class="panel">
         <h2>إتمام تجربة PayPal</h2>
-        @if (isBusy) {
+        @if (isBusy()) {
           <p role="status">جاري حفظ الدفع وتحديث الطلب والمخزون...</p>
         } @else if (canRecover) {
           <button type="button" class="btn" (click)="complete()">
