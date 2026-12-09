@@ -77,10 +77,9 @@ const routes: Routes = [
           import('./features/account/account-module').then((m) => m.AccountModule),
       },
       { path: 'ai', loadChildren: () => import('./features/ai/ai-module').then((m) => m.AiModule) },
-      {
-        path: '',
-        loadChildren: () => import('./features/public/public-module').then((m) => m.PublicModule),
-      },
+      { path: '', redirectTo: '/marketplace/products', pathMatch: 'full' },
+      { path: 'home', loadChildren: () => import('./features/public/public-module').then((m) => m.PublicModule) },
+      { path: '', loadChildren: () => import('./features/public/public-module').then((m) => m.PublicModule) },
     ],
   },
 ];
