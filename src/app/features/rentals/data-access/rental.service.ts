@@ -1,6 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { CompaniesApiService } from '@core/api/companies-api.service';
+import { environment } from '../../../../environments/environment';
 
 import {
   AvailabilityBlock,
@@ -73,11 +75,10 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
 @Injectable({ providedIn: 'root' })
 export class RentalService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://6b150acaaa93651fbc361b3b.mockapi.io/api/v1';
+  private readonly companies = inject(CompaniesApiService);
+  private readonly apiUrl = environment.api.rentals;
   private readonly rentalsUrl = `${this.apiUrl}/rentals`;
-  private readonly usersUrl = 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/users';
-  private readonly companiesUrl = 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/companies';
-  private readonly productsUrl = 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products';
+  private readonly productsUrl = `${environment.api.marketplace}/products`;
 
   loadProduct(productId: string | null) {
     if (!productId) return of(null);
@@ -119,22 +120,9 @@ export class RentalService {
     return this.http.get<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`);
   }
 
-  private findUserId(firebaseUid: string, role: string) {
-    return this.http
-      .get<{ id: string; firebaseUid: string; role: string }[]>(this.usersUrl, { params: { firebaseUid } })
-      .pipe(map((users) => users.find((user) => user.firebaseUid === firebaseUid && user.role === role)?.id));
-  }
-
-  findCustomerId(firebaseUid: string) {
-    return this.findUserId(firebaseUid, 'customer');
-  }
-
-  findEquipmentCompanyId(firebaseUid: string) {
-    return this.findUserId(firebaseUid, 'equipmentOwner').pipe(
-      switchMap((ownerId) => ownerId
-        ? this.http.get<{ id: string; ownerId: string; status: string }[]>(this.companiesUrl, { params: { ownerId } })
-          .pipe(map((companies) => companies.find((company) => company.ownerId === ownerId && company.status === 'approved')?.id))
-        : of(undefined)),
+  findEquipmentCompanyId(ownerId: string) {
+    return this.companies.getByOwner(ownerId).pipe(
+      map((companies) => companies.find((company) => company.status === 'approved')?.id),
     );
   }
 

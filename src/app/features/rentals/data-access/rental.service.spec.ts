@@ -10,7 +10,6 @@ import { RentalService } from './rental.service';
 describe('RentalService', () => {
   const baseUrl = 'https://6b150acaaa93651fbc361b3b.mockapi.io/api/v1';
   const productsUrl = 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products';
-  const usersUrl = 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/users';
   const companiesUrl = 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/companies';
   const product = {
     id: '1', companyId: '1', name: 'Event Chair', status: 'active', offerType: 'both',
@@ -37,20 +36,8 @@ describe('RentalService', () => {
 
   afterEach(() => http.verify());
 
-  it('resolves the customer ID through Fatima’s users endpoint using Firebase UID', async () => {
-    const result = firstValueFrom(service.findCustomerId('firebase-customer-uid'));
-    http.expectOne(`${usersUrl}?firebaseUid=firebase-customer-uid`).flush([
-      { id: '1', firebaseUid: 'firebase-customer-uid', role: 'customer' },
-      { id: '2', firebaseUid: 'another-uid', role: 'customer' },
-    ]);
-    await expect(result).resolves.toBe('1');
-  });
-
-  it('resolves an equipment company only when its owner profile is approved', async () => {
-    const result = firstValueFrom(service.findEquipmentCompanyId('firebase-owner-uid'));
-    http.expectOne(`${usersUrl}?firebaseUid=firebase-owner-uid`).flush([
-      { id: '2', firebaseUid: 'firebase-owner-uid', role: 'equipmentOwner' },
-    ]);
+  it('resolves an approved equipment company from the signed-in profile ID', async () => {
+    const result = firstValueFrom(service.findEquipmentCompanyId('2'));
     http.expectOne(`${companiesUrl}?ownerId=2`).flush([
       { id: '3', ownerId: '2', status: 'pending' },
       { id: '1', ownerId: '2', status: 'approved' },

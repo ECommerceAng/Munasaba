@@ -101,12 +101,13 @@ export class RentalCheckout {
     this.submitting.set(true);
     try {
       await this.auth.ready;
-      const user = this.auth.user();
+      const profile = this.auth.profile();
+      const signedIn = this.auth.isLoggedIn();
       const userId = this.demoCustomer()
         ? '1'
-        : user && await firstValueFrom(this.rentals.findCustomerId(user.uid));
+        : profile?.role === 'customer' ? profile.id : undefined;
       if (!userId) {
-        this.error.set(user
+        this.error.set(signedIn
           ? 'Your account is not linked to a customer profile in the team API.'
           : 'Sign in or select the demo customer account.');
         return;

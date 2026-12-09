@@ -86,8 +86,8 @@ export class RentalTracking {
   }> {
     try {
       await this.auth.ready;
-      const user = this.auth.user();
-      const userId = demo ? '1' : user && await firstValueFrom(this.rentals.findCustomerId(user.uid));
+      const profile = this.auth.profile();
+      const userId = demo ? '1' : profile?.role === 'customer' ? profile.id : undefined;
       if (!userId) return { error: 'Sign in with a linked customer account, or open the demo rentals list.' };
       if (!id) return { orders: await firstValueFrom(this.rentals.listRentals({ userId })) };
       const order = await firstValueFrom(this.rentals.getRental(id));

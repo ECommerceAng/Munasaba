@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { CompaniesApiService } from '@core/api/companies-api.service';
 import { UsersApiService } from '@core/api/users-api.service';
 import { AppUser, Company } from '@core/models/user.model';
 import { environment } from '../../../../environments/environment';
@@ -19,13 +20,10 @@ export class AdminUsersApiService {
 
 @Injectable({ providedIn: 'root' })
 export class AdminCompaniesApiService {
-  private readonly http = inject(HttpClient);
-  private readonly url = `${environment.api.accounts}/companies`;
-  list() { return this.http.get<Company[]>(this.url); }
-  create(company: Omit<Company, 'id'>) { return this.http.post<Company>(this.url, company); }
-  update(id: string, changes: Partial<Company>) {
-    return this.http.put<Company>(`${this.url}/${encodeURIComponent(id)}`, changes);
-  }
-  remove(id: string) { return this.http.delete<Company>(`${this.url}/${encodeURIComponent(id)}`); }
-  setStatus(id: string, status: 'approved' | 'suspended') { return this.update(id, { status }); }
+  private readonly companies = inject(CompaniesApiService);
+  list() { return this.companies.list(); }
+  create(company: Omit<Company, 'id'>) { return this.companies.create(company); }
+  update(id: string, changes: Partial<Company>) { return this.companies.update(id, changes); }
+  remove(id: string) { return this.companies.remove(id); }
+  setStatus(id: string, status: 'approved' | 'suspended') { return this.companies.setStatus(id, status); }
 }

@@ -60,9 +60,12 @@ export class RentalManagement {
     this.error.set('');
     try {
       await this.auth.ready;
-      const user = this.auth.user();
-      const companyId = this.isDemo ? '1' : user &&
-        await firstValueFrom(this.rentals.findEquipmentCompanyId(user.uid));
+      const profile = this.auth.profile();
+      const isApprovedEquipmentOwner = profile?.role === 'equipmentOwner' &&
+        (profile.status === 'approved' || profile.status === 'active');
+      const companyId = this.isDemo ? '1' : isApprovedEquipmentOwner && profile
+        ? await firstValueFrom(this.rentals.findEquipmentCompanyId(profile.id))
+        : undefined;
       if (!companyId) {
         this.error.set('Sign in with an approved equipment company account.');
         return;
