@@ -1,0 +1,356 @@
+<div id="munasaba-rental-demo" lang="ar" dir="rtl">
+  <style>
+    #munasaba-rental-demo {
+      color-scheme: light dark;
+      --r-bg: light-dark(#f7f7f2, #191e1b);
+      --r-panel: light-dark(#fff, #232a25);
+      --r-text: light-dark(#1e3025, #edf1ec);
+      --r-subtle: light-dark(#4d6255, #b6c5ba);
+      --r-line: light-dark(#dce5db, #414d45);
+      --r-tint: light-dark(#e8f0e9, #303e34);
+      --r-accent: light-dark(#28533b, #b2d6b9);
+      --r-on-accent: light-dark(#fff, #14291d);
+      --r-danger: light-dark(#932d24, #ffb5ad);
+      font: 15px/1.55 system-ui, sans-serif;
+      color: var(--r-text);
+      background: var(--r-bg);
+      border: 1px solid var(--r-line);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    #munasaba-rental-demo *, #munasaba-rental-demo *::before { box-sizing: border-box; }
+    #munasaba-rental-demo [hidden] { display: none !important; }
+    #munasaba-rental-demo header, #munasaba-rental-demo nav, #munasaba-rental-demo .r-content {
+      padding: 14px clamp(12px, 3vw, 28px);
+    }
+    #munasaba-rental-demo header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 6px 16px; border-bottom: 1px solid var(--r-line); background: var(--r-panel);
+    }
+    #munasaba-rental-demo header strong { font-size: 18px; }
+    #munasaba-rental-demo nav { display: grid; gap: 8px; border-bottom: 1px solid var(--r-line); }
+    #munasaba-rental-demo nav div { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    #munasaba-rental-demo nav span { font-weight: 650; min-width: 52px; }
+    #munasaba-rental-demo nav button { background: transparent; border-color: transparent; }
+    #munasaba-rental-demo nav button[aria-current="page"] { background: var(--r-tint); border-color: var(--r-line); }
+    #munasaba-rental-demo .r-content { padding-block: 22px; }
+    #munasaba-rental-demo .r-content section { display: grid; gap: 14px; }
+    #munasaba-rental-demo h2, #munasaba-rental-demo h3, #munasaba-rental-demo p, #munasaba-rental-demo dl { margin: 0; }
+    #munasaba-rental-demo h2 { font-size: clamp(21px, 4vw, 29px); line-height: 1.25; }
+    #munasaba-rental-demo h3 { font-size: 16px; }
+    #munasaba-rental-demo small, #munasaba-rental-demo .r-muted { color: var(--r-subtle); }
+    #munasaba-rental-demo .r-panel {
+      background: var(--r-panel); border: 1px solid var(--r-line); border-radius: 13px;
+      padding: 14px; display: grid; gap: 10px; min-width: 0;
+    }
+    #munasaba-rental-demo .r-columns {
+      display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 12px; align-items: start;
+    }
+    #munasaba-rental-demo .r-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #munasaba-rental-demo label { display: grid; gap: 4px; min-width: 0; }
+    #munasaba-rental-demo input, #munasaba-rental-demo button {
+      font: inherit; color: inherit; background: var(--r-panel); border: 1px solid var(--r-line);
+      border-radius: 8px; min-height: 38px; padding: 6px 10px;
+    }
+    #munasaba-rental-demo input { width: 100%; min-width: 0; }
+    #munasaba-rental-demo button:disabled { opacity: .55; }
+    #munasaba-rental-demo button:not(:disabled):hover { border-color: var(--r-accent); }
+    #munasaba-rental-demo .r-primary { background: var(--r-accent); color: var(--r-on-accent); border-color: var(--r-accent); }
+    #munasaba-rental-demo .r-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    #munasaba-rental-demo dl div, #munasaba-rental-demo .r-line {
+      display: flex; justify-content: space-between; gap: 8px 16px; align-items: baseline;
+    }
+    #munasaba-rental-demo dl div + div { margin-top: 6px; }
+    #munasaba-rental-demo dd { margin: 0; text-align: end; }
+    #munasaba-rental-demo .r-total { border-top: 1px solid var(--r-line); padding-top: 8px; font-weight: 700; }
+    #munasaba-rental-demo .r-status {
+      display: inline-block; border-radius: 7px; background: var(--r-tint); color: var(--r-text);
+      padding: 3px 9px; width: fit-content;
+    }
+    #munasaba-rental-demo .r-error { color: var(--r-danger); }
+    #munasaba-rental-demo .r-success { color: var(--r-accent); }
+    #munasaba-rental-demo table { width: 100%; text-align: start; border-collapse: collapse; }
+    #munasaba-rental-demo th, #munasaba-rental-demo td {
+      text-align: start; padding: 7px 4px; border-bottom: 1px solid var(--r-line);
+    }
+    #munasaba-rental-demo tbody tr:last-child td { border: 0; }
+    #munasaba-rental-demo .r-id { font-family: ui-monospace, monospace; }
+    @media (max-width: 585px) {
+      #munasaba-rental-demo .r-columns { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 410px) {
+      #munasaba-rental-demo .r-fields { grid-template-columns: 1fr; }
+      #munasaba-rental-demo nav div { column-gap: 2px; }
+      #munasaba-rental-demo nav button { padding-inline: 6px; }
+    }
+    @media (pointer: coarse) {
+      #munasaba-rental-demo button, #munasaba-rental-demo input { min-height: 44px; font-size: 16px; }
+    }
+  </style>
+  <header><strong>مُناسبة</strong><small>تأجير المعدات · مثال تجريبي</small></header>
+  <nav aria-label="صفحات التأجير">
+    <div>
+      <span>العميل</span>
+      <button type="button" data-page="details" aria-current="page">تفاصيل التأجير</button>
+      <button type="button" data-page="checkout">مراجعة الطلب</button>
+      <button type="button" data-page="confirmation">تأكيد الإرسال</button>
+      <button type="button" data-page="rentals">تأجيراتي</button>
+      <button type="button" data-page="order">تفاصيل الطلب</button>
+    </div>
+    <div>
+      <span>الشركة</span>
+      <button type="button" data-page="manage">إدارة التأجير</button>
+      <button type="button" data-page="calendar">تقويم التوفّر</button>
+    </div>
+  </nav>
+  <div class="r-content">
+    <section data-screen="details" aria-labelledby="rental-title-details">
+      <h2 id="rental-title-details">تفاصيل التأجير</h2>
+      <div class="r-columns">
+        <div class="r-panel">
+          <div><h3>كراسي مؤتمرات</h3><p class="r-muted">شركة تجهيز عمّان · ٢ د.أ. للكرسي باليوم</p></div>
+          <div class="r-fields">
+            <label>من تاريخ<input data-field="start" type="date" value="2027-01-13" required></label>
+            <label>إلى تاريخ<input data-field="end" type="date" value="2027-01-15" required></label>
+            <label>الكمية<input data-field="quantity" type="number" min="1" max="20" value="5" required></label>
+          </div>
+          <p data-availability aria-live="polite"></p>
+          <div class="r-actions"><button type="button" class="r-primary" data-go="checkout" data-continue>مراجعة الطلب</button></div>
+        </div>
+        <div class="r-panel">
+          <h3>التكلفة المتوقعة</h3>
+          <dl>
+            <div><dt data-value="formula"></dt><dd data-value="subtotal"></dd></div>
+            <div><dt>التوصيل</dt><dd>١٠ د.أ.</dd></div>
+            <div><dt>التأمين المسترد</dt><dd>١٥ د.أ.</dd></div>
+            <div class="r-total"><dt>الإجمالي</dt><dd data-value="total"></dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+    <section data-screen="checkout" aria-labelledby="rental-title-checkout" hidden>
+      <h2 id="rental-title-checkout">مراجعة طلب التأجير</h2>
+      <div class="r-columns">
+        <div class="r-panel">
+          <h3>بيانات التسليم</h3>
+          <label>الاسم<input data-field="name" value="سارة" required></label>
+          <label>العنوان<input data-field="address" value="قاعة النخيل، عمّان" required></label>
+          <p class="r-muted">الدفع تجريبي</p>
+        </div>
+        <div class="r-panel">
+          <h3>كراسي مؤتمرات</h3>
+          <dl>
+            <div><dt>الكمية</dt><dd data-value="quantity"></dd></div>
+            <div><dt>الفترة</dt><dd data-value="period"></dd></div>
+            <div class="r-total"><dt>الإجمالي مع التوصيل والتأمين</dt><dd data-value="total"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <p data-checkout-message class="r-error" aria-live="polite"></p>
+      <div class="r-actions">
+        <button type="button" class="r-primary" data-action="submit">إرسال الطلب للشركة</button>
+        <button type="button" data-go="details">تعديل الفترة أو الكمية</button>
+      </div>
+    </section>
+    <section data-screen="confirmation" aria-labelledby="rental-title-confirmation" hidden>
+      <h2 id="rental-title-confirmation">تأكيد إرسال طلب التأجير</h2>
+      <div class="r-panel">
+        <div class="r-line"><h3 data-confirmation></h3><bdi class="r-id">RN-1042</bdi></div>
+        <p>شركة تجهيز عمّان · <span data-value="quantity"></span> كراسي مؤتمرات</p>
+        <p class="r-status" data-value="status"></p>
+      </div>
+      <div class="r-actions"><button type="button" class="r-primary" data-go="rentals">عرض تأجيراتي</button></div>
+    </section>
+    <section data-screen="rentals" aria-labelledby="rental-title-rentals" hidden>
+      <h2 id="rental-title-rentals">تأجيراتي</h2>
+      <div class="r-panel">
+        <div class="r-line"><h3>كراسي مؤتمرات</h3><bdi class="r-id">RN-1042</bdi></div>
+        <p class="r-muted">الفترة · <span data-value="period"></span></p>
+        <div class="r-actions"><span class="r-status" data-value="status"></span><button type="button" data-go="order">التفاصيل</button></div>
+      </div>
+    </section>
+    <section data-screen="order" aria-labelledby="rental-title-order" hidden>
+      <h2 id="rental-title-order">تفاصيل طلب التأجير</h2>
+      <div class="r-panel">
+        <div class="r-line"><h3>كراسي مؤتمرات</h3><bdi class="r-id">RN-1042</bdi></div>
+        <p class="r-status" data-value="status"></p>
+        <dl>
+          <div><dt>الشركة</dt><dd>تجهيز عمّان</dd></div>
+          <div><dt>الكمية</dt><dd data-value="quantity"></dd></div>
+          <div><dt>التسليم</dt><dd data-value="start"></dd></div>
+          <div><dt>الإرجاع</dt><dd data-value="end"></dd></div>
+          <div><dt>العنوان</dt><dd data-value="address"></dd></div>
+          <div><dt>الدفع</dt><dd data-value="payment"></dd></div>
+          <div class="r-total"><dt>الإجمالي</dt><dd data-value="total"></dd></div>
+        </dl>
+      </div>
+    </section>
+    <section data-screen="manage" aria-labelledby="rental-title-manage" hidden>
+      <h2 id="rental-title-manage">إدارة التأجير</h2>
+      <div class="r-panel">
+        <div class="r-line"><h3>طلب <bdi class="r-id">RN-1042</bdi></h3><span class="r-status" data-value="status"></span></div>
+        <p><span data-value="name"></span> · <span data-value="quantity"></span> كراسي مؤتمرات · <span data-value="period"></span></p>
+        <div class="r-actions">
+          <button type="button" class="r-primary" data-action="approve">قبول الطلب</button>
+          <button type="button" data-action="reject">رفض الطلب</button>
+          <button type="button" class="r-primary" data-action="deliver">تسجيل التسليم</button>
+          <button type="button" class="r-primary" data-action="returned">تسجيل الإرجاع</button>
+          <button type="button" data-go="calendar">عرض تقويم التوفّر</button>
+        </div>
+      </div>
+    </section>
+    <section data-screen="calendar" aria-labelledby="rental-title-calendar" hidden>
+      <h2 id="rental-title-calendar">تقويم التوفّر</h2>
+      <div class="r-panel">
+        <div><h3>كراسي مؤتمرات</h3><p class="r-muted">إجمالي المخزون ٢٠ كرسي</p></div>
+        <table>
+          <thead><tr><th scope="col">التاريخ</th><th scope="col">محجوز</th><th scope="col">متاح</th></tr></thead>
+          <tbody data-calendar></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('munasaba-rental-demo');
+      const get = (selector) => root.querySelector(selector);
+      const fields = Object.fromEntries([...root.querySelectorAll('[data-field]')].map((input) => [input.dataset.field, input]));
+      const baseline = '2027-01-14';
+      const number = new Intl.NumberFormat('ar-JO');
+      const date = new Intl.DateTimeFormat('ar-JO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const money = (amount) => `${number.format(amount)} د.أ.`;
+      const formatDate = (day) => day ? date.format(new Date(day)) : '—';
+      let order = null;
+      let status = 'draft';
+      const labels = {
+        draft: 'معاينة قبل الإرسال',
+        pending: 'بانتظار موافقة الشركة',
+        approved: 'مقبول',
+        delivered: 'تم التسليم',
+        returned: 'تم الإرجاع',
+        rejected: 'مرفوض',
+      };
+
+      function readDraft() {
+        return {
+          start: fields.start.value,
+          end: fields.end.value,
+          quantity: fields.quantity.valueAsNumber,
+          name: fields.name.value.trim(),
+          address: fields.address.value.trim(),
+        };
+      }
+
+      function daysFor({ start, end }) {
+        if (!start || !end || end < start) return 0;
+        return (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+      }
+
+      function availability(draft) {
+        if (!daysFor(draft)) return { ok: false, text: 'اختاري تاريخ بداية ونهاية صحيحين.' };
+        const available = draft.start <= baseline && baseline <= draft.end ? 5 : 20;
+        if (!Number.isInteger(draft.quantity) || draft.quantity < 1) {
+          return { ok: false, text: 'أدخلي عدد كراسٍ صحيح.' };
+        }
+        if (draft.quantity > available) {
+          const detail = available === 5 ? ' يوم ١٤ كانون الثاني لأن ١٥ كرسي محجوزة فيه' : '';
+          return { ok: false, text: `المتاح ${number.format(available)} كراسي فقط${detail}.` };
+        }
+        return { ok: true, text: `الكمية متاحة طوال الفترة · الحد المتاح ${number.format(available)}.` };
+      }
+
+      function renderCalendar() {
+        const first = order?.start || fields.start.value || '2027-01-13';
+        const last = order?.end || fields.end.value || baseline;
+        const days = [...new Set([first, baseline, last])].sort();
+        const rows = days.map((day) => {
+          const hasOrder = order && ['approved', 'delivered'].includes(status) && order.start <= day && day <= order.end;
+          const booked = (day === baseline ? 15 : 0) + (hasOrder ? order.quantity : 0);
+          const row = document.createElement('tr');
+          for (const value of [formatDate(day), number.format(booked), number.format(20 - booked)]) {
+            const cell = row.insertCell();
+            cell.textContent = value;
+          }
+          return row;
+        });
+        get('[data-calendar]').replaceChildren(...rows);
+      }
+
+      function render() {
+        const draft = readDraft();
+        const check = availability(draft);
+        const availabilityText = get('[data-availability]');
+        availabilityText.textContent = check.text;
+        availabilityText.className = check.ok ? 'r-success' : 'r-error';
+        get('[data-continue]').disabled = !check.ok || Boolean(order);
+        get('[data-action="submit"]').disabled = !check.ok || Boolean(order);
+        for (const [action, source] of Object.entries({ approve: 'pending', reject: 'pending', deliver: 'approved', returned: 'delivered' })) {
+          const button = get(`[data-action="${action}"]`);
+          button.hidden = status !== source && !(action === 'approve' && status === 'draft');
+          button.disabled = status !== source;
+        }
+        Object.values(fields).forEach((input) => { input.readOnly = Boolean(order); });
+        get('[data-confirmation]').textContent = order ? 'تم إرسال طلبك للشركة' : 'هيك بيظهر رقم الطلب بعد الإرسال';
+        root.querySelectorAll('[data-value]').forEach((element) => {
+          const source = element.closest('[data-screen]').dataset.screen === 'details' ? draft : order || draft;
+          const days = daysFor(source);
+          const hasCost = days && Number.isInteger(source.quantity) && source.quantity >= 1;
+          const cost = source.quantity * days * 2;
+          const values = {
+            status: labels[status],
+            quantity: Number.isInteger(source.quantity) ? number.format(source.quantity) : '—',
+            formula: hasCost ? `${number.format(source.quantity)} كرسي × ${number.format(days)} يوم × ٢ د.أ.` : 'إيجار المعدات',
+            subtotal: hasCost ? money(cost) : '—',
+            total: hasCost ? money(cost + 25) : '—',
+            period: `${formatDate(source.start)} – ${formatDate(source.end)}`,
+            start: formatDate(source.start),
+            end: formatDate(source.end),
+            address: source.address || '—',
+            name: source.name || '—',
+            payment: 'تجريبي',
+          };
+          element.textContent = values[element.dataset.value];
+        });
+        renderCalendar();
+      }
+
+      function show(page) {
+        root.querySelectorAll('[data-screen]').forEach((panel) => { panel.hidden = panel.dataset.screen !== page; });
+        root.querySelectorAll('[data-page]').forEach((button) => {
+          if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        });
+      }
+
+      root.addEventListener('input', () => {
+        get('[data-checkout-message]').textContent = '';
+        render();
+      });
+      root.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled) return;
+        if (button.dataset.page || button.dataset.go) {
+          show(button.dataset.page || button.dataset.go);
+          return;
+        }
+        const action = button.dataset.action;
+        if (action === 'submit') {
+          const draft = readDraft();
+          if (status !== 'draft' || !availability(draft).ok) return;
+          if (!draft.name || !draft.address) {
+            get('[data-checkout-message]').textContent = 'أدخلي الاسم وعنوان التسليم قبل الإرسال.';
+            return;
+          }
+          order = draft;
+          status = 'pending';
+          show('confirmation');
+        } else {
+          const transitions = { approve: ['pending', 'approved'], reject: ['pending', 'rejected'], deliver: ['approved', 'delivered'], returned: ['delivered', 'returned'] };
+          if (transitions[action]?.[0] === status) status = transitions[action][1];
+        }
+        render();
+      });
+      render();
+    })();
+  </script>
+</div>

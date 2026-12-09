@@ -10,6 +10,13 @@
       @for (link of links; track link.path) {
         <a [routerLink]="link.path" routerLinkActive="active">{{ link.key | t }}</a>
       }
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/services/my-bookings" routerLinkActive="active">My Bookings</a>
+      }
+      @if (auth.isSupplier() && (auth.profile()?.status === 'approved' || auth.profile()?.status === 'active')) {
+        <a routerLink="/services/manage" routerLinkActive="active">Manage Services</a>
+        <a routerLink="/services/manage-bookings" routerLinkActive="active">Manage Bookings</a>
+      }
     </nav>
 
     <div class="actions">
