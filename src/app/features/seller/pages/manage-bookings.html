@@ -1,0 +1,55 @@
+<section class="booking-dashboard">
+  <aside class="provider-sidebar" aria-label="Provider dashboard">
+    <div class="provider-brand"><div class="provider-avatar">{{ companyName.slice(0, 1) }}</div><div class="provider-identity"><strong>{{ companyName }}</strong><a [routerLink]="['/companies', companyId]">View Company Profile ↗</a></div></div>
+    <nav class="provider-menu">
+      <a routerLink="/seller/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>⌂</span>Dashboard</a>
+      <a routerLink="/seller/services" routerLinkActive="active"><span>▤</span>Manage Services</a>
+      <a routerLink="/seller/manage-bookings" routerLinkActive="active"><span>▣</span>Manage Bookings</a>
+      <a routerLink="/seller/availability"><span>▦</span>Calendar</a>
+      <button type="button" (click)="notify('Financial reports are not part of the Services API workspace yet.')"><span>⌁</span>Financial Reports</button>
+      <a routerLink="/seller/company"><span>◎</span>Provider Profile</a>
+    </nav>
+    <div class="sidebar-account"><span class="account-dot"></span><span><b>{{ companyName }}</b><small>Provider · Verified</small></span></div>
+  </aside>
+
+  <main class="booking-main">
+    <div class="breadcrumb"><a routerLink="/seller">Provider Dashboard</a><span>/</span><b>Manage Bookings</b></div>
+    <header class="page-heading"><div><span class="eyebrow">PROVIDER WORKSPACE</span><h1>Manage Bookings</h1><p>Review, accept, and track service, venue, and catering reservations.</p></div><button class="refresh-button" type="button" [disabled]="loading" (click)="reload()">↻ <span>Refresh</span></button></header>
+
+    <section class="kpi-grid" aria-label="Booking summary">
+      <article class="kpi-card pending-kpi"><span class="kpi-icon">◷</span><span class="kpi-label">Pending Requests</span><strong>{{ pendingCount }}</strong><small><i></i> Needs response</small></article>
+      <article class="kpi-card"><span class="kpi-icon">▣</span><span class="kpi-label">Confirmed Upcoming</span><strong>{{ confirmedUpcomingCount }}</strong><small class="green-note"><i></i> Scheduled</small></article>
+      <article class="kpi-card"><span class="kpi-icon">●</span><span class="kpi-label">In Progress Today</span><strong>{{ inProgressTodayCount }}</strong><small class="blue-note"><i></i> Live today</small></article>
+      <article class="kpi-card"><span class="kpi-icon">✓</span><span class="kpi-label">Completed (This Month)</span><strong>{{ completedThisMonthCount }}</strong><small class="quiet-note">Based on completion history</small></article>
+    </section>
+
+    <nav class="status-tabs" aria-label="Filter bookings">
+      <button *ngFor="let filter of filters" type="button" [class.active]="selectedFilter === filter.id" (click)="setFilter(filter.id)"><span class="tab-dot" [ngClass]="filter.id"></span>{{ filter.label }} <b>{{ count(filter.id) }}</b></button>
+    </nav>
+
+    <div class="state-panel" *ngIf="loading"><span class="spinner"></span><h2>Loading booking requests</h2><p>Getting bookings and customer details from the team APIs…</p></div>
+    <div class="state-panel error-panel" *ngIf="!loading && error"><span>!</span><h2>Couldn’t load bookings</h2><p>{{ error }}</p><button type="button" (click)="reload()">Try again</button></div>
+
+    <section class="booking-list" *ngIf="!loading && !error">
+      <article class="booking-card" *ngFor="let booking of visibleBookings; trackBy: trackById">
+        <img class="booking-image" [src]="image(booking)" [alt]="booking.offeringTitle">
+        <div class="booking-details">
+          <div class="booking-meta"><span class="request-status" [ngClass]="booking.status">{{ statusLabel(booking.status) }}</span><span>Booking #{{ reference(booking) }}</span><i>•</i><span>Request received {{ receivedDate(booking.createdAt) }}</span></div>
+          <h2>{{ booking.offeringTitle }}</h2>
+          <div class="listing-type">{{ bookingKinds[booking.bookingType] || 'Service' }}</div>
+          <div class="customer-line"><strong>{{ customerLabel(booking) }}</strong><a *ngIf="customerEmail(booking)" [href]="'mailto:' + customerEmail(booking)">{{ customerEmail(booking) }}</a><span *ngIf="!customerEmail(booking)">Customer contact not available</span></div>
+          <div class="booking-facts"><span><b>Event:</b> {{ receivedDate(booking.bookingDate) }} · {{ booking.startTime }}–{{ booking.endTime }}</span><span *ngIf="booking.guestsCount"><b>Guests:</b> {{ booking.guestsCount }}</span><span *ngIf="booking.packageName"><b>Package:</b> {{ booking.packageName }}</span><span *ngIf="booking.location"><b>Location:</b> {{ booking.location }}</span><span *ngIf="booking.eventType"><b>Type:</b> {{ booking.eventType }}</span></div>
+          <p class="special-notes" *ngIf="booking.specialRequirements"><b>Notes:</b> {{ booking.specialRequirements }}</p>
+        </div>
+        <div class="booking-value"><span class="status-pill" [ngClass]="booking.status">{{ statusLabel(booking.status) }}</span><strong>Total: {{ booking.totalPrice | number }} <small>JOD</small></strong><small class="payment-info">{{ booking.paymentStatus === 'paid' ? 'Paid' : booking.paymentStatus === 'refunded' ? 'Refunded' : 'No payment received' }}</small>
+          <div class="workflow-actions" *ngIf="booking.status === 'pending'"><button type="button" class="primary-action" [disabled]="busyId === booking.id" (click)="updateStatus(booking, 'confirmed')">{{ busyId === booking.id ? 'Updating…' : 'Accept Booking' }}</button><button type="button" class="reject-action" [disabled]="busyId === booking.id" (click)="updateStatus(booking, 'rejected')">Reject</button><button type="button" class="link-action" (click)="messageCustomer(booking)">View Message &amp; Notes</button></div>
+          <div class="workflow-actions" *ngIf="booking.status === 'confirmed'"><button type="button" class="primary-action" [disabled]="busyId === booking.id" (click)="updateStatus(booking, 'in-progress')">Mark In Progress</button><button type="button" class="secondary-action" (click)="messageCustomer(booking)">Message Customer</button></div>
+          <div class="workflow-actions" *ngIf="booking.status === 'in-progress'"><button type="button" class="primary-action" [disabled]="busyId === booking.id" (click)="updateStatus(booking, 'completed')">Mark Completed</button><button type="button" class="secondary-action" (click)="messageCustomer(booking)">Contact Customer</button></div>
+          <div class="workflow-actions terminal-actions" *ngIf="booking.status === 'completed' || booking.status === 'rejected' || booking.status === 'cancelled'"><button type="button" class="secondary-action" (click)="messageCustomer(booking)">Contact Customer</button></div>
+        </div>
+      </article>
+      <div class="empty-state" *ngIf="visibleBookings.length === 0"><span>▣</span><h2>No {{ selectedFilter === 'all' ? '' : (selectedFilter === 'in-progress' ? 'in-progress ' : selectedFilter + ' ') }}bookings</h2><p>New reservations for {{ companyName }} will appear here.</p></div>
+    </section>
+  </main>
+</section>
+<div class="toast" *ngIf="toast" role="status">{{ toast }}</div>

@@ -9,7 +9,7 @@ import { TeamCategory, TeamCompany, TeamEvent, TeamUser } from './team-api.model
 @Injectable({ providedIn: 'root' })
 export class MemberFiveDataService {
   private readonly api = inject(MemberFiveApiService);
-  private readonly companyNameRequests = new Map<string, Promise<string>>();
+  private readonly companyRequests = new Map<string, Promise<TeamCompany | undefined>>();
 
   async getOfferings(kind?: OfferingKind): Promise<Offering[]> {
     return (await this.getMarketplaceOfferings(kind)).offerings;
@@ -55,6 +55,20 @@ export class MemberFiveDataService {
   async getCompany(companyId: string): Promise<TeamCompany> {
     this.requireId(companyId, 'companies.id');
     return firstValueFrom(this.api.getCompany(companyId).pipe(timeout({ first: 5000 })));
+  }
+
+  async getCustomer(userId: string): Promise<TeamUser> {
+    this.requireId(userId, 'users.id');
+    return firstValueFrom(this.api.getUser(userId).pipe(timeout({ first: 5000 })));
+  }
+
+  private getCompanyRecord(companyId: string): Promise<TeamCompany | undefined> {
+    let request = this.companyRequests.get(companyId);
+    if (!request) {
+      request = firstValueFrom(this.api.getCompany(companyId).pipe(timeout({ first: 1200 }))).catch(() => undefined);
+      this.companyRequests.set(companyId, request);
+    }
+    return request;
   }
 
   async getManageableOfferings(companyId: string): Promise<Offering[]> {
@@ -104,7 +118,7 @@ export class MemberFiveDataService {
     const selectedPackage = service.packages.find((item) => item.id === input.packageId);
     const price = selectedPackage?.price ?? service.price;
     const pricingType = selectedPackage?.pricingType ?? service.pricingType;
-    const totalPrice = price * this.pricingQuantity(pricingType, input.guestsCount, input.startTime, input.endTime);
+    const totalPrice = price * this.pricingQuantity(pricingType, input.guestsCount, input.startTime, input.endTime) + Math.max(0, input.additionalPrice ?? 0);
     const packageSnapshot = selectedPackage
       ? { id: selectedPackage.id, name: selectedPackage.name, price: selectedPackage.price, pricingType: selectedPackage.pricingType }
       : {};
@@ -177,29 +191,14 @@ export class MemberFiveDataService {
     }));
     const byId = new Map(relatedServices.filter((service): service is ApiService => Boolean(service)).map((service) => [service.id, service]));
     const companyIds = [...new Set(bookings.map((booking) => booking.companyId).filter(Boolean))];
-    const companyNames = await Promise.all(companyIds.map(async (id) => {
-      let request = this.companyNameRequests.get(id);
-      if (!request) {
-        request = this.getCompany(id).then((company) => company.name).catch(() => id);
-        this.companyNameRequests.set(id, request);
-      }
-      return [id, await request] as const;
-    }));
+    const companyNames = await Promise.all(companyIds.map(async (id) => [id, (await this.getCompanyRecord(id))?.name ?? id] as const));
     const companyNameById = new Map(companyNames);
     return bookings.map((booking) => this.toBooking(booking, byId.get(booking.serviceId), companyNameById.get(booking.companyId)));
   }
 
   private async toOfferingWithCompany(service: ApiService): Promise<Offering> {
-    let companyName = this.companyNameRequests.get(service.companyId);
-    if (!companyName) {
-      // Company names enrich the cards, but must never hold the catalogue spinner open.
-      companyName = firstValueFrom(this.api.getCompany(service.companyId).pipe(timeout({ first: 1200 })))
-        .then((company) => company.name)
-        .catch(() => service.companyId);
-      this.companyNameRequests.set(service.companyId, companyName);
-    }
-    const resolvedCompanyName = await companyName;
-    return this.toOffering(service, resolvedCompanyName);
+    const company = await this.getCompanyRecord(service.companyId);
+    return this.toOffering(service, company?.name ?? service.companyId, company);
   }
 
   private hasValidServiceShape(service: ApiService): boolean {
@@ -221,7 +220,7 @@ export class MemberFiveDataService {
       && typeof (location as Record<string, unknown>)['city'] === 'string';
   }
 
-  private toOffering(service: ApiService, companyName: string): Offering {
+  private toOffering(service: ApiService, companyName: string, company?: TeamCompany): Offering {
     const details = service.serviceDetails;
     const savedPackageDetails = (details['packageDetails'] ?? {}) as Record<string, { description?: string; includes?: string[]; minimumGuests?: number }>;
     return {
@@ -234,6 +233,8 @@ export class MemberFiveDataService {
       categoryId: service.categoryId,
       companyId: service.companyId,
       companyName,
+      providerType: company?.businessType,
+      verifiedProvider: company?.status === 'approved',
       city: service.location.city,
       governorate: service.location.serviceArea?.[0] ?? service.location.city,
       area: service.location.area ?? '',
@@ -245,6 +246,12 @@ export class MemberFiveDataService {
       minimumGuests: service.minimumGuests ?? undefined,
       duration: String(details['duration'] ?? ''),
       amenities: service.amenities,
+      menuItems: (service.menu ?? []).map((item) => ({
+        name: String(item['name'] ?? 'Menu option'),
+        description: String(item['description'] ?? ''),
+        pricePerPerson: typeof item['pricePerPerson'] === 'number' ? item['pricePerPerson'] as number : undefined,
+      })),
+      supportedEventTypes: service.supportedEventTypes ?? [],
       images: service.images,
       packages: service.packages.map((item) => ({
         id: item.id,
@@ -330,11 +337,15 @@ export class MemberFiveDataService {
       packageId: booking.packageId ?? undefined,
       packageName: String(packageSnapshot['name'] ?? '') || undefined,
       userId: booking.userId,
+      eventId: booking.eventId ?? null,
       specialRequirements: booking.specialRequirements,
       totalPrice: booking.totalPrice,
       currency: 'JOD',
       status: booking.status,
       createdAt: booking.createdAt,
+      paymentStatus: booking.payment.status,
+      offeringImage: service?.images[0],
+      completedAt: [...booking.statusHistory].reverse().find((entry) => entry.status === 'completed')?.changedAt,
     };
   }
 
@@ -359,7 +370,8 @@ export class MemberFiveDataService {
   private isAllowedTransition(current: BookingStatus, next: BookingStatus): boolean {
     const transitions: Record<BookingStatus, BookingStatus[]> = {
       pending: ['confirmed', 'rejected', 'cancelled'],
-      confirmed: ['completed', 'cancelled'],
+      confirmed: ['in-progress', 'completed', 'cancelled'],
+      'in-progress': ['completed', 'cancelled'],
       rejected: [], completed: [], cancelled: [],
     };
     return transitions[current].includes(next);

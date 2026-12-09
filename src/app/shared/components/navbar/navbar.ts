@@ -62,13 +62,14 @@ export class Navbar {
         links.push(
           { key: 'nav.myProducts', path: '/seller/manage-products' },
           { key: 'nav.inventory', path: '/seller/inventory-management' },
+          { key: 'nav.orders', path: '/seller/orders' },
           { key: 'nav.rentalRequests', path: '/seller/rentals' },
           { key: 'nav.availability', path: '/seller/availability' },
         );
       } else {
         links.push(
-          { key: 'nav.myServices', path: '/services/manage' },
-          { key: 'nav.bookingRequests', path: '/services/manage-bookings' },
+          { key: 'nav.myServices', path: '/seller/services' },
+          { key: 'nav.bookingRequests', path: '/seller/manage-bookings' },
         );
       }
       return links;
@@ -92,6 +93,9 @@ export class Navbar {
       ...common,
       { key: 'nav.addresses', path: '/account/addresses' },
       { key: 'nav.myEvents', path: '/events' },
+      { key: 'nav.cart', path: '/shop/cart' },
+      { key: 'nav.myOrders', path: '/shop/orders' },
+      { key: 'nav.rfqs', path: '/shop/rfqs' },
       { key: 'nav.myBookings', path: '/services/my-bookings' },
       { key: 'nav.myRentals', path: '/rentals/my' },
       { key: 'nav.wishlist', path: '/marketplace/wishlist' },

@@ -50,7 +50,7 @@ export type CreateApiService = Omit<ApiService, 'id'>;
 export type UpdateApiService = Partial<CreateApiService>;
 
 export type ApiBookingType = 'service' | 'venue' | 'catering' | 'package';
-export type ApiBookingStatus = 'pending' | 'confirmed' | 'rejected' | 'completed' | 'cancelled';
+export type ApiBookingStatus = 'pending' | 'confirmed' | 'in-progress' | 'rejected' | 'completed' | 'cancelled';
 
 export interface ApiBooking {
   id: string;
