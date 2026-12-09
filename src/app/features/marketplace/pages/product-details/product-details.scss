@@ -1,0 +1,12 @@
+.details-section { margin-top: 20px; }
+.photo-thumbnails { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; padding: 3px; }
+.photo-thumbnails button { flex: 0 0 76px; padding: 3px; border: 2px solid transparent; border-radius: 8px; background: #f5f3fc; }
+.photo-thumbnails button.selected { border-color: #654fc2; }
+.photo-thumbnails img { width: 66px; height: 60px; object-fit: cover; border-radius: 4px; }
+.detail-facts { display: grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap: 8px 18px; overflow-wrap: anywhere; }
+.detail-facts dt { font-weight: 700; text-transform: capitalize; }
+.detail-facts dd { margin: 0; white-space: pre-wrap; }
+.confirmation { display: flex; align-items: center; gap: 10px; }
+.reply-card { margin-block-start: 16px; margin-inline-start: 20px; padding: 14px; background: #f5f3fc; border-inline-start: 3px solid #d7cff4; border-radius: 8px; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 700px) { .rental-form { grid-template-columns: 1fr; } .reply-form { align-items: stretch; flex-direction: column; } }

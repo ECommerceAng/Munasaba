@@ -1,0 +1,62 @@
+<main class="page-shell">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'MARKETPLACE · PAGE 06' | translate }}</span>
+      <h1>{{ 'Event products and equipment' | translate }}</h1>
+      <p>{{ 'Browse products for sale or rent from event suppliers.' | translate }}</p>
+    </div>
+    <a class="button button-light" routerLink="/marketplace/search">{{ 'Advanced search' | translate }}</a>
+  </header>
+
+  <nav class="feature-nav">
+    <a routerLink="/marketplace/products" routerLinkActive="active">{{ 'Products' | translate }}</a>
+    <a routerLink="/marketplace/compare">{{ 'Compare' | translate }}</a>
+    <a routerLink="/marketplace/wishlist">{{ 'Wishlist' | translate }}</a>
+  </nav>
+
+  <section class="filter-panel" [attr.aria-label]="'Filter products' | translate">
+    <label>{{ 'Category' | translate }}
+      <select [(ngModel)]="category">
+        <option value="">{{ 'All categories' | translate }}</option>
+        <option *ngFor="let item of categories" [value]="item">{{ item }}</option>
+      </select>
+    </label>
+    <label>{{ 'Offer type' | translate }}
+      <select [(ngModel)]="offerType">
+        <option value="">{{ 'All offers' | translate }}</option>
+        <option value="sale">{{ 'For sale' | translate }}</option>
+        <option value="rent">{{ 'For rent' | translate }}</option>
+      </select>
+    </label>
+    <label>{{ 'Location' | translate }}<input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate"></label>
+    <label>{{ 'Maximum price' | translate }}<input type="number" min="0" [(ngModel)]="maxPrice" [placeholder]="'JOD' | translate"></label>
+    <label>{{ 'Minimum rating' | translate }}
+      <select [(ngModel)]="minRating">
+        <option [ngValue]="null">{{ 'Any rating' | translate }}</option>
+        <option [ngValue]="3">{{ '3 stars' | translate }}</option>
+        <option [ngValue]="4">{{ '4 stars' | translate }}</option>
+        <option [ngValue]="4.5">{{ '4.5 stars' | translate }}</option>
+      </select>
+    </label>
+    <label>{{ 'Available on' | translate }}<input type="date" [(ngModel)]="availableOn"></label>
+  </section>
+
+  <p class="notice" *ngIf="loading">{{ 'Loading products…' | translate }}</p>
+  <p class="notice error" *ngIf="error">{{ error | translate }}</p>
+
+  <section class="product-grid" *ngIf="!loading && !error">
+    <article class="product-card" *ngFor="let product of filteredProducts">
+      <img [src]="getImage(product)" [alt]="product.name">
+      <div class="product-body">
+        <span class="tag">{{ product.offerType === 'rent' ? ('For rent' | translate) : ('For sale' | translate) }}</span>
+        <h2>{{ product.name }}</h2>
+        <p class="muted">{{ product.company || product.companyId || ('Eventora supplier' | translate) }} · {{ product.location }}</p>
+        <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | currency:'JOD':'code' }}</p>
+        <p class="price" *ngIf="product.offerType === 'rent'">{{ 'Daily' | translate }} {{ product.dailyRentalPrice | currency:'JOD':'code' }} <span class="muted">{{ '· Weekly' | translate }} {{ product.weeklyRentalPrice | currency:'JOD':'code' }}</span></p>
+        <p>★ {{ getRating(product) ?? ('Not rated' | translate) }} <span class="muted">{{ '· Available:' | translate }} {{ product.quantity ?? product.totalQuantity }}</span></p>
+        <a class="button" [routerLink]="['/marketplace/products', product.id]">{{ 'View details' | translate }}</a>
+      </div>
+    </article>
+    <p class="empty-state" *ngIf="filteredProducts.length === 0">{{ 'No products match the selected filters.' | translate }}</p>
+  </section>
+</main>

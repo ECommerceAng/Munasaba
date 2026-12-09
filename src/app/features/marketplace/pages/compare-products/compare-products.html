@@ -1,0 +1,49 @@
+<main class="page-shell">
+  <header class="page-heading"><div><span class="eyebrow">{{ 'PAGE 08' | translate }}</span><h1>{{ 'Compare products' | translate }}</h1><p>{{ 'Select products to compare their prices, specifications, and availability.' | translate }}</p></div></header>
+  <section class="filter-panel" [attr.aria-label]="('Find products to compare' | translate) | translate">
+    <label>{{ 'Search products' | translate }}
+      <input type="search" [(ngModel)]="search" [placeholder]="'Name, company, category, or location' | translate">
+    </label>
+    <label>{{ 'Company' | translate }}
+      <select [(ngModel)]="companyId">
+        <option value="">{{ 'All companies' | translate }}</option>
+        <option *ngFor="let company of companies()" [value]="company.id">{{ company.name }}</option>
+      </select>
+    </label>
+    <label>{{ 'Category' | translate }}
+      <select [(ngModel)]="categoryId">
+        <option value="">{{ 'All categories' | translate }}</option>
+        <option *ngFor="let category of categories()" [value]="category.id">{{ category.name }}</option>
+      </select>
+    </label>
+    <label>{{ 'Offer type' | translate }}
+      <select [(ngModel)]="offerType">
+        <option value="">{{ 'All offers' | translate }}</option>
+        <option value="sale">{{ 'For sale' | translate }}</option>
+        <option value="rent">{{ 'For rent' | translate }}</option>
+      </select>
+    </label>
+    <button class="button button-light" type="button" (click)="clearFilters()">{{ 'Clear filters' | translate }}</button>
+  </section>
+  <section class="content-panel">
+    <h2>{{ 'Select products' | translate }}</h2>
+    <p class="notice" *ngIf="loading()">{{ 'Loading products…' | translate }}</p>
+    <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
+    <p class="muted" *ngIf="!loading() && !error()" aria-live="polite">{{ filteredProducts.length }} {{ 'of' | translate }} {{ allProducts().length }} {{ 'products ·' | translate }} {{ products.length }} {{ 'selected' | translate }}</p>
+    <div class="compare-options"><label *ngFor="let p of filteredProducts"><input type="checkbox" [checked]="selectedIds().has(p.id || '')" (change)="toggle(p.id, $any($event.target).checked)"> {{ p.name }} <span class="muted">· {{ companyName(p) | translate }}</span></label></div>
+    <p class="empty-state" *ngIf="!loading() && !error() && filteredProducts.length === 0">{{ 'No products match your search and filters.' | translate }}</p>
+  </section>
+  <section class="content-panel" *ngIf="products.length">
+    <h2>{{ 'Comparison' | translate }}</h2>
+    <div class="table-scroll"><table><thead><tr><th>{{ 'Feature' | translate }}</th><th *ngFor="let p of products">{{ p.name }}</th></tr></thead><tbody>
+      <tr><th>{{ 'Company' | translate }}</th><td *ngFor="let p of products">{{ companyName(p) | translate }}</td></tr>
+      <tr><th>{{ 'Category' | translate }}</th><td *ngFor="let p of products">{{ categoryName(p) | translate }}</td></tr>
+      <tr><th>{{ 'Sale price' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'sale' ? (p.salePrice | currency:'JOD':'code') : ('Not for sale' | translate) }}</td></tr>
+      <tr><th>{{ 'Daily rental' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'rent' ? (p.dailyRentalPrice | currency:'JOD':'code') : ('Not for rent' | translate) }}</td></tr>
+      <tr><th>{{ 'Rating' | translate }}</th><td *ngFor="let p of products">★ {{ productRating(p) ?? ('Not rated' | translate) }}</td></tr>
+      <tr><th>{{ 'Available quantity' | translate }}</th><td *ngFor="let p of products">{{ p.quantity ?? p.totalQuantity }}</td></tr>
+      <tr><th>{{ 'Location' | translate }}</th><td *ngFor="let p of products">{{ p.location }}</td></tr>
+    </tbody></table></div>
+  </section>
+  <p class="empty-state" *ngIf="!loading() && !error() && !products.length">{{ 'Select two or more products to compare them.' | translate }}</p>
+</main>
