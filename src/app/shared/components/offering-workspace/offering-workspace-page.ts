@@ -4,11 +4,11 @@ import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angula
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
-import { Booking, BookingStatus, CreateBookingInput } from '../data-access/booking.model';
-import { MemberFiveDataService } from '../data-access/member-five-data.service';
-import { CreateOfferingInput, Offering, OfferingKind } from '../data-access/offering.model';
+import { Booking, BookingStatus, CreateBookingInput } from '../../../features/services/data-access/booking.model';
+import { MemberFiveDataService } from '../../../features/services/data-access/member-five-data.service';
+import { CreateOfferingInput, Offering, OfferingKind } from '../../../features/services/data-access/offering.model';
 import { AuthService } from '../../../core/auth/auth.service';
-import { TeamCategory, TeamEvent } from '../data-access/team-api.model';
+import { TeamCategory, TeamEvent } from '../../../features/services/data-access/team-api.model';
 
 type WorkspaceView = 'listing' | 'details' | 'booking' | 'my-bookings' | 'manage' | 'manage-bookings';
 type HeroPhoto = { src: string; alt: string };
@@ -81,6 +81,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private routeSubscription?: Subscription;
   private currentRouteKey = '';
+  private profileContextResolved = false;
   private toastTimer?: ReturnType<typeof setTimeout>;
   private heroTimer?: ReturnType<typeof setInterval>;
   heroSlideIndex = 0;
@@ -127,7 +128,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       // Hide the not-found state immediately while route data is being requested.
       this.loading = !this.offering;
       this.cdr.markForCheck();
-      void this.loadCategoriesAndRefresh(this.requestedOfferingId);
+      if (this.needsProfileContext && !this.profileContextResolved) {
+        void this.loadCategories(this.kind);
+      } else {
+        void this.loadCategoriesAndRefresh(this.requestedOfferingId);
+      }
     });
     void this.loadSignedInContext();
   }
@@ -146,6 +151,9 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   get collectionLabel(): string { return this.kind === 'venue' ? 'Venues' : this.kind === 'catering' ? 'Catering' : 'Services'; }
   get detailsPageName(): string { return this.kind === 'venue' ? 'Venue Details' : this.kind === 'catering' ? 'Catering Details' : 'Service Details'; }
   get bookingPageName(): string { return this.kind === 'venue' ? 'Venue Booking' : this.kind === 'catering' ? 'Catering Booking' : 'Service Booking'; }
+  private get needsProfileContext(): boolean { return this.view === 'my-bookings' || this.view === 'manage' || this.view === 'manage-bookings'; }
+  get providerAccessRequired(): boolean { return (this.view === 'manage' || this.view === 'manage-bookings') && this.profileContextResolved && !this.profileCompanyId; }
+  get providerAccessTitle(): string { return this.view === 'manage-bookings' ? 'Review booking requests from a provider account' : 'Manage your services from a provider account'; }
 
   get filteredOfferings(): Offering[] {
     let items = [...this.offerings];
@@ -224,13 +232,13 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         this.offering = this.withCategoryLabel(detail);
         this.cdr.markForCheck();
       } else if (this.view === 'manage') {
-        if (!this.profileCompanyId) throw new Error('Your company ID from the shared account API is required to manage offers.');
+        if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
         this.offerings = (await this.data.getManageableOfferings(this.profileCompanyId)).map((item) => this.withCategoryLabel(item));
       } else if (this.view === 'my-bookings') {
         if (!this.profileUserId) throw new Error('Your users.id from the shared account API is required to load bookings.');
         this.bookings = await this.data.getMyBookings(this.profileUserId);
       } else if (this.view === 'manage-bookings') {
-        if (!this.profileCompanyId) throw new Error('Your company ID from the shared account API is required to load booking requests.');
+        if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
         this.bookings = await this.data.getSellerBookings(this.profileCompanyId);
       } else {
         const result = await this.data.getMarketplaceOfferings(this.kind);
@@ -246,7 +254,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     } catch (error) {
       if (requestKey !== this.currentRouteKey) return;
       this.loadError = error instanceof Error ? error.message : 'Could not load data from the API.';
-      this.showToast(this.loadError);
+      if (!this.providerAccessRequired) this.showToast(this.loadError);
     } finally {
       // Every route attempt must leave the loading state, including a request that
       // completed after Angular already emitted a newer data/paramMap snapshot.
@@ -256,13 +264,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   }
 
   private async loadCategoriesAndRefresh(routeId?: string | null): Promise<void> {
-    const currentKind = this.kind;
-    const categoriesRequest = this.data.getActiveCategories(currentKind)
-      .then((categories) => { if (this.kind === currentKind) { this.activeCategories = categories; this.cdr.markForCheck(); } })
-      .catch((error) => {
-        if (this.kind === currentKind) this.activeCategories = [];
-        this.showToast(error instanceof Error ? error.message : 'Could not load categories.');
-      });
+    const categoriesRequest = this.loadCategories(this.kind);
 
     // Details and booking depend on the Services API only. Load them without waiting for
     // the shared categories API, which may be slow or unavailable.
@@ -270,21 +272,36 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     await categoriesRequest;
   }
 
+  private async loadCategories(kind: OfferingKind): Promise<void> {
+    try {
+      const categories = await this.data.getActiveCategories(kind);
+      if (this.kind === kind) this.activeCategories = categories;
+    } catch (error) {
+      if (this.kind === kind) this.activeCategories = [];
+      this.showToast(error instanceof Error ? error.message : 'Could not load categories.');
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
   private async loadSignedInContext(): Promise<void> {
     try {
       await this.auth.ready;
       const firebaseUid = this.auth.firebaseUser()?.uid;
-      if (!firebaseUid) return;
-      const context = await this.data.getSignedInUser(firebaseUid);
-      this.profileUserId = context.user.id;
-      this.profileCompanyId = context.serviceCompany?.id ?? null;
-      this.profileCompanyName = context.serviceCompany?.name ?? '';
-      this.cdr.markForCheck();
-      try { this.userEvents = await this.data.getUserEvents(context.user.id); }
-      catch { this.userEvents = []; }
-      await this.refresh();
+      if (firebaseUid) {
+        const context = await this.data.getSignedInUser(firebaseUid);
+        this.profileUserId = context.user.id;
+        this.profileCompanyId = context.serviceCompany?.id ?? null;
+        this.profileCompanyName = context.serviceCompany?.name ?? '';
+        this.cdr.markForCheck();
+        try { this.userEvents = await this.data.getUserEvents(context.user.id); }
+        catch { this.userEvents = []; }
+      }
     } catch (error) {
       this.showToast(error instanceof Error ? error.message : 'Could not load your shared account profile.');
+    } finally {
+      this.profileContextResolved = true;
+      if (this.needsProfileContext) await this.refresh();
     }
   }
 

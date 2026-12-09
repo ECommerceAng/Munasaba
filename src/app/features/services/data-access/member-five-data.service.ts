@@ -30,11 +30,11 @@ export class MemberFiveDataService {
   }
 
   async getSignedInUser(firebaseUid: string): Promise<{ user: TeamUser; serviceCompany: TeamCompany | null }> {
-    const users = await firstValueFrom(this.api.findUsersByFirebaseUid(firebaseUid));
+    const users = await firstValueFrom(this.api.findUsersByFirebaseUid(firebaseUid).pipe(timeout({ first: 8000 })));
     const user = users.find((item) => item.firebaseUid === firebaseUid);
     if (!user) throw new Error('Your Firebase account is not linked to a users.id in Member 1’s API yet.');
     let companies: TeamCompany[] = [];
-    try { companies = await firstValueFrom(this.api.listCompaniesByOwner(user.id)); }
+    try { companies = await firstValueFrom(this.api.listCompaniesByOwner(user.id).pipe(timeout({ first: 2500 }))); }
     catch { /* A customer account may not own a company; this must not block booking. */ }
     const serviceCompany = companies.find((company) =>
       company.status === 'approved' && (company.businessType === 'serviceProvider' || company.businessType === 'both'),
@@ -54,7 +54,7 @@ export class MemberFiveDataService {
 
   async getCompany(companyId: string): Promise<TeamCompany> {
     this.requireId(companyId, 'companies.id');
-    return firstValueFrom(this.api.getCompany(companyId));
+    return firstValueFrom(this.api.getCompany(companyId).pipe(timeout({ first: 5000 })));
   }
 
   async getManageableOfferings(companyId: string): Promise<Offering[]> {
@@ -165,12 +165,28 @@ export class MemberFiveDataService {
   }
 
   private async listBookingViews(filters: { userId?: string; companyId?: string }): Promise<Booking[]> {
-    const [bookings, services] = await Promise.all([
-      firstValueFrom(this.api.listBookings(filters)),
-      firstValueFrom(this.api.listServices()),
-    ]);
-    const byId = new Map(services.map((service) => [service.id, service]));
-    return bookings.map((booking) => this.toBooking(booking, byId.get(booking.serviceId)));
+    const bookings = await firstValueFrom(this.api.listBookings(filters).pipe(timeout({ first: 10000 })));
+    const serviceIds = [...new Set(bookings.map((booking) => booking.serviceId).filter(Boolean))];
+    const relatedServices = await Promise.all(serviceIds.map(async (id) => {
+      try {
+        return await firstValueFrom(this.api.getService(id).pipe(timeout({ first: 5000 })));
+      } catch {
+        // Keep the booking visible even if its linked service was removed or is unavailable.
+        return undefined;
+      }
+    }));
+    const byId = new Map(relatedServices.filter((service): service is ApiService => Boolean(service)).map((service) => [service.id, service]));
+    const companyIds = [...new Set(bookings.map((booking) => booking.companyId).filter(Boolean))];
+    const companyNames = await Promise.all(companyIds.map(async (id) => {
+      let request = this.companyNameRequests.get(id);
+      if (!request) {
+        request = this.getCompany(id).then((company) => company.name).catch(() => id);
+        this.companyNameRequests.set(id, request);
+      }
+      return [id, await request] as const;
+    }));
+    const companyNameById = new Map(companyNames);
+    return bookings.map((booking) => this.toBooking(booking, byId.get(booking.serviceId), companyNameById.get(booking.companyId)));
   }
 
   private async toOfferingWithCompany(service: ApiService): Promise<Offering> {
@@ -296,7 +312,7 @@ export class MemberFiveDataService {
     };
   }
 
-  private toBooking(booking: ApiBooking, service?: ApiService): Booking {
+  private toBooking(booking: ApiBooking, service?: ApiService, companyName = booking.companyId): Booking {
     const packageSnapshot = booking.packageSnapshot;
     return {
       id: booking.id,
@@ -304,7 +320,7 @@ export class MemberFiveDataService {
       bookingType: service ? this.toViewKind(service.type) : 'service',
       offeringTitle: service?.name ?? booking.serviceId,
       companyId: booking.companyId,
-      companyName: booking.companyId,
+      companyName,
       bookingDate: booking.bookingDate,
       startTime: booking.startTime,
       endTime: booking.endTime,
