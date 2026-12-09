@@ -14,7 +14,7 @@ import { SellerHome } from './pages/seller-home/seller-home';
 @NgModule({
 
   declarations: [ManageProductsComponent, InventoryManagementComponent, MyCompany, SellerHome],
-  imports: [SharedModule, SellerRoutingModuleو ManageOrders],
+  imports: [SharedModule, SellerRoutingModule, ManageOrders],
 
 })
 export class SellerModule {}
