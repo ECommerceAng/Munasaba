@@ -1,0 +1,272 @@
+import type { AvailabilityBlock, Rental } from './rental-api.models';
+
+export interface RentalPeriod {
+  startDate: string;
+  endDate: string;
+}
+
+export interface RentalSelection extends RentalPeriod {
+  quantity: number | null;
+}
+
+export interface RentalProduct {
+  id: string;
+  companyId: string;
+  name: string;
+  categoryId?: string;
+  stock: number;
+  dailyRate: number;
+  salePrice: number | null;
+  deliveryFee: number;
+  depositPerItem: number;
+  minimumDays: number;
+}
+
+export interface SplitRentalOffer {
+  product: RentalProduct;
+  quantity: number;
+  rentalCost: number;
+  deliveryFee: number;
+  deposit: number;
+  total: number;
+}
+
+/** Suggests a quantity split across separate equipment companies for the same dates. */
+export function suggestMultiCompanyRental(
+  product: RentalProduct,
+  catalog: readonly RentalProduct[],
+  reservations: readonly StockReservation[],
+  selection: RentalSelection,
+) {
+  const requested = selection.quantity;
+  const baseQuote = calculateRentalQuote(product, reservations, selection, requested);
+  if (!baseQuote || baseQuote.canRent || requested === null) return null;
+
+  const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+  const sameKind = (candidate: RentalProduct) => product.categoryId && candidate.categoryId
+    ? candidate.categoryId === product.categoryId
+    : normalize(candidate.name) === normalize(product.name);
+  const candidates = catalog
+    .filter(candidate => candidate.id !== product.id && candidate.companyId !== product.companyId && sameKind(candidate))
+    .map(candidate => {
+      const quote = calculateRentalQuote(candidate, reservations, selection, requested);
+      return { product: candidate, available: quote?.available ?? 0, days: quote?.days ?? 0 };
+    })
+    .filter(candidate => candidate.available > 0 && candidate.days > 0)
+    .sort((first, second) => first.product.dailyRate - second.product.dailyRate ||
+      first.product.deliveryFee - second.product.deliveryFee || first.product.companyId.localeCompare(second.product.companyId));
+
+  let remaining = requested;
+  const offers: SplitRentalOffer[] = [];
+  for (const candidate of [{ product, available: baseQuote.available, days: baseQuote.days }, ...candidates]) {
+    if (remaining <= 0) break;
+    const quantity = Math.min(remaining, candidate.available);
+    if (quantity < 1) continue;
+    const rentalCost = candidate.product.dailyRate * quantity * candidate.days;
+    const deposit = candidate.product.depositPerItem * quantity;
+    offers.push({
+      product: candidate.product,
+      quantity,
+      rentalCost,
+      deliveryFee: candidate.product.deliveryFee,
+      deposit,
+      total: rentalCost + deposit + candidate.product.deliveryFee,
+    });
+    remaining -= quantity;
+  }
+  if (!offers.some(offer => offer.product.companyId !== product.companyId)) return null;
+  return {
+    offers,
+    requestedQuantity: requested,
+    availableQuantity: requested - remaining,
+    complete: remaining === 0,
+    total: offers.reduce((sum, offer) => sum + offer.total, 0),
+  };
+}
+
+export interface StockReservation extends RentalPeriod {
+  productId: string;
+  companyId: string;
+  quantity: number | null;
+  kind: 'rental' | 'block';
+}
+
+export function getStockReservations(
+  rentals: readonly Rental[],
+  blocks: readonly AvailabilityBlock[],
+): StockReservation[] {
+  const rentalReservations = rentals
+    .filter(({ rentalStatus }) => rentalStatus === 'approved' || rentalStatus === 'delivered')
+    .flatMap(({ companyId, startDate, endDate, items }) =>
+      items.map(({ productId, quantity }) => ({
+        productId, companyId, startDate, endDate, quantity, kind: 'rental' as const,
+      })),
+    );
+  const blockedStock = blocks
+    .filter(({ status, resourceType }) => status === 'active' && resourceType === 'product')
+    .map(({ companyId, resourceId, startDate, endDate, blockedQuantity }) => ({
+      productId: resourceId,
+      companyId,
+      startDate,
+      endDate,
+      quantity: blockedQuantity,
+      kind: 'block' as const,
+    }));
+  return [...rentalReservations, ...blockedStock];
+}
+
+const millisecondsPerDay = 86_400_000;
+
+export function calendarDay(value: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) {
+    return NaN;
+  }
+  return timestamp / millisecondsPerDay;
+}
+
+function reservationEndDay(reservation: StockReservation): number {
+  return calendarDay(reservation.endDate) + Number(reservation.kind === 'block');
+}
+
+export function getDailyStock(product: RentalProduct, reservations: readonly StockReservation[], date: string) {
+  const day = calendarDay(date);
+  let booked = 0;
+  let blocked = 0;
+  for (const reservation of reservations) {
+    if (reservation.productId !== product.id || reservation.companyId !== product.companyId ||
+        !(calendarDay(reservation.startDate) <= day && day < reservationEndDay(reservation))) continue;
+    const amount = reservation.quantity ?? product.stock;
+    if (reservation.kind === 'block') blocked += amount;
+    else booked += amount;
+  }
+  return { date, booked, blocked, available: Math.max(0, product.stock - booked - blocked) };
+}
+
+export function nextCalendarDate(start: string, offset: number): string {
+  return new Date((calendarDay(start) + offset) * millisecondsPerDay).toISOString().slice(0, 10);
+}
+
+export function calculateLateReturn(
+  rental: Pick<Rental, 'startDate' | 'endDate' | 'items'>,
+  actualReturnDate: string,
+) {
+  const actual = calendarDay(actualReturnDate);
+  const start = calendarDay(rental.startDate);
+  const agreedReturn = calendarDay(rental.endDate);
+  if (!(agreedReturn > start && actual >= start)) return null;
+
+  const lateDays = Math.max(0, actual - agreedReturn);
+  const dailyTotal = rental.items.reduce((sum, item) => sum + item.unitDailyPrice * item.quantity, 0);
+  const lateFee = Math.round(dailyTotal * lateDays * 1000) / 1000;
+  return { lateDays, lateFee };
+}
+
+export function calculateRentalQuote(
+  product: RentalProduct,
+  bookings: readonly StockReservation[],
+  period: RentalPeriod,
+  quantity: number | null,
+) {
+  const start = calendarDay(period.startDate);
+  const end = calendarDay(period.endDate);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return null;
+  }
+  if (end - start < product.minimumDays) return null;
+  if (quantity === null || !Number.isInteger(quantity) || quantity < 1) {
+    return null;
+  }
+
+  const changes = new Map<number, number>();
+  for (const booking of bookings) {
+    if (booking.productId !== product.id || booking.companyId !== product.companyId) continue;
+    const firstDay = Math.max(start, calendarDay(booking.startDate));
+    const endDay = Math.min(end, reservationEndDay(booking));
+    if (!(firstDay < endDay)) continue;
+
+    const reserved = booking.quantity ?? product.stock;
+    changes.set(firstDay, (changes.get(firstDay) ?? 0) + reserved);
+    changes.set(endDay, (changes.get(endDay) ?? 0) - reserved);
+  }
+
+  let booked = 0;
+  let peakBooked = 0;
+  for (const [, change] of [...changes].sort(([first], [second]) => first - second)) {
+    booked += change;
+    peakBooked = Math.max(peakBooked, booked);
+  }
+
+  const days = end - start;
+  const available = Math.max(0, product.stock - peakBooked);
+  const rentalCost = product.dailyRate * quantity * days;
+  const deposit = product.depositPerItem * quantity;
+  return {
+    days,
+    peakBooked,
+    available,
+    canRent: quantity <= available,
+    rentalCost,
+    deposit,
+    total: rentalCost + product.deliveryFee + deposit,
+  };
+}
+
+export function comparePurchaseAndRental(
+  product: RentalProduct,
+  quote: NonNullable<ReturnType<typeof calculateRentalQuote>>,
+  quantity: number,
+) {
+  if (product.salePrice === null) return null;
+  const purchase = Math.round((product.salePrice * quantity + product.deliveryFee) * 1000) / 1000;
+  const rental = Math.round((quote.rentalCost + product.deliveryFee) * 1000) / 1000;
+  const difference = Math.round(Math.abs(purchase - rental) * 1000) / 1000;
+  const cheaper = purchase === rental ? 'equal' : purchase < rental ? 'purchase' : 'rental';
+  const rentalPerDay = Math.round(product.dailyRate * quantity * 1000);
+  const purchaseWithoutDelivery = Math.round(product.salePrice * quantity * 1000);
+  const purchaseCheaperFromDay = rentalPerDay > 0 ? Math.floor(purchaseWithoutDelivery / rentalPerDay) + 1 : null;
+  return {
+    purchase,
+    rental,
+    rentalPayable: Math.round(quote.total * 1000) / 1000,
+    refundableDeposit: quote.deposit,
+    difference,
+    cheaper,
+    purchaseCheaperFromDay,
+  };
+}
+
+export function suggestRentalAlternatives(
+  product: RentalProduct,
+  reservations: readonly StockReservation[],
+  selection: RentalSelection,
+) {
+  const { startDate, endDate, quantity } = selection;
+  const quote = calculateRentalQuote(product, reservations, selection, quantity);
+  if (!quote || quote.canRent || quantity === null) return null;
+
+  const reducedQuantity = quote.available > 0 ? quote.available : null;
+  if (quantity > product.stock) {
+    return { reducedQuantity, nextPeriod: null, exceedsStock: true };
+  }
+
+  const start = calendarDay(startDate);
+  // Moving the start forward can improve availability only once occupied stock is released.
+  const releaseDays = reservations
+    .filter(item => item.productId === product.id && item.companyId === product.companyId)
+    .map(reservationEndDay)
+    .filter(day => Number.isFinite(day) && day > start);
+  for (const releaseDay of [...new Set(releaseDays)].sort((first, second) => first - second)) {
+    const offset = releaseDay - start;
+    const period = {
+      startDate: nextCalendarDate(startDate, offset),
+      endDate: nextCalendarDate(endDate, offset),
+    };
+    if (calculateRentalQuote(product, reservations, period, quantity)?.canRent) {
+      return { reducedQuantity, nextPeriod: period, exceedsStock: false };
+    }
+  }
+
+  return { reducedQuantity, nextPeriod: null, exceedsStock: false };
+}

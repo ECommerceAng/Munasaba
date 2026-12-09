@@ -1,0 +1,48 @@
+import { OfferingKind } from './offering.model';
+
+import { ApiBookingStatus } from './member-five-api.contract';
+
+export type BookingStatus = ApiBookingStatus;
+
+/** Fields collected from the customer; identity comes from the shared account/profile API. */
+export interface CreateBookingInput {
+  offeringId: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  eventType: string;
+  guestsCount: number;
+  location: { city: string; area?: string; address?: string };
+  packageId?: string;
+  eventId?: string | null;
+  specialRequirements: string;
+}
+
+/** Booking resource returned by customer and seller booking endpoints. */
+export interface Booking {
+  id: string;
+  serviceId: string;
+  bookingType: OfferingKind;
+  offeringTitle: string;
+  companyId: string;
+  companyName: string;
+  bookingDate: string;
+  startTime: string;
+  endTime: string;
+  eventType: string;
+  guestsCount: number;
+  location: string;
+  packageId?: string;
+  packageName?: string;
+  userId: string;
+  specialRequirements: string;
+  totalPrice: number;
+  currency: 'JOD';
+  status: BookingStatus;
+  createdAt: string;
+}
+
+export interface BookingStatusUpdate {
+  status: BookingStatus;
+  note?: string;
+}

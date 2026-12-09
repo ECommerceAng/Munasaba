@@ -1,0 +1,12 @@
+<section class="seller-page container">
+  <h1>Dashboard</h1>
+  <p class="muted">Welcome, {{ auth.profile()?.fullName }}.</p>
+
+  <div class="cards">
+    <a class="card" routerLink="/seller/company">
+      <strong>My company</strong>
+      <span class="muted">Edit your company profile</span>
+    </a>
+    <!-- Teammates: add cards for products, services, orders, bookings... -->
+  </div>
+</section>

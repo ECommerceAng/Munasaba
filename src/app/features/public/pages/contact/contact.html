@@ -1,0 +1,33 @@
+<section class="page container">
+  <h1>{{ 'contact.title' | t }}</h1>
+  <p class="muted">{{ 'contact.subtitle' | t }}</p>
+
+  @if (sent()) {
+    <p class="success-text">{{ 'contact.sent' | t }}</p>
+  }
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-field">
+      <label for="name">{{ 'contact.name' | t }}</label>
+      <input id="name" type="text" formControlName="name" />
+    </div>
+    <div class="form-field">
+      <label for="email">{{ 'contact.email' | t }}</label>
+      <input id="email" type="email" formControlName="email" />
+    </div>
+    <div class="form-field">
+      <label for="subject">{{ 'contact.subject' | t }}</label>
+      <input id="subject" type="text" formControlName="subject" />
+    </div>
+    <div class="form-field">
+      <label for="message">{{ 'contact.message' | t }}</label>
+      <textarea id="message" rows="5" formControlName="message"></textarea>
+    </div>
+
+    @if (form.touched && form.invalid) {
+      <p class="error-text">{{ 'contact.required' | t }}</p>
+    }
+
+    <button class="btn" type="submit">{{ 'contact.send' | t }}</button>
+  </form>
+</section>

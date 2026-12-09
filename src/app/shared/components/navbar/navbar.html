@@ -8,22 +8,49 @@
 
     <nav class="nav" [class.open]="menuOpen" (click)="menuOpen = false">
       @for (link of links; track link.path) {
-        <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+        <a [routerLink]="link.path" routerLinkActive="active">{{ link.key | t }}</a>
+      }
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/services/my-bookings" routerLinkActive="active">My Bookings</a>
+      }
+      @if (auth.isSupplier() && (auth.profile()?.status === 'approved' || auth.profile()?.status === 'active')) {
+        <a routerLink="/services/manage" routerLinkActive="active">Manage Services</a>
+        <a routerLink="/services/manage-bookings" routerLinkActive="active">Manage Bookings</a>
       }
     </nav>
 
     <div class="actions">
+      <button class="lang" type="button" (click)="toggleLanguage()">
+        {{ prefs.language.lang() === 'ar' ? 'EN' : 'ع' }}
+      </button>
+      <select
+        class="currency"
+        aria-label="Currency"
+        [value]="prefs.currency.currency()"
+        (change)="changeCurrency($any($event.target).value)"
+      >
+        @for (c of prefs.currency.currencies; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+
       @if (auth.isLoggedIn()) {
         @if (auth.isAdmin()) {
-          <a class="btn btn-outline" routerLink="/admin">Admin</a>
+          <a class="btn btn-outline" routerLink="/admin">{{ 'nav.admin' | t }}</a>
         } @else if (auth.isSupplier()) {
-          <a class="btn btn-outline" [routerLink]="auth.profile()?.status === 'approved' || auth.profile()?.status === 'active' ? '/seller' : '/account/status'">Dashboard</a>
+          <a class="btn btn-outline" [routerLink]="dashboardUrl">{{ 'nav.dashboard' | t }}</a>
         }
-        <span class="user-email">{{ auth.profile()?.fullName || auth.firebaseUser()?.email }}</span>
-        <button class="btn btn-outline" type="button" (click)="logout()">Logout</button>
+        <details class="user-menu">
+          <summary>{{ auth.profile()?.fullName || auth.firebaseUser()?.email }}</summary>
+          <div class="menu card" (click)="$any($event.currentTarget).parentElement.open = false">
+            <a routerLink="/account/profile">{{ 'nav.profile' | t }}</a>
+            <a routerLink="/account/addresses">{{ 'nav.addresses' | t }}</a>
+            <button type="button" (click)="logout()">{{ 'nav.logout' | t }}</button>
+          </div>
+        </details>
       } @else {
-        <a class="btn btn-outline" routerLink="/account/login">Login</a>
-        <a class="btn" routerLink="/account/register">Register</a>
+        <a class="btn btn-outline" routerLink="/account/login">{{ 'nav.login' | t }}</a>
+        <a class="btn" routerLink="/account/register">{{ 'nav.register' | t }}</a>
       }
     </div>
   </div>
