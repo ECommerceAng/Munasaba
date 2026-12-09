@@ -151,12 +151,14 @@ export class MemberFiveDataService {
 
   async getMyBookings(userId: string): Promise<Booking[]> {
     this.requireId(userId, 'users.id');
-    return this.listBookingViews({ userId });
+    const bookings = await this.listBookingViews({ userId });
+    return bookings.filter((booking) => booking.userId === userId);
   }
 
   async getSellerBookings(companyId: string): Promise<Booking[]> {
     this.requireId(companyId, 'companies.id');
-    return this.listBookingViews({ companyId });
+    const bookings = await this.listBookingViews({ companyId });
+    return bookings.filter((booking) => booking.companyId === companyId);
   }
 
   async updateBookingStatus(id: string, update: BookingStatusUpdate, changedBy: string): Promise<Booking | undefined> {
