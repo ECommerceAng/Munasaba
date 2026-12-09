@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { joMobileValidator, normalizeJoMobile } from '@shared/validators/phone.validator';
 import { AuthService } from '@core/auth/auth.service';
 
 @Component({
@@ -18,7 +19,7 @@ export class Profile {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     fullName: [this.user?.fullName ?? '', Validators.required],
-    phone: [this.user?.phone ?? '', [Validators.required, Validators.pattern(/^\+?[0-9 ]{7,15}$/)]],
+    phone: [this.user?.phone ?? '', [Validators.required, joMobileValidator]],
     avatar: [this.user?.avatar ?? ''],
   });
 
@@ -31,7 +32,8 @@ export class Profile {
     this.message.set('');
     this.error.set('');
     try {
-      await this.auth.updateProfile(this.form.getRawValue());
+      const v = this.form.getRawValue();
+      await this.auth.updateProfile({ ...v, phone: normalizeJoMobile(v.phone)! });
       this.message.set('Profile saved.');
       this.form.markAsPristine();
     } catch {

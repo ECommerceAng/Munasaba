@@ -11,7 +11,7 @@ const emptyOn404 = <T>(err: HttpErrorResponse): Observable<T[]> =>
 @Injectable({ providedIn: 'root' })
 export class CompaniesApiService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiUrl}/companies`;
+  private readonly url = `${environment.api.accounts}/companies`;
 
   /** Approved companies only (public listing). */
   getApproved(): Observable<Company[]> {

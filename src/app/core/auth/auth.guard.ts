@@ -8,9 +8,19 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.ready;
-  return auth.isLoggedIn()
-    ? true
-    : router.createUrlTree(['/account/login'], { queryParams: { returnUrl: state.url } });
+  if (!auth.isLoggedIn()) {
+    return router.createUrlTree(['/account/login'], { queryParams: { returnUrl: state.url } });
+  }
+  return auth.emailVerified() ? true : router.createUrlTree(['/account/verify-email']);
+};
+
+/** Logged in but email not confirmed yet (verify-email page). */
+export const unverifiedGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ready;
+  if (!auth.isLoggedIn()) return router.createUrlTree(['/account/login']);
+  return auth.emailVerified() ? router.createUrlTree([auth.homeUrlFor(auth.profile())]) : true;
 };
 
 /** Only signed-out users (login / register pages). */
@@ -34,6 +44,9 @@ export function roleGuard(roles: UserRole[], options: { allowPending?: boolean }
 
     if (!auth.isLoggedIn()) {
       return router.createUrlTree(['/account/login'], { queryParams: { returnUrl: state.url } });
+    }
+    if (!auth.emailVerified()) {
+      return router.createUrlTree(['/account/verify-email']);
     }
     const user = auth.profile();
     if (!user || !roles.includes(user.role)) {

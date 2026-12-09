@@ -1,0 +1,46 @@
+<section class="auth-page">
+  <div class="card">
+    <h1>Confirm your email</h1>
+    <p>
+      Enter the 6-digit code we sent to <strong>{{ auth.firebaseUser()?.email }}</strong>.
+      The code is valid for 5 minutes.
+    </p>
+
+    @if (message()) {
+      <p class="success-text">{{ message() }}</p>
+    }
+    @if (error()) {
+      <p class="error-text">{{ error() }}</p>
+    }
+
+    <form (ngSubmit)="verify()" novalidate>
+      <div class="form-field">
+        <label for="code">Code</label>
+        <input
+          id="code"
+          class="otp-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="______"
+          [formControl]="code"
+        />
+        @if (code.touched && code.invalid) {
+          <span class="error-text">Enter the 6 digits.</span>
+        }
+      </div>
+
+      <button class="btn" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Checking…' : 'Verify' }}
+      </button>
+    </form>
+
+    <div class="links">
+      <button class="text-btn" type="button" (click)="send()" [disabled]="cooldown() > 0 || sending()">
+        {{ sending() ? 'Sending…' : cooldown() > 0 ? 'Send a new code in ' + cooldown() + 's' : 'Send a new code' }}
+      </button>
+      <button class="text-btn" type="button" (click)="logout()">Use another account</button>
+    </div>
+  </div>
+</section>

@@ -8,6 +8,7 @@ import { SellerLayout } from './layouts/seller-layout/seller-layout';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
 import { SharedModule } from './shared/shared-module';
 import { PreferencesService } from './core/preferences/preferences.service';
+import { IdleLogoutService } from './core/auth/idle-logout.service';
 
 @NgModule({
   declarations: [App, PublicLayout, SellerLayout, AdminLayout],
@@ -18,6 +19,7 @@ import { PreferencesService } from './core/preferences/preferences.service';
     // start language/currency (applies RTL + saved preferences)
     provideAppInitializer(() => {
       inject(PreferencesService);
+      inject(IdleLogoutService).start(); // auto logout after 30 min without activity
     }),
   ],
   bootstrap: [App],

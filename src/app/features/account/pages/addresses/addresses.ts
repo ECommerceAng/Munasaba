@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { joMobileValidator, normalizeJoMobile } from '@shared/validators/phone.validator';
 import { AuthService } from '@core/auth/auth.service';
 import { Address } from '@core/models/user.model';
 
@@ -23,7 +24,7 @@ export class Addresses {
     city: ['', Validators.required],
     street: ['', Validators.required],
     details: [''],
-    phone: [this.auth.profile()?.phone ?? '', Validators.pattern(/^\+?[0-9 ]{7,15}$/)],
+    phone: [this.auth.profile()?.phone ?? '', joMobileValidator],
     isDefault: [false],
   });
 
@@ -49,7 +50,7 @@ export class Addresses {
     const value = this.form.getRawValue();
     const id = this.editingId() === 'new' ? Date.now().toString() : this.editingId()!;
     let list = this.addresses().filter((a) => a.id !== id);
-    const updated: Address = { id, ...value };
+    const updated: Address = { id, ...value, phone: normalizeJoMobile(value.phone) ?? '' };
     if (updated.isDefault) list = list.map((a) => ({ ...a, isDefault: false }));
     // keep the original order when editing
     const index = this.addresses().findIndex((a) => a.id === id);
