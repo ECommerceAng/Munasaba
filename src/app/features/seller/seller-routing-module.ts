@@ -5,15 +5,8 @@ import { MyCompany } from './pages/my-company/my-company';
 import { SellerHome } from './pages/seller-home/seller-home';
 
 const routes: Routes = [
-  // Pending suppliers can open this one (they need it to get approved)
-  { path: 'company', component: MyCompany },
-
-  // Everything below needs an APPROVED account. Teammates: add seller pages here.
-  {
-    path: '',
-    canActivate: [approvedGuard],
-    children: [{ path: '', component: SellerHome }],
-  },
+  { path: 'rentals', loadComponent: () => import('../rentals/pages/rental-management').then(m => m.RentalManagement) },
+  { path: 'availability', loadComponent: () => import('../rentals/pages/rental-management').then(m => m.RentalManagement), data: { calendar: true } },
 ];
 
 @NgModule({

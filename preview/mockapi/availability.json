@@ -1,0 +1,16 @@
+[
+  {
+    "id": "1",
+    "companyId": "1",
+    "resourceId": "1",
+    "resourceType": "product",
+    "startDate": "2026-12-19",
+    "endDate": "2026-12-20",
+    "startTime": null,
+    "endTime": null,
+    "blockedQuantity": 5,
+    "reason": "maintenance",
+    "status": "active",
+    "createdAt": "2026-12-08T10:00:00Z"
+  }
+]
