@@ -1,0 +1,25 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a routerLink="/" class="brand">Munasaba</a>
+
+    <button class="menu-toggle" type="button" (click)="menuOpen = !menuOpen" aria-label="Menu">
+      ☰
+    </button>
+
+    <nav class="nav" [class.open]="menuOpen" (click)="menuOpen = false">
+      @for (link of links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+      }
+    </nav>
+
+    <div class="actions">
+      @if (auth.isLoggedIn()) {
+        <span class="user-email">{{ auth.user()?.email }}</span>
+        <button class="btn btn-outline" type="button" (click)="logout()">Logout</button>
+      } @else {
+        <a class="btn btn-outline" routerLink="/account/login">Login</a>
+        <a class="btn" routerLink="/account/register">Register</a>
+      }
+    </div>
+  </div>
+</header>
