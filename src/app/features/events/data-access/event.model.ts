@@ -9,6 +9,8 @@ export interface EventRequirement {
   quantity: number;
   /** products.id once the item is linked to a real product, otherwise null. */
   productId: string | null;
+  /** services.id (service, venue or catering) once linked; missing on older records. */
+  serviceId?: string | null;
   status: RequirementStatus;
 }
 
@@ -104,11 +106,30 @@ export function newEvent(userId: string): Omit<EventItem, 'id'> {
 /** products (member 02) */
 export interface ProductSummary {
   id: string;
+  companyId: string;
   name: string;
+  status: string;
   offerType: 'sale' | 'rent' | 'both';
   salePrice: number;
   dailyRentalPrice: number;
   totalQuantity: number;
+}
+
+/** services (member 05): services, venues and catering share one resource. */
+export interface ServiceSummary {
+  id: string;
+  companyId: string;
+  name: string;
+  type: 'service' | 'venue' | 'catering';
+  price: number;
+  pricingType: string;
+  status: string;
+}
+
+/** companies (member 01) */
+export interface CompanySummary {
+  id: string;
+  name: string;
 }
 
 /** orders (member 03) */
@@ -130,4 +151,54 @@ export interface RentalSummary {
   endDate: string;
   totalPrice: number;
   rentalStatus: string;
+}
+
+/** aiSessions (member 06): one saved AI result (Eventora guide, 21 fields). */
+export interface AiSession {
+  id: string;
+  userId: string;
+  eventId: string | null;
+  featureType: string;
+  title: string;
+  input: object;
+  output: object;
+  messages: { role: string; content: string }[];
+  recommendations: { type: string; id: string }[];
+  processingMethod: 'local-algorithm' | 'local-model' | 'remote-model';
+  modelName: string | null;
+  status: 'completed' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+  provider: 'ollama' | 'angular' | 'nvidia';
+  promptVersion: string | null;
+  processingTimeMs: number | null;
+  dataReferences: { resource: string; id: string }[];
+  analyzedAt: string | null;
+  validationStatus: 'notChecked' | 'validated' | 'invalid';
+  errorMessage: string | null;
+}
+
+/** Full aiSessions record with empty defaults (MockAPI fills missing fields with junk). */
+export function newAiSession(
+  fields: Pick<AiSession, 'userId' | 'eventId' | 'featureType' | 'title' | 'input' | 'output'> &
+    Partial<AiSession>,
+): Omit<AiSession, 'id'> {
+  const now = new Date().toISOString();
+  return {
+    messages: [],
+    recommendations: [],
+    processingMethod: 'remote-model',
+    modelName: null,
+    status: 'completed',
+    createdAt: now,
+    updatedAt: now,
+    provider: 'nvidia',
+    promptVersion: null,
+    processingTimeMs: null,
+    dataReferences: [],
+    analyzedAt: now,
+    validationStatus: 'validated',
+    errorMessage: null,
+    ...fields,
+  };
 }

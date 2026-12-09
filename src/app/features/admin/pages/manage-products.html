@@ -1,0 +1,43 @@
+<section aria-labelledby="products-title" [attr.aria-busy]="loading()">
+  <header class="heading"><p class="eyebrow">PRODUCT MODERATION</p><h1 id="products-title">Manage products</h1><p class="muted">Review and manage products listed for sale and rent.</p></header>
+  @if (loading()) { <p class="notice" role="status">Loading products…</p> }
+  @if (error()) { <p class="notice error-text" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success-text" role="status">{{ message() }}</p> }
+  <div class="summary">@for (item of summary(); track item.label) { <article><span>{{ item.label }}</span><strong>{{ loaded() ? (item.count | number) : '—' }}</strong></article> }</div>
+  <section class="panel" aria-label="Product directory">
+    <div class="filters"><label>Search products<input type="search" placeholder="Product name, ID, company, or category" [ngModel]="query()" (ngModelChange)="search($event)" /></label><label>Listing type<select [ngModel]="offerType()" (ngModelChange)="filterOffer($event)"><option value="">All listings</option><option value="sale">For sale (including both)</option><option value="rent">For rent (including both)</option></select></label><label>Status<select [ngModel]="status()" (ngModelChange)="filterStatus($event)"><option value="">All statuses</option>@for (value of statuses(); track value) { <option [value]="value">{{ value | titlecase }}</option> }</select></label></div>
+    @if (loaded()) {
+      <p class="muted" aria-live="polite">{{ filtered().length | number }} products found</p>
+      @if (!filtered().length) { <p class="empty">{{ products().length ? 'No products match your filters.' : 'No products have been listed yet.' }}</p> }
+      @else {
+        <div class="table-wrap"><table><caption class="sr-only">Products listed for sale and rent</caption><thead><tr><th scope="col">Product</th><th scope="col">Listing</th><th scope="col">Prices</th><th scope="col">Stock</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
+          @for (product of visible(); track product.id) { <tr><td><strong>{{ product.name || 'Unnamed product' }}</strong><small class="muted">#{{ product.id }} · Company #{{ product.companyId }}</small></td><td>{{ offerLabel(product.offerType) }}</td><td>@if (product.offerType === 'sale' || product.offerType === 'both') { <span>Sale: {{ product.salePrice | number:'1.0-2' }}</span> } @if (product.offerType === 'rent' || product.offerType === 'both') { <span>Daily: {{ product.dailyRentalPrice | number:'1.0-2' }}</span> }</td><td>{{ product.totalQuantity | number }}<small class="muted">Sold: {{ product.soldQuantity | number }}</small></td><td><span class="badge">{{ product.status | titlecase }}</span></td><td><div class="row-actions"><button class="btn btn-outline" type="button" (click)="open(product, 'view')" [disabled]="saving()" [attr.aria-label]="'View ' + product.name">View</button><button class="btn btn-outline" type="button" (click)="open(product, 'edit')" [disabled]="saving()" [attr.aria-label]="'Edit ' + product.name">Edit</button><button class="btn btn-outline danger" type="button" (click)="open(product, 'delete')" [disabled]="saving()" [attr.aria-label]="'Delete ' + product.name">Delete</button></div></td></tr> }
+        </tbody></table></div>
+        <nav class="pagination" aria-label="Product pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav>
+      }
+    }
+  </section>
+  <dialog #productDialog aria-labelledby="product-dialog-title" (cancel)="$event.preventDefault(); close()">
+    <header class="dialog-heading"><div><p class="eyebrow">PRODUCT REVIEW</p><h2 id="product-dialog-title">{{ mode() | titlecase }} product</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Close</button></header>
+    @if (selected(); as product) {
+      <h3>{{ product.name }}</h3><p class="muted">Product #{{ product.id }} · {{ offerLabel(product.offerType) }}</p>
+      @if (mode() === 'view') {
+        <p class="description">{{ product.description || 'No description provided.' }}</p>
+        <dl><div><dt>Company / category</dt><dd>#{{ product.companyId }} / #{{ product.categoryId }}</dd></div><div><dt>Status</dt><dd>{{ product.status | titlecase }}</dd></div><div><dt>Condition</dt><dd>{{ product.condition || 'Not provided' }}</dd></div><div><dt>Location</dt><dd>{{ details(product.location) }}</dd></div><div><dt>Total / sold quantity</dt><dd>{{ product.totalQuantity }} / {{ product.soldQuantity }}</dd></div>
+        @if (product.offerType !== 'rent') { <div><dt>Sale price</dt><dd>{{ product.salePrice | number:'1.0-2' }}</dd></div> }
+        @if (product.offerType !== 'sale') { <div><dt>Daily / weekly rental price</dt><dd>{{ product.dailyRentalPrice | number:'1.0-2' }} / {{ product.weeklyRentalPrice | number:'1.0-2' }}</dd></div><div><dt>Rental terms</dt><dd>{{ details(product.rentalTerms) }}</dd></div><div><dt>Security deposit</dt><dd>{{ product.securityDeposit | number:'1.0-2' }}</dd></div> }
+        <div><dt>Delivery fee</dt><dd>{{ product.deliveryFee | number:'1.0-2' }}</dd></div><div><dt>Specifications</dt><dd>{{ details(product.specifications) }}</dd></div></dl>
+      }
+      @if (mode() === 'edit') {
+        <form [formGroup]="form" (ngSubmit)="save()"><fieldset [disabled]="saving()"><div class="edit-fields"><label class="wide">Product name<input formControlName="name" maxlength="150" /></label><label class="wide">Description<textarea formControlName="description" maxlength="4000" rows="3"></textarea></label><label>Total quantity<input type="number" min="0" step="1" formControlName="totalQuantity" /></label><label>Status<select formControlName="status">@for (value of statuses(); track value) { <option [value]="value">{{ value | titlecase }}</option> }</select></label>
+          @if (product.offerType !== 'rent') { <label>Sale price<input type="number" min="0" step="any" formControlName="salePrice" /></label> } @if (product.offerType !== 'sale') { <label>Daily rental price<input type="number" min="0" step="any" formControlName="dailyRentalPrice" /></label><label>Weekly rental price<input type="number" min="0" step="any" formControlName="weeklyRentalPrice" /></label> }
+        </div>@if (form.touched && form.invalid) { <p class="error-text" role="alert">Enter a name, non-negative prices, and a whole-number quantity.</p> }<button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button></fieldset></form>
+      }
+      @if (mode() === 'delete') {
+        <p>Delete this product permanently? This cannot be undone.</p><p class="notice">Products referenced by any customer order or rental cannot be deleted. We will verify their latest history before removal.</p>
+        <div class="row-actions"><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Keep product</button><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Checking history…' : 'Confirm delete' }}</button></div>
+      }
+      @if (actionError()) { <p class="error-text" role="alert">{{ actionError() }}</p> }
+    }
+  </dialog>
+</section>

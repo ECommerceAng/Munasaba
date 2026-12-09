@@ -2,7 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { EventItem, OrderSummary, ProductSummary, RentalSummary } from './event.model';
+import {
+  AiSession,
+  CompanySummary,
+  EventItem,
+  OrderSummary,
+  ProductSummary,
+  RentalSummary,
+  ServiceSummary,
+} from './event.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventsService {
@@ -48,11 +56,32 @@ export class EventsService {
     return this.http.delete<EventItem>(`${this.url}/${id}`);
   }
 
+  saveAiSession(session: Omit<AiSession, 'id'>): Observable<AiSession> {
+    return this.http.post<AiSession>(`${environment.api.eventPlanning}/aiSessions`, session);
+  }
+
   // Read-only lookups in other members' APIs.
 
-  /** Products whose name contains the text (case-insensitive). */
+  /** Active products whose name contains the text (case-insensitive). */
   searchProducts(text: string): Observable<ProductSummary[]> {
-    return this.list<ProductSummary>(`${environment.api.marketplace}/products`, { name: text });
+    return this.list<ProductSummary>(`${environment.api.marketplace}/products`, {
+      name: text,
+    }).pipe(map((list) => list.filter((p) => p.status === 'active')));
+  }
+
+  /** Active services, venues and catering whose name contains the text. */
+  searchServices(text: string): Observable<ServiceSummary[]> {
+    return this.list<ServiceSummary>(`${environment.api.services}/services`, { name: text }).pipe(
+      map((list) => list.filter((x) => x.status === 'active')),
+    );
+  }
+
+  getService(id: string): Observable<ServiceSummary> {
+    return this.http.get<ServiceSummary>(`${environment.api.services}/services/${id}`);
+  }
+
+  listCompanies(): Observable<CompanySummary[]> {
+    return this.list<CompanySummary>(`${environment.api.accounts}/companies`, {});
   }
 
   getProduct(id: string): Observable<ProductSummary> {
