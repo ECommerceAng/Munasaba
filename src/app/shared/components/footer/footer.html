@@ -1,11 +1,11 @@
 <footer class="footer">
   <div class="container footer-inner">
-    <span>© {{ year }} Munasaba</span>
+    <span>© {{ year }} Munasaba. {{ 'footer.rights' | t }}</span>
     <nav>
-      <a routerLink="/">Home</a>
-      <a routerLink="/venues">Venues</a>
-      <a routerLink="/services">Services</a>
-      <a routerLink="/shop">Shop</a>
+      <a routerLink="/">{{ 'nav.home' | t }}</a>
+      <a routerLink="/companies">{{ 'nav.companies' | t }}</a>
+      <a routerLink="/about">{{ 'nav.about' | t }}</a>
+      <a routerLink="/contact">{{ 'nav.contact' | t }}</a>
     </nav>
   </div>
 </footer>

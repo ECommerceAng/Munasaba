@@ -9,7 +9,8 @@ const routes: Routes = [
   {
     path: 'seller',
     component: SellerLayout,
-    canActivate: [roleGuard(['equipmentOwner', 'serviceProvider'])],
+    // allowPending: pending suppliers can reach /seller/company; other seller pages use approvedGuard
+    canActivate: [roleGuard(['equipmentOwner', 'serviceProvider'], { allowPending: true })],
     children: [
       {
         path: '',
@@ -66,12 +67,19 @@ const routes: Routes = [
         loadChildren: () => import('./features/shop/shop-module').then((m) => m.ShopModule),
       },
       {
+        path: 'companies',
+        loadChildren: () =>
+          import('./features/companies/companies-module').then((m) => m.CompaniesModule),
+      },
+      {
         path: 'account',
         loadChildren: () =>
           import('./features/account/account-module').then((m) => m.AccountModule),
       },
       { path: 'ai', loadChildren: () => import('./features/ai/ai-module').then((m) => m.AiModule) },
       { path: '', redirectTo: '/marketplace/products', pathMatch: 'full' },
+      { path: 'home', loadChildren: () => import('./features/public/public-module').then((m) => m.PublicModule) },
+      { path: '', loadChildren: () => import('./features/public/public-module').then((m) => m.PublicModule) },
     ],
   },
 ];
