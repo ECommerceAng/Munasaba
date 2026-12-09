@@ -1,0 +1,56 @@
+<section class="auth-page">
+  <div class="card">
+    <h1>Create account</h1>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-field">
+        <span>Account type</span>
+        <div class="account-types">
+          @for (type of accountTypes; track type.value) {
+            <label [class.selected]="form.controls.accountType.value === type.value">
+              <input type="radio" formControlName="accountType" [value]="type.value" />
+              {{ type.label }}
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" autocomplete="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="error-text">Enter a valid email.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input id="password" type="password" formControlName="password" autocomplete="new-password" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="error-text">At least 6 characters.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
+          <span class="error-text">Passwords don't match.</span>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error-text">{{ error() }}</p>
+      }
+
+      <button class="btn" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Creating account…' : 'Register' }}
+      </button>
+    </form>
+
+    <div class="links">
+      <span>Already have an account?</span>
+      <a routerLink="/account/login">Login</a>
+    </div>
+  </div>
+</section>
