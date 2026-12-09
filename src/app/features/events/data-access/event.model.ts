@@ -44,6 +44,10 @@ export interface EventItem {
   layoutPreferences: object;
 }
 
+/** Shown when the signed-in user has no record in the users API. */
+export const NO_PROFILE =
+  'Your profile is not set up yet. Please contact support or register again.';
+
 export const EVENT_TYPES = [
   'conference',
   'wedding',

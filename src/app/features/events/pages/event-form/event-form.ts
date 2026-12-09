@@ -2,10 +2,16 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { CurrentUserService, NO_PROFILE } from '@core/users/current-user.service';
+import { AuthService } from '@core/auth/auth.service';
 import { dateRangeValidator, today } from '@shared/validators/date-range.validator';
 import { EventsService } from '../../data-access/events.service';
-import { EVENT_STATUSES, EVENT_TYPES, EventItem, newEvent } from '../../data-access/event.model';
+import {
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  EventItem,
+  NO_PROFILE,
+  newEvent,
+} from '../../data-access/event.model';
 
 /** Create Event (/events/new) and Edit Event (/events/:id/edit). */
 @Component({
@@ -16,7 +22,7 @@ import { EVENT_STATUSES, EVENT_TYPES, EventItem, newEvent } from '../../data-acc
 })
 export class EventForm {
   private readonly api = inject(EventsService);
-  private readonly currentUser = inject(CurrentUserService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
@@ -87,7 +93,8 @@ export class EventForm {
       if (this.id) {
         saved = await firstValueFrom(this.api.update(this.id, changes));
       } else {
-        const userId = await this.currentUser.id();
+        await this.auth.ready;
+        const userId = this.auth.profile()?.id;
         if (!userId) {
           this.error.set(NO_PROFILE);
           return;

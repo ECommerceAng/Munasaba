@@ -85,7 +85,11 @@ export class AuthService {
           preferences: { language: 'en', currency: 'JOD' },
           createdAt: new Date().toISOString(),
         }),
-      );
+      ).catch(async (err) => {
+        // Login without a profile is a broken account: remove it so the person can register again.
+        await cred.user.delete();
+        throw err;
+      });
       this.profile.set(created);
       return created;
     } finally {

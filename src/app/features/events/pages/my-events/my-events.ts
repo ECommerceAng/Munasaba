@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CurrentUserService, NO_PROFILE } from '@core/users/current-user.service';
+import { AuthService } from '@core/auth/auth.service';
 import { EventsService } from '../../data-access/events.service';
-import { EventItem } from '../../data-access/event.model';
+import { EventItem, NO_PROFILE } from '../../data-access/event.model';
 
 @Component({
   selector: 'app-my-events',
@@ -12,7 +12,7 @@ import { EventItem } from '../../data-access/event.model';
 })
 export class MyEvents {
   private readonly api = inject(EventsService);
-  private readonly currentUser = inject(CurrentUserService);
+  private readonly auth = inject(AuthService);
 
   protected readonly events = signal<EventItem[]>([]);
   protected readonly loading = signal(true);
@@ -24,7 +24,8 @@ export class MyEvents {
 
   private async load(): Promise<void> {
     try {
-      const userId = await this.currentUser.id();
+      await this.auth.ready;
+      const userId = this.auth.profile()?.id;
       if (!userId) {
         this.error.set(NO_PROFILE);
         return;
