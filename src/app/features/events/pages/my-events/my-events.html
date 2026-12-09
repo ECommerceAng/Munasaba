@@ -1,0 +1,52 @@
+<section class="container page">
+  <div class="page-head">
+    <h1>My Events</h1>
+    <a class="btn" routerLink="/events/new">+ Create Event</a>
+  </div>
+
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else if (!events().length && !error()) {
+    <div class="card empty">
+      <p>You have no events yet.</p>
+      <a class="btn" routerLink="/events/new">Create your first event</a>
+    </div>
+  } @else {
+    <ul class="grid">
+      @for (e of events(); track e.id) {
+        <li class="card">
+          <div class="row">
+            <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
+            <span class="muted">{{ e.eventType }}</span>
+          </div>
+          <h2>
+            <a [routerLink]="['/events', e.id]">{{ e.name }}</a>
+          </h2>
+          <p class="muted">
+            {{ e.startDate | date: 'mediumDate' }}
+            @if (e.endDate && e.endDate !== e.startDate) {
+              – {{ e.endDate | date: 'mediumDate' }}
+            }
+            · {{ e.location.city }}
+          </p>
+          <p>{{ e.guestsCount }} guests · {{ e.budget | number }} JOD</p>
+
+          <div class="progress" [attr.aria-label]="'Requirements ' + progress(e) + '% done'">
+            <div [style.width.%]="progress(e)"></div>
+          </div>
+          <small class="muted">{{ progress(e) }}% of requirements done</small>
+
+          <div class="actions">
+            <a class="btn btn-outline" [routerLink]="['/events', e.id]">Open</a>
+            <a class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
+            <button class="btn btn-danger" type="button" (click)="remove(e)">Delete</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

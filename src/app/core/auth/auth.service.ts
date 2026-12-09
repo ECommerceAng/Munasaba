@@ -1,4 +1,5 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { initializeApp } from 'firebase/app';
 import {
   Auth,
@@ -11,56 +12,125 @@ import {
   signOut,
 } from 'firebase/auth';
 import { environment } from '../../../environments/environment';
-import { AccountType } from './account-type';
+import { UsersApiService } from '../api/users-api.service';
+import { AppUser, RegisterRole, SUPPLIER_ROLES } from '../models/user.model';
+
+export interface RegisterData {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: RegisterRole;
+}
 
 /**
- * Firebase is used ONLY for authentication (email + password).
- * Profile data, account type, addresses, companies and vendor approval
- * belong to the external API — do not store them in Firebase.
+ * Firebase = login / register only (email + password).
+ * The user's profile (role, status, ...) lives in the external API (MockAPI /users).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly auth: Auth = getAuth(initializeApp(environment.firebase));
+  private readonly usersApi = inject(UsersApiService);
+  private registering = false;
 
-  /** Current Firebase user, or null when signed out. */
-  readonly user = signal<User | null>(null);
-  readonly isLoggedIn = computed(() => this.user() !== null);
+  /** Firebase user (null when signed out). */
+  readonly firebaseUser = signal<User | null>(null);
+  /** Profile from the API (role, status, fullName, ...). */
+  readonly profile = signal<AppUser | null>(null);
 
-  /** Resolves once Firebase has restored the session on page load. */
+  readonly isLoggedIn = computed(() => this.firebaseUser() !== null);
+  readonly role = computed(() => this.profile()?.role ?? null);
+  readonly isSupplier = computed(() => SUPPLIER_ROLES.includes(this.role()!));
+  readonly isAdmin = computed(() => this.role() === 'admin');
+
+  /** Resolves once the session (and profile) has been restored on page load. */
   readonly ready: Promise<void>;
 
   constructor() {
     this.ready = new Promise((resolve) => {
-      onAuthStateChanged(this.auth, (user) => {
-        this.user.set(user);
+      onAuthStateChanged(this.auth, async (user) => {
+        this.firebaseUser.set(user);
+        if (!user) {
+          this.profile.set(null);
+        } else if (!this.registering) {
+          await this.loadProfile(user.uid);
+        }
         resolve();
       });
     });
   }
 
-  async login(email: string, password: string): Promise<User> {
+  async login(email: string, password: string): Promise<AppUser | null> {
     const cred = await signInWithEmailAndPassword(this.auth, email, password);
-    return cred.user;
+    return this.loadProfile(cred.user.uid);
   }
 
-  async register(email: string, password: string, accountType: AccountType): Promise<User> {
-    const cred = await createUserWithEmailAndPassword(this.auth, email, password);
-    // TODO: when the external API is ready, send { uid, email, accountType } to it here.
-    void accountType;
-    return cred.user;
+  async register(data: RegisterData): Promise<AppUser> {
+    this.registering = true;
+    try {
+      const cred = await createUserWithEmailAndPassword(this.auth, data.email, data.password);
+      const isSupplier = SUPPLIER_ROLES.includes(data.role);
+      const created = await firstValueFrom(
+        this.usersApi.create({
+          firebaseUid: cred.user.uid,
+          fullName: data.fullName,
+          email: data.email,
+          phone: data.phone,
+          avatar: '',
+          role: data.role,
+          status: isSupplier ? 'pending' : 'active',
+          addresses: [],
+          wishlist: [],
+          cart: [],
+          preferences: { language: 'en', currency: 'JOD' },
+          createdAt: new Date().toISOString(),
+        }),
+      ).catch(async (err) => {
+        // Login without a profile is a broken account: remove it so the person can register again.
+        await cred.user.delete();
+        throw err;
+      });
+      this.profile.set(created);
+      return created;
+    } finally {
+      this.registering = false;
+    }
   }
 
   resetPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(this.auth, email);
   }
 
-  logout(): Promise<void> {
-    return signOut(this.auth);
+  async logout(): Promise<void> {
+    await signOut(this.auth);
+    this.profile.set(null);
   }
 
-  /** Token to send to the external API as `Authorization: Bearer <token>`. */
+  /** Token to send to a real API later as `Authorization: Bearer <token>`. */
   async getIdToken(): Promise<string | null> {
-    return (await this.user()?.getIdToken()) ?? null;
+    return (await this.firebaseUser()?.getIdToken()) ?? null;
+  }
+
+  /** Where to send the user right after login / register. */
+  homeUrlFor(user: AppUser | null): string {
+    if (!user) return '/';
+    if (user.role === 'admin') return '/admin';
+    if (SUPPLIER_ROLES.includes(user.role)) {
+      return user.status === 'approved' || user.status === 'active' ? '/seller' : '/account/status';
+    }
+    return '/';
+  }
+
+  private async loadProfile(uid: string): Promise<AppUser | null> {
+    try {
+      const user = await firstValueFrom(this.usersApi.getByFirebaseUid(uid));
+      this.profile.set(user);
+      return user;
+    } catch (err) {
+      console.error('Could not load user profile', err);
+      this.profile.set(null);
+      return null;
+    }
   }
 }
 

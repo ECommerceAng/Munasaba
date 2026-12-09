@@ -1,0 +1,30 @@
+<section class="auth-page">
+  <div class="card">
+    @if (auth.profile(); as user) {
+      <h1>Hi {{ user.fullName }}</h1>
+      @switch (user.status) {
+        @case ('pending') {
+          <p>Your supplier account is <strong>pending review</strong>. You'll get access to the dashboard once the admin approves it.</p>
+        }
+        @case ('rejected') {
+          <p class="error-text">Your supplier account was rejected. Please contact support.</p>
+        }
+        @case ('suspended') {
+          <p class="error-text">Your account is suspended. Please contact support.</p>
+        }
+        @default {
+          <p class="success-text">Your account is active.</p>
+          @if (auth.isSupplier()) {
+            <a class="btn" routerLink="/seller">Go to dashboard</a>
+          }
+        }
+      }
+    } @else {
+      <h1>Account</h1>
+      <p class="error-text">We couldn't load your profile from the server. Try again later.</p>
+    }
+    <div class="links">
+      <a routerLink="/">Back to home</a>
+    </div>
+  </div>
+</section>
