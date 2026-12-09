@@ -14,8 +14,8 @@
         <a routerLink="/services/my-bookings" routerLinkActive="active">My Bookings</a>
       }
       @if (auth.isSupplier() && (auth.profile()?.status === 'approved' || auth.profile()?.status === 'active')) {
-        <a routerLink="/services/manage" routerLinkActive="active">Manage Services</a>
-        <a routerLink="/services/manage-bookings" routerLinkActive="active">Manage Bookings</a>
+        <a routerLink="/seller/services" routerLinkActive="active">Manage Services</a>
+        <a routerLink="/seller/manage-bookings" routerLinkActive="active">Manage Bookings</a>
       }
     </nav>
 
