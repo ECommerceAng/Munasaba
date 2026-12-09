@@ -93,6 +93,15 @@ export class AuthService {
     }
   }
 
+  /** Saves profile changes to the API (PUT /users/:id) and updates the signal. */
+  async updateProfile(changes: Partial<AppUser>): Promise<AppUser> {
+    const current = this.profile();
+    if (!current) throw new Error('Not logged in');
+    const updated = await firstValueFrom(this.usersApi.update(current.id, { ...current, ...changes }));
+    this.profile.set(updated);
+    return updated;
+  }
+
   resetPassword(email: string): Promise<void> {
     return sendPasswordResetEmail(this.auth, email);
   }

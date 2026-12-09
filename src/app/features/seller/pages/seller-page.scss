@@ -1,0 +1,66 @@
+.seller-page {
+  max-width: 860px;
+  padding-block: calc(var(--space) * 2.5);
+}
+
+h1 {
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  column-gap: var(--space);
+}
+
+textarea,
+select {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.status {
+  padding: var(--space);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  margin-bottom: var(--space);
+  text-transform: none;
+
+  p {
+    margin: 0.35rem 0 0;
+  }
+
+  &.status-approved {
+    border-color: var(--color-success);
+  }
+  &.status-rejected,
+  &.status-suspended {
+    border-color: var(--color-danger);
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space);
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    text-decoration: none;
+    color: var(--color-text);
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
+  }
+}

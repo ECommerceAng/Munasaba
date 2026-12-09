@@ -1,0 +1,83 @@
+<section class="account-page container">
+  <div class="page-head">
+    <h1>My addresses</h1>
+    @if (editingId() === null) {
+      <button class="btn" type="button" (click)="startAdd()">+ Add address</button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+
+  @if (editingId() !== null) {
+    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2>{{ editingId() === 'new' ? 'New address' : 'Edit address' }}</h2>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="label">Label</label>
+          <input id="label" type="text" formControlName="label" placeholder="Home, Work…" />
+        </div>
+        <div class="form-field">
+          <label for="city">City</label>
+          <input id="city" type="text" formControlName="city" />
+        </div>
+        <div class="form-field">
+          <label for="street">Street</label>
+          <input id="street" type="text" formControlName="street" />
+        </div>
+        <div class="form-field">
+          <label for="phone">Phone</label>
+          <input id="phone" type="tel" formControlName="phone" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="details">Details (building, floor, notes)</label>
+        <input id="details" type="text" formControlName="details" />
+      </div>
+      <label class="checkbox">
+        <input type="checkbox" formControlName="isDefault" /> Default address
+      </label>
+
+      @if (form.touched && form.invalid) {
+        <p class="error-text">Label, city and street are required.</p>
+      }
+
+      <div class="actions">
+        <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        <button class="btn btn-outline" type="button" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="list">
+    @for (address of addresses(); track address.id) {
+      <div class="card address">
+        <div>
+          <strong>{{ address.label }}</strong>
+          @if (address.isDefault) {
+            <span class="badge">Default</span>
+          }
+          <p>{{ address.street }}, {{ address.city }}</p>
+          @if (address.details) {
+            <p class="muted">{{ address.details }}</p>
+          }
+          @if (address.phone) {
+            <p class="muted">{{ address.phone }}</p>
+          }
+        </div>
+        <div class="actions">
+          @if (!address.isDefault) {
+            <button class="link" type="button" (click)="makeDefault(address)" [disabled]="saving()">Make default</button>
+          }
+          <button class="link" type="button" (click)="startEdit(address)">Edit</button>
+          <button class="link danger" type="button" (click)="remove(address)" [disabled]="saving()">Delete</button>
+        </div>
+      </div>
+    } @empty {
+      @if (editingId() === null) {
+        <p class="muted">You have no saved addresses yet.</p>
+      }
+    }
+  </div>
+</section>

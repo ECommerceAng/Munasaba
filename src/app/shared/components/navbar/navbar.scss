@@ -40,9 +40,53 @@
   gap: 0.5rem;
 }
 
-.user-email {
-  color: var(--color-muted);
-  font-size: 0.875rem;
+.lang,
+.currency {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-menu {
+  position: relative;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text);
+    font-size: 0.9rem;
+  }
+
+  .menu {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 180px;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+
+    a,
+    button {
+      padding: 0.5rem;
+      text-align: start;
+      background: none;
+      border: none;
+      font: inherit;
+      color: var(--color-text);
+      text-decoration: none;
+      cursor: pointer;
+      border-radius: var(--radius);
+
+      &:hover {
+        background: var(--color-surface);
+      }
+    }
+  }
 }
 
 .menu-toggle {
