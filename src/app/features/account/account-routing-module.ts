@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { authGuard, guestGuard, unverifiedGuard } from '@core/auth/auth.guard';
+import { MyReviewsComponent } from './pages/my-reviews/my-reviews';
 import { Login } from './pages/login/login';
 import { Register } from './pages/register/register';
 import { ForgotPassword } from './pages/forgot-password/forgot-password';
@@ -11,6 +12,7 @@ import { Biometrics } from './pages/biometrics/biometrics';
 import { Addresses } from './pages/addresses/addresses';
 
 const routes: Routes = [
+  { path: 'my-reviews', component: MyReviewsComponent },
   { path: 'login', component: Login, canActivate: [guestGuard] },
   { path: 'register', component: Register, canActivate: [guestGuard] },
   { path: 'forgot-password', component: ForgotPassword },
@@ -19,7 +21,7 @@ const routes: Routes = [
   { path: 'profile', component: Profile, canActivate: [authGuard] },
   { path: 'addresses', component: Addresses, canActivate: [authGuard] },
   { path: 'biometrics', component: Biometrics, canActivate: [authGuard] },
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  { path: '', pathMatch: 'full', redirectTo: 'my-reviews' },
 ];
 
 @NgModule({

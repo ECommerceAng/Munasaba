@@ -1,3 +1,5 @@
+import type { TeamCompany } from './team-api.model';
+
 export type OfferingKind = 'service' | 'venue' | 'catering';
 
 export interface OfferingPackage {
@@ -8,6 +10,12 @@ export interface OfferingPackage {
   priceUnit: 'event' | 'person' | 'hour' | 'day';
   minimumGuests?: number;
   includes: string[];
+}
+
+export interface OfferingMenuItem {
+  name: string;
+  description: string;
+  pricePerPerson?: number;
 }
 
 /** UI view of a live /services resource. Wire fields are defined in the API contract. */
@@ -21,6 +29,8 @@ export interface Offering {
   categoryId: string;
   companyId: string;
   companyName: string;
+  providerType?: TeamCompany['businessType'];
+  verifiedProvider?: boolean;
   city: string;
   governorate: string;
   area: string;
@@ -32,6 +42,8 @@ export interface Offering {
   minimumGuests?: number;
   duration?: string;
   amenities: string[];
+  menuItems?: OfferingMenuItem[];
+  supportedEventTypes?: string[];
   images: string[];
   packages: OfferingPackage[];
   featured: boolean;

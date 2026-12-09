@@ -80,6 +80,10 @@ export class MemberFiveApiService {
     return this.http.get<TeamCompany>(`${this.memberOneUrl}/companies/${encodeURIComponent(id)}`);
   }
 
+  getUser(id: string): Observable<TeamUser> {
+    return this.http.get<TeamUser>(`${this.memberOneUrl}/users/${encodeURIComponent(id)}`);
+  }
+
   listActiveCategories(type?: TeamCategory['type']): Observable<TeamCategory[]> {
     let params = new HttpParams().set('isActive', 'true').set('sortBy', 'sortOrder').set('order', 'asc');
     if (type) params = params.set('type', type);
