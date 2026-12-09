@@ -1,0 +1,158 @@
+<app-shop-layout [navigationOnly]="true" />
+<section class="details-page" dir="rtl" lang="ar">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="مسار الصفحة">
+      <a routerLink="/shop/orders">طلباتي</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">تفاصيل الطلب</span>
+    </nav>
+
+    @if (previewMode) {
+      <p class="preview-notice">معاينة أولية ببيانات المستخدم التجريبي رقم 1 من MockAPI.</p>
+    }
+
+    @if (isLoading) {
+      <div class="feedback-panel" role="status" aria-live="polite">
+        <h1>جاري تحميل تفاصيل الطلب...</h1>
+      </div>
+    } @else if (errorMessage) {
+      <div class="feedback-panel" role="alert">
+        <h1>تعذر تحميل الطلب</h1>
+        <p>{{ errorMessage }}</p>
+        <button class="btn" type="button" (click)="loadOrder()">حاول مرة أخرى</button>
+        <a class="back-link" routerLink="/shop/orders">العودة لطلباتي</a>
+      </div>
+    } @else if (order) {
+      <header class="page-heading">
+        <div>
+          <h1>
+            تفاصيل الطلب <bdi>{{ order.orderNumber }}</bdi>
+          </h1>
+          <p>تاريخ الطلب {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
+        </div>
+        <span class="status-badge" [attr.data-status]="order.orderStatus">
+          {{ statusLabels[order.orderStatus] || order.orderStatus }}
+        </span>
+      </header>
+
+      <div class="details-grid">
+        <div class="main-column">
+          <section class="panel" aria-labelledby="products-heading">
+            <h2 id="products-heading">المنتجات</h2>
+            <ul class="products-list">
+              @for (item of order.items; track $index) {
+                <li>
+                  <div>
+                    <h3>{{ item.productName }}</h3>
+                    <p>الكمية {{ item.quantity }} × {{ item.unitPrice | number: '1.2-2' }} د.أ</p>
+                  </div>
+                  <strong>{{ item.total | number: '1.2-2' }} <small>د.أ</small></strong>
+                </li>
+              } @empty {
+                <li>لا توجد منتجات مسجلة لهذا الطلب.</li>
+              }
+            </ul>
+            <p class="company-reference">الشركة الموردة {{ companyName || order.companyId }}</p>
+          </section>
+
+          <section class="panel" aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading">التوصيل</h2>
+            <dl>
+              <div>
+                <dt>المدينة</dt>
+                <dd>{{ order.deliveryAddress.city }}</dd>
+              </div>
+              <div>
+                <dt>العنوان</dt>
+                <dd>{{ order.deliveryAddress.street }}</dd>
+              </div>
+              <div>
+                <dt>موعد التسليم</dt>
+                <dd>
+                  @if (order.deliveryDate) {
+                    {{ order.deliveryDate | date: 'dd/MM/yyyy' }}
+                  } @else {
+                    لم يحدد بعد
+                  }
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="panel" aria-labelledby="history-heading">
+            <h2 id="history-heading">سجل حالة الطلب</h2>
+            <ol class="status-history">
+              @for (entry of order.statusHistory; track $index) {
+                <li>
+                  <strong>{{ statusLabels[entry.status] || entry.status }}</strong>
+                  <time [attr.datetime]="entry.at">{{
+                    entry.at | date: 'dd/MM/yyyy · HH:mm'
+                  }}</time>
+                </li>
+              } @empty {
+                <li>لا توجد تحديثات مسجلة بعد.</li>
+              }
+            </ol>
+          </section>
+        </div>
+
+        <aside class="summary-column" aria-label="التكلفة والدفع">
+          <section class="panel">
+            <h2>ملخص المبلغ</h2>
+            <dl>
+              <div>
+                <dt>المنتجات</dt>
+                <dd>{{ order.subtotal | number: '1.2-2' }} د.أ</dd>
+              </div>
+              <div>
+                <dt>التوصيل</dt>
+                <dd>{{ order.deliveryFee | number: '1.2-2' }} د.أ</dd>
+              </div>
+              <div>
+                <dt>الخصم</dt>
+                <dd>{{ order.discount | number: '1.2-2' }} د.أ</dd>
+              </div>
+              <div class="grand-total">
+                <dt>الإجمالي</dt>
+                <dd>{{ order.totalPrice | number: '1.2-2' }} د.أ</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="panel">
+            <h2>الدفع</h2>
+            <dl>
+              <div>
+                <dt>حالة الدفع</dt>
+                <dd [class.payment-error]="order.payment.status === 'failed'">
+                  {{ paymentLabels[order.payment.status] || order.payment.status }}
+                </dd>
+              </div>
+              <div>
+                <dt>الطريقة</dt>
+                <dd>
+                  @if (order.payment.method === 'card') {
+                    بطاقة
+                  } @else {
+                    {{ order.payment.method }}
+                  }
+                </dd>
+              </div>
+            </dl>
+            @if (order.payment.isMock) {
+              <p class="mock-payment">هذه عملية دفع تجريبية.</p>
+            }
+          </section>
+
+          <a class="btn btn-outline return-button" routerLink="/shop/orders">العودة لطلباتي</a>
+        </aside>
+      </div>
+    } @else {
+      <div class="feedback-panel">
+        <h1>الطلب غير موجود</h1>
+        <p>لم نعثر على هذا الطلب ضمن طلبات حسابك.</p>
+        <a class="btn" routerLink="/shop/orders">العودة لطلباتي</a>
+      </div>
+    }
+  </div>
+</section>
