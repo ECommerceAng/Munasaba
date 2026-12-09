@@ -122,7 +122,7 @@ export class RentalService {
 
   findEquipmentCompanyId(ownerId: string) {
     return this.companies.getByOwner(ownerId).pipe(
-      map((companies) => companies.find((company) => company.status === 'approved')?.id),
+      map((company) => (company?.status === 'approved' ? company.id : undefined)),
     );
   }
 
