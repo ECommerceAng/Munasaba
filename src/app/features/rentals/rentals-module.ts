@@ -1,10 +1,14 @@
 import { NgModule } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 
+import { RentalCheckout } from './pages/rental-checkout';
+import { RentalDetails } from './pages/rental-details';
+import { RentalLanguageToggle } from './rental-language-toggle';
+import { RentalTranslatePipe } from './rental-translate.pipe';
 import { RentalsRoutingModule } from './rentals-routing-module';
 
 @NgModule({
-  declarations: [],
-  imports: [SharedModule, RentalsRoutingModule],
+  declarations: [RentalDetails, RentalCheckout],
+  imports: [SharedModule, RentalsRoutingModule, RentalLanguageToggle, RentalTranslatePipe],
 })
 export class RentalsModule {}
