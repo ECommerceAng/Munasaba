@@ -31,10 +31,10 @@ const HERO_PHOTOS: Record<OfferingKind, readonly HeroPhoto[]> = {
   ],
   catering: [
     { src: 'https://cdn.pixabay.com/photo/2013/09/05/10/38/catering-179046_1280.jpg', alt: 'Fresh buffet dishes prepared for a celebration' },
-    { src: 'https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', alt: 'White floral centerpiece and candlelight on an event table' },
-    { src: 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', alt: 'A bright reception table with flowers and glassware' },
-    { src: 'https://cdn.pixabay.com/photo/2016/02/01/18/27/wedding-table-1174141_1280.jpg', alt: 'A candlelit table setting in a banquet room' },
-    { src: 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg', alt: 'A banquet hall prepared for an event' },
+    { src: 'https://cdn.pixabay.com/photo/2015/03/18/22/34/food-680180_1280.jpg', alt: 'A colorful catering buffet with sandwiches and desserts' },
+    { src: 'https://cdn.pixabay.com/photo/2015/05/21/20/10/salad-777791_1280.jpg', alt: 'Fresh salads prepared for buffet service' },
+    { src: 'https://cdn.pixabay.com/photo/2021/09/08/15/59/catering-6607210_1280.jpg', alt: 'Fresh gourmet dishes arranged for catering' },
+    { src: 'https://cdn.pixabay.com/photo/2013/09/05/10/38/catering-179046_1280.jpg', alt: 'A buffet table with fresh dishes ready to serve' },
   ],
 };
 
@@ -73,6 +73,74 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   /** Resolved from the shared companies API using users.id. */
   profileCompanyId: string | null = null;
 
+  readonly serviceCategoryOptions = ['Event Planning & Coordination', 'Decoration & Floral Styling', 'Photography & Videography', 'Sound & Stage Lighting', 'Transport & Setup'];
+  readonly venueTypeOptions = ['Wedding & Banquet Halls', 'Hotels & Ballrooms', 'Outdoor Gardens & Estates', 'Conference & Meeting Rooms', 'Exhibition & Event Centers'];
+  readonly venueAmenityOptions = ['Parking Included', 'AV Equipment & Screens', 'In-house Catering', 'Outdoor Area / Terrace', 'Bridal Suite & Dressing Room'];
+  venueTypeFilters: string[] = [];
+  venueAmenityFilters: string[] = [];
+  venueGuestFilter = 0;
+  venueMinPrice = 0;
+  venueMaxPrice = 0;
+  venueMinRating = 0;
+  venueSort: 'recommended' | 'price' | 'rating' = 'recommended';
+  cateringCategoryFilters: string[] = [];
+  cateringMinPrice = 0;
+  cateringMaxPrice = 0;
+  cateringGuestRanges: string[] = [];
+  cateringMinRating = 0;
+  cateringDietFilters: string[] = [];
+  cateringIncludeFilters: string[] = [];
+  cateringGuestsFilter = 0;
+  cateringSort: 'recommended' | 'price' | 'rating' = 'recommended';
+  readonly cateringTypeOptions = ['International Buffet', 'Traditional Arabic Mansaf & Feast', 'Finger Food & Canapés', 'Coffee, Drinks & Hospitality', 'Live Cooking Stations', 'Desserts & Celebration Cakes'];
+  readonly cateringGuestOptions = ['Under 50 guests', '50 - 100 guests', '100 - 250 guests', '250+ guests'];
+  readonly cateringDietOptions = ['Halal Certified', 'Vegetarian Options', 'Gluten-Free Available'];
+  readonly cateringIncludeOptions = ['Uniformed Waitstaff', 'Tableware & Linens', 'Setup & Cleaning'];
+  bookingStatusFilter: 'all' | 'pending' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled' = 'all';
+  readonly providerTypeOptions = [
+    { value: 'verified', label: 'Verified providers' },
+    { value: 'serviceProvider', label: 'Service companies' },
+    { value: 'both', label: 'Multi-category companies' },
+  ];
+  serviceCategoryFilters: string[] = [];
+  providerTypeFilters: string[] = [];
+  serviceMinPrice = 0;
+  serviceMaxPrice = 0;
+  serviceMinRating = 0;
+  serviceEventDate = '';
+  flexibleEventDate = true;
+  serviceSort: 'recommended' | 'price' | 'rating' = 'recommended';
+  serviceViewMode: 'grid' | 'list' = 'grid';
+  servicePage = 1;
+  readonly servicePageSize = 6;
+  serviceDetailTab = 'overview';
+  serviceGalleryIndex = 0;
+  detailPackageId = '';
+  detailEventDate = '';
+  detailStartTime = '';
+  detailGuests = 100;
+  cateringDetailTab = 'menu';
+  selectedEventId = '';
+  readonly serviceDetailTabs = [
+    { id: 'overview', label: 'Overview & Scope' }, { id: 'packages', label: 'Packages & Pricing' },
+    { id: 'coverage', label: 'Covered Locations & Dates' }, { id: 'portfolio', label: 'Portfolio & Past Work' },
+    { id: 'reviews', label: 'Customer Reviews' },
+  ];
+  readonly venueDetailTabs = [
+    { id: 'overview', label: 'Overview & Layout' }, { id: 'capacity', label: 'Capacity & Amenities' },
+    { id: 'availability', label: 'Availability Calendar' }, { id: 'equipment', label: 'Equipment & Catering' },
+    { id: 'reviews', label: 'Customer Reviews' },
+  ];
+  readonly cateringDetailTabs = [
+    { id: 'menu', label: 'Menu Packages' }, { id: 'staffing', label: 'Service & Staffing' },
+    { id: 'terms', label: 'Terms & Minimum Order' }, { id: 'reviews', label: 'Customer Reviews' },
+  ];
+  readonly customerBookingTabs = [
+    { id: 'all', label: 'All Bookings' }, { id: 'pending', label: 'Pending' }, { id: 'confirmed', label: 'Confirmed' },
+    { id: 'in-progress', label: 'In Progress' }, { id: 'completed', label: 'Completed' }, { id: 'cancelled', label: 'Cancelled' },
+  ] as const;
+  private readonly serviceWishlist = new Set<string>();
+
   readonly filters = ['All', 'Top rated', 'Lowest price'];
   readonly areas = ['All governorates', 'Ajloun', 'Amman', 'Aqaba', 'Balqa', 'Irbid', 'Jerash', 'Karak', "Ma'an", 'Madaba', 'Mafraq', 'Tafileh', 'Zarqa'];
   readonly today = new Date().toISOString().slice(0, 10);
@@ -90,7 +158,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     eventDate: ['', Validators.required], startTime: ['', Validators.required], endTime: ['', Validators.required],
     eventType: ['', [Validators.required, Validators.minLength(3)]],
     guestsCount: [50, [Validators.required, Validators.min(1)]], location: ['', [Validators.required, Validators.minLength(2)]],
-    packageId: [''], eventId: [''], specialRequirements: [''],
+    packageId: [''], eventId: [''], menuSelection: [''], servingStyle: ['Buffet'], dietaryRequirements: [''], venueLayout: [''], specialRequirements: [''], setupAccessTime: [''], onSiteInspection: [false], extraFloralPillars: [false], venueAudio: [true], venueStageRigging: [true], venueBridalSuite: [true], venueLedScreens: [false], venueCateringChoice: ['In-house catering requested'], cateringVegetarian: [false], cateringKidsMeals: [false], cateringLiveStation: [false], cateringUniformedStaff: [false], cateringArabicCoffee: [false], cateringMocktailBar: [false],
   });
 
   readonly offeringForm = this.fb.group({
@@ -107,6 +175,10 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   constructor(private readonly route: ActivatedRoute, private readonly router: Router, readonly data: MemberFiveDataService) {}
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined') {
+      try { (JSON.parse(window.localStorage.getItem('munasaba-service-wishlist') ?? '[]') as string[]).forEach((id) => this.serviceWishlist.add(id)); }
+      catch { this.serviceWishlist.clear(); }
+    }
     this.routeSubscription = combineLatest([this.route.data, this.route.paramMap]).subscribe(([data, params]) => {
       this.kind = (data['kind'] as OfferingKind | undefined) ?? 'service';
       this.view = (data['view'] as WorkspaceView | undefined) ?? 'listing';
@@ -117,13 +189,34 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       this.bookingSuccess = undefined;
       this.requestedOfferingId = params.get('id') ?? '';
       this.currentRouteKey = `${this.kind}/${this.view}/${this.requestedOfferingId}`;
-      const navigationState = this.router.getCurrentNavigation()?.extras.state as { selectedOffering?: Offering } | undefined;
-      const historyState = typeof window !== 'undefined' ? window.history.state as { selectedOffering?: Offering } : undefined;
+      const navigationState = this.router.getCurrentNavigation()?.extras.state as { selectedOffering?: Offering; eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } | undefined;
+      const historyState = typeof window !== 'undefined' ? window.history.state as { selectedOffering?: Offering; eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } : undefined;
+      if (navigationState?.eventDate) this.serviceEventDate = navigationState.eventDate;
       const selectedOffering = navigationState?.selectedOffering ?? historyState?.selectedOffering;
       this.offering = selectedOffering && selectedOffering.kind === this.kind
         && String(selectedOffering.id) === this.requestedOfferingId
         && (this.view === 'details' || this.view === 'booking')
         ? selectedOffering : undefined;
+      if (this.view === 'booking') {
+        const routeState = navigationState ?? historyState;
+        this.bookingForm.patchValue({
+          eventDate: routeState?.eventDate ?? this.serviceEventDate,
+          eventId: routeState?.eventId ?? '',
+          packageId: routeState?.packageId ?? '',
+          guestsCount: routeState?.guestsCount ?? 50,
+          startTime: routeState?.startTime ?? '',
+          specialRequirements: routeState?.specialRequirements ?? '',
+        });
+      }
+      if (this.view === 'details' && this.kind === 'service') {
+        this.serviceDetailTab = 'overview'; this.serviceGalleryIndex = 0; this.detailPackageId = '';
+        this.detailEventDate = this.serviceEventDate;
+      }
+      if (this.view === 'details' && this.kind === 'catering') {
+        this.cateringDetailTab = 'menu'; this.serviceGalleryIndex = 0; this.detailPackageId = '';
+        this.detailEventDate = this.serviceEventDate;
+        this.detailGuests = Math.max(100, selectedOffering?.minimumGuests ?? 1);
+      }
       this.loadError = '';
       // Hide the not-found state immediately while route data is being requested.
       this.loading = !this.offering;
@@ -154,6 +247,17 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   private get needsProfileContext(): boolean { return this.view === 'my-bookings' || this.view === 'manage' || this.view === 'manage-bookings'; }
   get providerAccessRequired(): boolean { return (this.view === 'manage' || this.view === 'manage-bookings') && this.profileContextResolved && !this.profileCompanyId; }
   get providerAccessTitle(): string { return this.view === 'manage-bookings' ? 'Review booking requests from a provider account' : 'Manage your services from a provider account'; }
+  get visibleCustomerBookings(): Booking[] {
+    if (this.bookingStatusFilter === 'all') return this.bookings;
+    if (this.bookingStatusFilter === 'cancelled') return this.bookings.filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    return this.bookings.filter((booking) => booking.status === this.bookingStatusFilter);
+  }
+  bookingStatusCount(filter: string): number {
+    if (filter === 'all') return this.bookings.length;
+    if (filter === 'cancelled') return this.bookings.filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected').length;
+    return this.bookings.filter((booking) => booking.status === filter).length;
+  }
+  setBookingStatusFilter(filter: 'all' | 'pending' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled'): void { this.bookingStatusFilter = filter; }
 
   get filteredOfferings(): Offering[] {
     let items = [...this.offerings];
@@ -166,6 +270,82 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     else items = [...items].sort((a, b) => Number(b.featured) - Number(a.featured));
     return items;
   }
+
+  get matchingServices(): Offering[] {
+    const term = this.search.trim().toLowerCase();
+    let items = this.offerings.filter((item) => item.kind === 'service');
+    if (term) items = items.filter((item) => `${item.title} ${item.companyName} ${item.category} ${item.area} ${item.city} ${item.governorate}`.toLowerCase().includes(term));
+    if (this.selectedArea) items = items.filter((item) => item.governorate === this.selectedArea);
+    if (this.serviceCategoryFilters.length) items = items.filter((item) => this.serviceCategoryFilters.includes(this.serviceCategoryLabel(item)));
+    if (this.serviceMinPrice > 0) items = items.filter((item) => item.priceFrom >= this.serviceMinPrice);
+    if (this.serviceMaxPrice > 0) items = items.filter((item) => item.priceFrom <= this.serviceMaxPrice);
+    if (this.serviceMinRating > 0) items = items.filter((item) => item.rating >= this.serviceMinRating);
+    if (this.providerTypeFilters.length) items = items.filter((item) => this.providerTypeFilters.some((filter) => filter === 'verified' ? item.verifiedProvider : item.providerType === filter));
+    if (this.serviceSort === 'rating') items.sort((a, b) => b.rating - a.rating);
+    else if (this.serviceSort === 'price') items.sort((a, b) => a.priceFrom - b.priceFrom);
+    else items.sort((a, b) => Number(b.featured) - Number(a.featured) || b.rating - a.rating);
+    return items;
+  }
+
+  get matchingVenues(): Offering[] {
+    const term = this.search.trim().toLowerCase();
+    let items = this.offerings.filter((item) => item.kind === 'venue');
+    if (term) items = items.filter((item) => `${item.title} ${item.companyName} ${item.category} ${item.city} ${item.area}`.toLowerCase().includes(term));
+    if (this.selectedArea) items = items.filter((item) => item.governorate === this.selectedArea || item.city === this.selectedArea);
+    if (this.venueTypeFilters.length) items = items.filter((item) => this.venueTypeFilters.some((type) => this.venueCategoryMatches(item.category, type)));
+    if (this.venueGuestFilter) items = items.filter((item) => (item.capacity ?? 0) >= this.venueGuestFilter);
+    if (this.venueMinPrice) items = items.filter((item) => item.priceFrom >= this.venueMinPrice);
+    if (this.venueMaxPrice) items = items.filter((item) => item.priceFrom <= this.venueMaxPrice);
+    if (this.venueMinRating) items = items.filter((item) => item.rating >= this.venueMinRating);
+    if (this.venueAmenityFilters.length) items = items.filter((item) => this.venueAmenityFilters.every((amenity) => item.amenities.some((entry) => entry.toLowerCase().includes(amenity.toLowerCase().split(' ')[0]))));
+    if (this.venueSort === 'price') items.sort((a,b) => a.priceFrom-b.priceFrom);
+    else if (this.venueSort === 'rating') items.sort((a,b) => b.rating-a.rating);
+    else items.sort((a,b) => Number(b.featured)-Number(a.featured) || b.rating-a.rating);
+    return items;
+  }
+  get matchingCatering(): Offering[] {
+    const term=this.search.trim().toLowerCase(); let items=this.offerings.filter(item=>item.kind==='catering');
+    if(term) items=items.filter(item=>`${item.title} ${item.companyName} ${item.category} ${item.city} ${item.area}`.toLowerCase().includes(term));
+    if(this.selectedArea) items=items.filter(item=>item.governorate===this.selectedArea||item.city===this.selectedArea);
+    if(this.cateringCategoryFilters.length) items=items.filter(item=>this.cateringCategoryFilters.includes(this.cateringCategoryLabel(item)));
+    if(this.cateringMinPrice) items=items.filter(item=>item.priceFrom>=this.cateringMinPrice);
+    if(this.cateringMaxPrice) items=items.filter(item=>item.priceFrom<=this.cateringMaxPrice);
+    if(this.cateringGuestRanges.length) items=items.filter(item=>this.cateringGuestRanges.some(range=>this.cateringOrderRangeMatches(item.minimumGuests ?? 0, range)));
+    if(this.cateringMinRating) items=items.filter(item=>item.rating>=this.cateringMinRating);
+    if(this.cateringDietFilters.length) items=items.filter(item=>this.cateringDietFilters.every(option=>this.cateringFeatureMatch(item,option)));
+    if(this.cateringIncludeFilters.length) items=items.filter(item=>this.cateringIncludeFilters.every(option=>this.cateringFeatureMatch(item,option)));
+    if(this.cateringGuestsFilter) items=items.filter(item=>(item.capacity ?? 0)>=this.cateringGuestsFilter && (item.minimumGuests ?? 0)<=this.cateringGuestsFilter);
+    if(this.cateringSort==='price') items.sort((a,b)=>a.priceFrom-b.priceFrom); else if(this.cateringSort==='rating') items.sort((a,b)=>b.rating-a.rating); else items.sort((a,b)=>Number(b.featured)-Number(a.featured)||b.rating-a.rating);
+    return items;
+  }
+  get cateringPageItems(): Offering[] { const start=(this.servicePage-1)*this.servicePageSize; return this.matchingCatering.slice(start,start+this.servicePageSize); }
+  get cateringPageCount(): number { return Math.max(1,Math.ceil(this.matchingCatering.length/this.servicePageSize)); }
+  cateringCategoryLabel(item: Offering): string { const c=(item.category+' '+item.title).toLowerCase(); if(/mansaf|arabic|feast|traditional/.test(c)) return 'Traditional Arabic Mansaf & Feast'; if(/canap|finger|cocktail/.test(c)) return 'Finger Food & Canapés'; if(/coffee|drink|hospitality|beverage/.test(c)) return 'Coffee, Drinks & Hospitality'; if(/live|station|bbq|grill/.test(c)) return 'Live Cooking Stations'; if(/dessert|cake|sweet|pastry/.test(c)) return 'Desserts & Celebration Cakes'; return 'International Buffet'; }
+  private cateringFeatureMatch(item: Offering, feature: string): boolean { return [...item.amenities,...(item.menuItems ?? []).map(m=>m.name+' '+m.description),item.description].join(' ').toLowerCase().includes(feature.toLowerCase().split(' ')[0]); }
+  private cateringOrderRangeMatches(minimumGuests: number, range: string): boolean { if(range==='under50')return minimumGuests<50; if(range==='50-100')return minimumGuests>=50&&minimumGuests<=100; if(range==='100-250')return minimumGuests>100&&minimumGuests<=250; return minimumGuests>250; }
+  toggleCateringList(list:'category'|'diet'|'include'|'guest', value:string, checked:boolean): void { const target=list==='category'?this.cateringCategoryFilters:list==='diet'?this.cateringDietFilters:list==='include'?this.cateringIncludeFilters:this.cateringGuestRanges; const next=checked?[...new Set([...target,value])]:target.filter(x=>x!==value); if(list==='category')this.cateringCategoryFilters=next;else if(list==='diet')this.cateringDietFilters=next;else if(list==='include')this.cateringIncludeFilters=next;else this.cateringGuestRanges=next; this.servicePage=1; }
+  resetCateringFilters(): void { this.search='';this.selectedArea='';this.serviceEventDate='';this.cateringCategoryFilters=[];this.cateringDietFilters=[];this.cateringIncludeFilters=[];this.cateringMinPrice=0;this.cateringMaxPrice=0;this.cateringGuestRanges=[];this.cateringMinRating=0;this.cateringGuestsFilter=0;this.servicePage=1; }
+  get venuePageItems(): Offering[] { const start=(this.servicePage-1)*this.servicePageSize; return this.matchingVenues.slice(start,start+this.servicePageSize); }
+  get venuePageCount(): number { return Math.max(1,Math.ceil(this.matchingVenues.length/this.servicePageSize)); }
+  private venueCategoryMatches(category: string, type: string): boolean {
+    const value=category.toLowerCase();
+    if (type.startsWith('Wedding')) return /wedding|banquet|hall/.test(value);
+    if (type.startsWith('Hotels')) return /hotel|ballroom|resort/.test(value);
+    if (type.startsWith('Outdoor')) return /garden|outdoor|estate|terrace/.test(value);
+    if (type.startsWith('Conference')) return /conference|meeting/.test(value);
+    return /exhibition|event center|event centre/.test(value);
+  }
+  toggleVenueType(value: string, checked: boolean): void { this.venueTypeFilters=checked?[...new Set([...this.venueTypeFilters,value])]:this.venueTypeFilters.filter((item)=>item!==value); this.servicePage=1; }
+  toggleVenueAmenity(value: string, checked: boolean): void { this.venueAmenityFilters=checked?[...new Set([...this.venueAmenityFilters,value])]:this.venueAmenityFilters.filter((item)=>item!==value); this.servicePage=1; }
+  resetVenueFilters(): void { this.search='';this.selectedArea='';this.venueTypeFilters=[];this.venueAmenityFilters=[];this.venueGuestFilter=0;this.venueMinPrice=0;this.venueMaxPrice=0;this.venueMinRating=0;this.serviceEventDate='';this.servicePage=1; }
+
+  get servicePageItems(): Offering[] {
+    const start = (this.servicePage - 1) * this.servicePageSize;
+    return this.matchingServices.slice(start, start + this.servicePageSize);
+  }
+  get servicePageCount(): number { return Math.max(1, Math.ceil(this.matchingServices.length / this.servicePageSize)); }
+  get servicePriceCeiling(): number { return Math.max(100, ...this.offerings.filter((item) => item.kind === 'service').map((item) => item.priceFrom)); }
+  get hasServiceFilters(): boolean { return Boolean(this.search || this.selectedArea || this.serviceCategoryFilters.length || this.providerTypeFilters.length || this.serviceMinPrice || this.serviceMaxPrice || this.serviceMinRating); }
 
   get currencyLabel(): string { return 'JOD'; }
   get categories(): TeamCategory[] { return this.activeCategories; }
@@ -230,6 +410,8 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         if (!detail) throw new Error(`The Services API did not return this ${this.kindLabel(this.kind).toLowerCase()} (ID ${id}). Check the connection and try again.`);
         if (detail.kind !== this.kind) throw new Error(`This record is a ${this.kindLabel(detail.kind).toLowerCase()}, not a ${this.kindLabel(this.kind).toLowerCase()}.`);
         this.offering = this.withCategoryLabel(detail);
+        if (this.kind === 'catering' && this.view === 'details' && this.detailGuests < (detail.minimumGuests ?? 1)) this.detailGuests = detail.minimumGuests ?? 1;
+        if (this.kind === 'catering' && this.view === 'booking' && Number(this.bookingForm.controls.guestsCount.value ?? 0) < (detail.minimumGuests ?? 1)) this.bookingForm.controls.guestsCount.setValue(detail.minimumGuests ?? 1);
         this.cdr.markForCheck();
       } else if (this.view === 'manage') {
         if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
@@ -310,9 +492,95 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return category && item.category === item.categoryId ? { ...item, category: category.name } : item;
   }
 
-  openDetails(item: Offering): void { void this.router.navigate([this.basePath, item.id], { state: { selectedOffering: item } }); }
-  openBooking(item: Offering): void { void this.router.navigate([this.basePath, item.id, 'book'], { state: { selectedOffering: item } }); }
+  openDetails(item: Offering): void { void this.router.navigate([this.basePath, item.id], { state: { selectedOffering: item, eventDate: this.serviceEventDate } }); }
+  openBooking(item: Offering, prefill: { eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } = {}): void {
+    void this.router.navigate([this.basePath, item.id, 'book'], { state: { selectedOffering: item, ...prefill } });
+  }
   get basePath(): string { return this.kind === 'venue' ? '/venues' : this.kind === 'catering' ? '/catering' : '/services'; }
+
+  serviceCategoryLabel(item: Offering): string {
+    const category = item.category.toLowerCase();
+    if (/plan|coordination|outdoor/.test(category)) return 'Event Planning & Coordination';
+    if (/floral|styling|decoration|decor/.test(category)) return 'Decoration & Floral Styling';
+    if (/photo|video/.test(category)) return 'Photography & Videography';
+    if (/sound|stage|light/.test(category)) return 'Sound & Stage Lighting';
+    if (/transport|setup/.test(category)) return 'Transport & Setup';
+    return item.category;
+  }
+  countServicesForCategory(category: string): number { return this.offerings.filter((item) => item.kind === 'service' && this.serviceCategoryLabel(item) === category).length; }
+  toggleServiceCategory(category: string, checked: boolean): void { this.serviceCategoryFilters = checked ? [...new Set([...this.serviceCategoryFilters, category])] : this.serviceCategoryFilters.filter((item) => item !== category); this.servicePage = 1; }
+  toggleProviderType(filter: string, checked: boolean): void { this.providerTypeFilters = checked ? [...new Set([...this.providerTypeFilters, filter])] : this.providerTypeFilters.filter((item) => item !== filter); this.servicePage = 1; }
+  resetServiceFilters(): void {
+    this.search = ''; this.selectedArea = ''; this.serviceCategoryFilters = []; this.providerTypeFilters = [];
+    this.serviceMinPrice = 0; this.serviceMaxPrice = 0; this.serviceMinRating = 0; this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1;
+  }
+  searchServices(): void { this.servicePage = 1; document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  setServicePage(page: number): void { this.servicePage = Math.min(Math.max(1, page), this.servicePageCount); document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  toggleWishlist(item: Offering): void {
+    if (this.serviceWishlist.has(item.id)) this.serviceWishlist.delete(item.id); else this.serviceWishlist.add(item.id);
+    if (typeof window !== 'undefined') window.localStorage.setItem('munasaba-service-wishlist', JSON.stringify([...this.serviceWishlist]));
+    this.showToast(this.serviceWishlist.has(item.id) ? 'Added to your wishlist.' : 'Removed from your wishlist.');
+  }
+  isWishlisted(item: Offering): boolean { return this.serviceWishlist.has(item.id); }
+  selectServiceTab(tab: string): void { this.serviceDetailTab = tab; }
+  selectCateringTab(tab: string): void { this.cateringDetailTab = tab; }
+  setServiceGalleryImage(index: number): void { this.serviceGalleryIndex = index; }
+  detailPackagePrice(item: Offering): number { return item.packages.find((pack) => pack.id === this.detailPackageId)?.price ?? item.packages[0]?.price ?? item.priceFrom; }
+  detailPackageName(item: Offering): string { return item.packages.find((pack) => pack.id === this.detailPackageId)?.name ?? item.packages[0]?.name ?? 'Custom service'; }
+  cateringMinimumSatisfied(item: Offering): boolean { return Number(this.detailGuests) >= (item.minimumGuests ?? 1); }
+  cateringIncluded(item: Offering, terms: string[]): boolean {
+    const text = [...item.amenities, ...item.packages.flatMap((pack) => pack.includes)].join(' ').toLowerCase();
+    return terms.some((term) => text.includes(term.toLowerCase()));
+  }
+  openCateringBooking(item: Offering, linkToEvent = false, customMenu = false): void {
+    if (linkToEvent && this.userEvents.length === 0) {
+      this.showToast('There are no saved events to link yet. Create an event first.');
+      return;
+    }
+    if (!this.cateringMinimumSatisfied(item)) {
+      this.showToast(`This caterer requires a minimum order of ${item.minimumGuests} guests.`);
+      return;
+    }
+    this.openBooking(item, {
+      eventDate: this.detailEventDate || undefined,
+      packageId: this.detailPackageId || item.packages[0]?.id,
+      guestsCount: Number(this.detailGuests) || undefined,
+      eventId: linkToEvent ? (this.selectedEventId || this.userEvents[0]?.id || null) : null,
+      specialRequirements: customMenu ? 'I would like to request a custom menu. Please contact me to discuss menu options.' : undefined,
+    });
+  }
+  detailPriceUnit(item: Offering): Offering['priceUnit'] { return item.packages.find((pack) => pack.id === this.detailPackageId)?.priceUnit ?? item.packages[0]?.priceUnit ?? item.priceUnit; }
+  estimatedServiceCost(item: Offering): number {
+    const pack = item.packages.find((entry) => entry.id === this.detailPackageId) ?? item.packages[0];
+    const price = pack?.price ?? item.priceFrom;
+    const unit = pack?.priceUnit ?? item.priceUnit;
+    return price * (unit === 'person' ? Math.max(1, Number(this.detailGuests) || 1) : 1);
+  }
+  openServiceBooking(item: Offering, linkToEvent = false): void {
+    if (linkToEvent && !this.profileUserId) { this.showToast('Sign in to link a saved event to your booking.'); return; }
+    this.openBooking(item, {
+      eventDate: this.detailEventDate || this.serviceEventDate || undefined,
+      eventId: linkToEvent ? (this.selectedEventId || this.userEvents[0]?.id || null) : null,
+      packageId: this.detailPackageId || item.packages[0]?.id,
+      guestsCount: Number(this.detailGuests) || undefined,
+      startTime: this.detailStartTime || undefined,
+    });
+  }
+
+  /** Use a photo that matches the offering type/category even if a MockAPI seed row has a mismatched image. */
+  offeringImage(item: Offering, imageIndex = 0): string {
+    const images = this.offeringImages(item);
+    return images[imageIndex % images.length];
+  }
+  offeringImages(item: Offering): string[] {
+    const category = item.category.toLowerCase();
+    if (item.kind === 'catering') return ['https://cdn.pixabay.com/photo/2013/09/05/10/38/catering-179046_1280.jpg', 'https://cdn.pixabay.com/photo/2015/03/18/22/34/food-680180_1280.jpg', 'https://cdn.pixabay.com/photo/2015/05/21/20/10/salad-777791_1280.jpg', 'https://cdn.pixabay.com/photo/2021/09/08/15/59/catering-6607210_1280.jpg'];
+    if (item.kind === 'venue') return ['https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', 'https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', 'https://cdn.pixabay.com/photo/2016/02/01/18/27/wedding-table-1174141_1280.jpg'];
+    if (/floral|styling|decoration|decor/.test(category)) return ['https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', 'https://cdn.pixabay.com/photo/2016/02/01/18/27/wedding-table-1174141_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg'];
+    if (/photo|video/.test(category)) return ['https://cdn.pixabay.com/photo/2015/09/12/20/24/photo-937262_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', 'https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg'];
+    if (/sound|stage|light/.test(category)) return ['https://cdn.pixabay.com/photo/2017/08/25/11/35/concert-2679857_1280.jpg', 'https://cdn.pixabay.com/photo/2014/08/07/13/28/marquee-412381_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg'];
+    return ['https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg', 'https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', 'https://cdn.pixabay.com/photo/2014/08/07/13/28/marquee-412381_1280.jpg'];
+  }
 
   async submitBooking(): Promise<void> {
     this.bookingForm.markAllAsTouched();
@@ -321,14 +589,25 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     const value = this.bookingForm.getRawValue();
     if (value.eventDate && value.eventDate < this.today) { this.bookingForm.controls.eventDate.setErrors({ pastDate: true }); return; }
     if (!Number.isInteger(Number(value.guestsCount))) { this.bookingForm.controls.guestsCount.setErrors({ integer: true }); return; }
+    if (this.offering.kind === 'catering' && this.offering.minimumGuests && Number(value.guestsCount) < this.offering.minimumGuests) { this.bookingForm.controls.guestsCount.setErrors({ minimumOrder: true }); return; }
     if (value.startTime && value.endTime && value.endTime <= value.startTime) { this.bookingForm.controls.endTime.setErrors({ beforeStart: true }); return; }
     if (this.offering.capacity && Number(value.guestsCount) > this.offering.capacity) { this.bookingForm.controls.guestsCount.setErrors({ capacity: true }); return; }
+    const specificRequirements = this.offering.kind === 'catering'
+      ? [value.menuSelection && `Menu choice: ${value.menuSelection}`, value.servingStyle && `Serving style: ${value.servingStyle}`, value.dietaryRequirements && `Dietary requirements: ${value.dietaryRequirements}`, value.cateringVegetarian && 'Vegetarian options requested', value.cateringKidsMeals && 'Children’s mini meals requested', value.cateringLiveStation && 'Live carving/cooking station requested', value.cateringUniformedStaff && 'Uniformed staff with service manager requested', value.cateringArabicCoffee && 'Arabic coffee and traditional hospitality station add-on (+150 JOD)', value.cateringMocktailBar && 'Live mocktail and juice bar add-on (+200 JOD)'].filter(Boolean).join('\n')
+      : this.offering.kind === 'venue' && value.venueLayout ? `Preferred seating/layout: ${value.venueLayout}` : '';
+    const serviceBookingNotes = this.offering.kind === 'service'
+      ? [value.setupAccessTime && `Setup access time: ${value.setupAccessTime}`, value.onSiteInspection && 'Requested an on-site inspection (+45 JOD estimate)', value.extraFloralPillars && 'Requested extra floral pillars (+150 JOD estimate)'].filter(Boolean).join('\n')
+      : '';
+    const venueBookingNotes = this.offering.kind === 'venue'
+      ? [`Audio system: ${value.venueAudio ? 'requested' : 'not requested'}`, `Stage and backdrop rigging: ${value.venueStageRigging ? 'requested' : 'not requested'}`, `Bridal suite: ${value.venueBridalSuite ? 'requested' : 'not requested'}`, `LED display screens: ${value.venueLedScreens ? 'requested (+250 JOD estimate)' : 'not requested'}`, `Catering: ${value.venueCateringChoice}`, value.setupAccessTime && `Setup access time: ${value.setupAccessTime}`].filter(Boolean).join('\n')
+      : '';
     const payload: CreateBookingInput = {
       offeringId: this.offering.id, eventDate: value.eventDate!, startTime: value.startTime!, endTime: value.endTime!,
       eventType: value.eventType!, guestsCount: Number(value.guestsCount),
       location: { city: this.offering.city, area: value.location! }, packageId: value.packageId || undefined,
+      additionalPrice: this.offering.kind === 'catering' ? (value.cateringArabicCoffee ? 150 : 0) + (value.cateringMocktailBar ? 200 : 0) : 0,
       eventId: value.eventId || null,
-      specialRequirements: value.specialRequirements ?? '',
+      specialRequirements: [value.specialRequirements, specificRequirements, serviceBookingNotes, venueBookingNotes].filter(Boolean).join('\n\n'),
     };
     try {
       this.bookingSuccess = await this.data.createBooking(payload, this.profileUserId);
@@ -402,7 +681,13 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   packagePrice(item: Offering): number { return item.priceUnit === 'person' ? item.priceFrom * this.packageGuests : item.priceFrom; }
   priceUnitLabel(unit: Offering['priceUnit']): string { return { event: 'event', person: 'person', hour: 'hour', day: 'day' }[unit]; }
-  statusLabel(status: BookingStatus): string { return { pending: 'Awaiting response', confirmed: 'Confirmed', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
+  statusLabel(status: BookingStatus): string { return { pending: 'Awaiting response', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
+  customerBookingStatusLabel(status: BookingStatus): string { return { pending: 'Pending Approval', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
+  bookingFilterLabel(filter: string): string { return this.customerBookingTabs.find((tab) => tab.id === filter)?.label.toLowerCase() ?? 'filtered'; }
+  bookingThumbnail(booking: Booking): string {
+    const item: Offering = { id: booking.serviceId, kind: booking.bookingType, title: booking.offeringTitle, subtitle: '', description: '', category: '', categoryId: '', companyId: booking.companyId, companyName: booking.companyName, city: '', governorate: '', area: '', priceFrom: booking.totalPrice, priceUnit: 'event', rating: 0, reviewCount: 0, amenities: [], images: [], packages: [], featured: false, active: true };
+    return this.offeringImage(item);
+  }
   kindLabel(kind: OfferingKind): string { return { service: 'Service', venue: 'Venue', catering: 'Catering' }[kind]; }
   getPackageTotal(item: Offering): number {
     const selected = item.packages.find((pack) => pack.id === this.bookingForm.controls.packageId.value) ?? item.packages[0];
@@ -412,6 +697,20 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     const duration = this.durationHours(this.bookingForm.controls.startTime.value, this.bookingForm.controls.endTime.value);
     return price * (unit === 'person' ? guests : unit === 'hour' ? duration : 1);
   }
+  get bookingSelectedPackage(): Offering['packages'][number] | undefined { return this.offering?.packages.find((pack) => pack.id === this.bookingForm.controls.packageId.value) ?? this.offering?.packages[0]; }
+  get bookingAddOnTotal(): number { return (this.bookingForm.controls.onSiteInspection.value ? 45 : 0) + (this.bookingForm.controls.extraFloralPillars.value ? 150 : 0) + (this.bookingForm.controls.cateringArabicCoffee.value ? 150 : 0) + (this.bookingForm.controls.cateringMocktailBar.value ? 200 : 0); }
+  get bookingDeposit(): number { return this.offering?.kind === 'service' ? Math.round((this.getPackageTotal(this.offering) + this.bookingAddOnTotal) * .15) : 0; }
+  get bookingEstimatedTotal(): number { return this.offering ? this.getPackageTotal(this.offering) + this.bookingAddOnTotal : 0; }
+  get bookingCapacityFits(): boolean { return !this.offering?.capacity || Number(this.bookingForm.controls.guestsCount.value || 0) <= this.offering.capacity; }
+  get venueBookingExtraCost(): number { return this.bookingForm.controls.venueLedScreens.value ? 250 : 0; }
+  get venueBookingTotal(): number { return this.offering ? this.getPackageTotal(this.offering) + this.venueBookingExtraCost : 0; }
+  get venueBookingDeposit(): number { return Math.round(this.venueBookingTotal * .15); }
+  get cateringBookingTotal(): number { return this.offering?.kind === 'catering' ? this.getPackageTotal(this.offering) + this.bookingAddOnTotal : 0; }
+  get cateringBookingDeposit(): number { return Math.round(this.cateringBookingTotal * .15); }
+  get cateringBookingMinimumMet(): boolean { return !this.offering?.minimumGuests || Number(this.bookingForm.controls.guestsCount.value ?? 0) >= this.offering.minimumGuests; }
+  get cateringBookingDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
+  selectBookingEvent(): void { if (!this.userEvents.length) { this.showToast('There are no saved events to link yet. Create an event first.'); return; } this.bookingForm.controls.eventId.setValue(this.selectedEventId || this.userEvents[0].id); }
+  get venueDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
   private durationHours(start?: string | null, end?: string | null): number {
     if (!start || !end) return 1;
     const [startHour, startMinute] = start.split(':').map(Number);

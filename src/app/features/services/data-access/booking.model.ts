@@ -14,6 +14,7 @@ export interface CreateBookingInput {
   guestsCount: number;
   location: { city: string; area?: string; address?: string };
   packageId?: string;
+  additionalPrice?: number;
   eventId?: string | null;
   specialRequirements: string;
 }
@@ -35,11 +36,15 @@ export interface Booking {
   packageId?: string;
   packageName?: string;
   userId: string;
+  eventId?: string | null;
   specialRequirements: string;
   totalPrice: number;
   currency: 'JOD';
   status: BookingStatus;
   createdAt: string;
+  paymentStatus?: 'unpaid' | 'paid' | 'refunded';
+  offeringImage?: string;
+  completedAt?: string;
 }
 
 export interface BookingStatusUpdate {
