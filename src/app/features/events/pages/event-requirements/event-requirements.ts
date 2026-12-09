@@ -1,12 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { EventsService } from '../../data-access/events.service';
 import {
   EventItem,
   EventRequirement,
   ProductSummary,
   RequirementStatus,
+  ServiceSummary,
 } from '../../data-access/event.model';
 
 /** Event Requirements checklist. Every change is saved to the API right away. */
@@ -18,6 +20,7 @@ import {
 })
 export class EventRequirements {
   private readonly api = inject(EventsService);
+  private readonly router = inject(Router);
 
   protected readonly suggestions = [
     'Chairs',
@@ -35,11 +38,17 @@ export class EventRequirements {
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
-  /** Names of linked products, by products.id. */
+  /** Names of linked products and services, by products.id / services.id. */
   protected readonly productNames = signal<Record<string, string>>({});
-  /** Requirement whose product search panel is open. */
+  protected readonly serviceNames = signal<Record<string, string>>({});
+  /** Company names by companies.id, to show who offers each result. */
+  protected readonly companies = signal<Record<string, string>>({});
+  /** Requirement whose search panel is open. */
   protected readonly linking = signal<EventRequirement | null>(null);
-  protected readonly results = signal<ProductSummary[] | null>(null);
+  protected readonly results = signal<{
+    products: ProductSummary[];
+    services: ServiceSummary[];
+  } | null>(null);
   protected readonly searching = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -64,8 +73,20 @@ export class EventRequirements {
             error: () => {}, // product deleted: the row keeps showing its id
           }),
         );
+        e.requirements
+          .filter((r) => r.serviceId)
+          .forEach((r) =>
+            this.api.getService(r.serviceId!).subscribe({
+              next: (s) => this.serviceNames.update((m) => ({ ...m, [s.id]: s.name })),
+              error: () => {}, // service deleted: the row keeps showing its id
+            }),
+          );
       },
       error: () => this.error.set('Event not found.'),
+    });
+    this.api.listCompanies().subscribe({
+      next: (list) => this.companies.set(Object.fromEntries(list.map((c) => [c.id, c.name]))),
+      error: () => {}, // results just show no company name
     });
   }
 
@@ -86,7 +107,14 @@ export class EventRequirements {
     }
     this.save([
       ...this.items(),
-      { id: crypto.randomUUID(), name: trimmed, quantity, productId: null, status: 'planned' },
+      {
+        id: crypto.randomUUID(),
+        name: trimmed,
+        quantity,
+        productId: null,
+        serviceId: null,
+        status: 'planned',
+      },
     ]);
     this.form.reset({ name: '', quantity: this.event()?.guestsCount ?? 1 });
   }
@@ -120,24 +148,50 @@ export class EventRequirements {
     const q = text.trim().replace(/(?<=\w{3})s$/i, '');
     if (!q) return;
     this.searching.set(true);
-    this.api.searchProducts(q).subscribe({
-      next: (list) => {
-        this.results.set(list);
+    forkJoin({
+      products: this.api.searchProducts(q),
+      services: this.api.searchServices(q),
+    }).subscribe({
+      next: (found) => {
+        this.results.set(found);
         this.searching.set(false);
       },
       error: () => {
-        this.error.set('Could not search products.');
+        this.error.set('Could not search products and services.');
         this.searching.set(false);
       },
     });
   }
 
-  protected link(item: EventRequirement, product: ProductSummary): void {
-    this.productNames.update((m) => ({ ...m, [product.id]: product.name }));
+  /**
+   * Links the product to the requirement, then opens its page to buy or rent it.
+   * The product details page (marketplace, member 02) gets the event and quantity.
+   */
+  protected buyOrRent(item: EventRequirement, p: ProductSummary, mode: 'buy' | 'rent'): void {
+    this.productNames.update((m) => ({ ...m, [p.id]: p.name }));
+    this.link(item, { productId: p.id, serviceId: null });
+    this.router.navigate(['/marketplace/products', p.id], {
+      queryParams: { eventId: this.event()!.id, quantity: item.quantity, mode },
+    });
+  }
+
+  /** Links the service to the requirement, then opens its page to book it (member 05). */
+  protected book(item: EventRequirement, s: ServiceSummary): void {
+    this.serviceNames.update((m) => ({ ...m, [s.id]: s.name }));
+    this.link(item, { productId: null, serviceId: s.id });
+    const section =
+      s.type === 'venue' ? '/venues' : s.type === 'catering' ? '/catering' : '/services';
+    this.router.navigate([section, s.id], {
+      queryParams: { eventId: this.event()!.id, guests: this.event()!.guestsCount },
+    });
+  }
+
+  private link(
+    item: EventRequirement,
+    ids: Pick<EventRequirement, 'productId' | 'serviceId'>,
+  ): void {
     this.save(
-      this.items().map((r) =>
-        r.id === item.id ? { ...r, productId: product.id, status: 'linked' as const } : r,
-      ),
+      this.items().map((r) => (r.id === item.id ? { ...r, ...ids, status: 'linked' as const } : r)),
     );
     this.linking.set(null);
   }
@@ -145,7 +199,9 @@ export class EventRequirements {
   protected unlink(item: EventRequirement): void {
     this.save(
       this.items().map((r) =>
-        r.id === item.id ? { ...r, productId: null, status: 'planned' as const } : r,
+        r.id === item.id
+          ? { ...r, productId: null, serviceId: null, status: 'planned' as const }
+          : r,
       ),
     );
   }
