@@ -91,12 +91,12 @@ export class MemberFiveApiService {
   }
 
   private get baseUrl(): string {
-    const url = environment.memberFiveApiUrl.trim().replace(/\/$/, '');
+    const url = environment.api.services.trim().replace(/\/$/, '');
     if (!url) throw new Error('MockAPI is not configured. The Member 5 project base URL is required before using services and bookings.');
     return url;
   }
 
-  private get memberOneUrl(): string { return environment.memberOneApiUrl.replace(/\/$/, ''); }
-  private get memberSixUrl(): string { return environment.memberSixApiUrl.replace(/\/$/, ''); }
-  private get memberSevenUrl(): string { return environment.memberSevenApiUrl.replace(/\/$/, ''); }
+  private get memberOneUrl(): string { return environment.api.accounts.replace(/\/$/, ''); }
+  private get memberSixUrl(): string { return environment.api.eventPlanning.replace(/\/$/, ''); }
+  private get memberSevenUrl(): string { return environment.api.admin.replace(/\/$/, ''); }
 }
