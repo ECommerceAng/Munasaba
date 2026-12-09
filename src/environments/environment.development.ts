@@ -13,6 +13,8 @@ export const environment = {
     eventPlanning: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1', // 06 events, aiSessions
     admin: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1', // 07 categories, notifications
   },
+  // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
+  ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
     authDomain: 'munasaba-bc894.firebaseapp.com',
