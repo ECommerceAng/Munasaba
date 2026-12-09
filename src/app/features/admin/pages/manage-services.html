@@ -1,0 +1,40 @@
+<section aria-labelledby="services-title" [attr.aria-busy]="loading()">
+  <header><p class="eyebrow">LISTING MODERATION</p><h1 id="services-title">Manage services &amp; venues</h1><p class="muted">Review service providers and venue listings, update details, and manage visibility.</p></header>
+  @if (loading()) { <p class="notice" role="status">Loading services and venues…</p> }
+  @if (error()) { <p class="notice error-text" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success-text" role="status">{{ message() }}</p> }
+  <div class="summary">@for (item of summary(); track item.label) { <article><span>{{ item.label }}</span><strong>{{ loaded() ? (item.count | number) : '—' }}</strong></article> }</div>
+  <section class="panel" aria-label="Service and venue directory">
+    <div class="filters"><label>Search listings<input type="search" placeholder="Name, city, company, or listing ID" [ngModel]="query()" (ngModelChange)="search($event)" /></label><label>Listing type<select [ngModel]="type()" (ngModelChange)="filterType($event)"><option value="">Services &amp; venues</option><option value="service">Services</option><option value="venue">Venues</option></select></label><label>Status<select [ngModel]="status()" (ngModelChange)="filterStatus($event)"><option value="">All statuses</option>@for (value of statuses(); track value) { <option [value]="value">{{ value | titlecase }}</option> }</select></label></div>
+    @if (loaded()) {
+      <p class="muted" aria-live="polite">{{ filtered().length | number }} listings found</p>
+      @if (!filtered().length) { <p class="empty">{{ listings().length ? 'No listings match your filters.' : 'No services or venues have been listed yet.' }}</p> }
+      @else {
+        <div class="table-wrap"><table><caption class="sr-only">Services and venues</caption><thead><tr><th scope="col">Listing</th><th scope="col">Type</th><th scope="col">Price</th><th scope="col">City</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
+          @for (listing of visible(); track listing.id) { <tr><td><strong>{{ listing.name || 'Unnamed listing' }}</strong><small class="muted">#{{ listing.id }} · Company #{{ listing.companyId }}</small></td><td>{{ listing.type | titlecase }}</td><td>{{ listing.price | number:'1.0-2' }}<small class="muted">{{ pricingLabel(listing.pricingType) }}</small></td><td>{{ listing.location?.['city'] || 'Not provided' }}</td><td><span class="badge">{{ listing.status | titlecase }}</span></td><td><div class="row-actions"><button class="btn btn-outline" type="button" (click)="open(listing, 'view')" [disabled]="saving()" [attr.aria-label]="'View ' + listing.name">View</button><button class="btn btn-outline" type="button" (click)="open(listing, 'edit')" [disabled]="saving()" [attr.aria-label]="'Edit ' + listing.name">Edit</button><button class="btn btn-outline danger" type="button" (click)="open(listing, 'delete')" [disabled]="saving()" [attr.aria-label]="'Delete ' + listing.name">Delete</button></div></td></tr> }
+        </tbody></table></div>
+        <nav class="pagination" aria-label="Listing pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav>
+      }
+    }
+  </section>
+  <dialog #listingDialog aria-labelledby="listing-dialog-title" (cancel)="$event.preventDefault(); close()">
+    <header class="dialog-heading"><div><p class="eyebrow">SERVICE &amp; VENUE REVIEW</p><h2 id="listing-dialog-title">{{ mode() | titlecase }} listing</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Close</button></header>
+    @if (selected(); as listing) {
+      <h3>{{ listing.name }}</h3><p class="muted">#{{ listing.id }} · {{ listing.type | titlecase }}</p>
+      @if (mode() === 'view') {
+        <p class="description">{{ listing.description || 'No description provided.' }}</p>
+        <dl><div><dt>Company / category</dt><dd>#{{ listing.companyId }} / #{{ listing.categoryId }}</dd></div><div><dt>Status</dt><dd>{{ listing.status | titlecase }}</dd></div><div><dt>Price</dt><dd>{{ listing.price | number:'1.0-2' }} · {{ pricingLabel(listing.pricingType) }}</dd></div><div><dt>Location</dt><dd>{{ details(listing.location) }}</dd></div><div><dt>Capacity</dt><dd>{{ listing.capacity ?? 'Not specified' }}</dd></div><div><dt>Minimum guests</dt><dd>{{ listing.minimumGuests ?? 'Not specified' }}</dd></div><div><dt>Amenities</dt><dd>{{ details(listing.amenities) }}</dd></div><div><dt>Supported event types</dt><dd>{{ details(listing.supportedEventTypes) }}</dd></div><div class="wide"><dt>Packages</dt><dd>{{ details(listing.packages) }}</dd></div><div class="wide"><dt>Booking terms</dt><dd>{{ details(listing.bookingTerms) }}</dd></div>@if (listing.type === 'venue') { <div><dt>Venue dimensions</dt><dd>{{ details(listing.venueDimensions) }}</dd></div> }<div><dt>Equipment included</dt><dd>{{ details(listing.equipmentIncluded) }}</dd></div><div class="wide"><dt>Service details</dt><dd>{{ details(listing.serviceDetails) }}</dd></div><div class="wide"><dt>Sustainability</dt><dd>{{ details(listing.sustainabilityDetails) }}</dd></div></dl>
+      }
+      @if (mode() === 'edit') {
+        <form [formGroup]="form" (ngSubmit)="save()"><fieldset [disabled]="saving()"><div class="edit-fields"><label class="wide">Name<input formControlName="name" maxlength="150" /></label><label class="wide">Description<textarea formControlName="description" maxlength="4000" rows="3"></textarea></label><label>Price<input type="number" min="0" step="any" formControlName="price" /></label><label>Pricing type<select formControlName="pricingType">@for (value of pricingTypes(); track value) { <option [value]="value">{{ pricingLabel(value) }}</option> }</select></label><label>Status<select formControlName="status">@for (value of statuses(); track value) { <option [value]="value">{{ value | titlecase }}</option> }</select></label><label>City<input formControlName="city" maxlength="100" /></label><label class="wide">Address<input formControlName="address" maxlength="300" /></label><label>Capacity (optional)<input type="number" min="1" step="1" formControlName="capacity" /></label><label>Minimum guests (optional)<input type="number" min="1" step="1" formControlName="minimumGuests" /></label></div>
+          @if (form.touched && form.invalid) { <p class="error-text" role="alert">Enter a name and non-negative price. Capacity and minimum guests must be positive whole numbers when provided.</p> }
+          <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button></fieldset></form>
+      }
+      @if (mode() === 'delete') {
+        <p>Delete this listing permanently? This cannot be undone.</p><p class="notice">Services and venues with any customer booking cannot be deleted. Invalid or unavailable booking history also blocks deletion.</p>
+        <div class="row-actions"><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Keep listing</button><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Checking bookings…' : 'Confirm delete' }}</button></div>
+      }
+      @if (actionError()) { <p class="error-text" role="alert">{{ actionError() }}</p> }
+    }
+  </dialog>
+</section>

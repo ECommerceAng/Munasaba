@@ -1,0 +1,32 @@
+<section aria-labelledby="categories-title" [attr.aria-busy]="loading()">
+  <header class="heading"><div><p class="eyebrow">CATALOG ORGANIZATION</p><h1 id="categories-title">Manage categories</h1><p class="muted">Add and organize product and service categories.</p></div><button class="btn" type="button" (click)="open('create')" [disabled]="!loaded() || loading() || saving()">+ Add category</button></header>
+  @if (loading()) { <p class="notice" role="status">Loading categories…</p> }
+  @if (error()) { <p class="notice error-text" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success-text" role="status">{{ message() }}</p> }
+  <div class="summary">@for (item of summary(); track item.label) { <article><span>{{ item.label }}</span><strong>{{ loaded() ? (item.count | number) : '—' }}</strong></article> }</div>
+  <section class="panel" aria-label="Category directory">
+    <div class="filters"><label>Search categories<input type="search" placeholder="Name, Arabic name, slug, or ID" [ngModel]="query()" (ngModelChange)="search($event)" /></label><label>Category type<select [ngModel]="type()" (ngModelChange)="filterType($event)"><option value="">All types</option><option value="product">Product</option><option value="service">Service</option></select></label><label>Status<select [ngModel]="active()" (ngModelChange)="filterActive($event)"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div>
+    @if (loaded()) {
+      <p class="muted" aria-live="polite">{{ filtered().length | number }} categories found</p>
+      @if (!filtered().length) { <p class="empty">{{ managed().length ? 'No categories match your filters.' : 'No product or service categories yet. Add your first category to get started.' }}</p> }
+      @else {
+        <div class="table-wrap"><table><caption class="sr-only">Product and service categories</caption><thead><tr><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Sort order</th><th scope="col">Actions</th></tr></thead><tbody>
+          @for (category of visible(); track category.id) { <tr><td><strong>{{ category.name }}</strong><small class="muted">{{ category.slug }} · #{{ category.id }}</small>@if (category.nameAr) { <small lang="ar" dir="auto">{{ category.nameAr }}</small> }</td><td>{{ category.type | titlecase }}</td><td><span class="badge">{{ category.isActive ? 'Active' : 'Inactive' }}</span></td><td>{{ category.sortOrder }}</td><td><div class="row-actions"><button class="btn btn-outline" type="button" (click)="open('edit', category)" [disabled]="saving()" [attr.aria-label]="'Edit ' + category.name">Edit</button><button class="btn btn-outline danger" type="button" (click)="open('delete', category)" [disabled]="saving()" [attr.aria-label]="'Delete ' + category.name">Delete</button></div></td></tr> }
+        </tbody></table></div><nav class="pagination" aria-label="Category pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav>
+      }
+    }
+  </section>
+  <dialog #categoryDialog aria-labelledby="category-dialog-title" (cancel)="$event.preventDefault(); close()">
+    <header class="heading"><div><p class="eyebrow">CATEGORY SETTINGS</p><h2 id="category-dialog-title">{{ mode() === 'create' ? 'Add category' : mode() === 'edit' ? 'Edit category' : 'Delete category' }}</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Cancel</button></header>
+    @if (mode() !== 'delete') {
+      <form [formGroup]="form" (ngSubmit)="save()"><fieldset [disabled]="saving()"><div class="edit-fields"><label>Name<input formControlName="name" maxlength="100" /></label><label>Arabic name (optional)<input formControlName="nameAr" maxlength="100" dir="auto" /></label><label class="wide">Slug<input formControlName="slug" maxlength="120" /><small class="muted">Lowercase letters, numbers, and hyphens, e.g. event-furniture.</small></label>
+        @if (mode() === 'create') { <label>Type<select formControlName="type"><option value="product">Product</option><option value="service">Service</option></select></label> } @else { <div><span class="muted">Type</span><p>{{ selected()?.type | titlecase }}</p><small class="muted">Kept unchanged to preserve existing references.</small></div> }
+        <label>Sort order<input type="number" min="0" step="1" formControlName="sortOrder" /></label><label class="wide">Description<textarea formControlName="description" maxlength="2000" rows="3"></textarea></label><label class="checkbox"><input type="checkbox" formControlName="isActive" />Active category</label></div>
+        @if (form.touched && form.invalid) { <p class="error-text" role="alert">Enter a name, a valid unique slug, and a non-negative whole-number sort order.</p> }
+        <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : mode() === 'create' ? 'Create category' : 'Save changes' }}</button></fieldset></form>
+    } @else {
+      <p>Delete <strong>{{ selected()?.name }}</strong> permanently? This cannot be undone.</p><p class="notice">Deletion is blocked for categories used by products, services, customer orders, rentals, or child categories. If usage cannot be verified, the category stays unchanged.</p><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Checking usage…' : 'Confirm delete' }}</button>
+    }
+    @if (actionError()) { <p class="error-text" role="alert">{{ actionError() }}</p> }
+  </dialog>
+</section>
