@@ -1,0 +1,109 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CurrentUserService, NO_PROFILE } from '@core/users/current-user.service';
+import { dateRangeValidator, today } from '@shared/validators/date-range.validator';
+import { EventsService } from '../../data-access/events.service';
+import { EVENT_STATUSES, EVENT_TYPES, EventItem, newEvent } from '../../data-access/event.model';
+
+/** Create Event (/events/new) and Edit Event (/events/:id/edit). */
+@Component({
+  selector: 'app-event-form',
+  standalone: false,
+  styleUrl: '../events-page.scss',
+  templateUrl: './event-form.html',
+})
+export class EventForm {
+  private readonly api = inject(EventsService);
+  private readonly currentUser = inject(CurrentUserService);
+  private readonly router = inject(Router);
+
+  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  protected readonly types = EVENT_TYPES;
+  protected readonly statuses = EVENT_STATUSES;
+  protected readonly today = today();
+  protected readonly loading = signal(false);
+  protected readonly error = signal('');
+
+  protected readonly form = inject(FormBuilder).nonNullable.group(
+    {
+      name: ['', [Validators.required, Validators.maxLength(100)]],
+      eventType: ['', Validators.required],
+      startDate: ['', Validators.required],
+      endDate: ['', Validators.required],
+      city: ['', Validators.required],
+      address: [''],
+      guestsCount: [
+        50,
+        [
+          Validators.required,
+          Validators.min(1),
+          Validators.max(100000),
+          Validators.pattern(/^\d+$/),
+        ],
+      ],
+      budget: [0, [Validators.required, Validators.min(0)]],
+      description: ['', Validators.maxLength(1000)],
+      venueImage: ['', Validators.pattern(/^https?:\/\/\S+$/)],
+      status: ['planning' as EventItem['status']],
+    },
+    // Editing an event that already started must still be saveable.
+    { validators: dateRangeValidator('startDate', 'endDate', this.id !== null) },
+  );
+
+  constructor() {
+    if (this.id) {
+      this.loading.set(true);
+      this.api.get(this.id).subscribe({
+        next: (e) => {
+          this.form.patchValue({ ...e, city: e.location.city, address: e.location.address ?? '' });
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set('Event not found.');
+          this.loading.set(false);
+        },
+      });
+    }
+  }
+
+  protected async submit(): Promise<void> {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { city, address, ...v } = this.form.getRawValue();
+    const changes = {
+      ...v,
+      name: v.name.trim(),
+      location: { city: city.trim(), address: address.trim() },
+    };
+
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      let saved: EventItem;
+      if (this.id) {
+        saved = await firstValueFrom(this.api.update(this.id, changes));
+      } else {
+        const userId = await this.currentUser.id();
+        if (!userId) {
+          this.error.set(NO_PROFILE);
+          return;
+        }
+        saved = await firstValueFrom(this.api.create({ ...newEvent(userId), ...changes }));
+      }
+      await this.router.navigate(['/events', saved.id]);
+    } catch {
+      this.error.set('Could not save the event. Try again.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected invalid(name: keyof typeof this.form.controls): boolean {
+    const c = this.form.controls[name];
+    return c.touched && c.invalid;
+  }
+}

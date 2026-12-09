@@ -1,0 +1,174 @@
+<section class="container page">
+  <a routerLink="/events">← My Events</a>
+
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+
+  @if (event(); as e) {
+    <div class="page-head">
+      <div>
+        <h1>{{ e.name }}</h1>
+        <p class="muted">
+          {{ e.eventType | titlecase }} · {{ e.startDate | date: 'fullDate' }}
+          @if (e.endDate !== e.startDate) {
+            – {{ e.endDate | date: 'fullDate' }}
+          }
+        </p>
+      </div>
+      <div class="actions">
+        <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
+        <a class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
+        <a class="btn" [routerLink]="['/events', e.id, 'requirements']">Requirements</a>
+      </div>
+    </div>
+
+    @if (e.venueImage) {
+      <img class="venue-image" [src]="e.venueImage" [alt]="'Venue of ' + e.name" />
+    }
+
+    <div class="stats">
+      <div class="card">
+        <span class="muted">Attendees</span><strong>{{ e.guestsCount | number }}</strong>
+      </div>
+      <div class="card">
+        <span class="muted">Budget</span><strong>{{ e.budget | number }} JOD</strong>
+      </div>
+      <div class="card">
+        <span class="muted">Location</span>
+        <strong>{{ e.location.city }}</strong>
+        @if (e.location.address) {
+          <small class="muted">{{ e.location.address }}</small>
+        }
+      </div>
+      <div class="card">
+        <span class="muted">Requirements done</span>
+        <strong>{{ doneCount() }} / {{ e.requirements.length }}</strong>
+        <div class="progress"><div [style.width.%]="progress()"></div></div>
+      </div>
+    </div>
+
+    @if (e.description) {
+      <div class="card section">
+        <h2>Description</h2>
+        <p>{{ e.description }}</p>
+      </div>
+    }
+
+    <div class="card section">
+      <div class="row">
+        <h2>Requirements</h2>
+        <a [routerLink]="['/events', e.id, 'requirements']">Manage</a>
+      </div>
+      @if (e.requirements.length) {
+        <ul>
+          @for (r of e.requirements; track r.id) {
+            <li>
+              {{ r.name }} × {{ r.quantity }}
+              <span class="badge" [attr.data-status]="r.status">{{ r.status }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">No requirements yet.</p>
+      }
+    </div>
+
+    <div class="card section">
+      <h2>Budget plan</h2>
+      @if (budgetPlan().length) {
+        <ul>
+          @for (item of budgetPlan(); track item[0]) {
+            <li>{{ item[0] | titlecase }}: {{ item[1] | number }} JOD</li>
+          }
+        </ul>
+        <p [class.error-text]="planned() > e.budget">
+          Planned {{ planned() | number }} of {{ e.budget | number }} JOD
+          @if (planned() > e.budget) {
+            — over budget by {{ planned() - e.budget | number }} JOD
+          }
+        </p>
+      } @else {
+        <p class="muted">No budget plan yet. The AI Budget Planner will fill this.</p>
+      }
+    </div>
+
+    <div class="card section">
+      <h2>Orders and rentals</h2>
+      @if (linkedError()) {
+        <p class="error-text">{{ linkedError() }}</p>
+      }
+      @if (orders() === null || rentals() === null) {
+        <p class="muted">Loading…</p>
+      } @else if (!orders()!.length && !rentals()!.length) {
+        <p class="muted">Nothing linked yet. Orders and rentals made for this event appear here.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Number</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of orders(); track o.id) {
+                <tr>
+                  <td>Purchase</td>
+                  <td>{{ o.orderNumber }}</td>
+                  <td>{{ o.deliveryDate | date: 'mediumDate' }}</td>
+                  <td>
+                    <span class="badge" [attr.data-status]="o.orderStatus">{{
+                      o.orderStatus
+                    }}</span>
+                  </td>
+                  <td>{{ o.totalPrice | number }} JOD</td>
+                </tr>
+              }
+              @for (r of rentals(); track r.id) {
+                <tr>
+                  <td>Rental</td>
+                  <td>{{ r.rentalNumber }}</td>
+                  <td>
+                    {{ r.startDate | date: 'mediumDate' }} – {{ r.endDate | date: 'mediumDate' }}
+                  </td>
+                  <td>
+                    <span class="badge" [attr.data-status]="r.rentalStatus">{{
+                      r.rentalStatus
+                    }}</span>
+                  </td>
+                  <td>{{ r.totalPrice | number }} JOD</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p [class.error-text]="spent() > e.budget">
+          Spent {{ spent() | number }} of {{ e.budget | number }} JOD
+          @if (spent() > e.budget) {
+            — over budget by {{ spent() - e.budget | number }} JOD
+          }
+        </p>
+      }
+      <p class="muted">
+        Service and venue bookings will show here once the bookings API has real data.
+      </p>
+    </div>
+
+    @if (e.schedule.length) {
+      <div class="card section">
+        <h2>Schedule</h2>
+        <ul>
+          @for (s of e.schedule; track s.id) {
+            <li>{{ s.startTime }}–{{ s.endTime }} · {{ s.title }}</li>
+          }
+        </ul>
+      </div>
+    }
+  } @else if (!error()) {
+    <p class="muted">Loading…</p>
+  }
+</section>

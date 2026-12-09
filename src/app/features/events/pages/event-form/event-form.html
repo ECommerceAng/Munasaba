@@ -1,0 +1,128 @@
+<section class="container page">
+  <div class="page-head">
+    <h1>{{ id ? 'Edit Event' : 'Create Event' }}</h1>
+    <a routerLink="/events">← My Events</a>
+  </div>
+
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-field">
+      <label for="name">Event name *</label>
+      <input id="name" formControlName="name" />
+      @if (invalid('name')) {
+        <span class="error-text">Name is required (max 100 characters).</span>
+      }
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="eventType">Event type *</label>
+        <select id="eventType" formControlName="eventType">
+          <option value="" disabled>Choose…</option>
+          @for (t of types; track t) {
+            <option [value]="t">{{ t | titlecase }}</option>
+          }
+        </select>
+        @if (invalid('eventType')) {
+          <span class="error-text">Choose an event type.</span>
+        }
+      </div>
+
+      @if (id) {
+        <div class="form-field">
+          <label for="status">Status</label>
+          <select id="status" formControlName="status">
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ s | titlecase }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="startDate">Start date *</label>
+        <input id="startDate" type="date" formControlName="startDate" [min]="id ? null : today" />
+        @if (invalid('startDate')) {
+          <span class="error-text">Start date is required.</span>
+        }
+        @if (form.hasError('startInPast') && form.controls.startDate.touched) {
+          <span class="error-text">Start date cannot be in the past.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="endDate">End date *</label>
+        <input
+          id="endDate"
+          type="date"
+          formControlName="endDate"
+          [min]="form.controls.startDate.value || today"
+        />
+        @if (invalid('endDate')) {
+          <span class="error-text">End date is required.</span>
+        }
+        @if (form.hasError('endBeforeStart') && form.controls.endDate.touched) {
+          <span class="error-text">End date must be on or after the start date.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="city">City *</label>
+        <input id="city" formControlName="city" />
+        @if (invalid('city')) {
+          <span class="error-text">City is required.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="address">Address / venue</label>
+        <input id="address" formControlName="address" />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="guestsCount">Number of attendees *</label>
+        <input id="guestsCount" type="number" min="1" step="1" formControlName="guestsCount" />
+        @if (invalid('guestsCount')) {
+          <span class="error-text">Enter a whole number from 1 to 100,000.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="budget">Budget (JOD) *</label>
+        <input id="budget" type="number" min="0" formControlName="budget" />
+        @if (invalid('budget')) {
+          <span class="error-text">Budget must be 0 or more.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="description">Description</label>
+      <textarea id="description" rows="4" formControlName="description"></textarea>
+      @if (invalid('description')) {
+        <span class="error-text">Max 1000 characters.</span>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="venueImage">Venue photo URL (optional)</label>
+      <input id="venueImage" type="url" placeholder="https://…" formControlName="venueImage" />
+      @if (invalid('venueImage')) {
+        <span class="error-text">Enter a link starting with http:// or https://</span>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error-text">{{ error() }}</p>
+    }
+
+    <button class="btn" type="submit" [disabled]="loading()">
+      {{ loading() ? 'Saving…' : id ? 'Save changes' : 'Create event' }}
+    </button>
+  </form>
+</section>
