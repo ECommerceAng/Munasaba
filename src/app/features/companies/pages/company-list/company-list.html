@@ -1,0 +1,45 @@
+<section class="container companies">
+  <h1>{{ 'companies.title' | t }}</h1>
+
+  <div class="toolbar">
+    <div class="tabs">
+      @for (f of filters; track f.value) {
+        <button type="button" [class.active]="type() === f.value" (click)="type.set(f.value)">
+          {{ f.key | t }}
+        </button>
+      }
+    </div>
+    <input
+      class="search"
+      type="search"
+      [placeholder]="'companies.search' | t"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+  </div>
+
+  @if (state().loading) {
+    <p class="muted">{{ 'common.loading' | t }}</p>
+  } @else if (state().error) {
+    <p class="error-text">{{ 'common.error' | t }}</p>
+  } @else {
+    <div class="grid">
+      @for (c of visible(); track c.id) {
+        <a class="card company-card" [routerLink]="['/companies', c.id]">
+          @if (c.logo) {
+            <img class="logo" [src]="c.logo" [alt]="c.name" />
+          } @else {
+            <div class="logo placeholder">{{ c.name.charAt(0) }}</div>
+          }
+          <div>
+            <strong>{{ c.name }}</strong>
+            <p class="muted">{{ 'companies.' + c.businessType | t }} @if (c.location?.city) { · {{ c.location.city }} }</p>
+            <p class="desc">{{ c.description }}</p>
+          </div>
+        </a>
+      } @empty {
+        <p class="muted">{{ 'companies.empty' | t }}</p>
+      }
+    </div>
+  }
+</section>

@@ -1,10 +1,26 @@
+<!-- Placeholder home: the final design comes later. -->
 <section class="hero">
   <div class="container">
-    <h1>Plan your occasion with Munasaba</h1>
-    <p>Venues, services, catering, rentals and more, all in one place.</p>
+    <h1>{{ 'home.title' | t }}</h1>
+    <p>{{ 'home.subtitle' | t }}</p>
     <div class="hero-actions">
-      <a class="btn" routerLink="/venues">Browse venues</a>
-      <a class="btn btn-outline" routerLink="/account/register">Create account</a>
+      <a class="btn" routerLink="/venues">{{ 'home.browseVenues' | t }}</a>
+      <a class="btn btn-outline" routerLink="/companies">{{ 'home.browseCompanies' | t }}</a>
+      @if (!auth.isLoggedIn()) {
+        <a class="btn btn-outline" routerLink="/account/register">{{ 'home.createAccount' | t }}</a>
+      }
     </div>
+  </div>
+</section>
+
+<section class="container categories">
+  <h2>{{ 'home.categories' | t }}</h2>
+  <div class="grid">
+    @for (c of categories; track c.path) {
+      <a class="card category" [routerLink]="c.path">
+        <span class="icon">{{ c.icon }}</span>
+        <span>{{ c.key | t }}</span>
+      </a>
+    }
   </div>
 </section>

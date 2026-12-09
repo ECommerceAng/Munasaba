@@ -1,0 +1,52 @@
+.scanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.frame {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid var(--color-border);
+  background: var(--color-surface);
+  display: grid;
+  place-items: center;
+
+  &.active {
+    border-color: var(--color-primary);
+  }
+
+  video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* mirror, feels natural */
+  }
+}
+
+.placeholder {
+  font-size: 3rem;
+}
+
+.status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  text-align: center;
+}

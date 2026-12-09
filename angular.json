@@ -35,6 +35,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "{tiny_face_detector,face_landmark_68,face_recognition}_model*",
+                "input": "node_modules/@vladmandic/face-api/model",
+                "output": "models"
               }
             ],
             "styles": [

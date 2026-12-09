@@ -3,9 +3,11 @@ import { SharedModule } from '@shared/shared-module';
 
 import { PublicRoutingModule } from './public-routing-module';
 import { Home } from './pages/home/home';
+import { About } from './pages/about/about';
+import { Contact } from './pages/contact/contact';
 
 @NgModule({
-  declarations: [Home],
+  declarations: [Home, About, Contact],
   imports: [SharedModule, PublicRoutingModule],
 })
 export class PublicModule {}

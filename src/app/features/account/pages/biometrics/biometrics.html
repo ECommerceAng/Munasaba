@@ -1,0 +1,49 @@
+<section class="account-page container">
+  <h1>Face & fingerprint login</h1>
+  <p class="muted">
+    {{ setup ? 'Optional: log in next time without typing your password.' : 'Log in without typing your password.' }}
+    It works on this device after you log out.
+  </p>
+
+  @if (message()) {
+    <p class="success-text">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+
+  <div class="list">
+    <div class="card">
+      <h2>🙂 Face</h2>
+      @if (scanning()) {
+        <app-face-scanner mode="enroll" (done)="saveFace($event)" (cancelled)="scanning.set(false)" />
+      } @else if (faceOn()) {
+        <p class="success-text">Face login is on.</p>
+        <div class="actions">
+          <button class="btn btn-outline" type="button" (click)="scanning.set(true)" [disabled]="busy()">Scan again</button>
+          <button class="link danger" type="button" (click)="removeFace()" [disabled]="busy()">Turn off</button>
+        </div>
+      } @else {
+        <p class="muted">Scan your face with the camera. You'll blink once when logging in.</p>
+        <button class="btn" type="button" (click)="scanning.set(true)" [disabled]="busy()">Set up face login</button>
+      }
+    </div>
+
+    <div class="card">
+      <h2>👆 Fingerprint / Windows Hello</h2>
+      @if (!fingerprintSupported()) {
+        <p class="muted">This device doesn't support fingerprint or Windows Hello in the browser.</p>
+      } @else if (fingerprintOnHere()) {
+        <p class="success-text">Fingerprint login is on for this device.</p>
+        <button class="link danger" type="button" (click)="removeFingerprint()" [disabled]="busy()">Turn off</button>
+      } @else {
+        <p class="muted">Uses your device's fingerprint, face unlock or PIN. Your fingerprint never leaves the device.</p>
+        <button class="btn" type="button" (click)="enableFingerprint()" [disabled]="busy()">Set up fingerprint login</button>
+      }
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top: 1rem">
+    <button class="btn" type="button" (click)="finish()">{{ setup ? 'Skip / Continue' : 'Done' }}</button>
+  </div>
+</section>
