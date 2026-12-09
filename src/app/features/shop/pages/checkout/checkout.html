@@ -1,0 +1,89 @@
+<app-shop-layout title="إتمام الطلب">
+  @if (errorMessage) {
+    <p class="notice error" role="alert">{{ errorMessage }}</p>
+  }
+  @if (isLoading) {
+    <p role="status">جاري تحميل بياناتك...</p>
+  } @else if (lines.length === 0) {
+    <div class="panel empty">
+      <h2>لا توجد منتجات للبيع في السلة</h2>
+      <a routerLink="/shop/cart" class="btn">العودة للسلة</a>
+    </div>
+  } @else {
+    <div class="grid">
+      <form class="panel" (ngSubmit)="submit()" #checkoutForm="ngForm">
+        <h2>بيانات التسليم</h2>
+        <p>{{ customerName }}</p>
+        @if (addresses.length > 0) {
+          <label for="saved-address">عنوان محفوظ</label>
+          <select
+            id="saved-address"
+            name="savedAddress"
+            (change)="
+              address = {
+                city: addresses[+saved.value].city,
+                street: addresses[+saved.value].street,
+              }
+            "
+            #saved
+          >
+            @for (savedAddress of addresses; track $index) {
+              <option [value]="$index">{{ savedAddress.city }} — {{ savedAddress.street }}</option>
+            }
+          </select>
+        }
+        <label for="city">المدينة</label
+        ><input
+          id="city"
+          name="city"
+          required
+          maxlength="100"
+          [(ngModel)]="address.city"
+          [disabled]="isBusy"
+        />
+        <label for="street">العنوان بالتفصيل</label
+        ><textarea
+          id="street"
+          name="street"
+          required
+          maxlength="500"
+          [(ngModel)]="address.street"
+          [disabled]="isBusy"
+        ></textarea>
+        <p class="muted">سنراجع السعر والمخزون مجددًا قبل الدفع. يُنشأ طلب مستقل لكل شركة.</p>
+        <div class="actions">
+          <button class="btn" type="submit" [disabled]="isBusy || checkoutForm.invalid">
+            متابعة إلى PayPal Sandbox</button
+          ><a routerLink="/shop/cart">تعديل السلة</a>
+        </div>
+        <button class="text-button" type="button" (click)="cancelPending()" [disabled]="isBusy">
+          إلغاء الطلب غير المكتمل وإعادة التجهيز
+        </button>
+      </form>
+      <aside class="panel">
+        <h2>مراجعة الطلب</h2>
+        @for (line of lines; track $index) {
+          <p class="row">
+            <span>{{ line.product?.name || 'منتج غير متاح' }} × {{ line.item.quantity }}</span
+            ><strong
+              >{{
+                (line.product?.salePrice || 0) * line.item.quantity | number: '1.2-2'
+              }}
+              د.أ</strong
+            >
+          </p>
+        }
+        <p class="row">
+          <span>المنتجات</span><span>{{ subtotal | number: '1.2-2' }} د.أ</span>
+        </p>
+        <p class="row">
+          <span>التوصيل</span><span>{{ deliveryFee | number: '1.2-2' }} د.أ</span>
+        </p>
+        <p class="row total">
+          <span>الإجمالي</span><span>{{ subtotal + deliveryFee | number: '1.2-2' }} د.أ</span>
+        </p>
+        <p class="muted">سياسة تجريبية — يُحتسب أعلى رسم توصيل مرة واحدة لكل شركة، والخصم صفر.</p>
+      </aside>
+    </div>
+  }
+</app-shop-layout>
