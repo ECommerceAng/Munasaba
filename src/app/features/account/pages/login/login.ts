@@ -30,8 +30,9 @@ export class Login {
     this.error.set('');
     try {
       const { email, password } = this.form.getRawValue();
-      await this.auth.login(email, password);
-      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/';
+      const user = await this.auth.login(email, password);
+      const returnUrl =
+        this.route.snapshot.queryParamMap.get('returnUrl') || this.auth.homeUrlFor(user);
       await this.router.navigateByUrl(returnUrl);
     } catch (err) {
       this.error.set(authErrorMessage(err));

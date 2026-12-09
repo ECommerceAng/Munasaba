@@ -14,7 +14,12 @@
 
     <div class="actions">
       @if (auth.isLoggedIn()) {
-        <span class="user-email">{{ auth.user()?.email }}</span>
+        @if (auth.isAdmin()) {
+          <a class="btn btn-outline" routerLink="/admin">Admin</a>
+        } @else if (auth.isSupplier()) {
+          <a class="btn btn-outline" [routerLink]="auth.profile()?.status === 'approved' || auth.profile()?.status === 'active' ? '/seller' : '/account/status'">Dashboard</a>
+        }
+        <span class="user-email">{{ auth.profile()?.fullName || auth.firebaseUser()?.email }}</span>
         <button class="btn btn-outline" type="button" (click)="logout()">Logout</button>
       } @else {
         <a class="btn btn-outline" routerLink="/account/login">Login</a>
