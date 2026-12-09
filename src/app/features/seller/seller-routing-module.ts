@@ -7,6 +7,8 @@ const routes: Routes = [
   { path: '', redirectTo: 'manage-products', pathMatch: 'full' },
   { path: 'manage-products', component: ManageProductsComponent },
   { path: 'inventory-management', component: InventoryManagementComponent },
+  { path: 'rentals', loadComponent: () => import('../rentals/pages/rental-management').then(m => m.RentalManagement) },
+  { path: 'availability', loadComponent: () => import('../rentals/pages/rental-management').then(m => m.RentalManagement), data: { calendar: true } },
 ];
 
 @NgModule({

@@ -1,0 +1,49 @@
+<section aria-labelledby="companies-title">
+  <header class="heading"><div><p class="eyebrow">COMPANY ACCOUNTS</p><h1 id="companies-title">Manage companies</h1><p class="muted">Create, review, and manage your platform's business partners.</p></div><div class="toolbar"><button class="btn" type="button" (click)="startCreate()" [disabled]="!loaded() || loading() || saving()">+ Add company</button></div></header>
+  @if (loading()) { <p class="notice" role="status">Loading company accounts…</p> }
+  @if (error()) { <p class="notice error-text" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success-text" role="status">{{ message() }}</p> }
+  <div class="summary">@for (item of summary(); track item.label) { <article><span>{{ item.label }}</span><strong>{{ loaded() ? (item.count | number) : '—' }}</strong></article> }</div>
+  <dialog #companyDialog class="company-dialog" aria-labelledby="company-editor-title" (cancel)="$event.preventDefault(); cancelEditor()">
+    <section class="editor" [attr.aria-busy]="saving()">
+      <header class="heading"><div><p class="eyebrow">{{ creating() ? 'NEW BUSINESS PARTNER' : 'COMPANY PROFILE' }}</p><h2 id="company-editor-title">{{ creating() ? 'Create company' : 'Edit company' }}</h2></div><button class="btn btn-outline" type="button" (click)="cancelEditor()" [disabled]="saving()">Cancel</button></header>
+      <form [formGroup]="form" (ngSubmit)="save()"><fieldset [disabled]="saving()">
+        <div class="edit-fields"><label>Company name<input formControlName="name" maxlength="120" autofocus /></label><label>Owner account ID<input formControlName="ownerId" /><small class="muted">Use the platform user ID of the supplier account.</small></label><label>Business type<input formControlName="businessType" maxlength="100" /></label><label>Email<input type="email" formControlName="email" /></label><label>Phone<input type="tel" formControlName="phone" maxlength="30" /></label><label>City<input formControlName="city" maxlength="100" /></label><label class="full-width">Address<input formControlName="address" maxlength="300" /></label><label class="full-width">Description<textarea formControlName="description" maxlength="2000" rows="4"></textarea></label></div>
+        @if (form.touched && form.invalid) { <p class="error-text" role="alert">Company name, owner ID, business type, and a valid email are required. Check field lengths and phone format.</p> }
+        @if (actionError()) { <p class="error-text" role="alert">{{ actionError() }}</p> }
+        <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : creating() ? 'Create company' : 'Save changes' }}</button>
+      </fieldset></form>
+    </section>
+  </dialog>
+  <section class="panel" aria-label="Company directory" [attr.aria-busy]="loading()">
+    <div class="filters"><label for="company-search">Search companies<input id="company-search" type="search" placeholder="Name, contact, business type, or ID" [ngModel]="query()" (ngModelChange)="search($event)" /></label><label for="company-filter">Account status<select id="company-filter" [ngModel]="status()" (ngModelChange)="filterStatus($event)"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></label></div>
+    @if (loaded()) {
+      <p class="muted" aria-live="polite">{{ filtered().length | number }} companies found</p>
+      @if (!filtered().length) { <p class="empty">{{ companies().length ? 'No companies match your filters.' : 'No company accounts yet.' }}</p> }
+      @else {
+        <div class="table-wrap"><table><caption class="sr-only">Company accounts</caption><thead><tr><th scope="col">Company</th><th scope="col">Business type</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead><tbody>
+          @for (company of visible(); track company.id) { <tr [class.selected]="selected()?.id === company.id"><td><strong>{{ company.name || 'Unnamed company' }}</strong><span class="muted email">{{ company.email || 'No email' }}</span></td><td>{{ company.businessType || 'Not provided' }}</td><td><span class="badge" [class.suspended]="company.status === 'suspended'">{{ (company.status || 'Unknown') | titlecase }}</span></td><td>{{ joined(company.createdAt) }}</td><td><div class="row-actions"><button class="btn btn-outline danger" type="button" (click)="review(company, 'delete')" [disabled]="saving() || loading()" [attr.aria-label]="'Delete ' + company.name">Delete</button><button class="btn btn-outline" type="button" (click)="review(company, 'view')" [disabled]="saving() || loading()" [attr.aria-label]="'View ' + company.name">View</button><button class="btn btn-outline" type="button" (click)="review(company, 'edit')" [disabled]="saving() || loading()" [attr.aria-label]="'Edit ' + company.name">Edit</button></div></td></tr> }
+        </tbody></table></div>
+        <nav class="pagination" aria-label="Company pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav>
+      }
+    }
+  </section>
+  @if (editing() ? null : selected(); as company) {
+    <section #companyDetails tabindex="-1" class="panel detail" aria-labelledby="company-review-title" [attr.aria-busy]="saving()">
+      <header class="heading"><div><p class="eyebrow">COMPANY #{{ company.id }}</p><h2 id="company-review-title">{{ company.name || 'Company review' }}</h2><span class="badge">{{ company.status | titlecase }}</span></div><div class="toolbar"><button class="btn" type="button" (click)="edit()" [disabled]="saving()">Edit company</button><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Close review</button></div></header>
+      <h3>About the company</h3><p class="description">{{ company.description || 'No description provided.' }}</p>
+      <dl><div><dt>Business type</dt><dd>{{ company.businessType || 'Not provided' }}</dd></div><div><dt>Owner account ID</dt><dd>{{ company.ownerId || 'Not provided' }}</dd></div><div><dt>Email</dt><dd>{{ company.email || 'Not provided' }}</dd></div><div><dt>Phone</dt><dd>{{ company.phone || 'Not provided' }}</dd></div><div><dt>Joined</dt><dd>{{ joined(company.createdAt) }}</dd></div></dl>
+      <div class="review-grid"><section><h3>Location</h3>@if (entries(company.location).length) { <dl>@for (entry of entries(company.location); track entry.label) { <div><dt>{{ entry.label | titlecase }}</dt><dd>{{ entry.value }}</dd></div> }</dl> } @else { <p class="muted">No location provided.</p> }</section>
+      <section><h3>Business hours</h3>@if (entries(company.businessHours).length) { <dl>@for (entry of entries(company.businessHours); track entry.label) { <div><dt>{{ entry.label | titlecase }}</dt><dd>{{ entry.value }}</dd></div> }</dl> } @else { <p class="muted">No business hours provided.</p> }</section></div>
+      <h3>Submitted documents</h3><ul>@for (document of documents(company.documents); track $index) { <li>@if (documentUrl(document); as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">Open document {{ $index + 1 }} (new tab)</a> } @else { <span>{{ describe(document) }}</span> }</li> } @empty { <li class="muted">No documents submitted.</li> }</ul>
+      @if (company.rejectionReason) { <h3>Previous rejection reason</h3><p>{{ company.rejectionReason }}</p> }
+      <div class="actions"><div><h3>Review decision</h3><p class="muted">Update this company's platform status. The owner's personal account and Firebase sign-in are managed separately.</p></div><div class="buttons"><button class="btn" type="button" (click)="setStatus('approved')" [disabled]="saving() || loading() || company.status === 'approved'">Approve company</button><button class="btn btn-outline danger" type="button" (click)="setStatus('suspended')" [disabled]="saving() || loading() || company.status === 'suspended'">Suspend company</button></div></div>
+      @if (saving()) { <p role="status">Saving company status…</p> }
+      @if (actionError()) { <p role="alert" class="error-text">{{ actionError() }}</p> }
+      <div class="delete-area"><div><h3>Delete company</h3><p class="muted">Permanently removes this company profile. Its owner, products, and historical transactions remain.</p></div>
+        @if (!deleting()) { <button class="btn btn-outline danger" type="button" (click)="deleting.set(true)" [disabled]="saving()">Delete company</button> }
+        @else { <div role="group" aria-label="Confirm company deletion"><p>Delete {{ company.name }}? This cannot be undone.</p><div class="toolbar"><button class="btn btn-outline" type="button" (click)="deleting.set(false)" [disabled]="saving()">Keep company</button><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Deleting…' : 'Confirm delete' }}</button></div></div> }
+      </div>
+    </section>
+  }
+</section>

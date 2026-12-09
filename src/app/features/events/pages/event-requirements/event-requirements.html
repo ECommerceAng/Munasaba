@@ -1,0 +1,190 @@
+<section class="container page">
+  @if (event(); as e) {
+    <a [routerLink]="['/events', e.id]">← {{ e.name }}</a>
+
+    <div class="page-head">
+      <h1>Event Requirements</h1>
+      <span class="muted" aria-live="polite">{{ saving() ? 'Saving…' : 'All changes saved' }}</span>
+    </div>
+
+    <form class="card section" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <h2>Add a requirement</h2>
+      <div class="add-row">
+        <div class="form-field">
+          <label for="reqName">Item</label>
+          <input id="reqName" formControlName="name" placeholder="e.g. Chairs" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="error-text">Item name is required.</span>
+          }
+        </div>
+        <div class="form-field">
+          <label for="reqQty">Quantity</label>
+          <input id="reqQty" type="number" min="1" step="1" formControlName="quantity" />
+          @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
+            <span class="error-text">Whole number, 1 or more.</span>
+          }
+        </div>
+        <div class="form-field">
+          <label>&nbsp;</label>
+          <button class="btn" type="submit">Add</button>
+        </div>
+      </div>
+      <div class="actions">
+        @for (s of suggestions; track s) {
+          <button class="btn btn-outline" type="button" (click)="suggest(s)">{{ s }}</button>
+        }
+      </div>
+    </form>
+
+    @if (error()) {
+      <p class="error-text" role="alert">{{ error() }}</p>
+    }
+
+    <div class="card section">
+      @if (items().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Product / service</th>
+                <th>Quantity</th>
+                <th>Status</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of items(); track r.id) {
+                <tr>
+                  <td>{{ r.name }}</td>
+                  <td>
+                    @if (r.productId) {
+                      <span>{{ productNames()[r.productId] ?? 'Product #' + r.productId }}</span>
+                      <button class="link-btn" type="button" (click)="unlink(r)">Unlink</button>
+                    } @else if (r.serviceId) {
+                      <span>{{ serviceNames()[r.serviceId] ?? 'Service #' + r.serviceId }}</span>
+                      <button class="link-btn" type="button" (click)="unlink(r)">Unlink</button>
+                    } @else {
+                      <button class="btn btn-outline" type="button" (click)="openLink(r)">
+                        Find
+                      </button>
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      [value]="r.quantity"
+                      [attr.aria-label]="'Quantity of ' + r.name"
+                      (change)="setQuantity(r, $any($event.target))"
+                    />
+                  </td>
+                  <td>
+                    <select
+                      [value]="r.status"
+                      [attr.aria-label]="'Status of ' + r.name"
+                      (change)="setStatus(r, $any($event.target).value)"
+                    >
+                      @for (s of statuses; track s) {
+                        <option [value]="s" [selected]="s === r.status">{{ s | titlecase }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <button class="btn btn-danger" type="button" (click)="remove(r)">Remove</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (linking(); as item) {
+          <div class="card link-panel">
+            <div class="row">
+              <h2>Products and services for "{{ item.name }}"</h2>
+              <button class="link-btn" type="button" (click)="linking.set(null)">Close</button>
+            </div>
+            <form class="add-row" (submit)="$event.preventDefault(); search(q.value)">
+              <input #q [value]="item.name" aria-label="Search products and services" />
+              <button class="btn" type="submit">Search</button>
+            </form>
+            @if (searching()) {
+              <p class="muted">Searching…</p>
+            } @else if (results(); as found) {
+              <h3>Equipment and products</h3>
+              @for (p of found.products; track p.id) {
+                <div class="row product-row">
+                  <div>
+                    <strong>{{ p.name }}</strong>
+                    @if (companies()[p.companyId]) {
+                      <span class="muted"> · {{ companies()[p.companyId] }}</span>
+                    }
+                    <div class="muted">
+                      @if (p.offerType !== 'rent') {
+                        Buy {{ p.salePrice | number }} JOD
+                      }
+                      @if (p.offerType !== 'sale') {
+                        · Rent {{ p.dailyRentalPrice | number }} JOD/day
+                      }
+                      · {{ p.totalQuantity }} in stock
+                    </div>
+                    @if (p.totalQuantity < item.quantity) {
+                      <small class="error-text"
+                        >Only {{ p.totalQuantity }} available, you need {{ item.quantity }}.</small
+                      >
+                    }
+                  </div>
+                  <div class="actions">
+                    @if (p.offerType !== 'rent') {
+                      <button class="btn" type="button" (click)="buyOrRent(item, p, 'buy')">
+                        Buy
+                      </button>
+                    }
+                    @if (p.offerType !== 'sale') {
+                      <button
+                        class="btn btn-outline"
+                        type="button"
+                        (click)="buyOrRent(item, p, 'rent')"
+                      >
+                        Rent
+                      </button>
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <p class="muted">No products match.</p>
+              }
+
+              <h3>Services, venues and catering</h3>
+              @for (s of found.services; track s.id) {
+                <div class="row product-row">
+                  <div>
+                    <strong>{{ s.name }}</strong>
+                    @if (companies()[s.companyId]) {
+                      <span class="muted"> · {{ companies()[s.companyId] }}</span>
+                    }
+                    <div class="muted">
+                      {{ s.type | titlecase }} · {{ s.price | number }} JOD
+                      {{ s.pricingType === 'perPerson' ? 'per person' : '' }}
+                    </div>
+                  </div>
+                  <button class="btn" type="button" (click)="book(item, s)">Book</button>
+                </div>
+              } @empty {
+                <p class="muted">No services match.</p>
+              }
+            }
+          </div>
+        }
+      } @else {
+        <p class="muted">No requirements yet. Add the first one above.</p>
+      }
+    </div>
+  } @else if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</section>

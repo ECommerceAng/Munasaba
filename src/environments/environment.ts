@@ -1,5 +1,7 @@
-// MockAPI URLs used by Eventora's team features.
+// Production settings. Fill the Firebase values from:
+// Firebase console > Project settings > General > Your apps > Web app config
 export const environment = {
+  production: true,
   apiUrls: {
     products: 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products',
     reviews: 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/reviews',
@@ -13,5 +15,25 @@ export const environment = {
     services: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1/services',
     bookings: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1/bookings',
     wishlist: 'https://6b191cf0024dcaf4a4c1defa.mockapi.io/api/v1/wishlist',
+  },
+  apiUrl: '', // external API base URL (comes later)
+  // MockAPI base URLs, one project per team member. Append /<resource>.
+  // MockAPI filters (?userId=1) match substrings, so also check the value exactly in code.
+  api: {
+    accounts: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io', // 01 users, companies
+    marketplace: 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1', // 02 products, reviews
+    checkout: 'https://6b185745024dcaf4a4c149da.mockapi.io', // 03 orders, rfqs
+    rentals: 'https://6b150acaaa93651fbc361b3b.mockapi.io/api/v1', // 04 rentals, availability
+    services: 'https://6b190bd3024dcaf4a4c1c837.mockapi.io/api/v1', // 05 services, bookings
+    eventPlanning: 'https://6b184a3b024dcaf4a4c139de.mockapi.io/api/v1', // 06 events, aiSessions
+    admin: 'https://6b185dcd024dcaf4a4c1502b.mockapi.io/api/v1', // 07 categories, notifications
+  },
+  // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
+  ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
+  firebase: {
+    apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
+    authDomain: 'munasaba-bc894.firebaseapp.com',
+    projectId: 'munasaba-bc894',
+    storageBucket: 'munasaba-bc894.firebasestorage.app',
   },
 };

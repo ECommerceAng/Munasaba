@@ -3,11 +3,13 @@ import { RouterModule, Routes } from '@angular/router';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 import { SellerLayout } from './layouts/seller-layout/seller-layout';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
+import { roleGuard } from './core/auth/auth.guard';
 
 const routes: Routes = [
   {
     path: 'seller',
     component: SellerLayout,
+    canActivate: [roleGuard(['equipmentOwner', 'serviceProvider'])],
     children: [
       {
         path: '',
@@ -18,6 +20,7 @@ const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
+    canActivate: [roleGuard(['admin'])],
     children: [
       {
         path: '',

@@ -1,0 +1,242 @@
+/* Shared look for all event pages */
+.page {
+  padding-block: calc(var(--space) * 2);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  margin-bottom: calc(var(--space) * 1.5);
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  h2 {
+    margin: 0.5rem 0;
+    font-size: 1.2rem;
+  }
+
+  h2 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+
+  &[data-status='confirmed'],
+  &[data-status='completed'],
+  &[data-status='done'] {
+    color: var(--color-success);
+    border-color: var(--color-success);
+  }
+
+  &[data-status='cancelled'] {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+}
+
+.progress {
+  height: 8px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  overflow: hidden;
+
+  div {
+    height: 100%;
+    background: var(--color-primary);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: var(--space);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+
+  &:hover {
+    background: var(--color-surface);
+  }
+}
+
+.empty {
+  text-align: center;
+}
+
+/* Forms */
+.form-card {
+  max-width: 720px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  column-gap: var(--space);
+}
+
+.form-field textarea {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Details */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space);
+  margin-bottom: var(--space);
+
+  .card {
+    padding: var(--space);
+  }
+
+  strong {
+    display: block;
+    font-size: 1.3rem;
+  }
+}
+
+.section {
+  margin-bottom: var(--space);
+
+  h2 {
+    margin-top: 0;
+    font-size: 1.15rem;
+  }
+}
+
+.venue-image {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-bottom: var(--space);
+}
+
+/* Requirements table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+  }
+
+  input,
+  select {
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font: inherit;
+    width: 100%;
+  }
+}
+
+.add-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.link-btn {
+  margin-inline-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-panel {
+  margin-top: var(--space);
+
+  .add-row {
+    grid-template-columns: 1fr auto;
+    margin-bottom: var(--space);
+  }
+
+  input {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font: inherit;
+  }
+}
+
+.product-row {
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.ai-suggestion {
+  margin-block: var(--space);
+  padding: var(--space);
+  border: 1px dashed var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
