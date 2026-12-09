@@ -2,7 +2,7 @@
   <aside class="provider-sidebar" aria-label="Provider dashboard">
     <div class="provider-brand"><div class="provider-avatar">{{ companyName.slice(0, 1) }}</div><div class="provider-identity"><strong>{{ companyName }}</strong><a [routerLink]="['/companies', companyId]">View Company Profile ↗</a></div></div>
     <nav class="provider-menu">
-      <a routerLink="/seller" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>⌂</span>Dashboard</a>
+      <a routerLink="/seller/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>⌂</span>Dashboard</a>
       <a routerLink="/seller/services" routerLinkActive="active"><span>▤</span>Manage Services</a>
       <a routerLink="/seller/manage-bookings" routerLinkActive="active"><span>▣</span>Manage Bookings</a>
       <a routerLink="/seller/availability"><span>▦</span>Calendar</a>
