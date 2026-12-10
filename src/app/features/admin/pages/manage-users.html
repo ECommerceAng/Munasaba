@@ -1,39 +1,45 @@
 <section aria-labelledby="users-title">
-  <header class="heading"><div><p class="eyebrow">CUSTOMER ACCOUNTS</p><h1 id="users-title">Manage users</h1><p class="muted">View customer profiles, update contact details, and manage account status.</p></div>
-    <div class="toolbar"><button type="button" class="btn" (click)="startCreate()" [disabled]="!loaded() || loading() || saving()">+ Add customer</button></div>
+  <header class="heading"><div><p class="eyebrow">{{ isProvider ? 'SERVICE PROVIDER ACCOUNTS' : 'CUSTOMER ACCOUNTS' }}</p><h1 id="users-title">{{ pageTitle }}</h1><p class="muted">View {{ singular }} profiles, update contact details, and manage account status.</p></div>
+    @if (!isProvider) { <div class="toolbar"><button type="button" class="btn" (click)="startCreate()" [disabled]="!loaded() || loading() || saving() || !!pendingEmail()">+ Add customer</button></div> }
   </header>
   @if (error()) { <p class="notice error-text" role="alert">{{ error() }}</p> }
-  @if (message()) { <p class="notice success-text" role="status">{{ message() }}</p> }
+  @if (message()) { <p class="notice" [class.success-text]="!pendingEmail()" [class.error-text]="!!pendingEmail()" role="status">{{ message() }}</p> }
+  @if (emailDeliveryError()) { <p class="notice error-text" role="alert">{{ emailDeliveryError() }}</p> }
+  @if (pendingEmail()) { <div class="notice" role="status">Password email pending for {{ pendingEmail() }}. Keep this page open to retry.<button class="btn btn-outline" type="button" (click)="retryCustomerEmail()" [disabled]="saving()">Retry email delivery</button></div> }
   @if (loading()) { <p role="status" class="notice">Loading customer accounts…</p> }
   <div class="summary">
-    <article><span>Total customers</span><strong>{{ loaded() ? (users().length | number) : '—' }}</strong></article>
+    <article><span>Total {{ plural }}</span><strong>{{ loaded() ? (users().length | number) : '—' }}</strong></article>
     <article><span>Active / approved</span><strong>{{ loaded() ? (activeCount() | number) : '—' }}</strong></article>
     <article><span>Suspended</span><strong>{{ loaded() ? (suspendedCount() | number) : '—' }}</strong></article>
   </div>
+  @if (isProvider && loaded()) { <p class="notice">{{ pendingCount() }} providers awaiting approval. New provider accounts start as Pending.</p> }
+  @if (!isProvider) {
   <dialog #createDialog class="customer-dialog" aria-labelledby="create-customer-title" (cancel)="$event.preventDefault(); close()">
     <section class="editor" [attr.aria-busy]="saving()">
-      <header class="heading"><div><p class="eyebrow">NEW CUSTOMER</p><h2 id="create-customer-title">Create customer profile</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Cancel</button></header>
-      <p class="muted">Link an existing Firebase sign-in account using its UID. This creates the platform profile only.</p>
+      <header class="heading"><div><p class="eyebrow">NEW {{ singular | uppercase }}</p><h2 id="create-customer-title">Create {{ singular }} account</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Cancel</button></header>
+      <p class="muted">The system creates the {{ singular }} account and emails an automatically generated password.</p>
+      @if (!registration.configured) { <p class="notice" role="status">Customer creation will be enabled after the welcome email template is connected.</p> }
       <form (ngSubmit)="create()">
         <fieldset [disabled]="saving()"><div class="edit-fields" [formGroup]="form"><label>Full name<input formControlName="fullName" maxlength="100" autofocus /></label><label>Phone<input type="tel" formControlName="phone" maxlength="30" /></label></div>
-          <div class="edit-fields" [formGroup]="identityForm"><label>Email<input type="email" formControlName="email" /></label><label>Firebase UID<input formControlName="firebaseUid" /></label></div>
-          @if ((form.touched && form.invalid) || (identityForm.touched && identityForm.invalid)) { <p class="error-text" role="alert">Enter a name, valid email, Firebase UID, and valid phone number if provided.</p> }
+          <div class="edit-fields" [formGroup]="identityForm"><label>Email<input type="email" formControlName="email" /></label></div>
+          @if ((form.touched && form.invalid) || (identityForm.touched && identityForm.invalid)) { <p class="error-text" role="alert">Enter a name, valid email, and valid phone number if provided.</p> }
           @if (saveError()) { <p class="error-text" role="alert">{{ saveError() }}</p> }
-          <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create customer' }}</button>
+          <button class="btn" type="submit" [disabled]="saving() || !registration.configured">{{ saving() ? 'Creating…' : 'Create ' + singular }}</button>
         </fieldset>
       </form>
     </section>
   </dialog>
+  }
   <div class="panel" [attr.aria-busy]="loading()">
     <div class="filters">
-      <label for="customer-search">Search customers<input id="customer-search" type="search" placeholder="Name, email, phone, or ID" [ngModel]="query()" (ngModelChange)="search($event)" /></label>
+      <label for="customer-search">Search {{ plural }}<input id="customer-search" type="search" placeholder="Name, email, phone, or ID" [ngModel]="query()" (ngModelChange)="search($event)" /></label>
       <label for="customer-status">Account status<select id="customer-status" [ngModel]="status()" (ngModelChange)="filterStatus($event)"><option value="">All statuses</option>@for (value of statuses; track value) { <option [value]="value">{{ value | titlecase }}</option> }</select></label>
     </div>
     @if (loaded()) {
-      <p class="muted" aria-live="polite">{{ filtered().length | number }} customer{{ filtered().length === 1 ? '' : 's' }} found</p>
-      @if (!filtered().length) { <p class="empty">{{ users().length ? 'No customers match your filters.' : 'There are no customer accounts yet.' }}</p> }
+      <p class="muted" aria-live="polite">{{ filtered().length | number }} {{ filtered().length === 1 ? singular : plural }} found</p>
+      @if (!filtered().length) { <p class="empty">{{ users().length ? 'No ' + plural + ' match your filters.' : 'There are no ' + singular + ' accounts yet.' }}</p> }
       @else {
-        <div class="table-wrap"><table><caption class="sr-only">Customer accounts</caption><thead><tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead>
+        <div class="table-wrap"><table><caption class="sr-only">{{ plural | titlecase }}</caption><thead><tr><th scope="col">{{ singular | titlecase }}</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead>
           <tbody>@for (user of visibleUsers(); track user.id) {
             <tr [class.selected]="selected()?.id === user.id"><td><strong>{{ user.fullName || 'Unnamed customer' }}</strong><span class="muted email">{{ user.email || 'No email' }}</span></td><td>{{ user.phone || 'Not provided' }}</td><td><span class="badge" [class.suspended]="user.status === 'suspended'">{{ (user.status || 'Unknown') | titlecase }}</span></td><td>{{ joined(user.createdAt) }}</td><td><div class="row-actions"><button class="btn btn-outline" type="button" [disabled]="saving()" (click)="open(user, 'view')" [attr.aria-label]="'View ' + user.fullName">View</button><button class="btn btn-outline" type="button" [disabled]="saving()" (click)="open(user, 'edit')" [attr.aria-label]="'Edit ' + user.fullName">Edit</button><button class="btn btn-outline danger" type="button" [disabled]="saving()" (click)="open(user, 'delete')" [attr.aria-label]="'Delete ' + user.fullName">Delete</button></div></td></tr>
           }</tbody></table></div>
@@ -44,27 +50,28 @@
 
   @if (selected(); as user) {
     <section #customerDetails tabindex="-1" class="panel detail" aria-labelledby="customer-detail-title" [attr.aria-busy]="saving()">
-      <header class="heading"><div><p class="eyebrow">CUSTOMER #{{ user.id }}</p><h2 id="customer-detail-title">{{ user.fullName || 'Customer details' }}</h2></div><button type="button" class="btn btn-outline" (click)="close()" [disabled]="saving()">Close details</button></header>
+      <header class="heading"><div><p class="eyebrow">{{ singular | uppercase }} #{{ user.id }}</p><h2 id="customer-detail-title">{{ user.fullName || 'Customer details' }}</h2></div><button type="button" class="btn btn-outline" (click)="close()" [disabled]="saving()">Close details</button></header>
       <dl><div><dt>Email</dt><dd>{{ user.email || 'Not provided' }}</dd></div><div><dt>Phone</dt><dd>{{ user.phone || 'Not provided' }}</dd></div><div><dt>Joined</dt><dd>{{ joined(user.createdAt) }}</dd></div><div><dt>Account status</dt><dd>{{ user.status | titlecase }}</dd></div></dl>
       @if (mode() === 'edit') {
       <p class="muted">Email is managed by the sign-in provider and cannot be changed here.</p>
       @if (saveError()) { <p class="error-text" role="alert">{{ saveError() }}</p> }
       <form [formGroup]="form" (ngSubmit)="saveDetails()">
-        <fieldset [disabled]="saving()"><legend>Edit customer details</legend>
+        <fieldset [disabled]="saving()"><legend>Edit {{ singular }} details</legend>
           <div class="edit-fields"><div class="form-field"><label for="customer-name">Full name</label><input id="customer-name" formControlName="fullName" maxlength="100" autocomplete="off" [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid" aria-describedby="name-error" />@if (form.controls.fullName.touched && form.controls.fullName.invalid) { <span id="name-error" class="error-text">Enter a name of up to 100 characters.</span> }</div>
           <div class="form-field"><label for="customer-phone">Phone</label><input id="customer-phone" type="tel" formControlName="phone" maxlength="30" autocomplete="off" [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid" aria-describedby="phone-error" />@if (form.controls.phone.touched && form.controls.phone.invalid) { <span id="phone-error" class="error-text">Use a phone number with digits, spaces, +, parentheses, dots, or hyphens.</span> }</div></div>
           <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save details' }}</button>
         </fieldset>
       </form>
       <div class="status-actions"><div><h3>Account status</h3><p class="muted">{{ user.status === 'suspended' ? 'Activate this customer profile to restore its active status.' : 'Suspend this customer profile to flag it as suspended.' }}</p><p class="muted">Status changes update the platform profile. They do not disable the Firebase sign-in account.</p></div>
-        @if (user.status === 'suspended') { <button class="btn" type="button" [disabled]="saving()" (click)="setStatus('active')">Activate account</button> }
+        @if (isProvider && user.status !== 'approved' && user.status !== 'active') { <button class="btn" type="button" [disabled]="saving()" (click)="setStatus('approved')">Approve provider</button> }
+        @else if (user.status === 'suspended') { <button class="btn" type="button" [disabled]="saving()" (click)="setStatus('active')">Activate account</button> }
         @else { <button class="btn btn-outline danger" type="button" [disabled]="saving()" (click)="setStatus('suspended')">Suspend account</button> }
       </div>
       }
       @if (mode() === 'delete') {
-      <div class="delete-area"><div><h3>Delete customer profile</h3><p class="muted">Removes the platform profile permanently. Firebase sign-in and historical orders remain.</p></div>
-        @if (!deleting()) { <button class="btn btn-outline danger" type="button" (click)="deleting.set(true)" [disabled]="saving()">Delete customer</button> }
-        @else { <div role="group" aria-label="Confirm customer deletion"><p>Delete {{ user.fullName }}? This cannot be undone.</p><div class="toolbar"><button class="btn btn-outline" type="button" (click)="deleting.set(false)" [disabled]="saving()">Keep customer</button><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Deleting…' : 'Confirm delete' }}</button></div></div> }
+      <div class="delete-area"><div><h3>Delete {{ singular }} profile</h3><p class="muted">Removes the platform profile permanently. Firebase sign-in and historical orders remain.</p></div>
+        @if (!deleting()) { <button class="btn btn-outline danger" type="button" (click)="deleting.set(true)" [disabled]="saving()">Delete {{ singular }}</button> }
+        @else { <div role="group" aria-label="Confirm customer deletion"><p>Delete {{ user.fullName }}? This cannot be undone.</p><div class="toolbar"><button class="btn btn-outline" type="button" (click)="deleting.set(false)" [disabled]="saving()">Keep {{ singular }}</button><button class="btn danger-solid" type="button" (click)="confirmDelete()" [disabled]="saving()">{{ saving() ? 'Deleting…' : 'Confirm delete' }}</button></div></div> }
       </div>
       @if (saveError()) { <p class="error-text" role="alert">{{ saveError() }}</p> }
       }

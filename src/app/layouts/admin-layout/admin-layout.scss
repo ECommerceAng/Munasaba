@@ -10,6 +10,10 @@ nav a.active { background: var(--color-primary); color: var(--color-on-primary);
 .workspace { flex: 1; min-width: 0; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 2rem; border-bottom: 1px solid var(--color-border); background: var(--color-bg); font-size: .875rem; }
 .admin-label { color: var(--color-primary); background: var(--color-surface); padding: .5rem .8rem; border-radius: var(--radius); }
+.account-actions { display: flex; align-items: center; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; }
+.logout-button { font-size: .875rem; }
+.logout-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.logout-error { margin: 1rem 2rem 0; }
 main { max-width: 1500px; margin-inline: auto; padding: 2rem; }
 footer { color: var(--color-muted); padding: 0 2rem 1.5rem; font-size: .75rem; }
 a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }

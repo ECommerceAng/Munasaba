@@ -9,10 +9,10 @@ import { ManageCompanies } from './manage-companies';
 
 describe('ManageCompanies', () => {
   const company = { id: '1', ownerId: '5', name: 'Occasion Supplies', email: 'office@example.com', status: 'pending', documents: [], location: { city: 'Amman' }, businessHours: {}, createdAt: '2026-01-01' } as unknown as Company;
-  let api: { list: ReturnType<typeof vi.fn>; setStatus: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
+  let api: { list: ReturnType<typeof vi.fn>; setStatus: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; removeIfUnused: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    api = { list: vi.fn(() => of([company])), setStatus: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() };
+    api = { list: vi.fn(() => of([company])), setStatus: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), removeIfUnused: vi.fn() };
     await TestBed.configureTestingModule({
       declarations: [ManageCompanies], imports: [SharedModule, FormsModule, ReactiveFormsModule],
       providers: [{ provide: CompaniesApiService, useValue: api },
@@ -91,16 +91,10 @@ describe('ManageCompanies', () => {
     expect(page.documents(null)).toEqual([]);
   });
 
-  it('creates and edits a company while preserving unrelated location fields', () => {
+  it('edits existing companies while preserving unrelated location fields', () => {
     const page = create().componentInstance;
-    page.startCreate();
-    page.form.setValue({ name: 'New company', ownerId: '5', businessType: 'Catering', email: 'new@example.com',
-      phone: '', description: 'Company description', city: 'Amman', address: 'Main street' });
-    api.create.mockImplementation((body) => of({ ...body, id: '2' }));
-    page.save();
-    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending', documents: [], gallery: [], ownerId: '5' }));
-    expect(page.companies().length).toBe(2);
-    page.review({ ...company, location: { city: 'Amman', lat: 31 } });
+    const locationWithCoordinates = { city: 'Amman', lat: 31 };
+    page.review({ ...company, location: locationWithCoordinates });
     page.edit();
     page.form.patchValue({ businessType: 'Equipment', email: 'office@example.com', city: 'Irbid' });
     api.update.mockImplementation((id, changes) => of({ ...company, ...changes, id }));
@@ -121,29 +115,27 @@ describe('ManageCompanies', () => {
   it('deletes only after confirmation and retains the company on failure', () => {
     const page = create().componentInstance;
     page.review(company); page.confirmDelete();
-    expect(api.remove).not.toHaveBeenCalled();
+    expect(api.removeIfUnused).not.toHaveBeenCalled();
     page.deleting.set(true);
-    api.remove.mockReturnValue(throwError(() => new Error('offline')));
+    api.removeIfUnused.mockReturnValue(throwError(() => new Error('offline')));
     page.confirmDelete();
     expect(page.companies().length).toBe(1);
-    api.remove.mockReturnValue(of(company));
+    api.removeIfUnused.mockReturnValue(of(company));
     page.confirmDelete();
     expect(page.companies()).toEqual([]);
     expect(page.selected()).toBeNull();
   });
 
-  it('opens company create and edit popups and provides separate row actions', () => {
+  it('provides management actions without any company creation controls', () => {
     const fixture = create();
     const page = fixture.componentInstance;
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     dialog.showModal = vi.fn(); dialog.close = vi.fn();
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
     expect(buttons.some((button) => button.textContent?.trim() === 'Refresh')).toBe(false);
-    buttons.find((button) => button.textContent?.includes('Add company'))!.click();
-    expect(dialog.showModal).toHaveBeenCalled();
-    expect(page.creating()).toBe(true);
-    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-    expect(page.creating()).toBe(false);
+    expect(buttons.some((button) => button.textContent?.includes('Add company'))).toBe(false);
+    page.save();
+    expect(api.create).not.toHaveBeenCalled();
     fixture.nativeElement.querySelector('[aria-label="Edit Occasion Supplies"]').click();
     fixture.detectChanges();
     expect(page.editing()).toBe(true);

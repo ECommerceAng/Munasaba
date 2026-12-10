@@ -5,17 +5,20 @@ import { SharedModule } from '@shared/shared-module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
 import { ManageUsers } from './manage-users';
+import { AdminCustomerRegistrationService } from '../data-access/admin-customer-registration.service';
 
 describe('ManageUsers', () => {
   const customer = { id: '1', fullName: 'Alice Customer', email: 'alice@example.com', phone: '+962 790000000', role: 'customer', status: 'active', createdAt: '2026-01-01' } as AppUser;
   const supplier = { ...customer, id: '2', role: 'serviceProvider' } as AppUser;
   let api: { list: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
+  let registration: { configured: boolean; pendingEmailAddress: string; lastEmailError: string; create: ReturnType<typeof vi.fn>; retryEmail: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     api = { list: vi.fn(() => of([customer, supplier])), update: vi.fn(), create: vi.fn(), remove: vi.fn() };
+    registration = { configured: true, pendingEmailAddress: '', lastEmailError: '', create: vi.fn(), retryEmail: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [SharedModule, FormsModule, ReactiveFormsModule], declarations: [ManageUsers],
-      providers: [{ provide: UsersApiService, useValue: api }],
+      providers: [{ provide: UsersApiService, useValue: api }, { provide: AdminCustomerRegistrationService, useValue: registration }],
     }).compileComponents();
   });
 
@@ -88,21 +91,37 @@ describe('ManageUsers', () => {
     expect(page.loading()).toBe(false);
   });
 
-  it('creates a complete customer profile and rejects duplicate identity', () => {
+  it('creates a customer without requesting a UID or password and rejects duplicate email', async () => {
     const page = create().componentInstance;
     page.startCreate();
     page.form.setValue({ fullName: 'New Customer', phone: '' });
-    page.identityForm.setValue({ email: customer.email, firebaseUid: 'new-uid' });
-    page.create();
-    expect(api.create).not.toHaveBeenCalled();
-    page.identityForm.setValue({ email: 'new@example.com', firebaseUid: 'new-uid' });
-    api.create.mockImplementation((body) => of({ ...body, id: '3' }));
-    page.create();
-    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({
-      email: 'new@example.com', firebaseUid: 'new-uid', role: 'customer', addresses: [], cart: [], wishlist: [],
-    }));
+    page.identityForm.setValue({ email: customer.email });
+    await page.create();
+    expect(registration.create).not.toHaveBeenCalled();
+    page.identityForm.setValue({ email: 'new@example.com' });
+    registration.create.mockResolvedValue({ user: { ...customer, id: '3', email: 'new@example.com' }, emailSent: true });
+    await page.create();
+    expect(registration.create).toHaveBeenCalledWith({ fullName: 'New Customer', phone: '', email: 'new@example.com' });
     expect(page.users().length).toBe(2);
     expect(page.creating()).toBe(false);
+  });
+
+  it('keeps a created customer and retries email without creating a second account', async () => {
+    const page = create().componentInstance;
+    page.startCreate(); page.form.setValue({ fullName: 'New Customer', phone: '' }); page.identityForm.setValue({ email: 'new@example.com' });
+    registration.create.mockResolvedValue({ user: { ...customer, id: '3', email: 'new@example.com' }, emailSent: false });
+    await page.create(); expect(page.pendingEmail()).toBe('new@example.com'); expect(page.users().length).toBe(2);
+    registration.retryEmail.mockResolvedValue(undefined); await page.retryCustomerEmail();
+    expect(page.pendingEmail()).toBe(''); expect(registration.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no UID or password input and disables creation until email is configured', () => {
+    registration.configured = false;
+    const fixture = create(); fixture.componentInstance.startCreate(); fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog');
+    expect(dialog.querySelector('[formControlName="firebaseUid"]')).toBeNull();
+    expect(dialog.querySelector('input[type="password"]')).toBeNull();
+    expect(dialog.querySelector('button[type="submit"]').disabled).toBe(true);
   });
 
   it('requires explicit delete confirmation and preserves data on failure', () => {

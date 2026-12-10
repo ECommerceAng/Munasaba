@@ -10,6 +10,7 @@ import { ManageTransactions } from './pages/manage-transactions';
 import { ManageBookings } from './pages/manage-bookings';
 
 const routes: Routes = [
+  { path: 'service-providers', component: ManageUsers, data: { accountRole: 'serviceProvider' }, title: 'Manage service providers | Munasaba' },
   { path: 'bookings', component: ManageBookings, title: 'Manage bookings | Munasaba' },
   { path: 'transactions', component: ManageTransactions, title: 'Orders & rentals | Munasaba' },
   { path: 'categories', component: ManageCategories, title: 'Manage categories | Munasaba' },

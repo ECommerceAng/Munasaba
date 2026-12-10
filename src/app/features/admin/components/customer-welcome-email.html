@@ -1,0 +1,70 @@
+<!--
+EmailJS setup (this is an email template, not an Angular component):
+1. Create an EmailJS template named Customer account created.
+2. Set To Email to {{to_email}}.
+3. Set Subject to Your Munasaba customer account is ready.
+4. Paste the HTML below into the template's HTML/source editor.
+5. Keep the variables exactly as written: to_name, to_email, password, login_url.
+6. Save the template and copy its Template ID for the Angular configuration.
+
+The generated password must never be saved in MockAPI or browser storage.
+This email does not imply that the password expires or that email is verified.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Munasaba customer account is ready</title>
+  </head>
+  <body style="margin:0;padding:24px 12px;background:#f4f5f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td align="center">
+          <table role="presentation" style="width:100%;max-width:560px;border-collapse:collapse;background:#ffffff;border:1px solid #e5e7eb;">
+            <tr>
+              <td style="padding:28px 28px 20px;border-bottom:1px solid #e5e7eb;">
+                <p style="margin:0;color:#4f46e5;font-size:26px;font-weight:bold;">Munasaba</p>
+                <p style="margin:8px 0 0;color:#6b7280;font-size:13px;">Your occasions, organized.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <h1 style="margin:0 0 20px;font-size:24px;line-height:1.3;">Your customer account is ready</h1>
+                <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Hello {{to_name}},</p>
+                <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">A Munasaba administrator has created a customer account for you. Use these details to log in:</p>
+                <table role="presentation" style="width:100%;border-collapse:collapse;background:#f7f7f8;">
+                  <tr>
+                    <td style="padding:20px 20px 8px;color:#6b7280;font-size:13px;">Email address</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:0 20px 20px;font-size:16px;word-break:break-all;">{{to_email}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:0 20px 8px;color:#6b7280;font-size:13px;">Automatically generated password</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:0 20px 20px;font-family:Consolas,monospace;font-size:18px;word-break:break-all;">{{password}}</td>
+                  </tr>
+                </table>
+                <table role="presentation" style="margin:24px 0;border-collapse:collapse;">
+                  <tr>
+                    <td style="background:#4f46e5;border-radius:6px;">
+                      <a href="{{login_url}}" style="display:inline-block;padding:14px 24px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Log in to Munasaba</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Keep this password private. To choose your own password, use <strong>Forgot password</strong> on the login page.</p>
+                <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">If email verification is requested when you log in, follow the instructions shown in the app.</p>
+                <p style="margin:0;font-size:14px;line-height:1.6;">If the button does not work, open this link:<br /><a href="{{login_url}}" style="color:#4338ca;word-break:break-all;">{{login_url}}</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 28px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;line-height:1.6;">If you were not expecting this account, contact the administrator who arranged it. Do not share your sign-in details.</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

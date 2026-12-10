@@ -20,7 +20,6 @@ export class ManageCompanies implements OnInit {
   readonly companies = signal<Company[]>([]);
   readonly selected = signal<Company | null>(null);
   readonly editing = signal(false);
-  readonly creating = signal(false);
   readonly deleting = signal(false);
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(120), Validators.pattern(/\S/)]],
@@ -85,7 +84,7 @@ export class ManageCompanies implements OnInit {
   review(company: Company, mode: 'view' | 'edit' | 'delete' = 'view'): void {
     if (this.saving()) return;
     this.selected.set(company);
-    this.creating.set(false); this.editing.set(false); this.deleting.set(false);
+    this.editing.set(false); this.deleting.set(false);
     this.actionError.set('');
     this.message.set('');
     this.companyDialog?.nativeElement.close?.();
@@ -100,21 +99,14 @@ export class ManageCompanies implements OnInit {
   close(): void {
     if (!this.saving()) {
       this.companyDialog?.nativeElement.close?.();
-      this.selected.set(null); this.creating.set(false); this.editing.set(false);
+      this.selected.set(null); this.editing.set(false);
       this.deleting.set(false); this.actionError.set('');
     }
   }
 
-  startCreate(): void {
-    if (this.loading() || this.saving() || !this.loaded()) return;
-    this.close(); this.form.reset(); this.creating.set(true); this.editing.set(true); this.message.set('');
-    this.companyDialog?.nativeElement.showModal?.();
-  }
-
   cancelEditor(): void {
     if (this.saving()) return;
-    if (this.creating()) this.close();
-    else { this.companyDialog?.nativeElement.close?.(); this.editing.set(false); this.actionError.set(''); }
+    this.companyDialog?.nativeElement.close?.(); this.editing.set(false); this.actionError.set('');
   }
 
   edit(): void {
@@ -129,7 +121,7 @@ export class ManageCompanies implements OnInit {
   }
 
   save(): void {
-    if (this.saving() || !this.editing()) return;
+    if (this.saving() || !this.editing() || !this.selected()) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const values = this.form.getRawValue();
     const company = this.selected();
@@ -137,21 +129,19 @@ export class ManageCompanies implements OnInit {
       email: values.email.trim(), phone: values.phone.trim(), description: values.description.trim(),
       location: { ...(company?.location ?? {}), city: values.city.trim(), address: values.address.trim() },
     };
-    if (!this.creating() && !company) return;
+    if (!company) return;
     this.saving.set(true); this.actionError.set(''); this.message.set('');
     const request = this.usersApi.get(changes.ownerId).pipe(switchMap((owner) => {
       if (owner.id !== changes.ownerId || !['equipmentOwner', 'serviceProvider'].includes(owner.role)) {
         return throwError(() => new Error('invalid-owner'));
       }
-      return this.creating() ? this.api.create({ ...changes, status: 'pending', logo: '', coverImage: '',
-      documents: [], gallery: [], businessHours: {}, rejectionReason: '', createdAt: new Date().toISOString(),
-      }) : this.api.update(company!.id, changes);
+      return this.api.update(company!.id, changes);
     }));
     request.pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (saved) => {
         const updated = { ...company, ...saved, ...changes } as Company;
-        this.companies.update((companies) => this.creating() ? [updated, ...companies] : companies.map((item) => item.id === updated.id ? updated : item));
-        this.saving.set(false); this.creating.set(false); this.editing.set(false); this.selected.set(updated);
+        this.companies.update((companies) => companies.map((item) => item.id === updated.id ? updated : item));
+        this.saving.set(false); this.editing.set(false); this.selected.set(updated);
         this.companyDialog?.nativeElement.close?.();
         this.search(''); this.filterStatus(''); this.message.set('Company saved successfully.');
       },
@@ -165,12 +155,12 @@ export class ManageCompanies implements OnInit {
     const company = this.selected();
     if (!company || !this.deleting() || this.saving()) return;
     this.saving.set(true); this.actionError.set('');
-    this.api.remove(company.id).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.removeIfUnused(company.id).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.companies.update((companies) => companies.filter((item) => item.id !== company.id));
         this.saving.set(false); this.close(); this.message.set('Company deleted successfully.');
       },
-      error: () => { this.saving.set(false); this.actionError.set('Deletion could not be confirmed. Refresh companies to check its current state.'); },
+      error: (error) => { this.saving.set(false); this.actionError.set(error instanceof Error ? error.message : 'Deletion could not be confirmed. Reload the page to check its current state.'); },
     });
   }
 

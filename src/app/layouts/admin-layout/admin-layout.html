@@ -4,17 +4,19 @@
     <p class="sidebar-label">ADMIN WORKSPACE</p>
     <nav><a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span> Overview</a>
       <a routerLink="/admin/users" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">◎</span> Manage users</a>
+      <a routerLink="/admin/service-providers" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">♧</span> Service providers</a>
       <a routerLink="/admin/companies" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span> Manage companies</a>
       <a routerLink="/admin/products" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▧</span> Manage products</a>
       <a routerLink="/admin/services" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">◇</span> Services &amp; venues</a>
       <a routerLink="/admin/categories" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">≡</span> Manage categories</a>
       <a routerLink="/admin/transactions" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">⇄</span> Orders &amp; rentals</a>
       <a routerLink="/admin/bookings" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▣</span> Manage bookings</a>
-    </nav>
+    <a routerLink="/account/support-inbox"><span aria-hidden="true">✉</span> Contact inbox</a></nav>
     <a class="back-link" routerLink="/">Back to website <span aria-hidden="true">→</span></a>
   </aside>
   <div class="workspace">
-    <header class="topbar"><span>Platform administration</span><span class="admin-label">Administrator</span></header>
+    <header class="topbar"><span>Platform administration</span><div class="account-actions"><span class="admin-label">Administrator</span><button class="btn btn-outline logout-button" type="button" (click)="logout()" [disabled]="loggingOut()">{{ loggingOut() ? 'Logging out…' : 'Logout' }}</button></div></header>
+    @if (logoutError()) { <p class="logout-error error-text" role="alert">{{ logoutError() }}</p> }
     <main><router-outlet /></main>
     <footer>Munasaba · Platform administration</footer>
   </div>

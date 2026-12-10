@@ -4,6 +4,8 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { AdminUsersApiService as UsersApiService } from '../data-access/admin-accounts.service';
 import { AppUser, UserStatus } from '@core/models/user.model';
 import { timeout } from 'rxjs';
+import { AdminCustomerRegistrationService } from '../data-access/admin-customer-registration.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-manage-users',
@@ -12,11 +14,20 @@ import { timeout } from 'rxjs';
   styleUrl: './manage-users.scss',
 })
 export class ManageUsers implements OnInit {
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  readonly isProvider = this.route?.snapshot.data['accountRole'] === 'serviceProvider';
+  readonly accountRole = this.isProvider ? 'serviceProvider' : 'customer';
+  readonly singular = this.isProvider ? 'service provider' : 'customer';
+  readonly plural = this.isProvider ? 'service providers' : 'customers';
+  readonly pageTitle = this.isProvider ? 'Manage service providers' : 'Manage users';
   @ViewChild('createDialog') private createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('customerDetails') private customerDetails?: ElementRef<HTMLElement>;
   private readonly injector = inject(Injector);
   private readonly api = inject(UsersApiService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly registration = inject(AdminCustomerRegistrationService);
+  readonly pendingEmail = signal(this.isProvider ? '' : this.registration.pendingEmailAddress);
+  readonly emailDeliveryError = signal(this.isProvider ? '' : this.registration.lastEmailError);
   readonly users = signal<AppUser[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -34,7 +45,6 @@ export class ManageUsers implements OnInit {
   readonly deleting = signal(false);
   readonly identityForm = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    firebaseUid: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
   private allUsers: AppUser[] = [];
   readonly statuses: UserStatus[] = ['active', 'approved', 'pending', 'rejected', 'suspended'];
@@ -54,6 +64,7 @@ export class ManageUsers implements OnInit {
     (this.currentPage() - 1) * this.pageSize, this.currentPage() * this.pageSize));
   readonly activeCount = computed(() => this.users().filter((user) => ['active', 'approved'].includes(user.status)).length);
   readonly suspendedCount = computed(() => this.users().filter((user) => user.status === 'suspended').length);
+  readonly pendingCount = computed(() => this.users().filter((user) => user.status === 'pending').length);
 
   ngOnInit(): void { this.load(); }
 
@@ -65,14 +76,14 @@ export class ManageUsers implements OnInit {
     this.api.list().pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (users) => {
         this.allUsers = users;
-        this.users.set(users.filter((user) => user.role === 'customer'));
+        this.users.set(users.filter((user) => user.role === this.accountRole));
         const selected = this.selected();
-        if (selected) this.selected.set(users.find((item) => item.id === selected.id && item.role === 'customer') ?? null);
+        if (selected) this.selected.set(users.find((item) => item.id === selected.id && item.role === this.accountRole) ?? null);
         this.loaded.set(true);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Customer accounts could not be loaded. Please try again.');
+        this.error.set(`${this.isProvider ? 'Service provider' : 'Customer'} accounts could not be loaded. Please try again.`);
         this.loading.set(false);
       },
     });
@@ -82,7 +93,7 @@ export class ManageUsers implements OnInit {
   filterStatus(value: string): void { this.status.set(value); this.page.set(1); }
 
   open(user: AppUser, mode: 'view' | 'edit' | 'delete' = 'edit'): void {
-    if (this.saving() || user.role !== 'customer') return;
+    if (this.saving() || user.role !== this.accountRole) return;
     this.selected.set(user);
     this.mode.set(mode);
     this.createDialog?.nativeElement.close?.();
@@ -105,52 +116,66 @@ export class ManageUsers implements OnInit {
   }
 
   startCreate(): void {
-    if (this.saving() || this.loading() || !this.loaded()) return;
+    if (this.isProvider || this.saving() || this.loading() || !this.loaded()) return;
     this.close();
     this.creating.set(true);
     this.form.reset({ fullName: '', phone: '' });
-    this.identityForm.reset({ email: '', firebaseUid: '' });
+    this.identityForm.reset({ email: '' });
     this.message.set('');
     this.createDialog?.nativeElement.showModal?.();
   }
 
-  create(): void {
-    if (!this.creating() || this.saving()) return;
+  async create(): Promise<void> {
+    if (this.isProvider || !this.creating() || this.saving()) return;
     if (this.form.invalid || this.identityForm.invalid) {
       this.form.markAllAsTouched(); this.identityForm.markAllAsTouched(); return;
     }
     const { fullName, phone } = this.form.getRawValue();
     const email = this.identityForm.controls.email.value.trim();
-    const firebaseUid = this.identityForm.controls.firebaseUid.value.trim();
-    if (this.allUsers.some((user) => user.firebaseUid === firebaseUid || user.email?.toLowerCase() === email.toLowerCase())) {
-      this.saveError.set('An account with this email or Firebase UID already exists.'); return;
+    if (this.allUsers.some((user) => user.email?.toLowerCase() === email.toLowerCase())) {
+      this.saveError.set('An account with this email already exists.'); return;
     }
     this.saving.set(true); this.saveError.set('');
-    this.api.create({ fullName: fullName.trim(), phone: phone.trim(), email, firebaseUid,
-      role: 'customer', status: 'active', avatar: '', addresses: [], wishlist: [], cart: [],
-      preferences: { language: 'en', currency: 'JOD' }, createdAt: new Date().toISOString(),
-    }).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (user) => {
+    try {
+        const input = { fullName: fullName.trim(), phone: phone.trim(), email };
+        const { user, emailSent, emailError } = await this.registration.create(input);
+        if (this.destroyRef.destroyed) return;
         this.allUsers.push(user);
         this.users.update((users) => [user, ...users]);
         this.saving.set(false); this.creating.set(false); this.open(user);
-        this.search(''); this.filterStatus(''); this.message.set('Customer profile created successfully.');
-      },
-      error: () => { this.saving.set(false); this.saveError.set('Creation could not be confirmed. Refresh accounts before retrying to avoid a duplicate.'); },
-    });
+        this.search(''); this.filterStatus('');
+        this.pendingEmail.set(emailSent ? '' : user.email);
+        this.emailDeliveryError.set(emailError ?? '');
+        this.message.set(emailSent ? 'Account created. EmailJS accepted the password email for sending.' : 'Account created, but the password email could not be sent. Check the error below; do not create the account again.');
+    } catch (error) {
+      if (!this.destroyRef.destroyed) this.saveError.set(error instanceof Error ? error.message : 'Customer creation failed. Check the email and try again.');
+    } finally { if (!this.destroyRef.destroyed) this.saving.set(false); }
+  }
+
+  async retryCustomerEmail(): Promise<void> {
+    if (this.saving() || !this.pendingEmail()) return;
+    this.saving.set(true);
+    try {
+      await this.registration.retryEmail(); this.pendingEmail.set(''); this.emailDeliveryError.set(''); this.message.set('EmailJS accepted the customer password email for sending.');
+    } catch (error) {
+      this.emailDeliveryError.set(error instanceof Error ? error.message : 'Email delivery failed without a provider response.');
+      this.message.set('The password email could not be sent. If you reload the page, use Forgot password for the existing customer account.');
+    }
+    finally { this.saving.set(false); }
   }
 
   confirmDelete(): void {
     const user = this.selected();
-    if (!user || user.role !== 'customer' || !this.deleting() || this.saving()) return;
+    if (!user || user.role !== this.accountRole || !this.deleting() || this.saving()) return;
     this.saving.set(true); this.saveError.set('');
-    this.api.remove(user.id).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    const request = this.isProvider ? this.api.removeServiceProviderIfUnused(user.id) : this.api.remove(user.id);
+    request.pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.users.update((users) => users.filter((item) => item.id !== user.id));
         this.allUsers = this.allUsers.filter((item) => item.id !== user.id);
-        this.saving.set(false); this.close(); this.message.set('Customer profile deleted.');
+        this.saving.set(false); this.close(); this.message.set('Account profile deleted.');
       },
-      error: () => { this.saving.set(false); this.saveError.set('Deletion could not be confirmed. Refresh accounts to check its current state.'); },
+      error: (error) => { this.saving.set(false); this.saveError.set(error instanceof Error ? error.message : 'Deletion could not be confirmed. Reload the page to check its current state.'); },
     });
   }
 
@@ -160,11 +185,11 @@ export class ManageUsers implements OnInit {
     this.update({ fullName: values.fullName.trim(), phone: values.phone.trim() });
   }
 
-  setStatus(status: 'active' | 'suspended'): void { this.update({ status }); }
+  setStatus(status: 'active' | 'approved' | 'suspended'): void { if (status !== 'approved' || this.isProvider) this.update({ status }); }
 
   private update(changes: Partial<Pick<AppUser, 'fullName' | 'phone' | 'status'>>): void {
     const user = this.selected();
-    if (!user || user.role !== 'customer' || this.saving() || this.loading()) return;
+    if (!user || user.role !== this.accountRole || this.saving() || this.loading()) return;
     this.saving.set(true);
     this.saveError.set('');
     this.message.set('');
@@ -174,7 +199,7 @@ export class ManageUsers implements OnInit {
         this.users.update((users) => users.map((item) => item.id === user.id ? updated : item));
         this.selected.set(updated);
         this.saving.set(false);
-        this.message.set('Customer account updated successfully.');
+        this.message.set(`${this.isProvider ? 'Service provider' : 'Customer'} account updated successfully.`);
       },
       error: () => {
         this.saving.set(false);
