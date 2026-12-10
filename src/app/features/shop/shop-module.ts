@@ -14,9 +14,10 @@ import { PaypalButton } from './components/paypal-button/paypal-button';
 import { ManageOrders } from '../seller/pages/manage-orders/manage-orders';
 
 import { ShopPage } from './pages/shop-page';
+import { DeliveryTrackingPage } from './pages/delivery-tracking';
 
 @NgModule({
-  declarations: [ShopPage, MyOrders, OrderDetails, Cart, Checkout, Payment, OrderConfirmation],
+  declarations: [ShopPage, DeliveryTrackingPage, MyOrders, OrderDetails, Cart, Checkout, Payment, OrderConfirmation],
   imports: [SharedModule, RfqsModule, ShopRoutingModule, ShopLayout, PaypalButton, ManageOrders],
 })
 export class ShopModule {}

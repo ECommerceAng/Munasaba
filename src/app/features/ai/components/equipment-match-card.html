@@ -37,14 +37,14 @@
       <a
         *ngIf="offer.product.offerType === 'rent' && offer.sufficient"
         class="button"
-        [routerLink]="['/rentals', offer.product.id, 'checkout']"
+        [routerLink]="['/rentals', offer.product.id]"
         [queryParams]="{
           quantity: offer.quantity,
           startDate: dates.startDate,
           endDate: dates.endDate,
           eventId: eventId,
         }"
-        >{{ 'Continue to rental checkout' | translate }}</a
+        >{{ 'Review rental dates' | translate }}</a
       >
       <button
         *ngIf="eventId"

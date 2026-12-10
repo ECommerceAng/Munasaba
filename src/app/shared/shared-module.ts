@@ -8,8 +8,9 @@ import { FaqAssistant } from './components/faq-assistant/faq-assistant';
 import { LanguageSwitcher } from './components/language-switcher/language-switcher';
 import { TranslatePipe, KeyTranslatePipe } from './pipes/translate.pipe';
 import { MoneyPipe } from './pipes/money.pipe';
+import { RentalAvailability } from './components/rental-availability';
 
-const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe];
+const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, RentalAvailability];
 
 @NgModule({
   declarations: SHARED,

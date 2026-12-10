@@ -13,20 +13,6 @@
         <h2>{{ equipment.name }}</h2>
         <p class="company">{{ 'Equipment company {companyId} · {dailyRate} JOD per item/day' | rentalTranslate:{companyId: equipment.companyId, dailyRate: equipment.dailyRate} }}</p>
         <p class="company">{{ 'Total item stock: {stock}' | rentalTranslate:{stock: equipment.stock} }}</p>
-        <div class="fields" [formGroup]="form">
-          <label>
-            {{ 'Start date' | rentalTranslate }}
-            <input type="date" formControlName="startDate" required />
-          </label>
-          <label>
-            {{ 'Return date' | rentalTranslate }}
-            <input type="date" formControlName="endDate" [min]="form.controls.startDate.value" required />
-          </label>
-          <label>
-            {{ 'Quantity' | rentalTranslate }}
-            <input type="number" formControlName="quantity" min="1" step="1" required />
-          </label>
-        </div>
         <p class="availability" [class.unavailable]="reservations().status === 'error' || result?.canRent === false" aria-live="polite">
           @if (reservations().status === 'loading') {
             {{ 'Checking reservations and availability…' | rentalTranslate }}
@@ -48,10 +34,14 @@
           <button type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
         @if (result?.canRent) {
-          <a *ngIf="auth.canUseCustomerFeatures()" class="primary action" routerLink="checkout" [queryParams]="selection()" queryParamsHandling="merge">
-            {{ 'Review request' | rentalTranslate }}
-          </a>
+          <button *ngIf="auth.canUseCustomerFeatures()" type="button" class="primary action" (click)="addToCart()" [disabled]="adding() || !rentalCalendar.selectionAvailable()">
+            {{ (adding() ? 'Saving…' : 'Add rental to cart') | rentalTranslate }}
+          </button>
         }
+        <p *ngIf="cartError()" role="alert" class="unavailable">{{ cartError() | rentalTranslate }}</p>
+        <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" (periodSelected)="useAlternativesPeriod($event)">
+          <div availability-controls [formGroup]="form"><label>{{ 'Quantity' | rentalTranslate }}<input type="number" formControlName="quantity" min="1" step="1" required /></label></div>
+        </app-rental-availability>
         @if (alternatives(); as option) {
           <div class="availability-alternatives" aria-labelledby="rental-alternatives-title">
             <h3 id="rental-alternatives-title">{{ 'Availability assistant' | rentalTranslate }}</h3>

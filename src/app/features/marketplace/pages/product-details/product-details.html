@@ -59,37 +59,39 @@
       <p>{{ 'Minimum duration:' | translate }} {{ minimumDays }} {{ 'day(s). End date is the return date and is not charged.' | translate }}</p>
       <p>{{ 'Security deposit per unit:' | translate }} {{ (item.securityDeposit || 0) | currency:'JOD':'code' }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
+      <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">
-        <label>{{ 'Quantity' | translate }}<input name="quantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="quantity" (ngModelChange)="invalidateAvailability()" required></label>
-        <label>{{ 'Start date' | translate }}<input name="start" type="date" [min]="today" [(ngModel)]="rentalStart" (ngModelChange)="invalidateAvailability()" required></label>
-        <label>{{ 'Return date' | translate }}<input name="end" type="date" [min]="rentalStart || today" [(ngModel)]="rentalEnd" (ngModelChange)="invalidateAvailability()" required></label>
+        <app-rental-availability class="wide" #rentalCalendar [productId]="item.id!" [quantity]="quantity" [selectedStart]="rentalStart" [selectedEnd]="rentalEnd" (periodSelected)="chooseRentalPeriod($event)">
+          <label availability-controls>{{ 'Quantity' | translate }}<input name="quantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="quantity" (ngModelChange)="invalidateAvailability()" required></label>
+        </app-rental-availability>
         <div class="wide">
           <p>{{ 'Duration:' | translate }} {{ rentalDays }} {{ 'day(s) · Rental estimate:' | translate }} {{ rentalTotal | currency:'JOD':'code' }}</p>
+          <p *ngIf="rentalStart && rentalEnd && rentalDays < minimumDays" class="notice" role="alert">{{ 'Return date must be after the start date and respect the minimum rental duration.' | translate }}</p>
           <p class="muted">{{ 'Weekly pricing applies to complete weeks when it is cheaper. Deposit and delivery are additional.' | translate }}</p>
-          <button class="button" type="submit" [disabled]="rentalForm.invalid || checking()">{{ checking() ? ('Checking…' | translate) : ('Continue to rental checkout' | translate) }}</button>
+          <button class="button" type="submit" [disabled]="rentalForm.invalid || checking() || rentalDays < minimumDays || !rentalCalendar.selectionAvailable()">{{ checking() ? ('Checking…' | translate) : ('Add rental to cart' | translate) }}</button>
         </div>
       </form>
       <p class="notice" role="status" *ngIf="availabilityMessage()">{{ availabilityMessage() | translate }}</p>
     </section>
 
-    <section class="content-panel">
+    <section class="content-panel product-reviews">
       <h2>{{ 'Reviews and comments · ★' | translate }} {{ averageRating ?? ('Not rated' | translate) }}</h2>
       <p class="notice error" *ngIf="reviewsError()">{{ reviewsError() | translate }}</p>
-      <form *ngIf="auth.canUseCustomerFeatures()" class="review-form" #reviewForm="ngForm" (ngSubmit)="postReview()">
+      <form *ngIf="auth.canUseCustomerFeatures()" class="review-form review-composer" #reviewForm="ngForm" (ngSubmit)="postReview()">
         <label>{{ 'Post type' | translate }}<select name="commentOnly" [(ngModel)]="commentOnly"><option [ngValue]="false">{{ 'Rating and review' | translate }}</option><option [ngValue]="true">{{ 'Comment only' | translate }}</option></select></label>
         <label *ngIf="!commentOnly">{{ 'Your rating' | translate }}<select name="rating" [(ngModel)]="rating"><option [ngValue]="5">{{ '5 stars' | translate }}</option><option [ngValue]="4">{{ '4 stars' | translate }}</option><option [ngValue]="3">{{ '3 stars' | translate }}</option><option [ngValue]="2">{{ '2 stars' | translate }}</option><option [ngValue]="1">{{ '1 star' | translate }}</option></select></label>
         <label class="grow">{{ 'Your experience' | translate }}<textarea name="comment" [(ngModel)]="reviewText" required rows="3" [placeholder]="'Share your experience' | translate"></textarea></label>
         <button class="button" type="submit" [disabled]="reviewForm.invalid || posting()">{{ posting() ? ('Posting…' | translate) : ('Post' | translate) }}</button>
       </form>
-      <article class="review-row" *ngFor="let review of mainReviews" [id]="'review-' + review.id">
+      <article class="review-thread" *ngFor="let review of mainReviews" [id]="'review-' + review.id">
         <ng-container *ngTemplateOutlet="comment; context: {$implicit: review, allowReply: true}"></ng-container>
         <article class="reply-card" *ngFor="let response of repliesFor(review)" [id]="'review-' + response.id">
-          <span class="muted">{{ 'Reply to' | translate }} {{ review.customerName || ('Guest' | translate) }}</span>
+          <p class="reply-context">↳ {{ 'Reply to' | translate }} {{ review.customerName || ('Guest' | translate) }}</p>
           <ng-container *ngTemplateOutlet="comment; context: {$implicit: response, allowReply: false}"></ng-container>
         </article>
-        <form class="reply-form" *ngIf="replyingTo === review.id" #replyForm="ngForm" (ngSubmit)="postReply(review)">
+        <form class="reply-form review-reply-composer" *ngIf="replyingTo === review.id" #replyForm="ngForm" (ngSubmit)="postReply(review)">
           <textarea name="reply" [(ngModel)]="replyText" required rows="2" [attr.aria-label]="('Write a reply' | translate) | translate" [placeholder]="'Write a reply' | translate"></textarea>
-          <button class="button" type="submit" [disabled]="replyForm.invalid || posting()">{{ 'Send reply' | translate }}</button>
+          <div class="reply-form-actions"><button type="button" class="review-action" (click)="replyingTo = ''; replyText = ''">{{ 'Cancel' | translate }}</button><button class="button" type="submit" [disabled]="replyForm.invalid || posting()">{{ 'Send reply' | translate }}</button></div>
         </form>
       </article>
       <p class="muted" *ngIf="mainReviews.length === 0 && !reviewsError()">{{ 'Be the first to share your experience.' | translate }}</p>
@@ -106,13 +108,27 @@
   </ng-container>
 
   <ng-template #comment let-review let-allowReply="allowReply">
-    <strong>{{ review.customerName || ('Guest' | translate) }} <span *ngIf="review.rating >= 1 && review.rating <= 5">· ★ {{ review.rating }}</span></strong>
-    <span class="muted"> · {{ (review.createdAt || review.date) | slice:0:10 }}</span>
-    <p>{{ review.comment }}</p>
-    <div class="actions">
-      <button class="button button-light" type="button" *ngIf="auth.canUseCustomerFeatures() || auth.canManageEquipment() || auth.canManageServices()" (click)="like(review)" [disabled]="reacting()" [attr.aria-pressed]="review.likedBy?.includes(auth.profile()?.id || '') || false">♥ {{ review.likedBy?.length || 0 }}</button>
-      <button *ngIf="allowReply && canReply" class="button button-light" type="button" (click)="reply(review)">{{ 'Reply' | translate }}</button>
-      <button class="button button-light" type="button" (click)="share(review)">{{ 'Share experience' | translate }}</button>
+    <div class="comment-header">
+      <span class="review-avatar" aria-hidden="true">{{ (review.customerName || 'G').charAt(0) }}</span>
+      <div class="review-author">
+        <strong>{{ review.customerName || ('Guest' | translate) }}</strong>
+        <div *ngIf="review.rating >= 1 && review.rating <= 5" class="review-rating" [attr.aria-label]="('Rating: ★' | translate) + ' ' + review.rating + '/5'">
+          <span aria-hidden="true"><span *ngFor="let star of [1,2,3,4,5]" [class.filled]="star <= review.rating">★</span></span><b>{{ review.rating }}/5</b>
+        </div>
+      </div>
+      <time class="review-date" [attr.datetime]="(review.createdAt || review.date) | slice:0:10">{{ (review.createdAt || review.date) | slice:0:10 }}</time>
+    </div>
+    <p class="review-comment" dir="auto">{{ review.comment }}</p>
+    <div class="review-actions">
+      <button class="review-action action-like" type="button" *ngIf="auth.canUseCustomerFeatures() || auth.canManageEquipment() || auth.canManageServices()" (click)="like(review)" [disabled]="reacting()" [attr.aria-label]="'Like comment' | translate" [attr.aria-pressed]="review.likedBy?.includes(auth.profile()?.id || '') || false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 4.6a5.4 5.4 0 0 0-7.6 0l-.8.8-.8-.8a5.4 5.4 0 0 0-7.6 7.6L12 20.6l8.4-8.4a5.4 5.4 0 0 0 0-7.6Z" /></svg><span class="reaction-count">{{ review.likedBy?.length || 0 }}</span>
+      </button>
+      <button *ngIf="allowReply && canReply" class="review-action action-reply" type="button" (click)="reply(review)" [attr.aria-expanded]="replyingTo === review.id">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4H6" transform="translate(0 1)" /></svg><span>{{ 'Reply' | translate }}</span>
+      </button>
+      <button class="review-action action-share" type="button" (click)="share(review)" [attr.aria-label]="'Share experience' | translate">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg><span>{{ 'Share' | translate }}</span>
+      </button>
     </div>
   </ng-template>
 </main>

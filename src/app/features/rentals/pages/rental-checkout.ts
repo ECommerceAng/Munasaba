@@ -10,6 +10,8 @@ import { Rental, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
 import { calculateRentalQuote } from '../data-access/rental-quote';
 import { RentalService } from '../data-access/rental.service';
 import { RentalLanguageService } from '../rental-language.service';
+import { CartService } from '../../shop/data-access/cart.service';
+import { CartItem } from '@core/models/order.model';
 
 @Component({
   selector: 'app-rental-checkout',
@@ -22,6 +24,7 @@ export class RentalCheckout {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly rentals = inject(RentalService);
+  private readonly cart = inject(CartService);
   protected readonly locale = inject(RentalLanguageService);
   private readonly reload = new Subject<void>();
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -41,6 +44,7 @@ export class RentalCheckout {
     quantity: Number(this.query().get('quantity')),
   }));
   protected readonly eventId = computed(() => this.query().get('eventId'));
+  protected readonly cartItemId = computed(() => this.query().get('cartItemId'));
   protected readonly reservations = toSignal(
     this.reload.pipe(
       startWith(undefined),
@@ -117,6 +121,13 @@ export class RentalCheckout {
           : 'Sign in with your customer account.');
         return;
       }
+      const cartItem = this.cartItemId() ? this.cart.items().find(item => item.id === this.cartItemId()) : undefined;
+      if (this.cartItemId() && (!cartItem || cartItem.offerType !== 'rent' || cartItem.productId !== product.id
+        || cartItem.startDate !== selection.startDate || cartItem.endDate !== selection.endDate
+        || cartItem.quantity !== selection.quantity || (cartItem.eventId || null) !== (eventId || null))) {
+        this.error.set('Your rental cart changed. Return to your cart and review it again.');
+        return;
+      }
       const saved = await firstValueFrom(this.rentals.createRental({
         ...selection,
         productId: product.id,
@@ -125,17 +136,30 @@ export class RentalCheckout {
         deliveryAddress,
         acceptedTermsVersion: this.termsVersion,
         expectedTotal: quote.total,
+        checkoutKey: cartItem?.id,
       }));
       this.submitted.set(saved);
-      await this.router.navigate(['/rentals/orders', saved.id, 'confirmation'], {
-
-      });
+      if (cartItem) await this.finishCartCheckout(cartItem);
+      else await this.router.navigate(['/rentals/orders', saved.id, 'confirmation']);
     } catch (error) {
       this.error.set(error instanceof Error && !(error instanceof HttpErrorResponse)
         ? error.message
         : 'Could not submit the request. Please try again.');
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected async finishCartCheckout(item?: CartItem): Promise<void> {
+    const saved = this.submitted();
+    if (!saved) return;
+    this.error.set('');
+    try {
+      const target = item || this.cart.items().find(line => line.id === this.cartItemId());
+      if (target) await this.cart.remove(target);
+      await this.router.navigate(['/rentals/orders', saved.id, 'confirmation']);
+    } catch {
+      this.error.set('Your rental request was saved, but the cart could not be updated. Retry updating the cart without sending another request.');
     }
   }
 }

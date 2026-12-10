@@ -67,6 +67,7 @@
         <p class="unavailable" role="alert">{{ paymentError() | rentalTranslate }}</p>
       }
       <div class="actions">
+        <a class="action" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
         @if (['pending','approved'].includes(rental.rentalStatus)) {
           <button type="button" [disabled]="paying()" (click)="cancel(rental)">{{ 'Cancel rental request' | translate }}</button>
         }
@@ -85,6 +86,7 @@
         <h2><bdi>{{ rental.rentalNumber }}</bdi></h2>
         <p>{{ label(rental.rentalStatus) | rentalTranslate }} · {{ rental.startDate }} {{ 'to' | rentalTranslate }} {{ rental.endDate }}</p>
         <a class="action" [routerLink]="['/rentals/orders', rental.id]" queryParamsHandling="preserve">{{ 'Request details' | rentalTranslate }}</a>
+        <a class="action" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
       </section>
     } @empty {
       <p>{{ 'No rental requests found for this account.' | rentalTranslate }}</p>

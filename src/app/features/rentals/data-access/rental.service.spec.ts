@@ -47,6 +47,27 @@ describe('RentalService', () => {
 
   afterEach(() => { http.verify(); vi.useRealTimers(); });
 
+  it('recovers a saved cart rental on retry without posting a duplicate request', async () => {
+    const saved = { id: '88', rentalNumber: 'RNT-CART-1-cart-line', userId: '1', companyId: '1',
+      startDate: draft.startDate, endDate: draft.endDate, eventId: null,
+      items: [{ productId: '1', quantity: draft.quantity }] };
+    const result = firstValueFrom(service.createRental({ ...draft, checkoutKey: 'cart-line' }));
+    http.expectOne(`${baseUrl}/rentals?userId=1`).flush([saved]);
+    await expect(result).resolves.toMatchObject({ id: '88' });
+    http.expectNone((request) => request.method === 'POST');
+    http.expectNone(`${productsUrl}/1`);
+  });
+
+  it('does not reuse a saved cart request for a different quantity', async () => {
+    const result = firstValueFrom(service.createRental({ ...draft, checkoutKey: 'cart-line' }));
+    const denied = expect(result).rejects.toThrow('already has a rental request');
+    http.expectOne(`${baseUrl}/rentals?userId=1`).flush([{ rentalNumber: 'RNT-CART-1-cart-line', userId: '1',
+      startDate: draft.startDate, endDate: draft.endDate, eventId: null,
+      items: [{ productId: '1', quantity: 1 }] }]);
+    await denied;
+    http.expectNone((request) => request.method === 'POST');
+  });
+
   it('resolves an approved equipment company from the signed-in profile ID', async () => {
     profileId = '2';
     vi.mocked(service.findEquipmentCompanyId).mockRestore();
