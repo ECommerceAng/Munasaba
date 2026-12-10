@@ -58,6 +58,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   set offering(value: Offering | undefined) { this.offeringState.set(value); }
   readonly offerings = signal<Offering[]>([]);
   readonly bookings = signal<Booking[]>([]);
+  readonly activeBookingServiceIds = signal<string[]>([]);
   search = '';
   selectedArea = '';
   categoryFilter = '';
@@ -273,6 +274,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.bookingStatusFilter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
     return this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
   }
+  hasActiveBooking(serviceId: string): boolean { return this.activeBookingServiceIds().includes(serviceId); }
   bookingStatusCount(filter: string): number {
     if (filter === 'all') return this.bookings().length;
     if (filter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected').length;
@@ -497,6 +499,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         this.profileCompanyId = context.serviceCompany?.id ?? null;
         this.profileCompanyName.set(context.serviceCompany?.name ?? '');
 
+        if (this.auth.profile()?.role === 'customer') {
+          try { this.activeBookingServiceIds.set(await this.data.getActiveBookingServiceIds(context.user.id)); }
+          catch { this.activeBookingServiceIds.set([]); }
+        }
+
         try { this.userEvents.set(await this.data.getUserEvents(context.user.id)); }
         catch { this.userEvents.set([]); }
       }
@@ -606,6 +613,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     this.bookingForm.markAllAsTouched();
     if (this.bookingForm.invalid || !this.offering || this.working() || this.bookingSuccess) return;
     if (!this.profileUserId) { this.showToast('Booking requires your users.id from the shared account API.'); return; }
+    if (this.hasActiveBooking(this.offering.id)) { this.showToast('You already have an active request for this listing. Track it in My Bookings.'); return; }
     const value = this.bookingForm.getRawValue();
     if (value.eventDate && value.eventDate < this.today) { this.bookingForm.controls.eventDate.setErrors({ pastDate: true }); return; }
     if (!Number.isInteger(Number(value.guestsCount))) { this.bookingForm.controls.guestsCount.setErrors({ integer: true }); return; }
@@ -632,6 +640,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     this.working.set(true);
     try {
       this.bookingSuccess = await this.data.createBooking(payload, this.profileUserId);
+      this.activeBookingServiceIds.update(ids => ids.includes(this.offering!.id) ? ids : [...ids, this.offering!.id]);
       await this.refresh();
       this.view = 'booking';
       this.bookingForm.reset({ guestsCount: 50 });
@@ -719,10 +728,10 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   customerBookingStatusLabel(status: BookingStatus): string { return { pending: 'Pending Approval', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
   bookingFilterLabel(filter: string): string { return this.customerBookingTabs.find((tab) => tab.id === filter)?.label.toLowerCase() ?? 'filtered'; }
   bookingThumbnail(booking: Booking): string {
-    const item: Offering = { id: booking.serviceId, kind: booking.bookingType, title: booking.offeringTitle, subtitle: '', description: '', category: '', categoryId: '', companyId: booking.companyId, companyName: booking.companyName, city: '', governorate: '', area: '', priceFrom: booking.totalPrice, priceUnit: 'event', rating: 0, reviewCount: 0, amenities: [], images: [], packages: [], featured: false, active: true };
+    const item: Offering = { id: booking.serviceId, kind: booking.bookingType === 'package' ? 'service' : booking.bookingType, title: booking.offeringTitle, subtitle: '', description: '', category: '', categoryId: '', companyId: booking.companyId, companyName: booking.companyName, city: '', governorate: '', area: '', priceFrom: booking.totalPrice, priceUnit: 'event', rating: 0, reviewCount: 0, amenities: [], images: [], packages: [], featured: false, active: true };
     return this.offeringImage(item);
   }
-  kindLabel(kind: OfferingKind): string { return { service: 'Service', venue: 'Venue', catering: 'Catering' }[kind]; }
+  kindLabel(kind: OfferingKind | 'package'): string { return { service: 'Service', venue: 'Venue', catering: 'Catering', package: 'Package' }[kind]; }
   getPackageTotal(item: Offering): number {
     const selected = item.packages.find((pack) => pack.id === this.bookingForm.controls.packageId.value) ?? item.packages[0];
     const unit = selected?.priceUnit ?? item.priceUnit;

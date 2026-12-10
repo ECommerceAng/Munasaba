@@ -1,90 +1,213 @@
-<main class="page-shell">
+<main class="page-shell package-builder-page">
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'Your company' | translate }}</span>
-      <h1>{{ 'Manage packages' | translate }}</h1>
-      <p>{{ 'Create collections from your own published offerings.' | translate }}</p>
+      <span class="eyebrow">{{ 'AI Package Builder' | translate }}</span>
+      <h1>Build an event package</h1>
+      <p>
+        Start with your company’s active services and available equipment. Review every suggestion
+        before publishing.
+      </p>
     </div>
-    <a class="button button-light" routerLink="/packages">{{
-      'View public packages' | translate
-    }}</a>
+    <a class="button button-light" routerLink="/packages">View public packages</a>
   </header>
-  <p class="notice" *ngIf="loading()">{{ 'Loading…' | translate }}</p>
-  <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
+
+  <p class="notice" *ngIf="loading()">Loading your company catalog and availability…</p>
+  <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
+
   @if (context(); as c) {
-    <form class="content-panel form-grid" #packageForm="ngForm" (ngSubmit)="save()">
-      <label
-        >{{ 'Package name' | translate
-        }}<input name="name" [(ngModel)]="name" required maxlength="120"
-      /></label>
-      @if (c.actor.role === 'equipmentOwner') {
-        <label
-          >{{ 'Description' | translate
-          }}<textarea name="description" [(ngModel)]="description" required></textarea>
-        </label>
-        <div class="wide">
-          <p class="muted">
-            {{
-              'Set zero to exclude an item. Quantities and prices are checked again at checkout.'
-                | translate
-            }}
-          </p>
-          <label class="cycle-row" *ngFor="let p of c.products"
-            ><span>{{ p.name }} · {{ p.offerType | translate }}</span
-            ><input
-              [name]="'qty' + p.id"
-              type="number"
-              min="0"
-              step="1"
-              [(ngModel)]="quantities[p.id!]"
-              style="max-width: 100px"
-          /></label>
+    <section class="builder-panel">
+      <div class="section-heading">
+        <div>
+          <span class="builder-icon">✦</span>
+          <div>
+            <h2>Describe the package you need</h2>
+            <p>
+              Suggestions use your approved company listings, catalog categories, stock, and
+              calendar blocks.
+            </p>
+          </div>
         </div>
-      } @else {
-        <label
-          >{{ 'Service' | translate
-          }}<select name="service" [(ngModel)]="serviceId" required>
-            <option value="">{{ 'Choose a service' | translate }}</option>
-            <option *ngFor="let s of c.services" [value]="s.id">{{ s.name }}</option>
-          </select></label
-        ><label
-          >{{ 'Package price' | translate
-          }}<input name="price" type="number" min="0.001" step="0.001" [(ngModel)]="price" required
-        /></label>
-        <p class="muted wide">
-          {{
-            'The package uses the selected offering’s pricing unit, availability and booking process.'
-              | translate
-          }}
+        <span class="source-pill">{{ c.company.name }}</span>
+      </div>
+      <form class="builder-grid" (ngSubmit)="buildPackage()">
+        <label class="request-field"
+          >Event style or package idea
+          <textarea
+            name="aiRequest"
+            [(ngModel)]="aiRequest"
+            required
+            minlength="8"
+            maxlength="1000"
+            placeholder="For example: a simple outdoor wedding setup with seating, lighting, and a floral arch"
+          ></textarea>
+        </label>
+        <div class="event-context-grid">
+          <label>Event type<select name="aiEventType" [(ngModel)]="aiEventType" required><option>Wedding / Reception</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Graduation</option><option>Other</option></select></label>
+          <label>Event date<input name="aiDate" type="date" [min]="today" [(ngModel)]="aiDate" required /></label>
+          <label>Expected guests<input name="aiGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="aiGuests" required /></label>
+          <label>Optional budget (JOD)<input name="aiBudget" type="number" min="0" step="0.001" [(ngModel)]="aiBudget" placeholder="Any budget" /></label>
+        </div>
+        <div class="builder-actions">
+          <button class="button" type="submit" [disabled]="generating() || loading()">
+            {{ generating() ? 'Building suggestion…' : 'Build package with AI' }}</button><small
+            >AI can suggest options; you approve the details and price.</small
+          >
+          <button class="text-button manual-start" type="button" (click)="startManual()">Create package manually</button>
+        </div>
+      </form>
+      <p class="builder-error" *ngIf="aiError()" role="alert">{{ aiError() | translate }}</p>
+    </section>
+
+    @if (proposal(); as suggestion) {
+      <div class="suggestion-note" role="status"><strong>AI suggestion is ready to edit</strong><span>{{ suggestion.services.length }} services · {{ suggestion.items.length }} equipment items · {{ aiEventType }} · {{ aiGuests }} guests · {{ aiDate }}</span><button class="text-button" type="button" (click)="clearProposal()">Dismiss</button><small *ngIf="suggestion.historyWarning">{{ suggestion.historyWarning }}</small></div>
+    }
+
+    @if (proposal() || manualMode() || editDraftId) {
+    <form
+      class="content-panel form-grid package-edit-form"
+      #packageForm="ngForm"
+      (ngSubmit)="save()"
+    >
+      <div class="form-title wide">
+        <div>
+          <span class="eyebrow">{{ proposal() ? 'SUPPLIER REVIEW' : 'MANUAL PACKAGE' }}</span>
+          <h2>{{ editDraftId ? 'Edit saved draft' : proposal() ? 'Edit the suggestion' : 'Create a package draft' }}</h2>
+        </div>
+        <span class="draft-pill">{{ editDraftId ? 'Editing draft' : 'Unpublished' }}</span>
+      </div>
+      <label>Package name<input name="name" [(ngModel)]="name" required maxlength="120" /></label>
+      <label class="wide"
+        >Description<textarea
+          name="description"
+          [(ngModel)]="description"
+          required
+          maxlength="1800"
+        ></textarea>
+      </label>
+      <div class="wide inventory-list">
+        <h3>Choose the services to include</h3>
+        <p class="muted">
+          A package can combine any number of your active services, venues, and catering listings.
         </p>
-      }
-      <button class="button" [disabled]="busy() || packageForm.invalid">
-        {{ 'Save package' | translate }}
-      </button>
+        <div class="inventory-row" *ngFor="let s of c.services" [hidden]="s.type === 'package' || s.status !== 'active'">
+          <span><strong>{{ s.name }}</strong><small>{{ s.type | titlecase }} · {{ s.location?.city }} · listing price {{ (s.packages?.[0]?.price || s.price) | money }}</small></span>
+          <div class="inventory-edit"><label class="include-check"><input type="checkbox" [name]="'svc' + s.id" [(ngModel)]="serviceSelections[s.id]" /> Include</label>
+            <label>Package price <input [name]="'svcprice' + s.id" type="number" min="0.001" step="0.001" [(ngModel)]="servicePrices[s.id]" [disabled]="!serviceSelections[s.id]" /></label></div>
+        </div>
+      </div>
+      <div class="wide inventory-list" *ngIf="c.products.length">
+        <h3>Company equipment and products</h3>
+        <p class="muted">Add quantities and adjust unit prices for the package. Availability is checked again before publication.</p>
+        <div class="inventory-row" *ngFor="let p of c.products">
+          <span><strong>{{ p.name }}</strong><small>{{ p.category }} · {{ p.quantity }} available · {{ p.offerType === 'rent' ? 'rental / day' : 'sale item' }}</small></span>
+          <span class="inventory-edit"><label>Qty <input [name]="'qty' + p.id" type="number" min="0" [max]="p.quantity" step="1" [(ngModel)]="quantities[p.id!]" /></label>
+            <label>Unit price <input [name]="'unitprice' + p.id" type="number" min="0.001" step="0.001" [(ngModel)]="productPrices[p.id!]" /></label></span>
+        </div>
+      </div>
+      <div class="price-preview wide"><span>Initial package total</span><strong>{{ estimatedTotal | money }}</strong><small>Calculated from the selected services, equipment quantities, and editable prices.</small></div>
+      <p class="muted wide">
+        Category records come from Member 7. Service and product references stay attached to their
+        existing company records. Save as a draft, review it in the list below, then publish.
+      </p>
+      <div class="form-actions wide">
+        <button
+          class="button"
+          [disabled]="
+            busy() ||
+            packageForm.invalid ||
+            !selectedItemCount || estimatedTotal <= 0
+          "
+        >
+          {{ busy() ? 'Saving…' : editDraftId ? 'Update package draft' : 'Save package draft' }}</button><button
+          *ngIf="proposal()"
+          type="button"
+          class="button button-light"
+          (click)="clearProposal()"
+        >
+          Cancel review
+        </button>
+        <button *ngIf="editDraftId" type="button" class="button button-light" (click)="cancelEdit()">Cancel editing</button>
+      </div>
     </form>
-    <section class="content-panel">
-      <h2>{{ 'Your packages' | translate }}</h2>
+    }
+
+    <details class="content-panel package-archive">
+      <summary><strong>Saved package drafts & published packages</strong><span>{{ drafts.length }} drafts · {{ publishedPackagesCount(c) }} published</span></summary>
+      <section class="package-list">
+      <div class="section-heading">
+        <div>
+          <h2>Package drafts</h2>
+          <p>Only the provider can publish a reviewed draft.</p>
+        </div>
+        <span class="draft-pill">{{ drafts.length }} pending review</span>
+      </div>
+      <p class="empty-state" *ngIf="!drafts.length">
+        No package drafts yet. Build a suggestion or create one above.
+      </p>
+      @for (draft of drafts; track draft.id) {
+        <article class="draft-row">
+          <div class="draft-mark">✦</div>
+          <div class="draft-details">
+            <strong>{{ draft.name }}</strong>
+            <p>{{ draft.description }}</p>
+            <small class="component-summary">{{ packageComponents(draft.serviceId).join(' · ') }}</small>
+            <small>{{ packageEventSummary(draft.serviceId) }} · {{ draft.price | money }}</small>
+          </div>
+          <span class="draft-pill">Needs review</span>
+          <div class="draft-actions">
+            <button *ngIf="draft.equipment" class="button button-light" type="button" [disabled]="busy()" (click)="editDraft(draft)">Edit package</button>
+            <button class="button" type="button" [disabled]="busy()" (click)="publishDraft(draft)">
+              Review & publish</button
+            ><button
+              class="button button-light"
+              type="button"
+              [disabled]="busy()"
+              (click)="discardDraft(draft)"
+            >
+              Delete draft
+            </button>
+          </div>
+        </article>
+      }
+      </section>
+
+      <section class="published-list">
+      <h2>Your published packages</h2>
       @for (s of c.services; track s.id) {
         @if (s.type === 'package' && s.status === 'active') {
           <article class="cycle-row">
-            <strong>{{ s.name }}</strong
-            ><button class="button button-light" (click)="remove(s.id, null)" [disabled]="busy()">
-              {{ 'Archive' | translate }}
+            <div>
+              <strong>{{ s.name }}</strong><span class="active-pill">Published</span>
+              <p class="muted">{{ s.description }}</p>
+            </div>
+            <button
+              class="button button-light"
+              type="button"
+              (click)="remove(s.id, null)"
+              [disabled]="busy()"
+            >
+              Archive
             </button>
           </article>
         }
         @for (p of s.packages; track p.id) {
           <article class="cycle-row">
             <div>
-              <strong>{{ p.name }}</strong>
-              <p>{{ s.name }} · {{ p.price | money }}</p>
+              <strong>{{ p.name }}</strong><span class="active-pill">Published</span>
+              <p class="muted">{{ s.name }} · {{ p.price | money }}</p>
             </div>
-            <button class="button button-light" (click)="remove(s.id, p.id)" [disabled]="busy()">
-              {{ 'Remove' | translate }}
+            <button
+              class="button button-light"
+              type="button"
+              (click)="remove(s.id, p.id)"
+              [disabled]="busy()"
+            >
+              Remove
             </button>
           </article>
         }
       }
-    </section>
+      </section>
+    </details>
   }
 </main>

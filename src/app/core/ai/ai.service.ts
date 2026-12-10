@@ -63,20 +63,22 @@ export class AiService {
   async json<T>(system: string, user: string): Promise<AiResult<T>> {
     const started = performance.now();
     const res = await firstValueFrom(
-      this.http.post<{ choices: { message: { content: string | null } }[] }>(
-        `${environment.ai.url}/chat/completions`,
-        {
-          model: environment.ai.model,
-          temperature: 0.2,
-          max_tokens: 1500,
-          response_format: { type: 'json_object' },
-          chat_template_kwargs: { enable_thinking: false }, // answer directly, much faster
-          messages: [
-            { role: 'system', content: `${system}\nReply with one JSON object only.` },
-            { role: 'user', content: user },
-          ],
-        },
-      ),
+      this.http
+        .post<{ choices: { message: { content: string | null } }[] }>(
+          `${environment.ai.url}/chat/completions`,
+          {
+            model: environment.ai.model,
+            temperature: 0.2,
+            max_tokens: 1500,
+            response_format: { type: 'json_object' },
+            chat_template_kwargs: { enable_thinking: false }, // answer directly, much faster
+            messages: [
+              { role: 'system', content: `${system}\nReply with one JSON object only.` },
+              { role: 'user', content: user },
+            ],
+          },
+        )
+        .pipe(timeout(60000)),
     );
     const content = res.choices[0]?.message.content ?? '';
     let data: T;
