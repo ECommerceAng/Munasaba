@@ -12,7 +12,7 @@ import { EventItem, EventStatus, newEvent } from '../../events/data-access/event
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { RentalService } from '../../rentals/data-access/rental.service';
-import { Rental } from '../../rentals/data-access/rental-api.models';
+import { Rental, RentalEquipmentCondition, RentalStatusChange } from '../../rentals/data-access/rental-api.models';
 import { SellerProductService } from '../../seller/data-access/seller-product.service';
 import { inventoryCounts } from '../../seller/data-access/inventory.models';
 import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
@@ -85,6 +85,12 @@ const VERBS: Record<string, string> = {
   draft: 'Unpublish',
   planning: 'Mark planning',
 };
+/** Equipment condition the owner records at delivery and return (required by RentalService). */
+const CONDITIONS: Row[] = [
+  { id: 'good', name: 'Good', detail: 'no issues', status: 'condition', raw: null },
+  { id: 'wear', name: 'Normal wear', detail: 'minor signs of use', status: 'condition', raw: null },
+  { id: 'damage', name: 'Damaged', detail: 'needs repair', status: 'condition', raw: null },
+];
 /** Same transitions as RentalService (equipment owner side). */
 const RENTAL_NEXT: Record<string, string[]> = {
   pending: ['approved', 'rejected'],
@@ -356,11 +362,32 @@ export class UserAssistantPage {
       );
       return;
     }
+    if (entity === 'rental' && (status === 'delivered' || status === 'returned')) {
+      this.choices.set({
+        question: `What is the equipment condition of "${row.name}" at ${status === 'delivered' ? 'delivery' : 'return'}?`,
+        list: CONDITIONS,
+        pick: (c) => {
+          this.choices.set(null);
+          this.confirmStatus(entity, row, status, note, c.id as RentalEquipmentCondition);
+        },
+      });
+      return;
+    }
+    this.confirmStatus(entity, row, status, note);
+  }
+
+  private confirmStatus(
+    entity: UserEntity,
+    row: Row,
+    status: string,
+    note: string,
+    condition?: RentalEquipmentCondition,
+  ) {
     this.pending.set({
       entity,
       danger: status === 'cancelled' || status === 'rejected',
-      title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status} to ${status}${note ? ` with the note "${note}"` : ''}`,
-      run: () => this.statusChange(entity, row, status, note),
+      title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status} to ${status}${condition ? `, condition: ${condition}` : ''}${note ? ` with the note "${note}"` : ''}`,
+      run: () => this.statusChange(entity, row, status, note, condition),
     });
   }
 
@@ -506,7 +533,13 @@ export class UserAssistantPage {
 
   // ----- running the change through the feature services -----
 
-  private async statusChange(entity: UserEntity, row: Row, status: string, note: string) {
+  private async statusChange(
+    entity: UserEntity,
+    row: Row,
+    status: string,
+    note: string,
+    condition?: RentalEquipmentCondition,
+  ) {
     const user = this.auth.requireAccount([this.role()]);
     const seller = this.role() !== 'customer';
     switch (entity) {
@@ -517,10 +550,12 @@ export class UserAssistantPage {
       case 'rental': {
         if (!seller) return firstValueFrom(this.rentals.cancelRental(row.id));
         const companyId = (row.raw as Rental).companyId;
-        const change =
-          status === 'returned'
-            ? { status: 'returned' as const, actualReturnDate: today() }
-            : { status: status as 'approved' | 'rejected' | 'delivered' };
+        const notes = note || undefined;
+        let change: RentalStatusChange;
+        if (status === 'approved' || status === 'rejected') change = { status };
+        else if (!condition) throw new Error('Record the equipment condition before saving this step.');
+        else if (status === 'delivered') change = { status, condition, notes };
+        else change = { status: 'returned', actualReturnDate: today(), condition, notes };
         return firstValueFrom(this.rentals.updateRentalStatus(row.id, companyId, change));
       }
       case 'booking': {
