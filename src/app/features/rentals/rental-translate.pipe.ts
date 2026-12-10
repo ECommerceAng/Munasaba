@@ -73,6 +73,8 @@ const arabicText: Record<string, string> = {
   'Buying and renting cost the same for this duration and quantity.': 'تكلفة الشراء والتأجير متساوية لهذه المدة والكمية.',
   'Only a matching purchase offer is currently available.': 'المتاح حالياً عرض شراء مطابق فقط.',
   'Only a matching rental offer is available for the selected dates.': 'المتاح حالياً عرض تأجير مطابق للتواريخ المحددة فقط.',
+  'Only a matching purchase offer is available. Add a matching rental offer for these dates to compare.': 'المتاح حالياً عرض شراء مطابق فقط. أضيفي عرض تأجير مطابقاً لهذه التواريخ حتى نقارن.',
+  'Only a rental offer is available for the selected dates. Add a matching purchase offer to compare.': 'المتاح حالياً عرض تأجير فقط لهذه التواريخ. أضيفي عرض شراء مطابقاً حتى نقارن.',
   'Best purchase offer': 'أفضل عرض شراء',
   'Best rental offer for {days} days': 'أفضل عرض تأجير لمدة {days} يوم',
   'Refundable deposit due now: {amount} JOD.': 'التأمين المسترد المطلوب الآن: {amount} د.أ.',

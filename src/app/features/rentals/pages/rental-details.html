@@ -161,13 +161,14 @@
           <p>{{ 'No matching purchase or available rental offers were found for this equipment.' | rentalTranslate }}</p>
         } @else {
           @if (!canCompareBuyRent()) {
-            <p class="company">{{ (priceRecommendation()?.kind === 'purchase-only' ? 'Only a matching purchase offer is available.' : 'Only a rental offer available for the selected dates was found.') | rentalTranslate }}</p>
+            <p class="company">{{ (priceRecommendation()?.kind === 'purchase-only' ? 'Only a matching purchase offer is available. Add a matching rental offer for these dates to compare.' : 'Only a rental offer is available for the selected dates. Add a matching purchase offer to compare.') | rentalTranslate }}</p>
+          } @else {
+            <button class="primary" type="button" (click)="openBuyAdvisorChat()"
+              [disabled]="aiLoading()">
+              {{ (aiLoading() ? 'Thinking…' : 'Ask AI for a recommendation') | rentalTranslate }}
+            </button>
           }
-          <button class="primary" type="button" (click)="openBuyAdvisorChat()"
-            [disabled]="aiLoading() || !quote() || !offers.length">
-            {{ (aiLoading() ? 'Thinking…' : 'Ask AI for a recommendation') | rentalTranslate }}
-          </button>
-          @if (chatOpen()) {
+          @if (chatOpen() && canCompareBuyRent()) {
             <div class="advisor-chat" aria-live="polite">
               <div class="chat-message chat-user">
                 <strong>{{ 'You' | rentalTranslate }}</strong>

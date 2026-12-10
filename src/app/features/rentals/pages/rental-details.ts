@@ -255,7 +255,7 @@ export class RentalDetails {
   }
 
   protected openBuyAdvisorChat(): void {
-    if (!this.quote() || !this.offerComparisons()?.length) return;
+    if (!this.quote() || !this.canCompareBuyRent()) return;
     this.chatOpen.set(true);
     if (!this.aiLoading() && !this.aiResponse()) void this.askAiRentalAdvisor();
   }
