@@ -1,0 +1,26 @@
+<!-- Always rendered (hidden by class) so the assistant keeps its conversation when closed. -->
+<div class="ai-chat" [class.gone]="!visible()">
+  <div class="panel card" [class.gone]="!open()" role="dialog" aria-label="AI assistant">
+    <div class="panel-head">
+      <strong>✦ AI assistant</strong>
+      <button type="button" class="close" (click)="open.set(false)" aria-label="Close">✕</button>
+    </div>
+    @if (loading()) {
+      <p class="muted">Loading…</p>
+    }
+    @if (failed()) {
+      <p class="error-text">{{ failed() }}</p>
+    }
+    <ng-container #host />
+  </div>
+  <button
+    type="button"
+    class="btn toggle"
+    [attr.aria-expanded]="open()"
+    aria-label="AI assistant"
+    title="AI assistant"
+    (click)="toggle()"
+  >
+    ✦
+  </button>
+</div>

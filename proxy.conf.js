@@ -4,13 +4,18 @@
 try {
   process.loadEnvFile('.env');
 } catch {
-  console.warn('[proxy] NVIDIA .env is not configured. Local equipment AI uses Ollama independently.');
+  console.warn(
+    '[proxy] NVIDIA .env is not configured. Local equipment AI uses Ollama independently.',
+  );
 }
 
 module.exports = {
   '/ollama-api': {
-    target: 'http://127.0.0.1:11434', changeOrigin: true,
-    pathRewrite: { '^/ollama-api': '/api' }, timeout: 180000, proxyTimeout: 180000,
+    target: 'http://127.0.0.1:11434',
+    changeOrigin: true,
+    pathRewrite: { '^/ollama-api': '/api' },
+    timeout: 180000,
+    proxyTimeout: 180000,
   },
   '/ai-api': {
     target: 'https://integrate.api.nvidia.com',
@@ -18,5 +23,16 @@ module.exports = {
     secure: true,
     pathRewrite: { '^/ai-api': '/v1' },
     headers: { Authorization: `Bearer ${process.env.NVIDIA_API_KEY ?? ''}` },
+  },
+  // NVIDIA image generation (same key, different host).
+  '/ai-image': {
+    target: 'https://ai.api.nvidia.com',
+    changeOrigin: true,
+    secure: true,
+    pathRewrite: { '^/ai-image': '/v1/genai' },
+    headers: {
+      Authorization: `Bearer ${process.env.NVIDIA_API_KEY ?? ''}`,
+      Accept: 'application/json',
+    },
   },
 };

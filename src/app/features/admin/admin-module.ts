@@ -10,9 +10,10 @@ import { ManageServices } from './pages/manage-services';
 import { ManageCategories } from './pages/manage-categories';
 import { ManageTransactions } from './pages/manage-transactions';
 import { ManageBookings } from './pages/manage-bookings';
+import { AdminAssistant } from './pages/admin-assistant';
 
 @NgModule({
-  declarations: [AdminDashboard, ManageUsers, ManageCompanies, ManageProducts, ManageServices, ManageCategories, ManageTransactions, ManageBookings],
+  declarations: [AdminDashboard, ManageUsers, ManageCompanies, ManageProducts, ManageServices, ManageCategories, ManageTransactions, ManageBookings, AdminAssistant],
   imports: [SharedModule, AdminRoutingModule],
 })
 export class AdminModule {}

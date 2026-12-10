@@ -8,8 +8,10 @@ import { ManageServices } from './pages/manage-services';
 import { ManageCategories } from './pages/manage-categories';
 import { ManageTransactions } from './pages/manage-transactions';
 import { ManageBookings } from './pages/manage-bookings';
+import { AdminAssistant } from './pages/admin-assistant';
 
 const routes: Routes = [
+  { path: 'assistant', component: AdminAssistant, title: 'AI assistant | Munasaba' },
   { path: 'bookings', component: ManageBookings, title: 'Manage bookings | Munasaba' },
   { path: 'transactions', component: ManageTransactions, title: 'Orders & rentals | Munasaba' },
   { path: 'categories', component: ManageCategories, title: 'Manage categories | Munasaba' },

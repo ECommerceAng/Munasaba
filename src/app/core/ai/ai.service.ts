@@ -60,11 +60,33 @@ export class AiService {
     return { data, model, processingTimeMs: Math.round(performance.now() - started) };
   }
 
-  /** NVIDIA API. With `image` (a data:image URL) the vision model is used. */
-  async json<T>(system: string, user: string, image?: string): Promise<AiResult<T>> {
-    if (image && !/^data:image\/(png|jpeg|webp);base64,/.test(image))
+  /**
+   * NVIDIA image generation. Returns a JPEG data URL.
+   * The hosted model sometimes answers CONTENT_FILTERED to harmless prompts, so it retries.
+   */
+  async image(prompt: string): Promise<string> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await firstValueFrom(
+        this.http
+          .post<{ artifacts?: { base64: string; finishReason: string }[] }>(
+            `${environment.ai.imageUrl}/${environment.ai.imageModel}`,
+            { prompt: prompt.slice(0, 400), width: 1024, height: 768 },
+          )
+          .pipe(timeout(60000)),
+      );
+      const art = res.artifacts?.[0];
+      if (art?.finishReason === 'SUCCESS' && art.base64)
+        return `data:image/jpeg;base64,${art.base64}`;
+    }
+    throw new Error('The preview image could not be generated. Try again.');
+  }
+
+  /** NVIDIA API. With `image` (one data:image URL or several, e.g. video frames) the vision model is used. */
+  async json<T>(system: string, user: string, image?: string | string[]): Promise<AiResult<T>> {
+    const images = image === undefined ? [] : Array.isArray(image) ? image : [image];
+    if (images.some((i) => !/^data:image\/(png|jpeg|webp);base64,/.test(i)))
       throw new Error('Choose a PNG, JPEG or WebP photo.');
-    const model = image ? environment.ai.visionModel : environment.ai.model;
+    const model = images.length ? environment.ai.visionModel : environment.ai.model;
     const started = performance.now();
     const res = await firstValueFrom(
       this.http.post<{ choices: { message: { content: string | null } }[] }>(
@@ -82,10 +104,10 @@ export class AiService {
             },
             {
               role: 'user',
-              content: image
+              content: images.length
                 ? [
                     { type: 'text', text: user },
-                    { type: 'image_url', image_url: { url: image } },
+                    ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
                   ]
                 : user,
             },

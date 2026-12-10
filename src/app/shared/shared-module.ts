@@ -7,9 +7,10 @@ import { Footer } from './components/footer/footer';
 import { FaqAssistant } from './components/faq-assistant/faq-assistant';
 import { LanguageSwitcher } from './components/language-switcher/language-switcher';
 import { TranslatePipe, KeyTranslatePipe } from './pipes/translate.pipe';
+import { AiChat } from './components/ai-chat';
 import { MoneyPipe } from './pipes/money.pipe';
 
-const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe];
+const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, AiChat];
 
 @NgModule({
   declarations: SHARED,
