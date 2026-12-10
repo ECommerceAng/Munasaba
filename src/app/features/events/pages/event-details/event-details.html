@@ -20,6 +20,7 @@
         <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
         <a *ngIf="own" class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
         <a *ngIf="own" class="btn" [routerLink]="['/events', e.id, 'requirements']">Requirements</a>
+        <a *ngIf="own" class="btn" routerLink="/ai/designer" [queryParams]="{ eventId: e.id }">✨ AI Designer</a>
       </div>
     </div>
 
