@@ -108,6 +108,51 @@ a {
   }
 }
 
+@media print {
+  body.rental-agreement-printing * {
+    visibility: hidden !important;
+  }
+
+  body.rental-agreement-printing [data-rental-print-target="true"],
+  body.rental-agreement-printing [data-rental-print-target="true"] * {
+    visibility: visible !important;
+  }
+
+  body.rental-agreement-printing dialog.agreement-dialog[open] {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+  }
+
+  body.rental-agreement-printing [data-rental-print-target="true"] {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #111 !important;
+    background: #fff !important;
+  }
+
+  body.rental-agreement-printing .agreement-actions,
+  body.rental-agreement-printing .agreement-dialog-toolbar {
+    display: none !important;
+  }
+
+  body.rental-agreement-printing dialog.agreement-dialog::backdrop { display: none !important; }
+}
+
 .error-text {
   color: var(--color-danger);
   font-size: 0.875rem;

@@ -1,0 +1,12 @@
+<div class="signature-pad">
+  <canvas #canvas width="640" height="200"
+    [attr.aria-label]="'Draw your signature' | rentalTranslate"
+    (pointerdown)="startDrawing($event)"
+    (pointermove)="continueDrawing($event)"
+    (pointerup)="finishDrawing()"
+    (pointercancel)="finishDrawing()"></canvas>
+  <div class="actions">
+    <span>{{ 'Draw your signature in the box above.' | rentalTranslate }}</span>
+    <button type="button" (click)="clear()">{{ 'Clear signature' | rentalTranslate }}</button>
+  </div>
+</div>

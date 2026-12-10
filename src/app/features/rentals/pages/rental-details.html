@@ -54,7 +54,7 @@
         }
         @if (alternatives(); as option) {
           <div class="availability-alternatives" aria-labelledby="rental-alternatives-title">
-            <h3 id="rental-alternatives-title">{{ 'Availability assistant' | rentalTranslate }}</h3>
+            <h3 id="rental-alternatives-title">{{ 'AI Availability Assistant' | rentalTranslate }}</h3>
             @if (option.nextPeriod; as period) {
               <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
               <button class="primary" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
@@ -94,6 +94,39 @@
                 }
               </div>
             }
+            @if (!availabilityChatOpen()) {
+              <button class="primary" type="button" (click)="openAvailabilityChat()"
+                [disabled]="availabilityAiLoading() || reservations().status !== 'ready'">
+                {{ 'Ask AI to explain these availability options' | rentalTranslate }}
+              </button>
+            } @else {
+              <div class="advisor-chat availability-chat" aria-live="polite">
+                <div class="chat-message chat-user">
+                  <strong>{{ 'You' | rentalTranslate }}</strong>
+                  <p>{{ availabilityChatQuestion() }}</p>
+                </div>
+                @if (availabilityAiLoading()) {
+                  <div class="chat-message chat-assistant" role="status">
+                    <strong>{{ 'AI Availability Assistant' | rentalTranslate }}</strong>
+                    <p>{{ 'Checking the stock split and alternatives…' | rentalTranslate }}</p>
+                  </div>
+                } @else if (availabilityAiError()) {
+                  <div class="chat-message chat-assistant" role="alert">
+                    <strong>{{ 'AI Availability Assistant' | rentalTranslate }}</strong>
+                    <p>{{ 'The AI availability assistant is unavailable right now.' | rentalTranslate }}</p>
+                    <button type="button" (click)="askAiAvailability()">{{ 'Try again' | rentalTranslate }}</button>
+                  </div>
+                } @else if (availabilityAiAnswer(); as answer) {
+                  <div class="chat-message chat-assistant">
+                    <strong>{{ 'AI Availability Assistant' | rentalTranslate }}</strong>
+                    <p>{{ answer }}</p>
+                  </div>
+                } @else {
+                  <button type="button" (click)="askAiAvailability()">{{ 'Get updated availability advice' | rentalTranslate }}</button>
+                }
+                <button type="button" class="chat-close" (click)="closeAvailabilityChat()">{{ 'Close chat' | rentalTranslate }}</button>
+              </div>
+            }
           </div>
         }
       </section>
@@ -113,40 +146,92 @@
         }
       </section>
     </div>
-    <section class="order-card" aria-labelledby="rental-advisor-title">
-      <h2 id="rental-advisor-title">{{ 'Purchase or rental advisor' | rentalTranslate }}</h2>
-      @if (equipment.salePrice === null) {
-        <p>{{ 'A purchase price is not available for this item.' | rentalTranslate }}</p>
-      } @else if (comparison(); as prices) {
-        <button type="button" [attr.aria-expanded]="showComparison()" (click)="showComparison.set(!showComparison())">
-          {{ (showComparison() ? 'Hide comparison' : 'Compare purchase and rental') | rentalTranslate }}
-        </button>
-        @if (showComparison()) {
-          <p>{{ '{quantity} item(s) · {days} day(s)' | rentalTranslate:{quantity: selection().quantity, days: result?.days} }}</p>
-          <div class="comparison-options">
-            <div class="comparison-option">
-              <h3>{{ 'Purchase' | rentalTranslate }}</h3>
-              <p><strong>{{ '{amount} JOD including delivery' | rentalTranslate:{amount: prices.purchase | number} }}</strong></p>
-            </div>
-            <div class="comparison-option">
-              <h3>{{ 'Rental' | rentalTranslate }}</h3>
-              <p><strong>{{ '{amount} JOD including delivery' | rentalTranslate:{amount: prices.rental | number} }}</strong></p>
-              <p>{{ 'Due at checkout: {total} JOD, including {deposit} JOD refundable deposit.' | rentalTranslate:{total: prices.rentalPayable | number, deposit: prices.refundableDeposit | number} }}</p>
-            </div>
-          </div>
-          <p aria-live="polite">
-            @if (prices.cheaper === 'equal') { {{ 'The costs are equal for this period and quantity.' | rentalTranslate }} }
-            @else { <strong>{{ (prices.cheaper === 'rental' ? 'Rental saves' : 'Purchase saves') | rentalTranslate }} {{ prices.difference | number }} {{ 'JOD for this period and quantity.' | rentalTranslate }}</strong> }
-          </p>
-          @if (prices.purchaseCheaperFromDay; as day) {
-            <p class="company">{{ 'With continuous rental at this quantity, purchasing becomes cheaper after day {day}, based on current prices.' | rentalTranslate:{day: day} }}</p>
+    <section class="order-card ai-advisor" aria-labelledby="should-i-buy-title">
+      <h2 id="should-i-buy-title">{{ 'Should I buy it?' | rentalTranslate }}</h2>
+      <p>{{ 'Get an AI recommendation comparing available purchase and rental offers for your selected dates and quantity.' | rentalTranslate }}</p>
+      <p class="selection-summary">{{ '{quantity} item(s) · {days} day(s)' | rentalTranslate:{quantity: selection().quantity, days: result?.days} }}</p>
+      @if (marketplaceProductsState() === 'error' || catalogState() === 'error' || reservations().status === 'error') {
+        <p class="unavailable" role="alert">{{ 'Could not load purchase and rental offers.' | rentalTranslate }}</p>
+      } @else if (marketplaceProductsState() === undefined || catalogState() === undefined || reservations().status === 'loading') {
+        <p class="company" role="status">{{ 'Loading matching offers…' | rentalTranslate }}</p>
+      } @else if (!quote()) {
+        <p class="company">{{ 'Select valid dates and a quantity before requesting a recommendation.' | rentalTranslate }}</p>
+      } @else if (offerComparisons(); as offers) {
+        @if (offers.length === 0) {
+          <p>{{ 'No matching purchase or available rental offers were found for this equipment.' | rentalTranslate }}</p>
+        } @else {
+          @if (!canCompareBuyRent()) {
+            <p class="company">{{ (priceRecommendation()?.kind === 'purchase-only' ? 'Only a matching purchase offer is available.' : 'Only a rental offer available for the selected dates was found.') | rentalTranslate }}</p>
           }
-          @if (!result?.canRent) {
-            <p class="unavailable">{{ 'The requested quantity is unavailable for rental on these dates.' | rentalTranslate }}</p>
+          <button class="primary" type="button" (click)="openBuyAdvisorChat()"
+            [disabled]="aiLoading() || !quote() || !offers.length">
+            {{ (aiLoading() ? 'Thinking…' : 'Ask AI for a recommendation') | rentalTranslate }}
+          </button>
+          @if (chatOpen()) {
+            <div class="advisor-chat" aria-live="polite">
+              <div class="chat-message chat-user">
+                <strong>{{ 'You' | rentalTranslate }}</strong>
+                <p>{{ buyChatQuestion() }}</p>
+              </div>
+              @if (aiLoading()) {
+                <div class="chat-message chat-assistant" role="status">
+                  <strong>{{ 'AI rental advisor' | rentalTranslate }}</strong>
+                  <p>{{ 'Analyzing the available offers…' | rentalTranslate }}</p>
+                </div>
+              } @else if (aiError()) {
+                <div class="chat-message chat-assistant" role="alert">
+                  <strong>{{ 'AI rental advisor' | rentalTranslate }}</strong>
+                  <p>{{ 'The AI rental advisor is unavailable right now. Please try again.' | rentalTranslate }}</p>
+                </div>
+              } @else if (aiResponse(); as answer) {
+                <div class="chat-message chat-assistant">
+                  <strong>{{ 'AI rental advisor' | rentalTranslate }}</strong>
+                  <p>{{ answer }}</p>
+                </div>
+              }
+              @if (priceRecommendation(); as comparison) {
+                @if (comparison.purchase && comparison.rental) {
+                  <div class="comparison-summary">
+                    <article>
+                      <h3>{{ 'Best purchase offer' | rentalTranslate }}</h3>
+                      <p>{{ comparison.purchase.companyName }} · {{ comparison.purchase.totalCost | number }} {{ 'JOD' | rentalTranslate }}</p>
+                    </article>
+                    <article>
+                      <h3>{{ 'Best rental offer for {days} days' | rentalTranslate:{days: result?.days} }}</h3>
+                      <p>{{ comparison.rental.companyName }} · {{ comparison.rental.totalCost | number }} {{ 'JOD' | rentalTranslate }}</p>
+                      <p>{{ 'Refundable deposit due now: {amount} JOD.' | rentalTranslate:{amount: comparison.rental.refundableDeposit | number} }}</p>
+                    </article>
+                  </div>
+                }
+              }
+              <details class="offer-details">
+                <summary>{{ 'View all matching offers' | rentalTranslate }}</summary>
+                <div class="comparison-options">
+                  @for (offer of offers; track offer.offerType + offer.id) {
+                    <article class="comparison-option" [class.recommended]="offer.recommended">
+                      <h3>{{ (offer.offerType === 'purchase' ? 'Purchase offer' : 'Rental offer') | rentalTranslate }}</h3>
+                      <p><strong>{{ offer.equipmentName }}</strong> · {{ offer.companyName }}</p>
+                      <p>{{ '{quantity} item(s)' | rentalTranslate:{quantity: offer.quantity} }}</p>
+                      <dl>
+                        <div><dt>{{ 'Item or rental cost' | rentalTranslate }}</dt><dd>{{ offer.itemCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+                        <div><dt>{{ 'Transport fee' | rentalTranslate }}</dt><dd>{{ offer.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+                        <div class="total"><dt>{{ 'Cost excluding refundable deposit' | rentalTranslate }}</dt><dd>{{ offer.totalCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+                        @if (offer.offerType === 'rental') {
+                          <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ offer.refundableDeposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+                        }
+                        <div><dt>{{ 'Due now' | rentalTranslate }}</dt><dd>{{ offer.amountDue | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+                      </dl>
+                      @if (offer.recommended) {
+                        <p class="recommendation"><strong>{{ 'Best value for this selection' | rentalTranslate }}</strong></p>
+                      }
+                    </article>
+                  }
+                </div>
+              </details>
+              <button type="button" class="chat-close" (click)="closeBuyAdvisorChat()">{{ 'Close chat' | rentalTranslate }}</button>
+            </div>
           }
         }
-      } @else {
-        <p>{{ 'Select dates and quantity to see the comparison.' | rentalTranslate }}</p>
       }
     </section>
   } @else if (productState() === undefined) {

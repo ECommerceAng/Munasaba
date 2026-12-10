@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, firstValueFrom, of, startWith, Subject, switchMap } from 'rxjs';
 
 import { AuthService } from '@core/auth/auth.service';
-import { Rental, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
+import { Rental, RentalContractSnapshot, RENTAL_TERMS, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
 import { calculateRentalQuote } from '../data-access/rental-quote';
 import { RentalService } from '../data-access/rental.service';
 import { RentalLanguageService } from '../rental-language.service';
@@ -24,6 +24,7 @@ export class RentalCheckout {
   private readonly rentals = inject(RentalService);
   protected readonly locale = inject(RentalLanguageService);
   private readonly reload = new Subject<void>();
+  private readonly previewCreatedAt = new Date().toISOString();
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   protected readonly productState = toSignal(
     this.route.paramMap.pipe(switchMap(params => this.rentals.loadProduct(params.get('productId')).pipe(
@@ -59,13 +60,91 @@ export class RentalCheckout {
       : null;
   });
 
+  protected readonly agreementPreview = computed<Rental | null>(() => {
+    const equipment = this.product();
+    const quote = this.quote();
+    if (!equipment || !quote?.canRent) return null;
+    const user = this.currentUser();
+    const address = this.addressValue();
+    const selection = this.selection();
+    const customerName = address.contactName?.trim() || user?.fullName || 'Customer';
+    const rentalNumber = 'Draft - assigned on submission';
+    const snapshot: RentalContractSnapshot = {
+      rentalNumber,
+      customer: { id: user?.id ?? 'pending', name: customerName, email: user?.email, phone: user?.phone },
+      company: { id: equipment.companyId, name: equipment.companyName || `Company ${equipment.companyId}` },
+      items: [{
+        productId: equipment.id,
+        productName: equipment.name,
+        quantity: selection.quantity,
+        unitDailyPrice: equipment.dailyRate,
+        total: quote.rentalCost,
+      }],
+      startDate: selection.startDate,
+      endDate: selection.endDate,
+      rentalDays: quote.days,
+      rentalCost: quote.rentalCost,
+      deliveryFee: equipment.deliveryFee,
+      securityDeposit: quote.deposit,
+      totalPrice: quote.total,
+      deliveryAddress: { city: address.city?.trim() ?? '', address: address.streetAddress?.trim() ?? '' },
+      terms: [...RENTAL_TERMS],
+    };
+    return {
+      id: 'preview',
+      rentalNumber,
+      userId: user?.id ?? 'pending',
+      companyId: equipment.companyId,
+      eventId: this.eventId(),
+      items: snapshot.items,
+      startDate: selection.startDate,
+      endDate: selection.endDate,
+      actualReturnDate: null,
+      rentalDays: quote.days,
+      rentalCost: quote.rentalCost,
+      deliveryFee: equipment.deliveryFee,
+      securityDeposit: quote.deposit,
+      totalPrice: quote.total,
+      rentalStatus: 'pending',
+      payment: { status: 'pending', isMock: true, paidAmount: 0 },
+      depositStatus: 'pending',
+      contract: {
+        accepted: false,
+        termsVersion: RENTAL_TERMS_VERSION,
+        status: 'awaiting-company-signature',
+        createdAt: this.previewCreatedAt,
+        completedAt: null,
+        snapshot,
+        customerSignature: null,
+        companySignature: null,
+      },
+      deliveryAddress: {
+        contactName: customerName,
+        city: address.city?.trim() ?? '',
+        streetAddress: address.streetAddress?.trim() ?? '',
+      },
+      conditionBefore: {},
+      conditionAfter: {},
+      statusHistory: [],
+      createdAt: this.previewCreatedAt,
+    };
+  });
+
   protected readonly address = new FormGroup({
     contactName: new FormControl('', { nonNullable: true, validators: Validators.required }),
     city: new FormControl('', { nonNullable: true, validators: Validators.required }),
     streetAddress: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
+  protected readonly addressValue = toSignal(
+    this.address.valueChanges.pipe(startWith(this.address.getRawValue())),
+    { initialValue: this.address.getRawValue() },
+  );
   protected readonly isLoggedIn = this.auth.isLoggedIn;
+  protected readonly currentUser = computed(() => this.auth.profile());
   protected readonly acceptedTerms = signal(false);
+  protected readonly confirmedSignature = signal(false);
+  protected readonly customerSignature = signal<string | null>(null);
+  protected readonly rentalTerms = RENTAL_TERMS;
   protected readonly termsVersion = RENTAL_TERMS_VERSION;
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
@@ -83,6 +162,10 @@ export class RentalCheckout {
     this.reload.next();
   }
 
+  protected setCustomerSignature(signature: string | null): void {
+    this.customerSignature.set(signature);
+  }
+
   protected async submit(): Promise<void> {
     const product = this.product();
     const quote = this.quote();
@@ -90,6 +173,10 @@ export class RentalCheckout {
     this.error.set('');
     if (!this.acceptedTerms()) {
       this.error.set('Please accept the rental terms before submitting the request.');
+      return;
+    }
+    if (!this.customerSignature() || !this.confirmedSignature()) {
+      this.error.set('Draw your signature and confirm that you reviewed the agreement.');
       return;
     }
     const rawAddress = this.address.getRawValue();
@@ -124,6 +211,8 @@ export class RentalCheckout {
         eventId,
         deliveryAddress,
         acceptedTermsVersion: this.termsVersion,
+        customerName: deliveryAddress.contactName,
+        customerSignatureImage: this.customerSignature() ?? undefined,
         expectedTotal: quote.total,
       }));
       this.submitted.set(saved);
