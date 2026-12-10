@@ -2,19 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { UsersApiService } from '@core/api/users-api.service';
-import { CompaniesApiService } from '@core/api/companies-api.service';
-import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AdminCompaniesApiService, AdminUsersApiService } from './admin-accounts.service';
 
 describe('Admin account dependency protection', () => {
   const api = environment.api;
   let http: HttpTestingController;
-  let companyApi: { list: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
   beforeEach(() => {
-    companyApi = { list: vi.fn(() => of([{ id: '1' }])), remove: vi.fn(() => of({ id: '1' })) };
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
-      { provide: UsersApiService, useValue: {} }, { provide: CompaniesApiService, useValue: companyApi },
+      { provide: UsersApiService, useValue: {} },
     ] });
     http = TestBed.inject(HttpTestingController);
   });
@@ -41,10 +37,24 @@ describe('Admin account dependency protection', () => {
   it.each([true, false])('blocks deletion of referenced or unverifiable company data (%s)', (referenced) => {
     let blocked = false;
     TestBed.inject(AdminCompaniesApiService).removeIfUnused('1').subscribe({ error: () => blocked = true });
+    http.expectOne(`${api.accounts}/companies`).flush([{ id: '1' }]);
     http.expectOne(`${api.marketplace}/products`).flush(referenced ? [{ companyId: '1' }] : []);
     http.expectOne(`${api.services}/services`).flush([]); http.expectOne(`${api.checkout}/orders`).flush([]);
     http.expectOne(`${api.rentals}/rentals`).flush([]);
     http.expectOne(`${api.services}/bookings`).flush(referenced ? [] : [{ companyId: 'Invalid faker method - random.word' }]);
-    expect(blocked).toBe(true); expect(companyApi.remove).not.toHaveBeenCalled();
+    expect(blocked).toBe(true); http.expectNone(request => request.method === 'DELETE');
+  });
+  it('updates company status through the configured accounts endpoint', () => {
+    TestBed.inject(AdminCompaniesApiService).setStatus('company/1', 'suspended').subscribe();
+    const request = http.expectOne(`${api.accounts}/companies/company%2F1`);
+    expect(request.request.method).toBe('PUT'); expect(request.request.body).toEqual({ status: 'suspended' });
+    request.flush({ id: 'company/1', status: 'suspended' });
+  });
+  it('deletes an unused company only after checking every dependency', () => {
+    TestBed.inject(AdminCompaniesApiService).removeIfUnused('1').subscribe();
+    http.expectOne(`${api.accounts}/companies`).flush([{ id: '1' }]);
+    for (const url of [`${api.marketplace}/products`, `${api.services}/services`, `${api.checkout}/orders`, `${api.rentals}/rentals`, `${api.services}/bookings`]) http.expectOne(url).flush([]);
+    const request = http.expectOne(`${api.accounts}/companies/1`);
+    expect(request.request.method).toBe('DELETE'); request.flush({ id: '1' });
   });
 });

@@ -70,11 +70,11 @@ export class AdminCustomerRegistrationService {
   async create(input: NewCustomer): Promise<CustomerCreationResult> {
     if (!this.configured) throw new Error('Connect the customer welcome email template before creating accounts.');
     if (this.busy || this.pending) throw new Error('Finish the pending customer email before creating another account.');
-    const adminUid = this.injector.get(AuthService).requireAccount(['admin']).firebaseUid;
     this.busy = true;
     let app: FirebaseApp | undefined;
     let secondary: Auth | undefined;
     try {
+      const adminUid = await this.requireAdminUid();
       app = initializeApp(environment.firebase, `admin-customer-${crypto.randomUUID()}`);
       secondary = initializeAuth(app, { persistence: inMemoryPersistence });
       const email = input.email.trim();
@@ -89,7 +89,7 @@ export class AdminCustomerRegistrationService {
       try {
         user = await firstValueFrom(this.users.create({ firebaseUid: credential.user.uid, fullName: input.fullName.trim(), email,
           phone: input.phone.trim(), avatar: '', role: 'customer', status: 'active', addresses: [], wishlist: [], cart: [],
-          preferences: { language: 'en', currency: 'JOD' }, emailVerified: false, createdAt: new Date().toISOString(),
+          preferences: { language: 'en', currency: 'JOD' }, createdAt: new Date().toISOString(),
         }).pipe(timeout(20000)));
       } catch {
         let existing: AppUser | null;
@@ -126,7 +126,7 @@ export class AdminCustomerRegistrationService {
   private async deliver(): Promise<void> {
     const pending = this.pending;
     if (!pending) return;
-    if (this.injector.get(AuthService).requireAccount(['admin']).firebaseUid !== pending.adminUid) throw new Error('Sign in as the administrator who created this account.');
+    if (await this.requireAdminUid() !== pending.adminUid) throw new Error('Sign in as the administrator who created this account.');
     await emailjs.send(CUSTOMER_WELCOME_EMAIL.serviceId, this.templateId, {
       to_email: pending.user.email, to_name: pending.user.fullName, password: pending.password,
       login_url: `${window.location.origin}/account/login`,
@@ -134,5 +134,16 @@ export class AdminCustomerRegistrationService {
     pending.password = '';
     this.pending = null;
     this.deliveryError = '';
+  }
+  private async requireAdminUid(): Promise<string> {
+    const auth = this.injector.get(AuthService);
+    await auth.ready;
+    const firebaseUser = auth.firebaseUser();
+    const profile = auth.profile();
+    if (!firebaseUser || !profile || profile.firebaseUid !== firebaseUser.uid || profile.role !== 'admin' ||
+        !['active', 'approved'].includes(profile.status)) {
+      throw new Error('Sign in with an active administrator account.');
+    }
+    return firebaseUser.uid;
   }
 }

@@ -8,8 +8,10 @@ import { ManageServices } from './pages/manage-services';
 import { ManageCategories } from './pages/manage-categories';
 import { ManageTransactions } from './pages/manage-transactions';
 import { ManageBookings } from './pages/manage-bookings';
+import { ReportsAnalytics } from './pages/reports-analytics';
 
 const routes: Routes = [
+  { path: 'reports', component: ReportsAnalytics, title: 'Reports & Analytics | Munasaba' },
   { path: 'service-providers', component: ManageUsers, data: { accountRole: 'serviceProvider' }, title: 'Manage service providers | Munasaba' },
   { path: 'bookings', component: ManageBookings, title: 'Manage bookings | Munasaba' },
   { path: 'transactions', component: ManageTransactions, title: 'Orders & rentals | Munasaba' },
