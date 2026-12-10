@@ -1,1 +1,6 @@
 @use '../../components/shop-layout/shop-page';
+
+dialog { border: 0; border-radius: 16px; padding: 24px; width: min(480px, calc(100vw - 48px)); max-height: 85vh; overflow: auto; color: inherit; background: #fff; direction: rtl; }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog button { min-height: 44px; cursor: pointer; }
+dialog button:focus-visible { outline: 3px solid #5145e5; outline-offset: 3px; }
