@@ -1,4 +1,3 @@
-import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { ServiceReviewsService } from '../../../features/services/data-access/service-reviews.service';
 import { ProductReview } from '../../../features/marketplace/data-access/marketplace.models';
 import { ServiceWishlistService } from '../../../features/services/data-access/service-wishlist.service';
@@ -6,7 +5,7 @@ import { LanguageService } from '@core/i18n/language.service';
 import { SharedModule } from '@shared/shared-module';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
@@ -16,7 +15,7 @@ import { CreateOfferingInput, Offering, OfferingKind } from '../../../features/s
 import { AuthService } from '../../../core/auth/auth.service';
 import { TeamCategory, TeamEvent } from '../../../features/services/data-access/team-api.model';
 
-type WorkspaceView = 'listing' | 'details' | 'booking' | 'my-bookings' | 'manage' | 'manage-bookings';
+type WorkspaceView = 'listing' | 'details' | 'booking' | 'manage' | 'manage-bookings';
 type HeroPhoto = { src: string; alt: string };
 
 const HERO_PHOTOS: Record<OfferingKind, readonly HeroPhoto[]> = {
@@ -47,11 +46,10 @@ const HERO_PHOTOS: Record<OfferingKind, readonly HeroPhoto[]> = {
 @Component({
   selector: 'app-offering-workspace-page',
   standalone: true,
-  imports: [SharedModule, SandboxPaymentDialog],
+  imports: [SharedModule],
   templateUrl: './offering-workspace-page.html',
 })
 export class OfferingWorkspacePage implements OnInit, OnDestroy {
-  @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   readonly language = inject(LanguageService);
   kind: OfferingKind = 'service';
   view: WorkspaceView = 'listing';
@@ -116,7 +114,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   readonly cateringGuestOptions = ['Under 50 guests', '50 - 100 guests', '100 - 250 guests', '250+ guests'];
   readonly cateringDietOptions = ['Halal Certified', 'Vegetarian Options', 'Gluten-Free Available'];
   readonly cateringIncludeOptions = ['Uniformed Waitstaff', 'Tableware & Linens', 'Setup & Cleaning'];
-  bookingStatusFilter: 'all' | 'pending' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled' = 'all';
   readonly providerTypeOptions = [
     { value: 'verified', label: 'Verified providers' },
     { value: 'serviceProvider', label: 'Service companies' },
@@ -155,10 +152,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     { id: 'menu', label: 'Menu Packages' }, { id: 'staffing', label: 'Service & Staffing' },
     { id: 'terms', label: 'Terms & Minimum Order' }, { id: 'reviews', label: 'Customer Reviews' },
   ];
-  readonly customerBookingTabs = [
-    { id: 'all', label: 'All Bookings' }, { id: 'pending', label: 'Pending' }, { id: 'confirmed', label: 'Confirmed' },
-    { id: 'in-progress', label: 'In Progress' }, { id: 'completed', label: 'Completed' }, { id: 'cancelled', label: 'Cancelled' },
-  ] as const;
   private readonly serviceWishlist = computed(() => new Set(this.savedServices.ids()));
 
   readonly filters = ['All', 'Top rated', 'Lowest price'];
@@ -262,27 +255,16 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   get pageTitle(): string {
     const titles: Record<OfferingKind, string> = { service: 'Services', venue: 'Venues', catering: 'Catering' };
-    return this.view === 'manage' ? 'Manage Services' : this.view === 'manage-bookings' ? 'Manage Bookings' : this.view === 'my-bookings' ? 'My Bookings' : titles[this.kind];
+    return this.view === 'manage' ? 'Manage Services' : this.view === 'manage-bookings' ? 'Manage Bookings' : titles[this.kind];
   }
 
   get collectionLabel(): string { return this.kind === 'venue' ? 'Venues' : this.kind === 'catering' ? 'Catering' : 'Services'; }
   get detailsPageName(): string { return this.kind === 'venue' ? 'Venue Details' : this.kind === 'catering' ? 'Catering Details' : 'Service Details'; }
   get bookingPageName(): string { return this.kind === 'venue' ? 'Venue Booking' : this.kind === 'catering' ? 'Catering Booking' : 'Service Booking'; }
-  private get needsProfileContext(): boolean { return this.view === 'booking' || this.view === 'my-bookings' || this.view === 'manage' || this.view === 'manage-bookings'; }
+  private get needsProfileContext(): boolean { return this.view === 'booking' || this.view === 'manage' || this.view === 'manage-bookings'; }
   get providerAccessRequired(): boolean { return (this.view === 'manage' || this.view === 'manage-bookings') && this.profileContextResolved() && !this.profileCompanyId; }
   get providerAccessTitle(): string { return this.view === 'manage-bookings' ? 'Review booking requests from a provider account' : 'Manage your services from a provider account'; }
-  get visibleCustomerBookings(): Booking[] {
-    if (this.bookingStatusFilter === 'all') return this.bookings();
-    if (this.bookingStatusFilter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
-    return this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
-  }
   hasActiveBooking(serviceId: string): boolean { return this.activeBookingServiceIds().includes(serviceId); }
-  bookingStatusCount(filter: string): number {
-    if (filter === 'all') return this.bookings().length;
-    if (filter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected').length;
-    return this.bookings().filter((booking) => booking.status === filter).length;
-  }
-  setBookingStatusFilter(filter: 'all' | 'pending' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled'): void { this.bookingStatusFilter = filter; }
 
   get filteredOfferings(): Offering[] {
     let items = [...this.offerings()];
@@ -441,9 +423,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       } else if (this.view === 'manage') {
         if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
         this.offerings.set((await this.data.getManageableOfferings(this.profileCompanyId)).map((item) => this.withCategoryLabel(item)));
-      } else if (this.view === 'my-bookings') {
-        if (!this.profileUserId) throw new Error('Your users.id from the shared account API is required to load bookings.');
-        this.bookings.set(await this.data.getMyBookings(this.profileUserId));
       } else if (this.view === 'manage-bookings') {
         if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
         this.bookings.set(await this.data.getSellerBookings(this.profileCompanyId));
@@ -697,19 +676,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not delete the service.'); }
   }
 
-  async payBooking(booking: Booking): Promise<void> {
-    if (this.working()) return;
-    this.working.set(true);
-    try {
-      await this.paymentDialog.open(booking.totalPrice, async () => {
-      const saved = await this.data.payBooking(booking.id);
-      this.bookings.set(this.bookings().map(b => b.id === saved.id ? saved : b));
-      this.showToast('Sandbox payment completed.');
-      });
-    } catch (e) { this.showToast(e instanceof Error ? e.message : 'Could not record payment.'); }
-    finally { this.working.set(false);  }
-  }
-
   async updateBooking(booking: Booking, status: BookingStatus): Promise<void> {
     if (this.working()) return;
     if (!this.profileUserId) { this.showToast('Updating bookings requires your users.id from the shared account API.'); return; }
@@ -730,12 +696,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   packagePrice(item: Offering): number { return item.priceUnit === 'person' ? item.priceFrom * this.packageGuests : item.priceFrom; }
   priceUnitLabel(unit: Offering['priceUnit']): string { return { event: 'event', person: 'person', hour: 'hour', day: 'day' }[unit]; }
   statusLabel(status: BookingStatus): string { return { pending: 'Awaiting response', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
-  customerBookingStatusLabel(status: BookingStatus): string { return { pending: 'Pending Approval', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Declined', completed: 'Completed', cancelled: 'Cancelled' }[status]; }
-  bookingFilterLabel(filter: string): string { return this.customerBookingTabs.find((tab) => tab.id === filter)?.label.toLowerCase() ?? 'filtered'; }
-  bookingThumbnail(booking: Booking): string {
-    const item: Offering = { id: booking.serviceId, kind: booking.bookingType === 'package' ? 'service' : booking.bookingType, title: booking.offeringTitle, subtitle: '', description: '', category: '', categoryId: '', companyId: booking.companyId, companyName: booking.companyName, city: '', governorate: '', area: '', priceFrom: booking.totalPrice, priceUnit: 'event', rating: 0, reviewCount: 0, amenities: [], images: [], packages: [], featured: false, active: true };
-    return this.offeringImage(item);
-  }
   kindLabel(kind: OfferingKind | 'package'): string { return { service: 'Service', venue: 'Venue', catering: 'Catering', package: 'Package' }[kind]; }
   getPackageTotal(item: Offering): number {
     const selected = item.packages.find((pack) => pack.id === this.bookingForm.controls.packageId.value) ?? item.packages[0];
