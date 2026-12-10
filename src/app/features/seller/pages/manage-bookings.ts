@@ -24,7 +24,7 @@ export class ManageBookings implements OnInit, OnDestroy {
     { id: 'confirmed', label: 'Confirmed' }, { id: 'in-progress', label: 'In Progress' },
     { id: 'completed', label: 'Completed' }, { id: 'cancelled', label: 'Cancelled' },
   ];
-  readonly bookingKinds = { service: 'Service', venue: 'Venue', catering: 'Catering' };
+  readonly bookingKinds = { service: 'Service', venue: 'Venue', catering: 'Catering', package: 'Package' };
   readonly fallbackImage = 'https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg';
 
   readonly companyId = signal('');
@@ -36,6 +36,7 @@ export class ManageBookings implements OnInit, OnDestroy {
   selectedFilter: BookingFilter = 'all';
   readonly loading = signal(true);
   readonly busyId = signal('');
+  readonly selectedBooking = signal<Booking | null>(null);
   readonly error = signal('');
   readonly toast = signal('');
   private toastTimer?: ReturnType<typeof setTimeout>;
@@ -95,6 +96,9 @@ export class ManageBookings implements OnInit, OnDestroy {
   today(): string { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; }
   setFilter(filter: BookingFilter): void { this.selectedFilter = filter; }
   trackById(_index: number, booking: Booking): string { return booking.id; }
+  viewDetails(booking: Booking): void { this.selectedBooking.set(booking); }
+  closeDetails(): void { this.selectedBooking.set(null); }
+  isPaid(booking: Booking): boolean { return booking.paymentStatus === 'paid' || booking.payment?.status === 'paid'; }
 
   async reload(): Promise<void> {
     if (!this.companyId()) return;
