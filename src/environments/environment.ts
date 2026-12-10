@@ -49,6 +49,8 @@ export const environment = {
     url: '/ai-api',
     model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     visionModel: 'nvidia/nemotron-3.5-super-vl-120b-a12b', // used when a photo is sent
+    imageUrl: '/ai-image', // image generation (before/after previews)
+    imageModel: 'black-forest-labs/flux-3-image-klein',
   },
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',

@@ -3,7 +3,11 @@
 export type EventStatus = 'draft' | 'planning' | 'confirmed' | 'completed' | 'cancelled';
 export type RequirementStatus = 'planned' | 'linked' | 'done';
 export interface EventTeamMember {userId:string;name:string;role:'planner'|'coordinator'|'finance';status:'invited'|'accepted';}
-export interface EventTask {id:string;title:string;assigneeId:string|null;done:boolean;}
+export interface EventTask {id:string;title:string;assigneeId:string|null;done:boolean;/** yyyy-mm-dd, optional */dueDate?:string;}
+export function eventTasks(event:EventItem):EventTask[]{return (Array.isArray(event.tasks)?event.tasks:[]).filter((t):t is EventTask=>!!t&&typeof t==='object'&&typeof (t as EventTask).id==='string'&&typeof (t as EventTask).title==='string');}
+/** Internal team message on an event (brief #26). */
+export interface EventMessage {id:string;userId:string;name:string;text:string;createdAt:string;}
+export function eventMessages(event:EventItem):EventMessage[]{return (Array.isArray(event.messages)?event.messages:[]).filter((m):m is EventMessage=>!!m&&typeof m==='object'&&typeof (m as EventMessage).id==='string'&&typeof (m as EventMessage).text==='string');}
 export function eventMembers(event:EventItem):EventTeamMember[]{return (Array.isArray(event.teamMembers)?event.teamMembers:[]).filter((m):m is EventTeamMember=>!!m&&typeof m==='object'&&typeof (m as EventTeamMember).userId==='string'&&['planner','coordinator','finance'].includes((m as EventTeamMember).role)&&['invited','accepted'].includes((m as EventTeamMember).status));}
 export function eventAccess(event:EventItem,userId:string){return event.userId===userId?'owner':eventMembers(event).find(m=>m.userId===userId&&m.status==='accepted')?.role;}
 
@@ -48,6 +52,8 @@ export interface EventItem {
   venueDimensions: { lengthM: number; widthM: number; heightM: number } | null;
   preferredStyle: string | null;
   layoutPreferences: object;
+  /** Team messages; older events may not have the field. */
+  messages?: EventMessage[];
 }
 
 /** Shown when the signed-in user has no record in the users API. */
@@ -93,6 +99,7 @@ export function newEvent(userId: string): Omit<EventItem, 'id'> {
     schedule: [],
     tasks: [],
     teamMembers: [],
+    messages: [],
     layout: {},
     risks: [],
     sustainabilityPlan: {},
