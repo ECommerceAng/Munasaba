@@ -1,0 +1,161 @@
+<section class="ai-panel" dir="rtl" aria-label="مساعد المتجر الذكي">
+  <span class="eyebrow">NVIDIA AI</span>
+  <h2>{{ mode === 'shopping' ? 'مساعد التسوق' : 'محلّل العقود وعروض الأسعار' }}</h2>
+  <p class="muted">
+    {{
+      mode === 'shopping'
+        ? 'صف احتياجك وميزانيتك. نقترح منتجات موجودة فقط، وأنت تختار ما تضيفه للسلة.'
+        : 'قارن الأسعار والشروط أو الصق نص عقد بعد حذف بياناته الشخصية. التحليل استرشادي وليس مراجعة قانونية.'
+    }}
+  </p>
+  @if (mode === 'shopping') {
+    <label
+      >ما الذي تحتاجه؟<textarea
+        maxlength="2000"
+        rows="3"
+        [(ngModel)]="request"
+        [disabled]="busy()"
+        placeholder="مثال: كراسي وطاولات لعرس صغير، الأولوية للعدد والسعر"
+      ></textarea>
+    </label>
+    <label
+      >ميزانية الاقتراح مع التوصيل (JOD)<input
+        type="number"
+        min="0.01"
+        max="1000000"
+        step="0.01"
+        [(ngModel)]="budget"
+        [disabled]="busy()"
+    /></label>
+    <p class="muted">الاقتراح مستقل عن مشترياتك الحالية. إجمالي سلتك يظهر قبل الدفع.</p>
+  } @else {
+    <label
+      >نص العقد أو الشروط (اختياري مع وجود عروض)<textarea
+        maxlength="12000"
+        rows="5"
+        [(ngModel)]="contract"
+        [disabled]="busy()"
+        placeholder="الصق الشروط فقط، دون أسماء شخصية أو أرقام هواتف أو عناوين أو بيانات دفع"
+      ></textarea>
+    </label>
+    <p class="muted">
+      سيتم تحليل {{ offers.length }} عرضاً معروضاً لك. لا تُرسل رسائل التفاوض أو بيانات البطاقة
+      تلقائياً.
+    </p>
+  }
+  <label class="consent"
+    ><input type="checkbox" [(ngModel)]="consent" [disabled]="busy()" />أوافق على إرسال النص الذي
+    أدخلته {{ mode === 'shopping' ? 'والكتالوج العام' : 'وشروط وأسعار العروض المختارة' }} إلى NVIDIA
+    للتحليل.</label
+  >
+  <button
+    type="button"
+    class="button"
+    (click)="run()"
+    [disabled]="
+      busy() ||
+      !consent ||
+      (mode === 'shopping' ? !request.trim() || !budget : !contract.trim() && !offers.length)
+    "
+  >
+    {{
+      busy()
+        ? 'جاري المعالجة…'
+        : mode === 'shopping'
+          ? 'اقترح تجهيزات ضمن الميزانية'
+          : 'تحليل ومقارنة'
+    }}
+  </button>
+  @if (busy()) {
+    <p role="status">جاري التحقق. لا تغلق الصفحة حتى تنتهي العملية.</p>
+  }
+  @if (error()) {
+    <p role="alert" class="error">{{ error() }} يمكنك تعديل البيانات وإعادة المحاولة.</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (plan(); as result) {
+    <div class="result" aria-live="polite">
+      <h3>اقتراح قابل للمراجعة</h3>
+      <p>{{ result.summary }}</p>
+      <ul>
+        @for (warning of result.warnings; track $index) {
+          <li>{{ warning }}</li>
+        }
+      </ul>
+      @for (pick of result.picks; track pick.productId) {
+        <article class="pick">
+          <h4>
+            <a [routerLink]="['/marketplace/products', pick.productId]">{{
+              product(pick.productId)?.name
+            }}</a>
+          </h4>
+          <p>
+            {{ pick.quantity }} × {{ product(pick.productId)?.salePrice | number: '1.2-2' }} JOD
+          </p>
+          <p>{{ pick.reason }}</p>
+          <button
+            type="button"
+            class="button"
+            [disabled]="busy() || added().includes(pick.productId)"
+            (click)="add(pick.productId, pick.quantity)"
+          >
+            {{
+              added().includes(pick.productId) ? 'أُضيف إلى سلتك' : 'تأكيد إضافة هذه الكمية للسلة'
+            }}
+          </button>
+        </article>
+      } @empty {
+        <p>لا يوجد اقتراح مناسب حالياً. جرّب تعديل الاحتياجات أو الميزانية.</p>
+      }
+      <strong
+        >مجموع الاقتراح مع التوصيل: <bdi>{{ total() | number: '1.2-2' }} JOD</bdi></strong
+      >
+      <p class="muted">يُعاد التحقق من المخزون والسعر عند الإضافة وعند إتمام الطلب.</p>
+    </div>
+  }
+  @if (analysis(); as result) {
+    <div class="result" aria-live="polite">
+      <h3>ملخص التحليل</h3>
+      <p>{{ result.summary }}</p>
+      <h4>نقاط تحتاج مراجعة</h4>
+      <ul>
+        @for (risk of result.risks; track $index) {
+          <li>{{ risk }}</li>
+        } @empty {
+          <li>لم يذكر النموذج مخاطر؛ هذا لا يضمن خلو النص من المشاكل.</li>
+        }
+      </ul>
+      <h4>بنود ناقصة أو غير واضحة</h4>
+      <ul>
+        @for (item of result.missing; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+      <h4>أسئلة للمورد</h4>
+      <ul>
+        @for (item of result.questions; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+      @if (result.ranking.length) {
+        <h4>ترشيحات للمراجعة</h4>
+        <ol>
+          @for (rank of result.ranking; track rank.id) {
+            <li>
+              <strong
+                >{{ offer(rank.id)?.supplier }} ·
+                <bdi>{{ offer(rank.id)?.total | number: '1.2-2' }} JOD</bdi></strong
+              >
+              <p>{{ rank.reason }}</p>
+            </li>
+          }
+        </ol>
+      }
+      <p class="muted">
+        النتيجة مولدة بالذكاء الاصطناعي وقد تخطئ. راجع النص الأصلي، وقبول العرض يحتاج قرارك الصريح.
+      </p>
+    </div>
+  }
+</section>

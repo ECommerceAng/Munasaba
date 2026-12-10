@@ -152,7 +152,7 @@
               <button
                 type="button"
                 class="btn btn-outline"
-                (click)="selected.set(request)"
+                (click)="openRequest(request)"
                 [disabled]="isBusy()"
               >
                 فتح
@@ -166,7 +166,9 @@
           <section class="panel">
             <h2>{{ currentRequest.title }}</h2>
             <p>{{ currentRequest.description }}</p>
-            <p>{{ currentRequest.location }} — {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}</p>
+            <p>
+              {{ currentRequest.location }} — {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}
+            </p>
             <p>
               الميزانية {{ currentRequest.budget | number: '1.2-2' }} د.أ — آخر موعد
               {{ currentRequest.deadline | date: 'dd/MM/yyyy' }}
@@ -182,6 +184,68 @@
               </button>
             }
           </section>
+          @if (offers.length) {
+            <section class="panel" aria-label="مقارنة عروض الموردين">
+              <h2>مقارنة الأسعار والشروط</h2>
+              <p>
+                كل الأسعار كما قدّمها المورد، وليست تقديرات AI. راجع شمول الاحتياجات والتوصيل قبل
+                الاختيار.
+              </p>
+              <div style="overflow-x: auto" tabindex="0" aria-label="جدول مقارنة العروض">
+                <table class="comparison-table">
+                  <caption>
+                    العروض المتاحة لهذا الطلب فقط، من الأقل سعراً
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>الشركة</th>
+                      <th>الإجمالي JOD</th>
+                      <th>الفرق عن الميزانية</th>
+                      <th>الشروط</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (offer of offers; track offer.id) {
+                      <tr>
+                        <td>{{ companyName(offer.companyId) }}</td>
+                        <td>
+                          <bdi>{{ offer.totalPrice | number: '1.2-2' }}</bdi>
+                        </td>
+                        <td>
+                          <bdi
+                            >{{
+                              offer.totalPrice - currentRequest.budget | number: '1.2-2'
+                            }}
+                            JOD</bdi
+                          >
+                        </td>
+                        <td>{{ offer.terms }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+          <app-shopping-ai mode="analysis" [offers]="analysisOffers()" />
+          @if (confirmOffer(); as offer) {
+            <section class="panel offer-confirmation" aria-label="تأكيد اختيار المورد">
+              <h3>هل تريد اختيار عرض {{ companyName(offer.companyId) }}؟</h3>
+              <p>{{ offer.totalPrice | number: '1.2-2' }} JOD — {{ offer.terms }}</p>
+              <p>سيُحفظ اختيارك ويُغلق الطلب أمام عروض جديدة. هذا ليس زر دفع.</p>
+              <button type="button" class="btn" [disabled]="isBusy()" (click)="select(offer)">
+                أؤكد اختيار هذا العرض
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline"
+                [disabled]="isBusy()"
+                (click)="confirmOffer.set(null)"
+              >
+                تراجع
+              </button>
+            </section>
+          }
           <h2>{{ supplierMode() ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
           @for (offer of offers; track offer.id) {
             <article class="panel">
@@ -195,7 +259,12 @@
                 <p class="success">هذا هو العرض الذي اخترته.</p>
               }
               @if (!supplierMode() && currentRequest.status === 'open') {
-                <button class="btn" type="button" (click)="select(offer)" [disabled]="isBusy()">
+                <button
+                  class="btn"
+                  type="button"
+                  (click)="confirmOffer.set(offer)"
+                  [disabled]="isBusy()"
+                >
                   اختيار هذا العرض
                 </button>
               }

@@ -6,6 +6,9 @@
     {{ error() | translate }}
     <a routerLink="/shop/orders">{{ 'View orders before retrying' | translate }}</a>
   </p>
+  @if (!seller && ['cart','checkout','quotes'].includes(view)) {
+    <nav class="actions" aria-label="أدوات المتجر الذكية"><a class="button button-light" routerLink="/shop/assistant">مساعد التسوق NVIDIA</a><a class="button button-light" routerLink="/shop/quote-analyzer">تحليل العقود والعروض</a><a class="button button-light" routerLink="/shop/rfqs">عروض الموردين والمقارنة والتفاوض</a></nav>
+  }
   @if (!loading()) {
     @if (view === 'quotes') {
       <form

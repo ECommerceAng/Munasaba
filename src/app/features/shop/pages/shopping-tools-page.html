@@ -1,0 +1,41 @@
+<main class="page-shell" dir="rtl">
+  <h1>{{ mode === 'shopping' ? 'مساعد التسوق الذكي' : 'تحليل العقود وعروض الأسعار' }}</h1>
+  <nav class="actions" aria-label="أدوات المتجر">
+    <a class="button button-light" routerLink="/shop/cart">السلة</a
+    ><a class="button button-light" routerLink="/shop/assistant">مساعد التسوق</a
+    ><a class="button button-light" routerLink="/shop/quote-analyzer">تحليل العروض والعقود</a
+    ><a class="button button-light" routerLink="/shop/rfqs">طلبات الموردين والتفاوض</a>
+  </nav>
+  @if (mode === 'analysis') {
+    <section class="content-panel">
+      <h2>اختر عروض المنتجات التي تريد مقارنتها (حتى 20)</h2>
+      <p>
+        اختر عروضاً لاحتياجات متكافئة؛ الأقل سعراً ليس دائماً الأفضل. طلب الموردين المتعددين له مقارنة
+        مستقلة داخل صفحة RFQ.
+      </p>
+      @if (loading()) {
+        <p role="status">جاري تحميل عروضك…</p>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+        <button type="button" class="button" (click)="load()">إعادة التحميل</button>
+      }
+      @for (offer of available(); track offer.id) {
+        <label style="display: block; padding: 12px"
+          ><input
+            #selectedOffer
+            type="checkbox"
+            [checked]="chosen().includes(offer)"
+            [disabled]="chosen().length >= 20 && !chosen().includes(offer)"
+            (change)="choose(offer, selectedOffer.checked)"
+          />{{ offer.supplier }} · <bdi>{{ offer.total | number: '1.2-2' }} JOD</bdi></label
+        >
+      } @empty {
+        @if (!loading() && !error()) {
+          <p>لا توجد عروض منتجات سارية. يمكنك تحليل نص عقد أو مراجعة طلبات الموردين.</p>
+        }
+      }
+    </section>
+  }
+  <app-shopping-ai [mode]="mode" [offers]="chosen()" />
+</main>

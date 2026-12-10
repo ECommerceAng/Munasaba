@@ -29,7 +29,7 @@ export class RfqsService {
     if (supplierMode) {
       const company = await this.session.getSellerCompany();
       const requests = await this.session.readList<Rfq>(shopConfig.rfqsUrl);
-      return requests.filter((request) => Array.isArray(request.invitedCompanyIds) && request.invitedCompanyIds.includes(company.id));
+      return requests.filter((request) => Array.isArray(request.invitedCompanyIds) && Array.isArray(request.offers) && request.invitedCompanyIds.includes(company.id));
     }
     const user = await this.session.getUser();
     return (await this.session.readList<Rfq>(shopConfig.rfqsUrl, { userId: user.id })).filter(r=>r.userId===user.id&&Array.isArray(r.invitedCompanyIds)&&Array.isArray(r.offers));
@@ -46,6 +46,7 @@ export class RfqsService {
 
   async createRequest(request: Omit<Rfq, 'id'>): Promise<Rfq> {
     const user = await this.session.getUser();
+    if (user.role !== 'customer') throw new Error('إنشاء طلب العروض متاح لحساب العميل فقط.');
     if (
       !request.title.trim() ||
       !request.description.trim() ||
@@ -179,7 +180,7 @@ export class RfqsService {
     if (request.userId !== user.id || request.status !== 'open') {
       throw new Error('اختيار العرض متاح لصاحب الطلب المفتوح.');
     }
-    if (!request.offers.some((offer) => offer.id === offerId)) {
+    if (!request.offers.some((offer) => offer.id === offerId && offer.status === 'submitted' && Number.isFinite(offer.totalPrice) && offer.totalPrice > 0)) {
       throw new Error('العرض غير موجود.');
     }
     const offers = request.offers.map((offer): RfqOffer => {
