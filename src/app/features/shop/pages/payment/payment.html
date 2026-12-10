@@ -68,12 +68,13 @@
           <button type="button" class="btn" (click)="requestPayment()">متابعة إلى بيانات الدفع</button>
         }
         <dialog #paymentDialog aria-labelledby="payment-confirm-title" aria-describedby="payment-confirm-description">
+          <span class="payment-badge">PayPal Sandbox</span>
           <h2 id="payment-confirm-title">هل تريد الدفع؟</h2>
-          <p id="payment-confirm-description">المبلغ {{ total | number: '1.2-2' }} د.أ، بما يعادل {{ amountUsd | number: '1.2-2' }} USD وفق معامل التحويل التجريبي.</p>
+          <p class="payment-total" id="payment-confirm-description">المبلغ {{ total | number: '1.2-2' }} د.أ، بما يعادل {{ amountUsd | number: '1.2-2' }} USD وفق معامل التحويل التجريبي.</p>
           <p>هذه تجربة PayPal Sandbox فقط. استخدم بطاقة تجريبية؛ لن يتم خصم أموال حقيقية.</p>
           <div class="actions">
-            <button type="button" class="btn" (click)="confirmPayment()">نعم، متابعة إلى بيانات الدفع</button>
-            <button type="button" autofocus (click)="paymentDialog.close()">إلغاء</button>
+            <button type="button" class="payment-primary" (click)="confirmPayment()">نعم، متابعة إلى بيانات الدفع</button>
+            <button type="button" class="payment-secondary" autofocus (click)="paymentDialog.close()">إلغاء</button>
           </div>
         </dialog>
         @if (paymentConfirmed() && !paypalOpen() && !isBusy() && !canRecover) {
