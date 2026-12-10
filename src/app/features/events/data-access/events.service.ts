@@ -1,12 +1,27 @@
+import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
+import { AuthService } from '@core/auth/auth.service';
+import { ApiBooking } from '../../services/data-access/member-five-api.contract';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, of, throwError, from, switchMap, firstValueFrom } from 'rxjs';
+import { AppUser } from '@core/models/user.model';
+import { eventAccess, eventMembers, EventTeamMember } from './event.model';
 import { environment } from '../../../../environments/environment';
-import { EventItem, OrderSummary, ProductSummary, RentalSummary } from './event.model';
+import {
+  AiSession,
+  CompanySummary,
+  EventItem,
+  OrderSummary,
+  ProductSummary,
+  RentalSummary,
+  ServiceSummary,
+} from './event.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly aiHistory = inject(AiSessionsApiService);
   private readonly url = `${environment.api.eventPlanning}/events`;
 
   /** MockAPI answers a filter with no matches with 404 instead of []. */
@@ -28,42 +43,114 @@ export class EventsService {
   }
 
   listByUser(userId: string): Observable<EventItem[]> {
-    return this.byField<EventItem>(this.url, 'userId', userId);
+    return from(this.auth.ready).pipe(switchMap(() => {
+      if (this.auth.requireAccount(['customer']).id !== userId) return throwError(() => new Error('These events do not belong to your account.'));
+      return this.byField<EventItem>(this.url,'userId',userId);
+    }));
+  }
+  listAccessible(userId:string):Observable<EventItem[]> {
+    return from(this.auth.ready).pipe(switchMap(()=>{
+      if(this.auth.requireAccount(['customer']).id!==userId)throw new Error('These events do not belong to your account.');
+      return this.list<EventItem>(this.url,{}).pipe(map(events=>events.filter(e=>e.userId===userId||eventMembers(e).some(m=>m.userId===userId))));
+    }));
   }
 
   get(id: string): Observable<EventItem> {
-    return this.http.get<EventItem>(`${this.url}/${id}`);
+    return from(this.auth.ready).pipe(switchMap(() => {
+      const user = this.auth.requireAccount(['customer']);
+      return this.http.get<EventItem>(`${this.url}/${id}`).pipe(map(event => {
+        if (!eventAccess(event,user.id)) throw new Error('This event does not belong to your account.');
+        return event;
+      }));
+    }));
   }
 
-  create(event: Omit<EventItem, 'id'>): Observable<EventItem> {
-    return this.http.post<EventItem>(this.url, event);
+  create(event: Omit<EventItem,'id'>): Observable<EventItem> {
+    return from(this.auth.ready).pipe(switchMap(() => {
+      const user = this.auth.requireAccount(['customer']);
+      if (event.userId !== user.id) return throwError(() => new Error('Create events only for your own account.'));
+      return this.http.post<EventItem>(this.url,{...event,userId: user.id});
+    }));
   }
 
   /** MockAPI PUT merges: send only the fields that changed. */
   update(id: string, changes: Partial<EventItem>): Observable<EventItem> {
-    return this.http.put<EventItem>(`${this.url}/${id}`, changes);
+    return this.get(id).pipe(switchMap(event => from(this.saveChanges(event,changes))));
+  }
+  private async saveChanges(event:EventItem,changes:Partial<EventItem>) {
+    const actor=this.auth.requireAccount(['customer']);const access=eventAccess(event,actor.id);
+    const fields=access==='finance'?['budgetPlan']:['tasks','schedule'];
+    if(access!=='owner'&&Object.keys(changes).some(k=>!fields.includes(k)))throw new Error('Your event role cannot make this change.');
+    if(changes.budgetPlan&&Object.values(changes.budgetPlan).some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0))throw new Error('Budget amounts must be valid non-negative numbers.');
+    if(changes.schedule?.some(s=>!s.title?.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.startTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.endTime)||s.endTime<=s.startTime))throw new Error('Choose valid schedule titles and times.');
+    if(changes.status==='completed'){
+      if((changes.endDate||event.endDate)>new Date().toLocaleDateString('en-CA'))throw new Error('The event cannot be completed before its end date.');
+      const [orders,rentals,bookings]=await Promise.all([firstValueFrom(this.ordersFor(event.id)),firstValueFrom(this.rentalsFor(event.id)),firstValueFrom(this.bookingsFor(event.id))]);
+      if(orders.some(o=>!['delivered','cancelled','rejected'].includes(o.orderStatus))||rentals.some(r=>!['completed','cancelled','rejected'].includes(r.rentalStatus))||bookings.some(b=>!['completed','cancelled','rejected'].includes(b.status)))throw new Error('Finish or cancel the linked requests before completing this event.');
+    }
+    if(this.auth.requireAccount(['customer']).id!==actor.id)throw new Error('The account changed. Please try again.');
+    return firstValueFrom(this.http.put<EventItem>(`${this.url}/${event.id}`,{...changes,userId:event.userId}));
+  }
+  async invite(id:string,email:string,role:EventTeamMember['role']) {
+    const e=await firstValueFrom(this.get(id));const actor=this.auth.requireAccount(['customer']);
+    if(e.userId!==actor.id||!['planner','coordinator','finance'].includes(role))throw new Error('Only the event owner can manage the team.');
+    const users=await firstValueFrom(this.list<AppUser>(`${environment.api.accounts}/users`,{email:email.trim().toLowerCase()}));
+    const user=users.find(u=>u.email.toLowerCase()===email.trim().toLowerCase()&&u.role==='customer'&&u.status==='active');
+    if(!user||user.id===actor.id)throw new Error('Choose another active customer account.');
+    const members=eventMembers(e);if(members.some(m=>m.userId===user.id))throw new Error('This customer is already in the event team.');
+    return firstValueFrom(this.update(id,{teamMembers:[...members,{userId:user.id,name:user.fullName,role,status:'invited'}]}));
+  }
+  async acceptInvitation(id:string) {
+    await this.auth.ready;const actor=this.auth.requireAccount(['customer']);const e=await firstValueFrom(this.http.get<EventItem>(`${this.url}/${encodeURIComponent(id)}`));
+    const members=eventMembers(e);if(!members.some(m=>m.userId===actor.id&&m.status==='invited'))throw new Error('This invitation does not belong to your account.');
+    if(this.auth.requireAccount(['customer']).id!==actor.id)throw new Error('The account changed. Please try again.');
+    return firstValueFrom(this.http.put<EventItem>(`${this.url}/${encodeURIComponent(id)}`,{teamMembers:members.map(m=>m.userId===actor.id?{...m,status:'accepted'}:m)}));
   }
 
   remove(id: string): Observable<EventItem> {
-    return this.http.delete<EventItem>(`${this.url}/${id}`);
+    return this.get(id).pipe(switchMap(event => {
+      if(event.userId!==this.auth.requireAccount(['customer']).id)throw new Error('Only the event owner can delete this event.');
+      return from(Promise.all([firstValueFrom(this.ordersFor(id)),firstValueFrom(this.rentalsFor(id)),firstValueFrom(this.bookingsFor(id))])).pipe(switchMap(groups=>{if(groups.some(g=>g.length))throw new Error('This event has transaction history. Cancel it instead of deleting it.');return this.http.delete<EventItem>(`${this.url}/${id}`);}));
+    }));
   }
+
+  saveAiSession(session: Omit<AiSession, 'id'>): Observable<AiSession> { return this.aiHistory.save(session); }
 
   // Read-only lookups in other members' APIs.
 
-  /** Products whose name contains the text (case-insensitive). */
+  /** Active products whose name contains the text (case-insensitive). */
   searchProducts(text: string): Observable<ProductSummary[]> {
-    return this.list<ProductSummary>(`${environment.api.marketplace}/products`, { name: text });
+    return this.list<ProductSummary>(`${environment.api.marketplace}/products`, {
+      name: text,
+    }).pipe(map((list) => list.filter((p) => p.status === 'active')));
+  }
+
+  /** Active services, venues and catering whose name contains the text. */
+  searchServices(text: string): Observable<ServiceSummary[]> {
+    return this.list<ServiceSummary>(`${environment.api.services}/services`, { name: text }).pipe(
+      map((list) => list.filter((x) => x.status === 'active')),
+    );
+  }
+
+  getService(id: string): Observable<ServiceSummary> {
+    return this.http.get<ServiceSummary>(`${environment.api.services}/services/${id}`);
+  }
+
+  listCompanies(): Observable<CompanySummary[]> {
+    return this.list<CompanySummary>(`${environment.api.accounts}/companies`, {});
   }
 
   getProduct(id: string): Observable<ProductSummary> {
     return this.http.get<ProductSummary>(`${environment.api.marketplace}/products/${id}`);
   }
 
-  ordersFor(eventId: string): Observable<OrderSummary[]> {
-    return this.byField<OrderSummary>(`${environment.api.checkout}/orders`, 'eventId', eventId);
+  private linked<T extends {eventId: string | null; userId?: string}>(url: string, eventId: string): Observable<T[]> {
+    return this.get(eventId).pipe(switchMap(event => {
+      const userId = event.userId;
+      return this.list<T>(url,{eventId,userId}).pipe(map(items => items.filter(i => i.eventId === eventId && i.userId === userId)));
+    }));
   }
-
-  rentalsFor(eventId: string): Observable<RentalSummary[]> {
-    return this.byField<RentalSummary>(`${environment.api.rentals}/rentals`, 'eventId', eventId);
-  }
+  ordersFor(eventId: string): Observable<OrderSummary[]> { return this.linked(`${environment.api.checkout}/orders`,eventId); }
+  bookingsFor(eventId: string): Observable<ApiBooking[]> { return this.linked(`${environment.api.services}/bookings`,eventId); }
+  rentalsFor(eventId: string): Observable<RentalSummary[]> { return this.linked(`${environment.api.rentals}/rentals`,eventId); }
 }

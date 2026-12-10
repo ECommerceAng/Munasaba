@@ -1,0 +1,114 @@
+<app-shop-layout title="سلة المشتريات">
+  @if (errorMessage) {
+    <p class="notice error" role="alert">{{ errorMessage }}</p>
+  }
+  @if (isLoading) {
+    <p role="status">جاري تحميل السلة...</p>
+  } @else {
+    <div class="grid">
+      <section class="panel" aria-label="عناصر السلة">
+        @for (line of lines; track $index) {
+          <div class="list-item">
+            <div>
+              <h2>{{ line.product?.name || 'منتج غير متاح' }}</h2>
+              @if (line.item.offerType === 'sale' && line.product) {
+                <p>{{ line.product.salePrice | number: '1.2-2' }} د.أ للقطعة</p>
+                <label [for]="'quantity-' + $index">الكمية</label>
+                <input
+                  class="quantity"
+                  [id]="'quantity-' + $index"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [max]="line.product.totalQuantity - line.product.soldQuantity"
+                  [ngModel]="line.item.quantity"
+                  (change)="update(line, +quantity.value)"
+                  #quantity
+                  [disabled]="isBusy"
+                />
+                <p class="muted">
+                  المتاح {{ line.product.totalQuantity - line.product.soldQuantity }}
+                </p>
+              } @else if (line.item.offerType !== 'sale') {
+                <p>عنصر تأجير — الكمية {{ line.item.quantity }}</p>
+                <p class="muted">{{ line.item.startDate }} — {{ line.item.endDate }}</p>
+                <p class="notice">
+                  إتمام هذا العنصر من مسار التأجير، وسيبقى في السلة عند شراء المنتجات.
+                </p>
+              }
+            </div>
+            <div>
+              @if (line.item.offerType === 'sale' && line.product) {
+                <strong
+                  >{{ line.product.salePrice * line.item.quantity | number: '1.2-2' }} د.أ</strong
+                >
+              }
+              <button type="button" class="text-button" (click)="remove(line)" [disabled]="isBusy">
+                حذف من السلة
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty">
+            <h2>سلتك فارغة</h2>
+            <p>اختر من المنتجات المتاحة بالأسفل لإضافتها للسلة.</p>
+          </div>
+        }
+      </section>
+      <aside class="panel">
+        <h2>ملخص الشراء</h2>
+        <p class="row">
+          <span>بنود البيع</span><strong>{{ saleCount }}</strong>
+        </p>
+        <p class="row total">
+          <span>المنتجات</span><span>{{ subtotal | number: '1.2-2' }} د.أ</span>
+        </p>
+        <p class="muted">رسوم التوصيل النهائية تظهر قبل تأكيد الطلب، لكل شركة على حدة.</p>
+        <button
+          type="button"
+          class="btn"
+          (click)="checkout()"
+          [disabled]="isBusy || saleCount === 0"
+        >
+          إتمام الطلب
+        </button>
+      </aside>
+    </div>
+    <section aria-labelledby="available-products">
+      <h2 id="available-products">منتجات متاحة للشراء</h2>
+      <div class="product-grid">
+        @for (product of products; track product.id) {
+          <article class="panel">
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.description }}</p>
+            <strong>{{ product.salePrice | number: '1.2-2' }} د.أ</strong>
+            <p class="muted">المتاح {{ product.totalQuantity - product.soldQuantity }}</p>
+            <label [for]="'add-' + product.id">الكمية</label>
+            <input
+              class="quantity"
+              [id]="'add-' + product.id"
+              type="number"
+              min="1"
+              step="1"
+              [ngModel]="quantities[product.id] || 1"
+              (ngModelChange)="quantities[product.id] = $event"
+              [disabled]="isBusy"
+            />
+            <div class="actions">
+              <button
+                class="btn btn-outline"
+                type="button"
+                (click)="add(product)"
+                [disabled]="isBusy || product.totalQuantity <= product.soldQuantity"
+              >
+                أضف للسلة
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p>لا توجد منتجات بيع صالحة ومتاحة حاليًا.</p>
+        }
+      </div>
+    </section>
+  }
+</app-shop-layout>

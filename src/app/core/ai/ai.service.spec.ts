@@ -1,0 +1,54 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../environments/environment';
+import { AiService } from './ai.service';
+
+describe('Local equipment inference transport', () => {
+  let http: HttpTestingController;
+  let ai: AiService;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    ai = TestBed.inject(AiService);
+  });
+  afterEach(() => http.verify());
+  it('requests structured text output from the configured text model', async () => {
+    const result = ai.localJson('Equipment only', 'Need chairs');
+    const request = http.expectOne(environment.equipmentAi.url + '/chat');
+    expect(request.request.body).toMatchObject({
+      model: environment.equipmentAi.model,
+      format: 'json',
+      stream: false,
+      think: false,
+    });
+    expect(request.request.body.messages[1]).not.toHaveProperty('images');
+    request.flush({ message: { content: '{"summary":"Chairs"}' } });
+    expect((await result).data).toEqual({ summary: 'Chairs' });
+  });
+  it('uses the vision model and transmits only the image base64 payload', async () => {
+    const result = ai.localJson('Visible equipment only', 'Notes', 'data:image/jpeg;base64,AAAA');
+    const request = http.expectOne(environment.equipmentAi.url + '/chat');
+    expect(request.request.body.model).toBe(environment.equipmentAi.visionModel);
+    expect(request.request.body.messages[1].images).toEqual(['AAAA']);
+    request.flush({ message: { content: '{"condition":"unknown"}' } });
+    await result;
+  });
+  it.each(['not json', '[]', 'null', '5'])(
+    'rejects malformed or non-object output %s',
+    async (content) => {
+      const result = ai.localJson('Equipment', 'Request');
+      const denied = expect(result).rejects.toThrow('invalid answer');
+      http.expectOne(environment.equipmentAi.url + '/chat').flush({ message: { content } });
+      await denied;
+    },
+  );
+  it('rejects remote image links before any inference request', async () => {
+    await expect(
+      ai.localJson('Equipment', 'Request', 'https://example.test/photo.jpg'),
+    ).rejects.toThrow('PNG');
+    http.expectNone(environment.equipmentAi.url + '/chat');
+  });
+});

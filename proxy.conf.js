@@ -1,0 +1,22 @@
+// Dev-server proxy for the AI API (ng serve only).
+// The NVIDIA key is read from .env on this machine and added here, so it never reaches the browser.
+// The NVIDIA API also blocks direct browser calls (no CORS), so the app must go through this proxy.
+try {
+  process.loadEnvFile('.env');
+} catch {
+  console.warn('[proxy] NVIDIA .env is not configured. Local equipment AI uses Ollama independently.');
+}
+
+module.exports = {
+  '/ollama-api': {
+    target: 'http://127.0.0.1:11434', changeOrigin: true,
+    pathRewrite: { '^/ollama-api': '/api' }, timeout: 180000, proxyTimeout: 180000,
+  },
+  '/ai-api': {
+    target: 'https://integrate.api.nvidia.com',
+    changeOrigin: true,
+    secure: true,
+    pathRewrite: { '^/ai-api': '/v1' },
+    headers: { Authorization: `Bearer ${process.env.NVIDIA_API_KEY ?? ''}` },
+  },
+};

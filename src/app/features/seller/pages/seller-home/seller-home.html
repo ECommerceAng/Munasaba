@@ -1,0 +1,23 @@
+<main class="page-shell">
+  <span class="eyebrow">{{ 'Seller workspace' | translate }}</span><h1>{{ 'Dashboard' | translate }}</h1>
+  <p>{{ 'Welcome' | translate }}, {{ auth.profile()?.fullName }}.</p>
+  <p *ngIf="data() as workspace" class="notice">{{ 'Your company' | translate }}: <strong>{{ workspace.company.name }}</strong></p>
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p><p *ngIf="error()" class="notice error">{{ error() | translate }}</p>
+  <div class="stats" *ngIf="data() as d" style="margin-block:24px"><div class="card"><span>{{ 'Received revenue' | translate }}</span><strong>{{ revenue.total | money }}</strong></div><div class="card"><span>{{ 'Pending requests' | translate }}</span><strong>{{ pending }}</strong></div><div class="card" *ngIf="auth.canManageEquipment()"><span>{{ 'Products' | translate }}</span><strong>{{ d.products.length }}</strong></div><div class="card" *ngIf="auth.canManageServices()"><span>{{ 'Services' | translate }}</span><strong>{{ d.services.length }}</strong></div><div class="card" *ngIf="auth.canManageServices()"><span>{{ 'Bookings' | translate }}</span><strong>{{ d.bookings.length }}</strong></div><div class="card" *ngIf="auth.canManageEquipment()"><span>{{ 'Rentals' | translate }}</span><strong>{{ d.rentals.length }}</strong></div></div>
+  <div class="product-grid">
+    <a class="card content-panel" routerLink="/seller/company"><h2>{{ 'My company' | translate }}</h2><p>{{ 'Update your company profile and contact details.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/manage-products"><h2>{{ 'Manage products' | translate }}</h2><p>{{ 'Publish products for sale or rental.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/inventory-management"><h2>{{ 'Inventory' | translate }}</h2><p>{{ 'Review available stock and committed units.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/orders"><h2>{{ 'Orders' | translate }}</h2><p>{{ 'Confirm orders and record shipping and delivery.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/quotes"><h2>{{ 'Price requests' | translate }}</h2><p>{{ 'Send quotes with a clear price and expiry date.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/rentals"><h2>{{ 'Rentals' | translate }}</h2><p>{{ 'Approve requests, record delivery, and settle returns.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/availability"><h2>{{ 'Availability' | translate }}</h2><p>{{ 'Block maintenance periods and review reservations.' | translate }}</p></a>
+    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/contracts"><h2>{{ 'Rental contracts' | translate }}</h2><p>{{ 'Review contracts for your company rentals.' | translate }}</p></a>
+    <a *ngIf="auth.canManageServices()" class="card content-panel" routerLink="/seller/services"><h2>{{ 'Manage services' | translate }}</h2><p>{{ 'Manage services, venues and catering.' | translate }}</p></a>
+    <a *ngIf="auth.canManageServices()" class="card content-panel" routerLink="/seller/manage-bookings"><h2>{{ 'Manage bookings' | translate }}</h2><p>{{ 'Review requests and record completed bookings.' | translate }}</p></a>
+    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/reports"><h2>{{ 'Financial reports' | translate }}</h2><p>{{ 'Review paid orders and sales totals.' | translate }}</p></a>
+    <a *ngIf="auth.canManageServices()" class="card content-panel" routerLink="/seller/service-availability"><h2>{{ 'Service availability' | translate }}</h2><p>{{ 'Manage closed slots and review your booking calendar.' | translate }}</p></a>
+    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/packages"><h2>{{ 'Packages' | translate }}</h2><p>{{ 'Manage packages offered by your company.' | translate }}</p></a>
+    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/rfqs"><h2>{{ 'RFQs & bidding' | translate }}</h2><p>{{ 'Review quotation requests addressed to your company and submit offers.' | translate }}</p></a>
+  </div>
+</main>

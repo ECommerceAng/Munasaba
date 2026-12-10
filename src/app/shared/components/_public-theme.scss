@@ -1,0 +1,457 @@
+.site-shell {
+  --color-primary: #6d1f3b;
+  --color-primary-hover: #4a1027;
+  --color-on-primary: #fff;
+  --color-bg: #fff;
+  --color-surface: #fff8fa;
+  --color-text: #2e1a22;
+  --color-muted: #79646d;
+  --color-border: #ecd6de;
+  --color-danger: #b33445;
+  --color-success: #32735a;
+  --color-secondary: #f9dce6;
+  --color-accent: #f4c7d7;
+  --font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --radius: 14px;
+  --shadow: 0 8px 30px rgba(74, 16, 39, 0.05);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-family: var(--font-family);
+  font-size: 15px;
+  line-height: 1.65;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  .content {
+    flex: 1;
+    min-width: 0;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-text);
+    line-height: 1.25;
+    font-family: inherit;
+    letter-spacing: -0.025em;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 3vw, 2.8rem);
+    margin: 0 0 14px;
+  }
+  h2 {
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    margin: 0 0 16px;
+  }
+  p {
+    overflow-wrap: anywhere;
+  }
+  a {
+    text-decoration: none;
+    color: var(--color-primary);
+  }
+  a:hover {
+    text-underline-offset: 4px;
+  }
+  .container,
+  .page-shell,
+  .seller-page,
+  .rental,
+  .workspace,
+  .account-page,
+  .profile.container,
+  .list.container {
+    width: min(1240px, calc(100% - 48px));
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 38px 0 60px;
+  }
+  .navbar .container,
+  .footer .container {
+    padding-block: 0;
+  }
+  .page-heading,
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .eyebrow,
+  .section-kicker,
+  .aside-kicker {
+    color: var(--color-primary);
+    font-size: 11px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .muted,
+  .company {
+    color: var(--color-muted);
+  }
+  .card,
+  .content-panel,
+  .filter-panel,
+  .product-card,
+  .offer-card,
+  .order-card,
+  .management-card,
+  .booking-row,
+  .customer-booking-card,
+  .booking-form,
+  .booking-aside,
+  .rental section {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .content-panel,
+  .rental section {
+    padding: 26px;
+    margin-bottom: 24px;
+  }
+  .filter-panel {
+    padding: 22px;
+    margin-bottom: 26px;
+  }
+  .product-grid,
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .product-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .product-card > img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    background: var(--color-secondary);
+  }
+  .product-body {
+    padding: 22px;
+    flex: 1;
+  }
+  .product-body h2 {
+    margin: 12px 0 8px;
+    font-size: 20px;
+  }
+  .tag,
+  .badge,
+  .pill {
+    background: var(--color-secondary);
+    color: var(--color-primary);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    padding: 11px 13px;
+    min-height: 44px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-primary);
+    width: auto;
+  }
+  label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .button,
+  .btn,
+  .primary-button,
+  .secondary-button,
+  .action,
+  .add-button,
+  .refresh-button,
+  .customer-booking-primary,
+  .catering-submit-button,
+  .service-book-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 11px 20px;
+    border-radius: 9px;
+    border: 1px solid var(--color-primary);
+    background: var(--color-primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+  .button:hover,
+  .btn:hover,
+  .primary-button:hover {
+    background: var(--color-primary-hover);
+  }
+  .button-light,
+  .btn-outline,
+  .secondary-button,
+  .refresh-button {
+    color: var(--color-primary);
+    background: var(--color-secondary);
+    border-color: transparent;
+  }
+  .button-light:hover,
+  .btn-outline:hover,
+  .secondary-button:hover {
+    background: var(--color-accent);
+  }
+  .button-danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #fff;
+  }
+  button:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .wide,
+  .full-field {
+    grid-column: 1/-1;
+  }
+  .notice,
+  .empty-state {
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--color-secondary);
+    color: var(--color-primary);
+    margin-block: 16px;
+  }
+  .error,
+  .error-text,
+  .notice.error {
+    color: var(--color-danger);
+  }
+  .success-text {
+    color: var(--color-success);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-bg);
+  }
+  th,
+  td {
+    padding: 15px;
+    text-align: start;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+  }
+  th {
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font-size: 13px;
+  }
+  .table-wrap,
+  .table-scroll,
+  .inventory-table-wrap {
+    overflow-x: auto;
+  }
+  .cycle-row,
+  .review-row {
+    padding: 18px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .cycle-stats,
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 20px;
+  }
+  .cycle-stats > article,
+  .stats > .card {
+    padding: 24px;
+  }
+  .stats strong {
+    display: block;
+    font-size: 28px;
+    color: var(--color-primary);
+  }
+  .manage-services-shell,
+  .booking-dashboard {
+    display: block;
+    background: transparent;
+    width: min(1240px, calc(100% - 48px));
+    margin: 0 auto;
+  }
+  .manage-main,
+  .booking-main {
+    width: 100%;
+    min-width: 0;
+    padding: 38px 0 60px;
+  }
+  .shop-screen {
+    background: transparent;
+    color: inherit;
+    min-height: auto;
+    font-family: inherit;
+  }
+  .shop-screen .container {
+    max-width: 1240px;
+  }
+  .shop-screen.navigation-only {
+    display: none;
+  }
+  .feature-nav {
+    background: transparent;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 12px;
+    display: flex;
+    gap: 16px;
+    overflow: auto;
+  }
+  .feature-nav a.active {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+  .footer {
+    margin-top: auto;
+    color: var(--color-secondary);
+    background: var(--color-primary-hover);
+    border: 0;
+  }
+  .footer a,
+  .footer h2,
+  .footer h3 {
+    color: #fff;
+  }
+  .footer .container {
+    margin-block: 0;
+  }
+  @media (max-width: 950px) {
+    .product-grid,
+    .dashboard-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .container,
+    .page-shell,
+    .seller-page,
+    .rental,
+    .workspace,
+    .account-page,
+    .profile.container,
+    .list.container,
+    .manage-services-shell,
+    .booking-dashboard {
+      width: calc(100% - 32px);
+      padding-top: 24px;
+    }
+    .product-grid,
+    .dashboard-grid,
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+    .page-heading,
+    .page-head,
+    .cycle-row {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .content-panel {
+      padding: 20px;
+    }
+    .product-card > img {
+      height: 215px;
+    }
+    h1 {
+      font-size: 30px;
+    }
+  }
+}
+
+// Listing headers share the same page hierarchy; the homepage keeps its editorial hero.
+.site-shell .workspace {
+  .service-listing-hero,
+  .catering-listing-hero {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    color: var(--color-text);
+    box-shadow: none;
+  }
+  .service-listing-hero::before,
+  .service-listing-hero::after {
+    display: none;
+  }
+  .service-listing-hero h1 {
+    font-family: var(--font-family);
+    font-size: clamp(30px, 3vw, 42px);
+    color: var(--color-text);
+  }
+  .service-listing-hero p {
+    color: var(--color-muted);
+  }
+  .service-card,
+  .venue-card,
+  .catering-card,
+  .service-offer-card {
+    border-color: var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+}
+.site-shell .workspace > main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.site-shell .workspace .service-listing-page,
+.site-shell .workspace .venue-listing-page,
+.site-shell .workspace .catering-listing-page {
+  padding-top: 0;
+}

@@ -1,0 +1,319 @@
+{
+  "createdAt": "2026-12-09T18:16:35.830600+00:00",
+  "reason": "User approved correcting random legacy product statuses only",
+  "endpoint": "https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products",
+  "changes": [
+    {
+      "id": "2",
+      "previousStatus": "hefty",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "3",
+      "previousStatus": "usable",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "4",
+      "previousStatus": "helpless",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "5",
+      "previousStatus": "youthful",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "6",
+      "previousStatus": "pale",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "7",
+      "previousStatus": "filthy",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "8",
+      "previousStatus": "fatherly",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "9",
+      "previousStatus": "admired",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "10",
+      "previousStatus": "well-off",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "11",
+      "previousStatus": "stylish",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "12",
+      "previousStatus": "awful",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "13",
+      "previousStatus": "creative",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "14",
+      "previousStatus": "broken",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "15",
+      "previousStatus": "darling",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "16",
+      "previousStatus": "oval",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "17",
+      "previousStatus": "sleepy",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "18",
+      "previousStatus": "forsaken",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "19",
+      "previousStatus": "infatuated",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "20",
+      "previousStatus": "broken",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "21",
+      "previousStatus": "queasy",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "22",
+      "previousStatus": "personal",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "23",
+      "previousStatus": "grimy",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "24",
+      "previousStatus": "sardonic",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "25",
+      "previousStatus": "unconscious",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "26",
+      "previousStatus": "dense",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "27",
+      "previousStatus": "next",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "28",
+      "previousStatus": "linear",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "29",
+      "previousStatus": "last",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "30",
+      "previousStatus": "ajar",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "31",
+      "previousStatus": "near",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "32",
+      "previousStatus": "pitiful",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "33",
+      "previousStatus": "functional",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "34",
+      "previousStatus": "outlandish",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "35",
+      "previousStatus": "tense",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "36",
+      "previousStatus": "appropriate",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "37",
+      "previousStatus": "inexperienced",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "38",
+      "previousStatus": "obvious",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "39",
+      "previousStatus": "scratchy",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "40",
+      "previousStatus": "corrupt",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "41",
+      "previousStatus": "scented",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "42",
+      "previousStatus": "putrid",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "43",
+      "previousStatus": "total",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "44",
+      "previousStatus": "aged",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "45",
+      "previousStatus": "stylish",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "46",
+      "previousStatus": "sniveling",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "47",
+      "previousStatus": "educated",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "48",
+      "previousStatus": "wrathful",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "49",
+      "previousStatus": "worthless",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "50",
+      "previousStatus": "dramatic",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "51",
+      "previousStatus": "steep",
+      "newStatus": "active",
+      "companyId": "1"
+    },
+    {
+      "id": "52",
+      "previousStatus": "obedient",
+      "newStatus": "active",
+      "companyId": "2"
+    },
+    {
+      "id": "57",
+      "previousStatus": "rough",
+      "newStatus": "active",
+      "companyId": "1"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "1",
+    "rentalNumber": "RNT-001",
+    "userId": "1",
+    "companyId": "1",
+    "eventId": "1",
+    "items": [
+      {
+        "productId": "1",
+        "productName": "Event Chair",
+        "quantity": 50,
+        "unitDailyPrice": 2,
+        "total": 300
+      }
+    ],
+    "startDate": "2026-12-18",
+    "endDate": "2026-12-21",
+    "actualReturnDate": null,
+    "rentalDays": 3,
+    "rentalCost": 300,
+    "deliveryFee": 10,
+    "securityDeposit": 50,
+    "totalPrice": 360,
+    "rentalStatus": "approved",
+    "payment": {
+      "status": "paid",
+      "isMock": true
+    },
+    "depositStatus": "held",
+    "contract": {
+      "accepted": true,
+      "termsVersion": "v1"
+    },
+    "deliveryAddress": {
+      "city": "Amman"
+    },
+    "conditionBefore": {},
+    "conditionAfter": {},
+    "statusHistory": [],
+    "createdAt": "2026-12-08T10:00:00Z"
+  }
+]

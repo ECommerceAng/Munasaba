@@ -1,0 +1,433 @@
+<main class="page-shell equipment-ai">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'AMAL · EQUIPMENT TOOLS' | translate }}</span>
+      <h1>{{ tool.title | translate }}</h1>
+      <p>
+        {{
+          'Suggestions use your live catalog. Review every result before taking action.' | translate
+        }}
+      </p>
+    </div>
+    <a
+      class="button button-light"
+      [routerLink]="tool.seller ? '/seller/manage-products' : '/marketplace/products'"
+      >{{ (tool.seller ? 'Manage products' : 'Browse products') | translate }}</a
+    >
+  </header>
+  <nav class="feature-nav">
+    <a *ngFor="let entry of tools" [routerLink]="path(entry.mode)" routerLinkActive="active">{{
+      entry.title | translate
+    }}</a>
+  </nav>
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
+  <p *ngIf="notice()" class="notice" role="status">{{ notice() | translate }}</p>
+  @if (!loading()) {
+    @if (mode !== 'tracking') {
+      <section class="content-panel">
+        <p class="model-status">
+          <span [class.ready]="modelReady()"></span
+          >{{ (modelReady() ? 'Local AI is ready' : 'Local AI is not connected') | translate }}
+          <button type="button" class="button button-light" (click)="checkModel()">
+            {{ 'Check connection' | translate }}
+          </button>
+        </p>
+        <p class="muted">
+          {{
+            'Photo analysis runs locally. Uploaded photo pixels are not saved to MockAPI.'
+              | translate
+          }}
+        </p>
+        <form #aiForm="ngForm" (ngSubmit)="run()">
+          <fieldset class="form-grid" [disabled]="busy()">
+            <label class="wide"
+              >{{
+                (photoRequired
+                  ? 'Notes about this equipment'
+                  : 'Describe your needs or comparison priorities'
+                ) | translate
+              }}<textarea
+                name="request"
+                [(ngModel)]="input.request"
+                rows="3"
+                maxlength="2000"
+                [required]="mode === 'recommend'"
+              ></textarea>
+            </label>
+            <label *ngIf="photoRequired" class="wide"
+              >{{ 'Equipment photo' | translate
+              }}<input
+                name="photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="choosePhoto($event)"
+            /></label>
+            <img
+              *ngIf="image()"
+              class="source-preview"
+              [src]="image()"
+              [alt]="'Selected equipment photo' | translate"
+            />
+            <label *ngIf="tool.seller"
+              >{{ 'Your product (optional for a new draft)' | translate
+              }}<select
+                name="productId"
+                [(ngModel)]="input.productId"
+                (ngModelChange)="selectProduct()"
+                [required]="mode === 'pricing'"
+              >
+                <option value="">{{ 'New product' | translate }}</option>
+                <option *ngFor="let product of products()" [value]="product.id">
+                  {{ product.name }} · #{{ product.id }}
+                </option>
+              </select></label
+            >
+            <label *ngIf="mode === 'recommend'"
+              >{{ 'Guest count' | translate
+              }}<input
+                name="guests"
+                type="number"
+                min="1"
+                step="1"
+                [(ngModel)]="input.guests"
+                required
+            /></label>
+            <label *ngIf="!tool.seller"
+              >{{ 'Quantity' | translate
+              }}<input
+                name="quantity"
+                type="number"
+                min="1"
+                step="1"
+                [(ngModel)]="input.quantity"
+                required
+            /></label>
+            <label
+              *ngIf="
+                mode !== 'compare' &&
+                mode !== 'condition' &&
+                mode !== 'enhance' &&
+                mode !== 'pricing'
+              "
+              >{{ 'Offer type' | translate
+              }}<select name="offerType" [(ngModel)]="input.offerType">
+                <option value="">{{ 'All offers' | translate }}</option>
+                <option value="sale">{{ 'For sale' | translate }}</option>
+                <option value="rent">{{ 'For rent' | translate }}</option>
+              </select></label
+            >
+            <ng-container *ngIf="mode === 'pricing' && selected()?.offerType === 'rent'"
+              ><label
+                >{{ 'Rental start' | translate
+                }}<input
+                  name="priceStart"
+                  type="date"
+                  [min]="today"
+                  [(ngModel)]="input.startDate" /></label
+              ><label
+                >{{ 'Rental end' | translate
+                }}<input
+                  name="priceEnd"
+                  type="date"
+                  [min]="input.startDate || today"
+                  [(ngModel)]="input.endDate" /></label
+            ></ng-container>
+            <ng-container *ngIf="!tool.seller"
+              ><label
+                >{{ 'Rental start' | translate
+                }}<input
+                  name="start"
+                  type="date"
+                  [min]="today"
+                  [(ngModel)]="input.startDate" /></label
+              ><label
+                >{{ 'Rental end' | translate
+                }}<input
+                  name="end"
+                  type="date"
+                  [min]="input.startDate || today"
+                  [(ngModel)]="input.endDate"
+              /></label>
+              <label
+                >{{ 'Budget (JOD)' | translate
+                }}<input name="budget" type="number" min="0" [(ngModel)]="input.budget" /></label
+              ><label
+                >{{ 'Linked event (optional)' | translate
+                }}<select name="eventId" [(ngModel)]="input.eventId">
+                  <option [ngValue]="null">{{ 'No event' | translate }}</option>
+                  <option *ngFor="let event of events()" [value]="event.id">
+                    {{ event.name }}
+                  </option>
+                </select></label
+              ></ng-container
+            >
+            <div class="wide selection-grid" *ngIf="mode === 'compare'">
+              <label *ngFor="let product of products()"
+                ><input
+                  type="checkbox"
+                  [checked]="input.selectedIds.includes(product.id || '')"
+                  (change)="toggle(product.id, $any($event.target).checked)"
+                />
+                {{ product.name }} · {{ product.company }}</label
+              >
+            </div>
+            <button
+              class="button"
+              type="submit"
+              [disabled]="busy() || aiForm.invalid || !modelReady() || (photoRequired && !image())"
+            >
+              {{ (busy() ? 'Analyzing…' : 'Analyze with local AI') | translate }}
+            </button>
+            <span *ngIf="busy()" class="muted" role="status">{{
+              'The first run can take longer while the model loads.' | translate
+            }}</span>
+          </fieldset>
+        </form>
+      </section>
+      @if (result(); as answer) {
+        <section class="content-panel" aria-live="polite">
+          <h2>{{ 'Analysis' | translate }}</h2>
+          <p>{{ answer.summary }}</p>
+          <ul>
+            <li *ngFor="let warning of answer.warnings">{{ warning | translate }}</li>
+          </ul>
+          <p class="muted">
+            {{
+              'Catalog prices and availability can change. Checkout verifies them again.'
+                | translate
+            }}
+          </p>
+          <button
+            *ngIf="!answer.sessionId"
+            class="button button-light"
+            (click)="saveHistory()"
+            [disabled]="busy()"
+          >
+            {{ 'Retry saving analysis' | translate }}
+          </button>
+        </section>
+        <section *ngIf="answer.needs.length" class="content-panel">
+          <h2>{{ 'Suggested equipment list' | translate }}</h2>
+          <p *ngFor="let need of answer.needs">{{ need.name }} × {{ need.quantity }}</p>
+          <p class="muted">
+            {{ 'Offers below are alternatives for each need, not one combined order.' | translate }}
+          </p>
+        </section>
+        <div class="product-grid" *ngIf="answer.offers.length">
+          <app-equipment-match-card
+            *ngFor="let offer of answer.offers"
+            [offer]="offer"
+            [busy]="busy()"
+            [eventId]="input.eventId"
+            [dates]="input"
+            (add)="add($event)"
+            (requirement)="requirement($event)"
+          ></app-equipment-match-card>
+        </div>
+        <section *ngIf="answer.draft as draft" class="content-panel">
+          <h2>{{ 'Product draft for review' | translate }}</h2>
+          <h3>{{ draft.name }}</h3>
+          <p>{{ draft.description }}</p>
+          <p>{{ 'Keywords' | translate }}: {{ draft.keywords.join(', ') }}</p>
+          <p *ngIf="draft.suggestedPrice !== null">
+            {{ 'Reference price from comparable listings' | translate }}:
+            {{ draft.suggestedPrice | money }}
+          </p>
+          <p class="muted">
+            {{
+              'The model has not measured dimensions or verified hidden specifications.' | translate
+            }}
+          </p>
+        </section>
+        <section *ngIf="answer.pricing as price" class="content-panel">
+          <h2>{{ 'Data-based price reference' | translate }}</h2>
+          <p>
+            {{ 'Comparable listings' | translate }}: {{ price.sampleCount }} ·
+            {{ 'Confirmed sales in 30 days' | translate }}: {{ price.confirmedUnits }} ·
+            {{ 'Approved rental units' | translate }}: {{ price.reservedUnits }}
+          </p>
+          <h3 *ngIf="price.suggested !== null">
+            {{ 'Suggested price' | translate }}: {{ price.suggested | money }}
+          </h3>
+          <p *ngIf="price.suggested === null">
+            {{ 'There is not enough comparable price data for an estimate.' | translate }}
+          </p>
+          <p *ngFor="let finding of answer.findings">{{ finding }}</p>
+          <p class="muted">
+            {{
+              'This is an explainable reference, not an automatic price change or seasonal forecast.'
+                | translate
+            }}
+          </p>
+        </section>
+        <section *ngIf="mode === 'condition'" class="content-panel">
+          <h2>{{ 'Visible findings' | translate }}</h2>
+          <ul>
+            <li *ngFor="let finding of answer.findings">{{ finding | translate }}</li>
+          </ul>
+          <p>{{ 'Model confidence' | translate }}: {{ answer.confidence | percent: '1.0-0' }}</p>
+        </section>
+        <section *ngIf="answer.photo" class="content-panel">
+          <h2>{{ 'Photo preview' | translate }}</h2>
+          <label
+            ><input type="checkbox" [(ngModel)]="cleanBackground" [disabled]="busy()" />
+            {{ 'Clean a plain background' | translate }}</label
+          ><button class="button button-light" (click)="regeneratePhoto()" [disabled]="busy()">
+            {{ 'Update preview' | translate }}
+          </button>
+          <div class="photo-pair">
+            <div>
+              <h3>{{ 'Original' | translate }}</h3>
+              <img [src]="image()" alt="Original equipment" />
+            </div>
+            <div>
+              <h3>{{ 'Adjusted photo' | translate }}</h3>
+              <img *ngIf="enhanced()" [src]="enhanced()" alt="Adjusted equipment" />
+            </div>
+          </div>
+          <a
+            *ngIf="enhanced()"
+            class="button"
+            [href]="enhanced()"
+            download="equipment-enhanced.jpg"
+            >{{ 'Download adjusted photo' | translate }}</a
+          >
+          <p class="muted">
+            {{
+              'Upload the downloaded photo to your image host, then paste its link into the product form.'
+                | translate
+            }}
+          </p>
+        </section>
+        <section *ngIf="tool.seller && mode !== 'enhance'" class="content-panel">
+          <label
+            ><input type="checkbox" [(ngModel)]="reviewed" />
+            {{
+              'I reviewed the suggestion and will confirm all details before publishing.'
+                | translate
+            }}</label
+          ><button
+            class="button"
+            (click)="useDraft()"
+            [disabled]="!reviewed || !answer.sessionId || busy()"
+          >
+            {{ 'Review in product form' | translate }}
+          </button>
+        </section>
+      }
+    } @else {
+      <section class="content-panel form-grid">
+        <label class="wide"
+          >{{ 'Scan a label with your phone and paste its text here' | translate
+          }}<input
+            name="assetCode"
+            [(ngModel)]="assetInput"
+            placeholder="EVT:company:product" /></label
+        ><button class="button button-light" (click)="findAsset()">
+          {{ 'Find equipment' | translate }}</button
+        ><label class="wide"
+          >{{ 'Your equipment' | translate
+          }}<select [(ngModel)]="input.productId" (ngModelChange)="selectProduct()">
+            <option *ngFor="let product of products()" [value]="product.id">
+              {{ product.name }}
+            </option>
+          </select></label
+        >
+      </section>
+      @if (selected(); as product) {
+        <section class="content-panel tracking-overview">
+          <div>
+            <h2>{{ product.name }}</h2>
+            <p>
+              {{ 'Total units' | translate }}: {{ product.totalQuantity }} ·
+              {{ 'Available' | translate }}: {{ product.quantity }} ·
+              {{ 'Committed sales' | translate }}: {{ product.reservedQuantity || 0 }}
+            </p>
+            <p>
+              {{ 'Location' | translate }}:
+              {{ tracking()?.location || ('Not recorded' | translate) }}
+            </p>
+            <p>
+              <code>{{ tracking()?.code }}</code>
+            </p>
+            <p class="muted">
+              {{
+                'This label identifies the product stock record. Rental handover and return stay in rental management.'
+                  | translate
+              }}
+            </p>
+            <a class="button button-light" routerLink="/seller/rentals">{{
+              'Rental management' | translate
+            }}</a>
+          </div>
+          <a *ngIf="qr()" [href]="qr()" download="equipment-label.png"
+            ><img class="qr-label" [src]="qr()" alt="Equipment QR label"
+          /></a>
+        </section>
+        <form class="content-panel form-grid" #inspection="ngForm" (ngSubmit)="inspect()">
+          <h2 class="wide">{{ 'Record an inspection or location update' | translate }}</h2>
+          <label
+            >{{ 'Confirmed location' | translate
+            }}<input
+              name="location"
+              [(ngModel)]="inspectionLocation"
+              required
+              maxlength="150" /></label
+          ><label
+            >{{ 'Confirmed condition' | translate
+            }}<select name="condition" [(ngModel)]="inspectionCondition">
+              <option value="new">{{ 'new' | translate }}</option>
+              <option value="good">{{ 'good' | translate }}</option>
+              <option value="used">{{ 'used' | translate }}</option>
+              <option value="worn">{{ 'worn' | translate }}</option>
+            </select></label
+          ><label
+            >{{ 'Inspected units' | translate
+            }}<input
+              name="units"
+              type="number"
+              min="1"
+              [max]="product.totalQuantity || 0"
+              step="1"
+              [(ngModel)]="inspectionQuantity"
+              required /></label
+          ><label class="wide"
+            >{{ 'Inspection note' | translate
+            }}<textarea name="note" [(ngModel)]="inspectionNote" maxlength="500"></textarea></label
+          ><label class="wide"
+            ><input name="reviewed" type="checkbox" [(ngModel)]="reviewed" required />
+            {{
+              'I confirm these observations. This does not change sold or rented quantities.'
+                | translate
+            }}</label
+          ><button class="button" [disabled]="busy() || inspection.invalid || !reviewed">
+            {{ 'Save inspection' | translate }}
+          </button>
+        </form>
+        <section class="content-panel">
+          <h2>{{ 'Inspection history' | translate }}</h2>
+          <article class="cycle-row" *ngFor="let entry of tracking()?.inspections">
+            <div>
+              <strong>{{ entry.location }} · {{ entry.condition | translate }}</strong>
+              <p>{{ entry.note }}</p>
+            </div>
+            <span>{{ entry.quantity }} · {{ entry.at | date: 'medium' }}</span>
+          </article>
+          <p *ngIf="!tracking()?.inspections?.length">
+            {{ 'No inspections recorded yet.' | translate }}
+          </p>
+        </section>
+      }
+    }
+    <section class="content-panel" *ngIf="mode !== 'tracking'">
+      <h2>{{ 'Your recent analyses' | translate }}</h2>
+      <article class="review-row" *ngFor="let session of history()">
+        <strong>{{ session.title | translate }}</strong>
+        <p>{{ summary(session) }}</p>
+        <small class="muted">{{ session.createdAt | date: 'medium' }}</small>
+      </article>
+      <p *ngIf="!history().length">{{ 'No saved analyses yet.' | translate }}</p>
+    </section>
+  }
+</main>

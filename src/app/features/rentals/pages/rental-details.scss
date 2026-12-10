@@ -1,0 +1,264 @@
+.rental {
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(16px, 5vw, 48px);
+  color: var(--color-success);
+  font-family: var(--font-family);
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.page-heading h1 {
+  margin: 0;
+}
+
+.rental-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+section {
+  padding: 18px;
+  border: 1px solid var(--color-surface);
+  border-radius: 14px;
+  background: var(--color-bg);
+}
+
+h1 {
+  margin: 0 0 20px;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.company {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid var(--color-muted);
+  border-radius: 7px;
+  background: var(--color-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.availability {
+  margin: 14px 0 0;
+  color: var(--color-success);
+}
+
+.unavailable {
+  color: var(--color-danger);
+}
+
+.availability-alternatives {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-surface);
+}
+
+.availability-alternatives h3,
+.comparison-option h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.multi-company-plan {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+.multi-company-plan h4 {
+  margin: 0;
+}
+
+.multi-company-plan ul {
+  padding-inline-start: 20px;
+}
+
+.comparison-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.comparison-option {
+  padding: 12px;
+  border: 1px solid var(--color-surface);
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+.comparison-option p {
+  margin: 6px 0 0;
+}
+
+button,
+.action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-muted);
+  border-radius: 7px;
+  background: var(--color-bg);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--color-success);
+  color: var(--color-bg);
+}
+
+.primary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.rental-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.rental-navigation .action {
+  margin: 0;
+}
+
+.order-card {
+  margin-top: 14px;
+}
+
+.order-card table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.order-card th,
+.order-card td {
+  padding: 8px 4px;
+  text-align: start;
+  border-bottom: 1px solid var(--color-surface);
+}
+
+fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.checkbox-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.checkbox-option input {
+  width: auto;
+  min-height: auto;
+}
+
+.terms-dialog {
+  box-sizing: border-box;
+  width: min(35rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--color-surface);
+  border-radius: 14px;
+  background: var(--color-bg);
+  color: inherit;
+}
+
+.terms-dialog::backdrop {
+  background: rgb(20 34 26 / 55%);
+}
+
+.terms-dialog li + li {
+  margin-top: 8px;
+}
+
+dl {
+  margin: 12px 0 0;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.total {
+  border-top: 1px solid var(--color-surface);
+  padding-top: 8px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .rental-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

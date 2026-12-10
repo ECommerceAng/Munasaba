@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { EventsService } from '../../data-access/events.service';
-import { EventItem, NO_PROFILE } from '../../data-access/event.model';
+import { EventItem, NO_PROFILE, eventMembers, eventAccess } from '../../data-access/event.model';
 
 @Component({
   selector: 'app-my-events',
@@ -12,7 +12,7 @@ import { EventItem, NO_PROFILE } from '../../data-access/event.model';
 })
 export class MyEvents {
   private readonly api = inject(EventsService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly events = signal<EventItem[]>([]);
   protected readonly loading = signal(true);
@@ -30,7 +30,7 @@ export class MyEvents {
         this.error.set(NO_PROFILE);
         return;
       }
-      const list = await firstValueFrom(this.api.listByUser(userId));
+      const list = await firstValueFrom(this.api.listAccessible(userId));
       this.events.set(list.sort((a, b) => a.startDate.localeCompare(b.startDate)));
     } catch {
       this.error.set('Could not load your events. Try again later.');
@@ -39,6 +39,8 @@ export class MyEvents {
     }
   }
 
+  protected invited(e:EventItem){return e.userId!==this.auth.profile()?.id&&!eventAccess(e,this.auth.profile()?.id||'');}
+  protected async accept(e:EventItem){try{await this.api.acceptInvitation(e.id);await this.load();}catch(error){this.error.set(error instanceof Error?error.message:'Could not accept invitation.');}}
   protected progress(e: EventItem): number {
     const total = e.requirements.length;
     return total

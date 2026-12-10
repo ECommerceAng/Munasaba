@@ -3,7 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "3fc669a1-24dd-4401-b4f5-063f0b8a3f67"
+    "analytics": "ddd24e68-2616-4e61-a5da-21fc44875332"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -35,9 +35,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "{tiny_face_detector,face_landmark_68,face_recognition}_model*",
+                "input": "node_modules/@vladmandic/face-api/model",
+                "output": "models"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
@@ -49,8 +56,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "14kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
@@ -79,7 +86,10 @@
               "buildTarget": "munasaba:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.js"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"

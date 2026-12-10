@@ -1,0 +1,218 @@
+:host {
+  display: block;
+}
+
+.details-page {
+  min-height: 75vh;
+  padding-block: 28px 64px;
+  background: var(--color-surface);
+  line-height: 1.7;
+}
+
+.container {
+  max-width: 1120px;
+}
+
+.breadcrumb,
+.page-heading,
+dl > div,
+.products-list li,
+.status-history li {
+  display: flex;
+  gap: 16px;
+}
+
+.breadcrumb,
+.preview-notice,
+.page-heading p,
+dt,
+.products-list p,
+time,
+.company-reference,
+.mock-payment {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.breadcrumb a {
+  text-decoration: none;
+}
+
+.preview-notice {
+  margin-block: 20px;
+}
+
+.page-heading {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(25px, 3vw, 34px);
+}
+
+h2 {
+  margin: 0 0 20px;
+  font-size: 19px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.page-heading p,
+.products-list p {
+  margin: 6px 0 0;
+}
+
+.status-badge {
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.status-badge[data-status='cancelled'],
+.payment-error {
+  color: var(--color-danger);
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.main-column,
+.summary-column {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.panel,
+.feedback-panel {
+  padding: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.products-list,
+.status-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.products-list li,
+dl > div,
+.status-history li {
+  justify-content: space-between;
+}
+
+.products-list li {
+  align-items: center;
+}
+
+.products-list li + li,
+.status-history li + li {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.products-list strong {
+  white-space: nowrap;
+}
+
+small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.company-reference {
+  margin: 22px 0 0;
+}
+
+dl {
+  margin: 0;
+}
+
+dl > div + div {
+  margin-top: 14px;
+}
+
+dd {
+  margin: 0;
+  text-align: end;
+}
+
+dd,
+h1,
+h3 {
+  overflow-wrap: anywhere;
+}
+
+.grand-total {
+  border-top: 1px solid var(--color-border);
+  padding-top: 18px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.grand-total dt {
+  color: var(--color-text);
+  font-size: inherit;
+}
+
+.mock-payment {
+  padding-top: 14px;
+  margin: 18px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.return-button {
+  text-align: center;
+  min-height: 44px;
+}
+
+.feedback-panel {
+  text-align: center;
+  padding-block: 60px;
+}
+
+.back-link {
+  display: block;
+  margin-top: 20px;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+@media (max-width: 800px) {
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-heading,
+  .status-history li {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+}

@@ -1,0 +1,63 @@
+<app-shop-layout title="الدفع عبر PayPal Sandbox">
+  <p class="notice">
+    تجربة Sandbox فقط. يستخدم الزر حسابات PayPal التجريبية، وتُحفظ النتيجة في الطلب كدفع تجريبي.
+  </p>
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
+  }
+  @if (isLoading()) {
+    <p role="status">جاري تحميل الطلب...</p>
+  } @else if (orders.length === 0) {
+    <div class="panel empty">
+      <h2>لا يوجد طلب مجهّز للدفع</h2>
+      <a routerLink="/shop/checkout" class="btn">إتمام الطلب أولًا</a>
+    </div>
+  } @else {
+    <div class="grid">
+      <section class="panel">
+        <h2>مراجعة المبلغ</h2>
+        @for (order of orders(); track order.id) {
+          <p class="row">
+            <bdi>{{ order.orderNumber }}</bdi><strong
+              >{{ order.totalPrice | number: '1.2-2' }} د.أ</strong
+            >
+          </p>
+        }
+        <p class="row total">
+          <span>الإجمالي بالدينار</span><span>{{ total | number: '1.2-2' }} د.أ</span>
+        </p>
+        <label for="conversion-rate">معامل تحويل تجريبي، دولار لكل دينار</label>
+        <input
+          id="conversion-rate"
+          type="number"
+          step="0.0001"
+          min="0.0001"
+          [(ngModel)]="conversionRate"
+          [disabled]="isBusy() || canRecover || paypalOpen()"
+        />
+        <p class="muted">المعامل قابل للتعديل للعرض التجريبي، وليس سعر صرف مباشرًا.</p>
+        <p class="row total">
+          <span>مبلغ PayPal التجريبي</span><span>{{ amountUsd | number: '1.2-2' }} USD</span>
+        </p>
+      </section>
+      <section class="panel">
+        <h2>إتمام تجربة PayPal</h2>
+        @if (isBusy()) {
+          <p role="status">جاري حفظ الدفع وتحديث الطلب والمخزون...</p>
+        } @else if (canRecover) {
+          <button type="button" class="btn" (click)="complete()">
+            إكمال تحديث الطلب دون دفع جديد
+          </button>
+        } @else {
+          <app-paypal-button
+            [prepare]="preparePaypal"
+            (approved)="approved($event)"
+            (failed)="failed($event)"
+            (cancelled)="cancelled()"
+          />
+        }
+        <div class="actions"><a routerLink="/shop/checkout">العودة لمراجعة الطلب</a></div>
+      </section>
+    </div>
+  }
+</app-shop-layout>

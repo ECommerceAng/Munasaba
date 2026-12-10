@@ -1,7 +1,23 @@
+import { ApiBooking } from '../../../services/data-access/member-five-api.contract';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AiService } from '@core/ai/ai.service';
+import { AuthService } from '@core/auth/auth.service';
 import { EventsService } from '../../data-access/events.service';
-import { EventItem, OrderSummary, RentalSummary } from '../../data-access/event.model';
+import {
+  EventItem,
+  OrderSummary,
+  RentalSummary,
+  newAiSession, EventTask, eventMembers, eventAccess,
+} from '../../data-access/event.model';
+import {
+  BUDGET_PROMPT_VERSION,
+  BUDGET_SYSTEM_PROMPT,
+  BudgetPlanResult,
+  budgetUserPrompt,
+  validateBudgetPlan,
+} from '../../data-access/budget-planner';
 
 const CANCELLED = ['cancelled', 'rejected'];
 
@@ -12,19 +28,25 @@ const CANCELLED = ['cancelled', 'rejected'];
   templateUrl: './event-details.html',
 })
 export class EventDetails {
+  private readonly api = inject(EventsService);
+  private readonly ai = inject(AiService);
+  private readonly auth = inject(AuthService);
+
   protected readonly event = signal<EventItem | null>(null);
   protected readonly error = signal('');
   protected readonly orders = signal<OrderSummary[] | null>(null);
   protected readonly rentals = signal<RentalSummary[] | null>(null);
   protected readonly linkedError = signal('');
+  protected readonly bookings = signal<ApiBooking[] | null>(null);
   /** Money committed through orders and rentals that were not cancelled or rejected. */
   protected readonly spent = computed(() =>
     [
       ...(this.orders() ?? []).map((o) => [o.orderStatus, o.totalPrice] as const),
-      ...(this.rentals() ?? []).map((r) => [r.rentalStatus, r.totalPrice] as const),
+      ...(this.rentals() ?? []).map((r) => [r.rentalStatus, Math.max(0, r.totalPrice - (Number(r.securityDeposit) || 0))] as const),
+      ...(this.bookings() ?? []).map((b) => [b.status, b.totalPrice] as const),
     ]
       .filter(([status]) => !CANCELLED.includes(status))
-      .reduce((sum, [, price]) => sum + price, 0),
+      .reduce((sum, [, price]) => sum + (Number(price) || 0), 0),
   );
 
   protected readonly doneCount = computed(
@@ -37,21 +59,101 @@ export class EventDetails {
   protected readonly budgetPlan = computed(() => Object.entries(this.event()?.budgetPlan ?? {}));
   protected readonly planned = computed(() => this.budgetPlan().reduce((sum, [, v]) => sum + v, 0));
 
+  protected budgetCategory='';protected budgetAmount:number|null=null;
+  protected async addBudget(){if(!this.budgetCategory.trim()||this.budgetAmount===null)return;await this.savePlanning({budgetPlan:{...this.event()!.budgetPlan,[this.budgetCategory.trim().slice(0,80)]:Number(this.budgetAmount)}});if(!this.planningError()){this.budgetCategory='';this.budgetAmount=null;}}
+  protected taskTitle='';protected assignee='';protected scheduleTitle='';protected scheduleStart='';protected scheduleEnd='';protected teamEmail='';protected teamRole:'planner'|'coordinator'|'finance'='planner';protected readonly working = signal(false);protected readonly planningError = signal('');
+  protected get own(){return this.event()?.userId===this.auth.profile()?.id;}
+  protected get access(){const e=this.event();return e?eventAccess(e,this.auth.profile()?.id||''):undefined;}
+  protected get canPlan(){return ['owner','planner','coordinator'].includes(this.access||'');}
+  protected get team(){return this.event()?eventMembers(this.event()!):[];}
+  protected get tasks():EventTask[]{return (this.event()?.tasks||[]).filter((t):t is EventTask=>!!t&&typeof t==='object'&&typeof (t as EventTask).id==='string'&&typeof (t as EventTask).title==='string');}
+  protected readonly paid=computed(()=>[...(this.orders()||[]).map(o=>o.payment?.status==='paid'?o.totalPrice:0),...(this.rentals()||[]).map(r=>r.payment?.status==='paid'?Math.max(0,r.totalPrice-Number(r.securityDeposit||0)):0),...(this.bookings()||[]).map(b=>b.payment?.status==='paid'?b.totalPrice:0)].reduce((n,v)=>n+Number(v||0),0));
+  protected async savePlanning(changes:Partial<EventItem>){if(this.working())return;this.working.set(true);this.planningError.set('');try{this.event.set(await firstValueFrom(this.api.update(this.event()!.id,changes)));}catch(e){this.planningError.set(e instanceof Error?e.message:'Could not save planning details.');}finally{this.working.set(false);}}
+  protected async addTask(){if(!this.taskTitle.trim()||!this.canPlan)return;await this.savePlanning({tasks:[...this.tasks,{id:crypto.randomUUID(),title:this.taskTitle.trim().slice(0,200),assigneeId:this.assignee||null,done:false}]});if(!this.planningError())this.taskTitle='';}
+  protected toggleTask(task:EventTask,done:boolean){void this.savePlanning({tasks:this.tasks.map(t=>t.id===task.id?{...t,done}:t)});}
+  protected removeTask(id:string){void this.savePlanning({tasks:this.tasks.filter(t=>t.id!==id)});}
+  protected async addSlot(){if(!this.scheduleTitle.trim()||!this.canPlan)return;await this.savePlanning({schedule:[...this.event()!.schedule,{id:crypto.randomUUID(),title:this.scheduleTitle.trim().slice(0,200),startTime:this.scheduleStart,endTime:this.scheduleEnd}].sort((a,b)=>a.startTime.localeCompare(b.startTime))});if(!this.planningError())this.scheduleTitle='';}
+  protected removeSlot(id:string){void this.savePlanning({schedule:this.event()!.schedule.filter(s=>s.id!==id)});}
+  protected async invite(){if(this.working())return;this.working.set(true);this.planningError.set('');try{this.event.set(await this.api.invite(this.event()!.id,this.teamEmail,this.teamRole));this.teamEmail='';}catch(e){this.planningError.set(e instanceof Error?e.message:'Could not invite this customer.');}finally{this.working.set(false);}}
+  protected removeMember(id:string){void this.savePlanning({teamMembers:this.team.filter(m=>m.userId!==id)});}
+  protected complete(){void this.savePlanning({status:'completed'});}
+  // AI Budget Planner: suggestion is shown first and saved only when the user applies it.
+  protected readonly aiPlan = signal<(BudgetPlanResult & { model: string; ms: number }) | null>(
+    null,
+  );
+  protected readonly aiBusy = signal(false);
+  protected readonly aiError = signal('');
+  protected readonly aiPlanEntries = computed(() => Object.entries(this.aiPlan()?.plan ?? {}));
+
+  protected async suggestBudget(): Promise<void> {
+    const e = this.event()!;
+    this.aiBusy.set(true);
+    this.aiError.set('');
+    try {
+      const res = await this.ai.json(BUDGET_SYSTEM_PROMPT, budgetUserPrompt(e));
+      this.aiPlan.set({
+        ...validateBudgetPlan(res.data, e.budget),
+        model: res.model,
+        ms: res.processingTimeMs,
+      });
+    } catch {
+      this.aiError.set('The AI could not make a plan right now. Try again.');
+    } finally {
+      this.aiBusy.set(false);
+    }
+  }
+
+  protected async applyBudget(): Promise<void> {
+    const e = this.event()!;
+    const suggestion = this.aiPlan()!;
+    this.aiBusy.set(true);
+    this.aiError.set('');
+    try {
+      const saved = await firstValueFrom(this.api.update(e.id, { budgetPlan: suggestion.plan }));
+      this.event.set({ ...e, budgetPlan: saved.budgetPlan });
+      this.aiPlan.set(null);
+      // History record; the plan itself is already saved on the event.
+      await firstValueFrom(
+        this.api.saveAiSession(
+          newAiSession({
+            userId: this.auth.profile()?.id ?? '',
+            eventId: e.id,
+            featureType: 'budget-planner',
+            title: `Budget plan for ${e.name}`,
+            input: { eventType: e.eventType, guestsCount: e.guestsCount, budget: e.budget },
+            output: { plan: suggestion.plan, tips: suggestion.tips },
+            modelName: suggestion.model,
+            promptVersion: BUDGET_PROMPT_VERSION,
+            processingTimeMs: suggestion.ms,
+            dataReferences: [{ resource: 'events', id: e.id }],
+          }),
+        ),
+      ).catch(() => {}); // losing the history entry must not undo the applied plan
+    } catch {
+      this.aiError.set('Could not save the plan. Try again.');
+    } finally {
+      this.aiBusy.set(false);
+    }
+  }
+
   constructor() {
     const id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
-    const api = inject(EventsService);
-    api.get(id).subscribe({
-      next: (e) => this.event.set(e),
-      error: () => this.error.set('Event not found.'),
-    });
-    const failed = () => this.linkedError.set('Some linked orders or rentals could not be loaded.');
-    api.ordersFor(id).subscribe({
-      next: (o) => this.orders.set(o),
-      error: () => (this.orders.set([]), failed()),
-    });
-    api.rentalsFor(id).subscribe({
-      next: (r) => this.rentals.set(r),
-      error: () => (this.rentals.set([]), failed()),
-    });
+    const api = this.api;
+    void this.load(id);
+  }
+  private async load(id: string): Promise<void> {
+    try {
+      const event = await firstValueFrom(this.api.get(id));
+      this.event.set(event);
+      const userId = event.userId;
+      const results = await Promise.allSettled([
+        firstValueFrom(this.api.ordersFor(id)), firstValueFrom(this.api.rentalsFor(id)), firstValueFrom(this.api.bookingsFor(id)),
+      ]);
+      const [orders, rentals, bookings] = results;
+      this.orders.set(orders.status === 'fulfilled' ? orders.value.filter(o => o.userId === userId) : []);
+      this.rentals.set(rentals.status === 'fulfilled' ? rentals.value.filter(r => r.userId === userId) : []);
+      this.bookings.set(bookings.status === 'fulfilled' ? bookings.value.filter(b => b.userId === userId) : []);
+      if (results.some(r => r.status === 'rejected')) this.linkedError.set('Some linked transactions could not be loaded. Refresh before using the budget total.');
+    } catch { this.error.set('Event not found or does not belong to your account.'); }
   }
 }

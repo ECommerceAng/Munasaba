@@ -1,10 +1,277 @@
-<section class="hero">
-  <div class="container">
-    <h1>Plan your occasion with Munasaba</h1>
-    <p>Venues, services, catering, rentals and more, all in one place.</p>
-    <div class="hero-actions">
-      <a class="btn" routerLink="/venues">Browse venues</a>
-      <a class="btn btn-outline" routerLink="/account/register">Create account</a>
+<main class="home-page">
+  <section class="hero-wrap">
+    <div class="home-hero">
+      <div class="hero-copy">
+        <span class="eyebrow">{{ 'EVERY EVENT BEGINS WITH A BEAUTIFUL PLAN' | translate }}</span>
+        <h1>
+          {{ 'A beautiful occasion.' | translate }}<br /><em>{{
+            'A simpler way to plan.' | translate
+          }}</em>
+        </h1>
+        <p>
+          {{
+            'Find the equipment, spaces and people that bring your event to life. All together, in one thoughtful place.'
+              | translate
+          }}
+        </p>
+        <div class="hero-actions">
+          <a class="btn" [routerLink]="startPath"
+            >{{ 'Start planning' | translate }} <span aria-hidden="true">↗</span></a
+          ><a class="btn btn-outline" routerLink="/marketplace/products">{{
+            'Explore marketplace' | translate
+          }}</a>
+        </div>
+        <div class="hero-note">
+          <span class="small-line"></span>{{ 'Made for the moments that matter.' | translate }}
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img
+          src="/event-hero.jpg"
+          [alt]="'An elegant outdoor event setting' | translate"
+          fetchpriority="high"
+        />
+        <div class="image-caption">
+          <span>✧</span>
+          <div>
+            <strong>{{ 'Your vision, brought together.' | translate }}</strong
+            ><small>{{ 'Equipment · Venues · Services' | translate }}</small>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+  <form class="home-search" (ngSubmit)="find()">
+    <span class="search-symbol" aria-hidden="true">⌕</span>
+    <div>
+      <label for="home-search">{{ 'What are you planning?' | translate }}</label
+      ><input
+        id="home-search"
+        name="search"
+        [(ngModel)]="search"
+        [placeholder]="'Search equipment, venues, services or companies' | translate"
+        required
+      />
+    </div>
+    <button class="btn" type="submit">
+      {{ 'Search' | translate }} <span aria-hidden="true">→</span>
+    </button>
+  </form>
+  <section class="home-section">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">{{ 'ONE PLACE. EVERY POSSIBILITY.' | translate }}</span>
+        <h2>{{ 'Everything your event needs' | translate }}</h2>
+      </div>
+      <p>{{ 'Start with what you have in mind.' | translate }}</p>
+    </div>
+    <div class="category-grid">
+      <a *ngFor="let c of categories" class="category-card" [routerLink]="c.path"
+        ><span class="category-symbol" aria-hidden="true">{{ c.symbol }}</span>
+        <h3>{{ c.label | translate }}</h3>
+        <p>{{ c.detail | translate }}</p>
+        <span class="category-arrow" aria-hidden="true">↗</span></a
+      >
+    </div>
+  </section>
+  <p class="home-section notice" *ngIf="notice()">{{ notice() | translate }}</p>
+  <p class="home-section muted" *ngIf="loading()" role="status">
+    {{ 'Loading collections…' | translate }}
+  </p>
+  @for (
+    section of [
+      {
+        title: 'Find something to keep',
+        subtitle: 'EQUIPMENT FOR SALE',
+        items: sales,
+        type: 'sale',
+      },
+      {
+        title: 'The right equipment, for the day',
+        subtitle: 'EQUIPMENT FOR RENT',
+        items: rentals,
+        type: 'rent',
+      },
+    ];
+    track section.type
+  ) {
+    @if (section.items.length) {
+      <section class="home-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">{{ section.subtitle | translate }}</span>
+            <h2>{{ section.title | translate }}</h2>
+          </div>
+          <a routerLink="/marketplace/products" [queryParams]="{ offerType: section.type }"
+            >{{ 'View all' | translate }} ↗</a
+          >
+        </div>
+        <div class="home-product-grid">
+          <article class="home-product" *ngFor="let p of section.items">
+            <a [routerLink]="['/marketplace/products', p.id]" class="product-photo"
+              ><img [src]="image(p)" [alt]="p.name" loading="lazy" /><span class="tag">{{
+                (p.offerType === 'rent' ? 'For rent' : 'For sale') | translate
+              }}</span></a
+            >
+            <div class="product-copy">
+              <small>{{ p.company }}</small>
+              <h3>
+                <a [routerLink]="['/marketplace/products', p.id]">{{ p.name }}</a>
+              </h3>
+              <div class="product-price">
+                <strong
+                  >{{ (p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money
+                  }}<small *ngIf="p.offerType === 'rent'">{{ ' / day' | translate }}</small></strong
+                ><a
+                  [routerLink]="['/marketplace/products', p.id]"
+                  [attr.aria-label]="('View details' | translate) + ' ' + p.name"
+                  >↗</a
+                >
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    }
+  }
+  <section
+    class="home-section planning-strip"
+    *ngIf="!auth.isLoggedIn() || auth.canUseCustomerFeatures()"
+  >
+    <div>
+      <span class="eyebrow">{{ 'FROM FIRST IDEA TO FINAL DETAIL' | translate }}</span>
+      <h2>{{ 'Your occasion. One clear plan.' | translate }}</h2>
+      <p>
+        {{
+          'Create an event, choose what you need and follow every request from your event dashboard.'
+            | translate
+        }}
+      </p>
+      <a class="btn" [routerLink]="startPath">{{ 'Create your event' | translate }} ↗</a>
+    </div>
+    <ol>
+      <li>
+        <span>01</span>
+        <div>
+          <h3>{{ 'Make it yours' | translate }}</h3>
+          <p>{{ 'Set your date, guests and budget.' | translate }}</p>
+        </div>
+      </li>
+      <li>
+        <span>02</span>
+        <div>
+          <h3>{{ 'Bring the details together' | translate }}</h3>
+          <p>{{ 'Buy equipment, arrange rentals and book your providers.' | translate }}</p>
+        </div>
+      </li>
+      <li>
+        <span>03</span>
+        <div>
+          <h3>{{ 'Enjoy the occasion' | translate }}</h3>
+          <p>{{ 'Track confirmations, payments and your event checklist.' | translate }}</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+  @for (
+    section of [
+      {
+        title: 'A space for your story',
+        subtitle: 'VENUES TO DISCOVER',
+        type: 'venue',
+        path: '/venues',
+      },
+      {
+        title: 'The people behind the moment',
+        subtitle: 'EVENT SERVICES',
+        type: 'service',
+        path: '/services',
+      },
+      {
+        title: 'Gather around something good',
+        subtitle: 'FOOD & CATERING',
+        type: 'catering',
+        path: '/catering',
+      },
+    ];
+    track section.type
+  ) {
+    @if (kind(section.type).length) {
+      <section class="home-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">{{ section.subtitle | translate }}</span>
+            <h2>{{ section.title | translate }}</h2>
+          </div>
+          <a [routerLink]="section.path">{{ 'View all' | translate }} ↗</a>
+        </div>
+        <div class="home-service-grid">
+          <a
+            class="service-preview"
+            *ngFor="let item of kind(section.type)"
+            [routerLink]="[section.path, item.id]"
+            ><img [src]="item.images[0] || '/event-hero.jpg'" [alt]="item.title" loading="lazy" />
+            <div>
+              <small>{{ item.city }} · {{ item.companyName }}</small>
+              <h3>{{ item.title }}</h3>
+              <strong>{{ item.priceFrom | money }}</strong>
+            </div></a
+          >
+        </div>
+      </section>
+    }
+  }
+  <section class="home-section ai-strip" *ngIf="auth.canUseCustomerFeatures()">
+    <div>
+      <span class="eyebrow">{{ 'A LITTLE HELP WITH THE DETAILS' | translate }}</span>
+      <h2>{{ 'Find the equipment that fits your plans.' | translate }}</h2>
+      <p>
+        {{
+          'Describe your occasion and review equipment suggestions from the live marketplace.'
+            | translate
+        }}
+      </p>
+    </div>
+    <a class="btn btn-outline" routerLink="/ai/equipment"
+      >{{ 'Equipment recommendations' | translate }} ↗</a
+    >
+  </section>
+  <section class="home-section" *ngIf="companies().length">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">{{ 'MEET THE SUPPLIERS' | translate }}</span>
+        <h2>{{ 'Good events begin with good partners' | translate }}</h2>
+      </div>
+      <a routerLink="/companies">{{ 'All companies' | translate }} ↗</a>
+    </div>
+    <div class="company-grid">
+      <a
+        class="company-preview"
+        *ngFor="let c of companies().slice(0, 4)"
+        [routerLink]="['/companies', c.id]"
+        ><img *ngIf="c.logo" [src]="c.logo" [alt]="c.name" loading="lazy" /><span
+          *ngIf="!c.logo"
+          class="company-initial"
+          >{{ c.name.charAt(0) }}</span
+        >
+        <h3>{{ c.name }}</h3>
+        <p>{{ c.location.city }}</p></a
+      >
+    </div>
+  </section>
+  <section class="home-section" *ngIf="reviews().length">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">{{ 'SHARED EXPERIENCES' | translate }}</span>
+        <h2>{{ 'From people who planned with us' | translate }}</h2>
+      </div>
+    </div>
+    <div class="home-service-grid">
+      <article class="testimonial" *ngFor="let r of reviews().slice(0, 3)">
+        <span class="review-stars">★ {{ r.rating }} / 5</span>
+        <blockquote>{{ r.comment }}</blockquote>
+        <strong>{{ r.customerName }}</strong>
+      </article>
+    </div>
+  </section>
+</main>

@@ -4,10 +4,16 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Navbar } from './components/navbar/navbar';
 import { Footer } from './components/footer/footer';
+import { FaqAssistant } from './components/faq-assistant/faq-assistant';
+import { LanguageSwitcher } from './components/language-switcher/language-switcher';
+import { TranslatePipe, KeyTranslatePipe } from './pipes/translate.pipe';
+import { MoneyPipe } from './pipes/money.pipe';
+
+const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe];
 
 @NgModule({
-  declarations: [Navbar, Footer],
-  imports: [CommonModule, RouterModule],
-  exports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, Navbar, Footer],
+  declarations: SHARED,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
+  exports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, ...SHARED],
 })
 export class SharedModule {}

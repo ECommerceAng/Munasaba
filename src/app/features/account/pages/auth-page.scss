@@ -53,3 +53,50 @@ h1 {
     }
   }
 }
+
+.text-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--color-muted);
+    cursor: default;
+  }
+}
+
+.otp-input {
+  font-size: 1.5rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+.locked {
+  text-align: center;
+  margin-bottom: var(--space);
+
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.bio-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: var(--space);
+}
+
+.or {
+  margin-top: var(--space) !important;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.switch {
+  display: block;
+  margin: 0.75rem auto 0;
+}

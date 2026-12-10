@@ -1,0 +1,25 @@
+<div class="scanner">
+  <div class="frame" [class.active]="running()">
+    <video #video muted playsinline></video>
+    @if (!running()) {
+      <span class="placeholder">📷</span>
+    }
+  </div>
+
+  @if (status()) {
+    <p class="status">{{ status() }}</p>
+  }
+  @if (error()) {
+    <p class="error-text">{{ error() }}</p>
+  }
+
+  <div class="buttons">
+    @if (!running()) {
+      <button class="btn" type="button" (click)="start()">
+        {{ mode() === 'enroll' ? 'Scan my face' : 'Start face scan' }}
+      </button>
+    }
+    <button class="btn btn-outline" type="button" (click)="cancel()">Cancel</button>
+  </div>
+  <p class="note">Only a numeric "face print" is saved. No photo or video is stored.</p>
+</div>

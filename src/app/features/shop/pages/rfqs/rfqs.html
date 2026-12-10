@@ -1,0 +1,273 @@
+<app-shop-layout title="طلبات عروض الأسعار">
+  <div class="actions">
+    <button
+      class="btn btn-outline"
+      type="button"
+      (click)="switchMode()"
+      [disabled]="isBusy() || isLoading()"
+    >
+      {{ supplierMode() ? 'واجهة العميل' : 'واجهة المورد' }}</button><span class="muted">{{
+      supplierMode() ? 'طلبات موجهة لشركتك وعروضك عليها' : 'أنشئ طلبًا وقارن عروض الموردين'
+    }}</span>
+  </div>
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
+  }
+  @if (successMessage()) {
+    <p class="success" role="status">{{ successMessage() }}</p>
+  }
+  @if (isLoading()) {
+    <p role="status">جاري التحميل...</p>
+  } @else {
+    @if (!supplierMode()) {
+      <details class="panel">
+        <summary>إنشاء طلب عرض سعر</summary>
+        <form (ngSubmit)="create()" #rfqForm="ngForm">
+          <label for="rfq-title">عنوان الطلب</label
+          ><input id="rfq-title" name="title" required maxlength="150" [(ngModel)]="draft.title" />
+          <label for="rfq-description">وصف الاحتياجات</label
+          ><textarea
+            id="rfq-description"
+            name="description"
+            required
+            maxlength="3000"
+            [(ngModel)]="draft.description"
+          ></textarea>
+          <div class="fields">
+            <div>
+              <label for="event-type">نوع الفعالية</label
+              ><input id="event-type" name="eventType" required [(ngModel)]="draft.eventType" />
+            </div>
+            <div>
+              <label for="budget">الميزانية بالدينار</label
+              ><input
+                id="budget"
+                name="budget"
+                type="number"
+                required
+                min="0"
+                step="0.01"
+                [(ngModel)]="draft.budget"
+              />
+            </div>
+          </div>
+          <div class="fields">
+            <div>
+              <label for="event-date">تاريخ الفعالية</label
+              ><input
+                id="event-date"
+                name="eventDate"
+                type="date"
+                required
+                [min]="today"
+                [(ngModel)]="draft.eventDate"
+              />
+            </div>
+            <div>
+              <label for="deadline">آخر موعد للعروض</label
+              ><input
+                id="deadline"
+                name="deadline"
+                type="date"
+                required
+                [min]="today"
+                [max]="draft.eventDate"
+                [(ngModel)]="draft.deadline"
+              />
+            </div>
+          </div>
+          <label for="location">الموقع</label
+          ><input id="location" name="location" required [(ngModel)]="draft.location" />
+          <h3>قائمة الاحتياجات</h3>
+          @for (requirement of draft.requirements; track $index) {
+            <div class="fields">
+              <div>
+                <label [for]="'requirement-' + $index">الاحتياج</label
+                ><input
+                  [id]="'requirement-' + $index"
+                  [name]="'requirement-' + $index"
+                  required
+                  [(ngModel)]="requirement.name"
+                />
+              </div>
+              <div>
+                <label [for]="'required-quantity-' + $index">الكمية</label
+                ><input
+                  [id]="'required-quantity-' + $index"
+                  [name]="'required-quantity-' + $index"
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  [(ngModel)]="requirement.quantity"
+                />
+              </div>
+            </div>
+            @if (draft.requirements.length > 1) {
+              <button
+                class="text-button"
+                type="button"
+                (click)="draft.requirements.splice($index, 1)"
+              >
+                حذف الاحتياج
+              </button>
+            }
+          }
+          <button
+            class="btn btn-outline"
+            type="button"
+            (click)="draft.requirements.push({ name: '', quantity: 1 })"
+          >
+            إضافة احتياج
+          </button>
+          <h3>الشركات المدعوة</h3>
+          @for (company of companies(); track company.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="draft.invitedCompanyIds.includes(company.id)"
+                (change)="invite(company.id, invitation.checked)"
+                #invitation
+              />{{ company.name }}</label
+            >
+          }
+          <div class="actions">
+            <button class="btn" type="submit" [disabled]="isBusy() || rfqForm.invalid">
+              إرسال طلب عروض الأسعار
+            </button>
+          </div>
+        </form>
+      </details>
+    }
+    <div class="grid">
+      <section>
+        <div class="panel">
+          <h2>الطلبات</h2>
+          @for (request of requests(); track request.id) {
+            <div class="list-item">
+              <div>
+                <h3>{{ request.title }}</h3>
+                <span class="badge">{{ labels[request.status] || request.status }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-outline"
+                (click)="selected.set(request)"
+                [disabled]="isBusy()"
+              >
+                فتح
+              </button>
+            </div>
+          } @empty {
+            <p>لا توجد طلبات عروض أسعار.</p>
+          }
+        </div>
+        @if (selected(); as currentRequest) {
+          <section class="panel">
+            <h2>{{ currentRequest.title }}</h2>
+            <p>{{ currentRequest.description }}</p>
+            <p>{{ currentRequest.location }} — {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}</p>
+            <p>
+              الميزانية {{ currentRequest.budget | number: '1.2-2' }} د.أ — آخر موعد
+              {{ currentRequest.deadline | date: 'dd/MM/yyyy' }}
+            </p>
+            <ul>
+              @for (requirement of currentRequest.requirements; track $index) {
+                <li>{{ requirement.name }} × {{ requirement.quantity }}</li>
+              }
+            </ul>
+            @if (!supplierMode() && currentRequest.status === 'open') {
+              <button class="text-button" type="button" (click)="cancel()" [disabled]="isBusy()">
+                إلغاء الطلب
+              </button>
+            }
+          </section>
+          <h2>{{ supplierMode() ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
+          @for (offer of offers; track offer.id) {
+            <article class="panel">
+              <div class="row">
+                <h3>{{ companyName(offer.companyId) }}</h3>
+                <strong>{{ offer.totalPrice | number: '1.2-2' }} د.أ</strong>
+              </div>
+              <span class="badge">{{ labels[offer.status] || offer.status }}</span>
+              <p>{{ offer.terms }}</p>
+              @if (currentRequest.selectedOfferId === offer.id) {
+                <p class="success">هذا هو العرض الذي اخترته.</p>
+              }
+              @if (!supplierMode() && currentRequest.status === 'open') {
+                <button class="btn" type="button" (click)="select(offer)" [disabled]="isBusy()">
+                  اختيار هذا العرض
+                </button>
+              }
+              <details>
+                <summary>التفاوض والمراسلات</summary>
+                @for (message of offer.messages; track $index) {
+                  <div class="message">
+                    <strong>{{ message.senderRole === 'supplier' ? 'المورد' : 'العميل' }}</strong>
+                    <p>{{ message.text }}</p>
+                    <small>{{ message.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                  </div>
+                } @empty {
+                  <p class="muted">لا توجد رسائل بعد.</p>
+                }
+                @if (currentRequest.status === 'open') {
+                  <label [for]="'message-' + offer.id">رسالتك</label
+                  ><textarea
+                    [id]="'message-' + offer.id"
+                    maxlength="2000"
+                    [(ngModel)]="messages[offer.id]"
+                    [disabled]="isBusy()"
+                  ></textarea
+                  ><button
+                    class="btn btn-outline"
+                    type="button"
+                    (click)="send(offer)"
+                    [disabled]="isBusy()"
+                  >
+                    إرسال
+                  </button>
+                }
+              </details>
+            </article>
+          }
+        }
+      </section>
+      <aside class="panel">
+        @if (supplierMode() && selected()?.status === 'open') {
+          <h2>تقديم عرض أو تحديثه</h2>
+          <form (ngSubmit)="submitOffer()" #offerForm="ngForm">
+            <label for="offer-price">السعر النهائي شامل الرسوم بالدينار</label
+            ><input
+              id="offer-price"
+              name="price"
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+              [(ngModel)]="offerPrice"
+            />
+            <label for="offer-terms">الشروط والتكاليف والتوصيل</label
+            ><textarea
+              id="offer-terms"
+              name="terms"
+              required
+              maxlength="5000"
+              [(ngModel)]="offerTerms"
+            ></textarea>
+            <div class="actions">
+              <button class="btn" type="submit" [disabled]="isBusy() || offerForm.invalid">
+                حفظ العرض
+              </button>
+            </div>
+          </form>
+        } @else {
+          <h2>مراجعة الشروط</h2>
+          <p>
+            قارن السعر والتوصيل والشروط قبل اختيار العرض. اختيار العرض يحفظ قرارك، وتنفيذ الحجز أو
+            الشراء يتم عبر المسار المناسب.
+          </p>
+        }
+      </aside>
+    </div>
+  }
+</app-shop-layout>

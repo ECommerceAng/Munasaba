@@ -1,0 +1,159 @@
+<main class="rental" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+  <div class="page-heading">
+    <h1>{{ 'Rental details' | rentalTranslate }}</h1>
+    <app-rental-language-toggle />
+  </div>
+  <nav class="rental-navigation" [attr.aria-label]="'Rental navigation' | rentalTranslate">
+    <a *ngIf="auth.canUseCustomerFeatures()" class="action" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
+  </nav>
+  @if (product(); as equipment) {
+    @let result = quote();
+    <div class="rental-columns">
+      <section [attr.aria-label]="'Rental dates and quantity' | rentalTranslate">
+        <h2>{{ equipment.name }}</h2>
+        <p class="company">{{ 'Equipment company {companyId} · {dailyRate} JOD per item/day' | rentalTranslate:{companyId: equipment.companyId, dailyRate: equipment.dailyRate} }}</p>
+        <p class="company">{{ 'Total item stock: {stock}' | rentalTranslate:{stock: equipment.stock} }}</p>
+        <div class="fields" [formGroup]="form">
+          <label>
+            {{ 'Start date' | rentalTranslate }}
+            <input type="date" formControlName="startDate" required />
+          </label>
+          <label>
+            {{ 'Return date' | rentalTranslate }}
+            <input type="date" formControlName="endDate" [min]="form.controls.startDate.value" required />
+          </label>
+          <label>
+            {{ 'Quantity' | rentalTranslate }}
+            <input type="number" formControlName="quantity" min="1" step="1" required />
+          </label>
+        </div>
+        <p class="availability" [class.unavailable]="reservations().status === 'error' || result?.canRent === false" aria-live="polite">
+          @if (reservations().status === 'loading') {
+            {{ 'Checking reservations and availability…' | rentalTranslate }}
+          } @else if (reservations().status === 'error') {
+            {{ 'Could not load reservations. Please try again.' | rentalTranslate }}
+          } @else if (result) {
+            @if (result.canRent) {
+              {{ 'The requested quantity is available for the full period.' | rentalTranslate }}
+            } @else {
+              {{ 'The requested quantity is not available for the full period.' | rentalTranslate }}
+            }
+            {{ 'Peak quantity reserved on a day in this period: {quantity}.' | rentalTranslate:{quantity: result.peakBooked} }}
+            {{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result.available} }}
+          } @else {
+            {{ 'Choose a rental period of at least {days} day(s) and enter a positive whole-number quantity.' | rentalTranslate:{days: equipment.minimumDays} }}
+          }
+        </p>
+        @if (reservations().status === 'error') {
+          <button type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
+        }
+        @if (result?.canRent) {
+          <a *ngIf="auth.canUseCustomerFeatures()" class="primary action" routerLink="checkout" [queryParams]="selection()" queryParamsHandling="merge">
+            {{ 'Review request' | rentalTranslate }}
+          </a>
+        }
+        @if (alternatives(); as option) {
+          <div class="availability-alternatives" aria-labelledby="rental-alternatives-title">
+            <h3 id="rental-alternatives-title">{{ 'Availability assistant' | rentalTranslate }}</h3>
+            @if (option.nextPeriod; as period) {
+              <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
+              <button class="primary" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
+            } @else if (option.exceedsStock) {
+              <p>{{ 'The requested quantity exceeds the equipment\'s total stock ({stock}). Changing dates will not add stock.' | rentalTranslate:{stock: equipment.stock} }}</p>
+            } @else {
+              <p>{{ 'No suitable alternative dates were found based on current reservations and stock blocks.' | rentalTranslate }}</p>
+            }
+            @if (option.reducedQuantity; as quantity) {
+              <p>{{ 'Or rent {quantity} of this item for the selected dates.' | rentalTranslate:{quantity: quantity} }}</p>
+              <button type="button" (click)="useAlternativesQuantity(quantity)">{{ 'Use available quantity' | rentalTranslate }}</button>
+            }
+            @if (multiCompanyPlan(); as plan) {
+              <div class="multi-company-plan">
+                <h4>{{ (plan.offers.length > 1 ? 'Split the quantity across companies' : 'Available from another company') | rentalTranslate }}</h4>
+                <p>{{ '{available} of {requested} items can be covered for these dates:' | rentalTranslate:{available: plan.availableQuantity, requested: plan.requestedQuantity} }}</p>
+                <ul>
+                  @for (offer of plan.offers; track offer.product.id) {
+                    <li>
+                      <a [routerLink]="['/rentals', offer.product.id]" [queryParams]="{
+                        startDate: selection().startDate,
+                        endDate: selection().endDate,
+                        quantity: offer.quantity
+                      }">{{ offer.product.name }} · {{ 'Company {companyId}' | rentalTranslate:{companyId: offer.product.companyId} }}</a>
+                      — {{ '{quantity} item(s), {total} JOD including delivery and deposit.' | rentalTranslate:{quantity: offer.quantity, total: offer.total | number} }}
+                    </li>
+                  }
+                </ul>
+                @if (plan.complete) {
+                  @if (plan.offers.length > 1) {
+                    <p>{{ 'The requested quantity is covered. Each company requires a separate request, payment, and delivery.' | rentalTranslate }}</p>
+                  } @else {
+                    <p>{{ 'This company can provide the full quantity in a separate rental request.' | rentalTranslate }}</p>
+                  }
+                } @else {
+                  <p>{{ '{quantity} more item(s) are currently unavailable.' | rentalTranslate:{quantity: plan.requestedQuantity - plan.availableQuantity} }}</p>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+      <section [attr.aria-label]="'Estimated cost' | rentalTranslate">
+        <h2>{{ 'Estimated cost' | rentalTranslate }}</h2>
+        @if (result) {
+          <dl>
+            <div><dt>{{ 'Rental for {days} day(s)' | rentalTranslate:{days: result.days} }}</dt><dd>{{ result.rentalCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ equipment.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ result.deposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            <div class="total"><dt>{{ 'Total' | rentalTranslate }}</dt><dd>{{ result.total | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+          </dl>
+        } @else if (reservations().status === 'ready') {
+          <p class="company">{{ 'The price appears after you select dates and quantity.' | rentalTranslate }}</p>
+        } @else {
+          <p class="company">{{ 'Waiting for availability data.' | rentalTranslate }}</p>
+        }
+      </section>
+    </div>
+    <section class="order-card" aria-labelledby="rental-advisor-title">
+      <h2 id="rental-advisor-title">{{ 'Purchase or rental advisor' | rentalTranslate }}</h2>
+      @if (equipment.salePrice === null) {
+        <p>{{ 'A purchase price is not available for this item.' | rentalTranslate }}</p>
+      } @else if (comparison(); as prices) {
+        <button type="button" [attr.aria-expanded]="showComparison()" (click)="showComparison.set(!showComparison())">
+          {{ (showComparison() ? 'Hide comparison' : 'Compare purchase and rental') | rentalTranslate }}
+        </button>
+        @if (showComparison()) {
+          <p>{{ '{quantity} item(s) · {days} day(s)' | rentalTranslate:{quantity: selection().quantity, days: result?.days} }}</p>
+          <div class="comparison-options">
+            <div class="comparison-option">
+              <h3>{{ 'Purchase' | rentalTranslate }}</h3>
+              <p><strong>{{ '{amount} JOD including delivery' | rentalTranslate:{amount: prices.purchase | number} }}</strong></p>
+            </div>
+            <div class="comparison-option">
+              <h3>{{ 'Rental' | rentalTranslate }}</h3>
+              <p><strong>{{ '{amount} JOD including delivery' | rentalTranslate:{amount: prices.rental | number} }}</strong></p>
+              <p>{{ 'Due at checkout: {total} JOD, including {deposit} JOD refundable deposit.' | rentalTranslate:{total: prices.rentalPayable | number, deposit: prices.refundableDeposit | number} }}</p>
+            </div>
+          </div>
+          <p aria-live="polite">
+            @if (prices.cheaper === 'equal') { {{ 'The costs are equal for this period and quantity.' | rentalTranslate }} }
+            @else { <strong>{{ (prices.cheaper === 'rental' ? 'Rental saves' : 'Purchase saves') | rentalTranslate }} {{ prices.difference | number }} {{ 'JOD for this period and quantity.' | rentalTranslate }}</strong> }
+          </p>
+          @if (prices.purchaseCheaperFromDay; as day) {
+            <p class="company">{{ 'With continuous rental at this quantity, purchasing becomes cheaper after day {day}, based on current prices.' | rentalTranslate:{day: day} }}</p>
+          }
+          @if (!result?.canRent) {
+            <p class="unavailable">{{ 'The requested quantity is unavailable for rental on these dates.' | rentalTranslate }}</p>
+          }
+        }
+      } @else {
+        <p>{{ 'Select dates and quantity to see the comparison.' | rentalTranslate }}</p>
+      }
+    </section>
+  } @else if (productState() === undefined) {
+    <p role="status">{{ 'Loading equipment details…' | rentalTranslate }}</p>
+  } @else if (productState() === 'error') {
+    <p role="alert">{{ 'Could not load equipment details. Please reload the page.' | rentalTranslate }}</p>
+  } @else {
+    <p role="status">{{ 'This item is not available for rental.' | rentalTranslate }}</p>
+  }
+</main>
