@@ -1,0 +1,70 @@
+:host { display: block; }
+
+.my-bookings-page { max-width: 1040px; margin: 12px auto 28px; color: var(--color-text); }
+.my-bookings-breadcrumb { display:flex; align-items:center; gap:9px; color:var(--color-muted); font-size:13px; margin:0 0 26px; }
+.my-bookings-breadcrumb a { color:inherit; text-decoration:none; }
+.my-bookings-breadcrumb a:hover { color:var(--color-primary); }
+.my-bookings-heading { margin-bottom:24px; }
+.section-kicker { color:var(--color-primary); font-size:10px; font-weight:800; letter-spacing:.14em; }
+.my-bookings-heading h1 { color:var(--color-text); font-size:36px; margin:7px 0; }
+.my-bookings-heading p { color:var(--color-muted); font-size:16px; margin:0; }
+
+.booking-filter-tabs { display:flex; flex-wrap:wrap; gap:5px; padding:5px; width:max-content; max-width:100%; background:var(--color-bg); border:1px solid var(--color-border); border-radius:11px; margin:0 0 20px; }
+.booking-filter-tabs button { display:flex; align-items:center; gap:7px; border:0; border-radius:8px; background:transparent; color:var(--color-muted); padding:10px 13px; font:600 13px var(--font-family); cursor:pointer; white-space:nowrap; }
+.booking-filter-tabs button.active { color:var(--color-bg); background:var(--color-primary); }
+.booking-filter-tabs button span { opacity:.75; }
+.booking-filter-tabs i { width:8px; height:8px; border-radius:50%; background:var(--color-muted); }
+.booking-filter-tabs i.pending { background:var(--color-primary); }
+.booking-filter-tabs i.confirmed { background:var(--color-success); }
+.booking-filter-tabs i.in-progress { background:var(--color-primary); }
+.booking-filter-tabs i.completed { background:var(--color-muted); }
+.booking-filter-tabs i.cancelled { background:var(--color-danger); }
+.booking-filter-tabs button.active i { background:var(--color-bg); }
+
+.customer-booking-list { display:grid; gap:13px; }
+.customer-booking-card { display:grid; grid-template-columns:82px minmax(0,1fr) auto 150px; align-items:center; gap:16px; padding:17px; border:1px solid var(--color-border); border-radius:13px; background:var(--color-bg); box-shadow:var(--shadow); }
+.customer-booking-thumb { width:82px; height:82px; object-fit:cover; border-radius:10px; background:var(--color-secondary); }
+.customer-booking-ref { display:flex; gap:8px; align-items:center; color:var(--color-muted); font-size:12px; flex-wrap:wrap; }
+.customer-booking-ref b { color:var(--color-text); }
+.customer-booking-main h2 { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin:7px 0 4px; color:var(--color-text); font-size:18px; }
+.customer-booking-kind { border-radius:20px; padding:4px 8px; background:var(--color-secondary); color:var(--color-primary); font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+.customer-booking-provider { color:var(--color-muted); font-size:13px; margin:0 0 9px; }
+.customer-booking-facts { display:flex; gap:10px; flex-wrap:wrap; color:var(--color-muted); font-size:12px; }
+.customer-booking-note { display:block; color:var(--color-muted); margin-top:7px; font-size:11px; }
+.customer-booking-price-status { display:grid; justify-items:end; gap:12px; padding:0 15px; border-right:1px solid var(--color-border); white-space:nowrap; }
+.customer-booking-price-status>b { color:var(--color-text); font-size:16px; }
+.customer-booking-price-status p { margin:0; color:var(--color-muted); font-size:12px; }
+.customer-booking-status { border-radius:20px; padding:6px 10px; color:var(--color-primary); background:var(--color-secondary); font-size:11px; font-weight:750; }
+.customer-booking-status.confirmed { color:var(--color-success); }
+.customer-booking-status.completed { color:var(--color-muted); }
+.customer-booking-status.cancelled,.customer-booking-status.rejected { color:var(--color-danger); }
+.customer-booking-actions { display:grid; gap:7px; }
+.customer-booking-actions a,.customer-booking-actions button { display:flex; min-height:35px; justify-content:center; align-items:center; border:1px solid var(--color-border); border-radius:8px; padding:7px 10px; background:var(--color-bg); color:var(--color-primary); text-decoration:none; font:650 12px var(--font-family); cursor:pointer; }
+.customer-booking-actions .customer-booking-primary { border-color:var(--color-primary); background:var(--color-primary); color:var(--color-bg); }
+.customer-booking-actions .customer-booking-cancel { color:var(--color-danger); }
+.customer-booking-actions .customer-booking-link { border:0; }
+.empty-state { padding:32px 20px; text-align:center; border:1px solid var(--color-border); border-radius:12px; background:var(--color-bg); color:var(--color-muted); }
+.empty-state h3 { margin:8px 0; color:var(--color-text); }
+.empty-state p { margin:0 0 14px; }
+.empty-state button,.secondary-button { display:inline-flex; justify-content:center; align-items:center; padding:10px 15px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-bg); color:var(--color-primary); text-decoration:none; cursor:pointer; }
+.loading-indicator { display:inline-block; width:20px; height:20px; border:2px solid var(--color-border); border-top-color:var(--color-primary); border-radius:50%; animation:booking-spin .8s linear infinite; }
+.toast { position:fixed; bottom:22px; right:22px; z-index:20; max-width:min(420px,calc(100vw - 44px)); padding:13px 17px; border-radius:8px; background:var(--color-text); color:var(--color-bg); box-shadow:var(--shadow); font-size:13px; }
+
+@keyframes booking-spin { to { transform:rotate(360deg); } }
+@media(max-width:850px) {
+  .customer-booking-card { grid-template-columns:70px minmax(0,1fr) auto; }
+  .customer-booking-thumb { width:70px; height:70px; }
+  .customer-booking-actions { grid-column:2/-1; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .customer-booking-price-status { padding-right:0; }
+}
+@media(max-width:680px) { .my-bookings-page { margin-top:0; } }
+@media(max-width:580px) {
+  .my-bookings-heading h1 { font-size:30px; }
+  .booking-filter-tabs { width:100%; overflow:auto; flex-wrap:nowrap; }
+  .customer-booking-card { grid-template-columns:58px minmax(0,1fr); gap:11px; padding:13px; }
+  .customer-booking-thumb { width:58px; height:58px; }
+  .customer-booking-main h2 { font-size:15px; }
+  .customer-booking-price-status { grid-column:2; display:flex; justify-content:space-between; border:0; padding:0; white-space:normal; }
+  .customer-booking-actions { grid-column:1/-1; grid-template-columns:1fr 1fr; }
+  .customer-booking-ref { font-size:10px; }
+}

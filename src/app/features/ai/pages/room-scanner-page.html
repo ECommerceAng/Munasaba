@@ -1,0 +1,216 @@
+<main class="page-shell equipment-ai">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'EVENT PLANNING · AI' | translate }}</span>
+      <h1>{{ 'AI Room Scanner' | translate }}</h1>
+      <p>
+        {{
+          'Upload photos or a video of your hall. The AI suggests where everything goes.'
+            | translate
+        }}
+      </p>
+    </div>
+    <a
+      class="button button-light"
+      routerLink="/ai/designer"
+      [queryParams]="{ eventId: input.eventId }"
+      >{{ 'AI Event Designer' | translate }}</a
+    >
+  </header>
+
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
+  <p *ngIf="notice()" class="notice" role="status">{{ notice() | translate }}</p>
+
+  @if (!loading() && !events().length) {
+    <section class="content-panel">
+      <p>{{ 'Create an event first. The scan is saved to your event.' | translate }}</p>
+      <a class="button" routerLink="/events/new">{{ 'Create event' | translate }}</a>
+    </section>
+  } @else if (!loading()) {
+    <section class="content-panel">
+      <form (ngSubmit)="run()">
+        <fieldset class="form-grid" [disabled]="busy()">
+          <label class="wide"
+            >{{ 'Event' | translate }}
+            <select
+              name="eventId"
+              [(ngModel)]="input.eventId"
+              (ngModelChange)="useEvent()"
+              required
+            >
+              <option *ngFor="let e of events()" [ngValue]="e.id">{{ e.name }}</option>
+            </select>
+          </label>
+          <label
+            >{{ 'Event type' | translate }}
+            <select name="eventType" [(ngModel)]="input.eventType" required>
+              <option *ngFor="let t of types" [value]="t">{{ t | titlecase | translate }}</option>
+            </select>
+          </label>
+          <label
+            >{{ 'Number of attendees' | translate }}
+            <input
+              name="guests"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              [(ngModel)]="input.guests"
+              required
+            />
+          </label>
+          <label class="wide"
+            >{{ 'Photos (up to 3) or one video of the space' | translate }}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,video/*"
+              multiple
+              (change)="chooseFiles($event)"
+            />
+          </label>
+          <div class="wide thumbs" *ngIf="photos().length">
+            <img
+              *ngFor="let p of photos(); let n = index"
+              [src]="p"
+              [alt]="'Venue photo ' + (n + 1)"
+            />
+          </div>
+          <label class="wide"
+            >{{ 'Notes (optional)' | translate }}
+            <textarea
+              name="notes"
+              rows="2"
+              maxlength="500"
+              [(ngModel)]="input.notes"
+              placeholder="e.g. the stage must be near the windows"
+            ></textarea>
+          </label>
+          <p class="muted wide">
+            {{ 'Photos are sent to the NVIDIA AI for analysis and are not saved.' | translate }}
+          </p>
+          <div class="actions wide">
+            <button class="button" type="submit">
+              {{ (busy() && !scan() ? 'Scanning… (up to 30 s)' : 'Scan my space') | translate }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    @if (scan(); as s) {
+      <section class="content-panel">
+        <h2>{{ 'Space analysis' | translate }}</h2>
+        <p>
+          <strong>{{ s.spaceType }}</strong>
+          @if (s.estimatedAreaM2) {
+            · {{ 'about' | translate }} {{ s.estimatedAreaM2 }} m²
+          }
+        </p>
+        <p *ngIf="s.summary">{{ s.summary }}</p>
+        @if (s.features.length) {
+          <h3>{{ 'What the AI sees' | translate }}</h3>
+          <ul>
+            <li *ngFor="let f of s.features">{{ f }}</li>
+          </ul>
+        }
+        @if (s.issues.length) {
+          <h3>{{ 'Watch out for' | translate }}</h3>
+          <ul>
+            <li *ngFor="let f of s.issues">{{ f }}</li>
+          </ul>
+        }
+        @if (s.tips.length) {
+          <h3>{{ 'Tips' | translate }}</h3>
+          <ul>
+            <li *ngFor="let t of s.tips">{{ t }}</li>
+          </ul>
+        }
+        <p class="muted">
+          {{
+            'An initial AI analysis from photos. Measure the space before you order.' | translate
+          }}
+        </p>
+        <div class="actions">
+          <button class="button" type="button" [disabled]="busy() || saved()" (click)="save()">
+            {{ (saved() ? 'Saved' : 'Save scan to event') | translate }}
+          </button>
+        </div>
+      </section>
+
+      <section class="content-panel">
+        <h2>{{ 'Before and after' | translate }}</h2>
+        <div class="compare">
+          <figure>
+            <figcaption>{{ 'Before: your space' | translate }}</figcaption>
+            <img [src]="photos()[0]" alt="Your space" />
+          </figure>
+          <figure>
+            <figcaption>{{ 'Placement plan on your photo' | translate }}</figcaption>
+            <div class="plan">
+              <img [src]="photos()[0]" alt="Your space with numbered placements" />
+              @for (r of rows(); track $index) {
+                <span
+                  class="pin"
+                  [style.left.%]="r.item.x * 100"
+                  [style.top.%]="r.item.y * 100"
+                  [title]="r.item.name"
+                  >{{ $index + 1 }}</span
+                >
+              }
+            </div>
+          </figure>
+          <figure>
+            <figcaption>{{ 'After: AI concept' | translate }}</figcaption>
+            @if (after()) {
+              <img [src]="after()" alt="AI concept of the finished space" />
+            } @else if (afterBusy()) {
+              <p class="muted">{{ 'Generating the after preview…' | translate }}</p>
+            } @else {
+              <p class="muted">{{ afterError() | translate }}</p>
+            }
+            <button
+              class="button button-light"
+              type="button"
+              [disabled]="afterBusy()"
+              (click)="makeAfter()"
+            >
+              {{ 'New after preview' | translate }}
+            </button>
+          </figure>
+        </div>
+        <p class="muted">
+          {{
+            'The after image is an AI concept of a similar space, not an edit of your photo.'
+              | translate
+          }}
+        </p>
+      </section>
+
+      @for (row of rows(); track $index) {
+        <section class="content-panel">
+          <h3>
+            <span class="pin static">{{ $index + 1 }}</span>
+            {{ row.item.name }} × {{ row.item.quantity }}
+            <span class="tag">{{ row.item.area | titlecase | translate }}</span>
+          </h3>
+          <p *ngIf="row.item.placement" class="muted">{{ row.item.placement }}</p>
+          <div class="product-grid" *ngIf="row.offers.length; else none">
+            <app-equipment-match-card
+              *ngFor="let offer of row.offers"
+              [offer]="offer"
+              [busy]="busy()"
+              [eventId]="input.eventId"
+              [dates]="input"
+              (add)="add($event)"
+              (requirement)="requirement($event)"
+            ></app-equipment-match-card>
+          </div>
+          <ng-template #none>
+            <p class="muted">{{ 'No matching product on the platform yet.' | translate }}</p>
+          </ng-template>
+        </section>
+      }
+    }
+  }
+</main>

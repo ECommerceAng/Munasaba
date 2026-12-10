@@ -141,7 +141,14 @@ export class MemberFiveDataService {
     const service = await firstValueFrom(this.api.getService(input.offeringId).pipe(timeout({ first: 5000 })));
     if (service.status !== 'active') throw new Error('This service is not accepting booking requests.');
     if ((await this.getCompany(service.companyId)).status !== 'approved') throw new Error('This provider is unavailable.');
-    if ((service.capacity && input.guestsCount > service.capacity) || (service.minimumGuests && input.guestsCount < service.minimumGuests)) throw new Error('The guest count is outside this offering’s limits.');
+    const customerBookings = await firstValueFrom(this.api.listBookings({ userId }).pipe(timeout({ first: 10000 })));
+    if (customerBookings.some(booking => booking.userId === userId && booking.serviceId === service.id &&
+      ['pending', 'confirmed', 'in-progress'].includes(booking.status))) {
+      throw new Error('You already have an active request for this listing. Track it in My Bookings before requesting it again.');
+    }
+    if ((service.type === 'venue' && service.capacity && input.guestsCount > service.capacity) ||
+      (service.type === 'catering' && service.minimumGuests && input.guestsCount < service.minimumGuests))
+      throw new Error('The guest count is outside this offering’s limits.');
     const blocks = await firstValueFrom(this.api.listAvailability());
     const requestedSlot = {serviceId: service.id, bookingDate: input.eventDate, startTime: input.startTime, endTime: input.endTime};
     if (serviceBlocked(blocks,requestedSlot) || bookingConflict(await firstValueFrom(this.api.listBookings()), requestedSlot)) throw new Error('This time is already reserved. Select another time.');
@@ -183,13 +190,25 @@ export class MemberFiveDataService {
   }
 
   async getMyBookings(userId: string): Promise<Booking[]> {
+    this.requireId(userId, 'users.id');
     if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('These bookings do not belong to your account.');
-    return this.listBookingViews({ userId });
+    const bookings = await this.listBookingViews({ userId });
+    return bookings.filter((booking) => booking.userId === userId);
+  }
+
+  async getActiveBookingServiceIds(userId: string): Promise<string[]> {
+    this.requireId(userId, 'users.id');
+    if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('These bookings do not belong to your account.');
+    const bookings = await firstValueFrom(this.api.listBookings({ userId }).pipe(timeout({ first: 10000 })));
+    return [...new Set(bookings
+      .filter(booking => booking.userId === userId && ['pending', 'confirmed', 'in-progress'].includes(booking.status))
+      .map(booking => booking.serviceId))];
   }
 
   async getSellerBookings(companyId: string): Promise<Booking[]> {
     await this.ownedServiceCompany(companyId);
-    return this.listBookingViews({ companyId });
+    const bookings = await this.listBookingViews({ companyId });
+    return bookings.filter((booking) => booking.companyId === companyId);
   }
 
   async updateBookingStatus(id: string, update: BookingStatusUpdate, changedBy: string): Promise<Booking | undefined> {
@@ -205,6 +224,7 @@ export class MemberFiveDataService {
     const now = new Date();
     if (update.status === 'cancelled' && new Date(`${current.bookingDate}T${current.startTime}`).getTime() <= now.getTime()) throw new Error('An event that has started cannot be cancelled.');
     if (update.status === 'confirmed' && (serviceBlocked(await firstValueFrom(this.api.listAvailability()), current) || bookingConflict(await firstValueFrom(this.api.listBookings()), current, current.id))) throw new Error('This time is already reserved.');
+    if (update.status === 'in-progress' && current.payment.status !== 'paid') throw new Error('The customer must complete demo payment before this booking can move in progress.');
     if (update.status === 'completed' && current.payment.status !== 'paid') throw new Error('Complete mock payment before recording completion.');
     if (update.status === 'completed' && new Date(`${current.bookingDate}T${current.endTime}`).getTime() > now.getTime()) throw new Error('The booking cannot be completed before its end time.');
     const history = [
@@ -380,10 +400,16 @@ export class MemberFiveDataService {
 
   private toBooking(booking: ApiBooking, service?: ApiService, companyName = booking.companyId): Booking {
     const packageSnapshot = booking.packageSnapshot;
+    const serviceComponents = Array.isArray(packageSnapshot['serviceItems'])
+      ? (packageSnapshot['serviceItems'] as { name?: string; price?: number }[]).map(item => `${item.name || 'Service'}${Number(item.price) > 0 ? ` · ${Number(item.price).toFixed(2)} JOD` : ''}`)
+      : [];
+    const equipmentComponents = Array.isArray(packageSnapshot['equipmentItems'])
+      ? (packageSnapshot['equipmentItems'] as { name?: string; quantity?: number; unitPrice?: number }[]).map(item => `${item.name || 'Equipment'} × ${item.quantity || 0}${Number(item.unitPrice) > 0 ? ` · ${(Number(item.unitPrice) * Number(item.quantity || 0)).toFixed(2)} JOD` : ''}`)
+      : [];
     return {
       id: booking.id,
       serviceId: booking.serviceId,
-      bookingType: service ? this.toViewKind(service.type) : 'service',
+      bookingType: service?.type === 'package' ? 'package' : service ? this.toViewKind(service.type) : 'service',
       offeringTitle: service?.name ?? booking.serviceId,
       companyId: booking.companyId,
       companyName,
@@ -395,6 +421,7 @@ export class MemberFiveDataService {
       location: [booking.location.city, booking.location.area, booking.location.address].filter(Boolean).join(', '),
       packageId: booking.packageId ?? undefined,
       packageName: String(packageSnapshot['name'] ?? '') || undefined,
+      packageComponents: [...serviceComponents, ...equipmentComponents],
       userId: booking.userId,
       eventId: booking.eventId ?? null,
       specialRequirements: booking.specialRequirements,

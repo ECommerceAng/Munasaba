@@ -30,6 +30,9 @@
             <span class="badge">تجريبي</span>
           }
         </p>
+        @if (order.orderStatus === 'confirmed' && order.payment.status !== 'paid') {
+          <p class="payment-waiting" role="status">لا يمكن بدء تجهيز أو شحن الطلب قبل تأكيد الدفع.</p>
+        }
         <div class="fields">
           <div>
             <label [for]="'status-' + order.id">حالة الطلب</label
