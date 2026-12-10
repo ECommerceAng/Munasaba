@@ -1,3 +1,4 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { ServiceReviewsService } from '../../../features/services/data-access/service-reviews.service';
 import { ProductReview } from '../../../features/marketplace/data-access/marketplace.models';
 import { ServiceWishlistService } from '../../../features/services/data-access/service-wishlist.service';
@@ -5,7 +6,7 @@ import { LanguageService } from '@core/i18n/language.service';
 import { SharedModule } from '@shared/shared-module';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
@@ -46,10 +47,11 @@ const HERO_PHOTOS: Record<OfferingKind, readonly HeroPhoto[]> = {
 @Component({
   selector: 'app-offering-workspace-page',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, SandboxPaymentDialog],
   templateUrl: './offering-workspace-page.html',
 })
 export class OfferingWorkspacePage implements OnInit, OnDestroy {
+  @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   readonly language = inject(LanguageService);
   kind: OfferingKind = 'service';
   view: WorkspaceView = 'listing';
@@ -698,9 +700,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.working()) return;
     this.working.set(true);
     try {
+      await this.paymentDialog.open(booking.totalPrice, async () => {
       const saved = await this.data.payBooking(booking.id);
       this.bookings.set(this.bookings().map(b => b.id === saved.id ? saved : b));
-      this.showToast('Mock payment completed.');
+      this.showToast('Sandbox payment completed.');
+      });
     } catch (e) { this.showToast(e instanceof Error ? e.message : 'Could not record payment.'); }
     finally { this.working.set(false);  }
   }

@@ -1,5 +1,6 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SharedModule } from '@shared/shared-module';
@@ -16,11 +17,12 @@ import { RentalTranslatePipe } from '../rental-translate.pipe';
 
 @Component({
   selector: 'app-rental-tracking',
-  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
+  imports: [SandboxPaymentDialog, SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
   templateUrl: './rental-tracking.html',
   styleUrl: './rental-details.scss',
 })
 export class RentalTracking {
+  @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly rentals = inject(RentalService);
@@ -68,8 +70,10 @@ export class RentalTracking {
     this.paying.set(true);
     this.paymentError.set('');
     try {
+      await this.paymentDialog.open(rentalPaymentSummary(rental).outstanding, async () => {
       const saved = await firstValueFrom(this.rentals.recordMockPayment(rental.id, rental.userId, phase));
       if (this.order()?.id === rental.id) this.order.set(saved);
+      });
     } catch (error) {
       this.paymentError.set(error instanceof Error && !(error instanceof HttpErrorResponse)
         ? error.message

@@ -29,7 +29,7 @@ describe('PayPal Sandbox result validation', () => {
     const sdk: PaypalSdk = {
       Buttons: (options) => {
         callbacks = options;
-        return { render: async () => {}, close: async () => {} };
+        return { isEligible: () => true, render: async () => {}, close: async () => {} };
       },
     };
     Object.defineProperty(window, 'paypal', { value: sdk, configurable: true });
@@ -77,6 +77,17 @@ describe('PayPal Sandbox result validation', () => {
 
   it('rejects a receipt for a different PayPal order', async () => {
     await expect(callbacks.onApprove({ orderID: 'OTHER-ORDER' }, actions)).rejects.toThrow();
+  });
+
+  it('uses hosted card checkout when card payment is selected', async () => {
+    component.ngOnDestroy();
+    const card = new PaypalButton();
+    card.container = new ElementRef(document.createElement('div'));
+    card.prepare = async () => 84.6;
+    card.fundingSource = 'card';
+    await card.ngAfterViewInit();
+    expect(callbacks.fundingSource).toBe('card');
+    card.ngOnDestroy();
   });
 
   it('reports cancellation without emitting a paid receipt', () => {

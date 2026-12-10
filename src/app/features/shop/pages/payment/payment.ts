@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, signal, ElementRef, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CheckoutService, money } from '../../data-access/checkout-service';
 import { Order } from '../../data-access/order';
@@ -18,6 +18,21 @@ export class Payment implements OnInit {
   readonly errorMessage = signal<string>('');
   conversionRate: number = shopConfig.paypalDemoUsdPerJod;
   readonly paypalOpen = signal<boolean>(false);
+  paymentMethod: 'card' | 'paypal' = 'card';
+  readonly paymentConfirmed = signal(false);
+  @ViewChild('paymentDialog') paymentDialog?: ElementRef<HTMLDialogElement>;
+
+  requestPayment(): void {
+    if (!this.isBusy() && this.orders().length > 0 && !this.canRecover) {
+      this.paymentDialog?.nativeElement.showModal();
+    }
+  }
+
+  confirmPayment(): void {
+    this.paymentDialog?.nativeElement.close();
+    this.paymentConfirmed.set(true);
+  }
+
   private readonly receipt = signal<PaypalReceipt | null>(null);
 
   constructor(

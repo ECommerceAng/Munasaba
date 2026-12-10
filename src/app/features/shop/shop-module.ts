@@ -1,3 +1,4 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { NgModule } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 
@@ -17,6 +18,6 @@ import { ShopPage } from './pages/shop-page';
 
 @NgModule({
   declarations: [ShopPage, MyOrders, OrderDetails, Cart, Checkout, Payment, OrderConfirmation],
-  imports: [SharedModule, RfqsModule, ShopRoutingModule, ShopLayout, PaypalButton, ManageOrders],
+  imports: [SandboxPaymentDialog, SharedModule, RfqsModule, ShopRoutingModule, ShopLayout, PaypalButton, ManageOrders],
 })
 export class ShopModule {}

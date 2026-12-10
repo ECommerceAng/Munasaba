@@ -7,7 +7,7 @@
   }
   @if (isLoading()) {
     <p role="status">جاري تحميل الطلب...</p>
-  } @else if (orders.length === 0) {
+  } @else if (orders().length === 0) {
     <div class="panel empty">
       <h2>لا يوجد طلب مجهّز للدفع</h2>
       <a routerLink="/shop/checkout" class="btn">إتمام الطلب أولًا</a>
@@ -48,13 +48,37 @@
           <button type="button" class="btn" (click)="complete()">
             إكمال تحديث الطلب دون دفع جديد
           </button>
-        } @else {
+        } @else if (paymentConfirmed()) {
+          <p>اضغط زر البطاقة أدناه لإدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان داخل نموذج PayPal، ثم راجع المبلغ وأكّد الدفع هناك. لا تُدخل بطاقة حقيقية.</p>
           <app-paypal-button
             [prepare]="preparePaypal"
+            [fundingSource]="paymentMethod"
             (approved)="approved($event)"
             (failed)="failed($event)"
             (cancelled)="cancelled()"
           />
+        }
+        @if (!isBusy() && !canRecover && !paymentConfirmed()) {
+          <label for="payment-method">طريقة الدفع التجريبي</label>
+          <select id="payment-method" [(ngModel)]="paymentMethod">
+            <option value="card">بطاقة بنكية تجريبية</option>
+            <option value="paypal">حساب PayPal تجريبي</option>
+          </select>
+          <p>بيانات البطاقة تُدخل في نموذج PayPal، ثم يظهر تأكيد الدفع النهائي. لا تُحفظ بيانات البطاقة هنا.</p>
+          <button type="button" class="btn" (click)="requestPayment()">متابعة إلى بيانات الدفع</button>
+        }
+        <dialog #paymentDialog aria-labelledby="payment-confirm-title" aria-describedby="payment-confirm-description">
+          <span class="payment-badge">PayPal Sandbox</span>
+          <h2 id="payment-confirm-title">هل تريد الدفع؟</h2>
+          <p class="payment-total" id="payment-confirm-description">المبلغ {{ total | number: '1.2-2' }} د.أ، بما يعادل {{ amountUsd | number: '1.2-2' }} USD وفق معامل التحويل التجريبي.</p>
+          <p>هذه تجربة PayPal Sandbox فقط. استخدم بطاقة تجريبية؛ لن يتم خصم أموال حقيقية.</p>
+          <div class="actions">
+            <button type="button" class="payment-primary" (click)="confirmPayment()">نعم، متابعة إلى بيانات الدفع</button>
+            <button type="button" class="payment-secondary" autofocus (click)="paymentDialog.close()">إلغاء</button>
+          </div>
+        </dialog>
+        @if (paymentConfirmed() && !paypalOpen() && !isBusy() && !canRecover) {
+          <button type="button" (click)="paymentConfirmed.set(false); errorMessage.set('')">تغيير طريقة الدفع</button>
         }
         <div class="actions"><a routerLink="/shop/checkout">العودة لمراجعة الطلب</a></div>
       </section>
