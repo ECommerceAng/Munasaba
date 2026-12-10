@@ -4,6 +4,7 @@ import { SharedModule } from '@shared/shared-module';
 import { of, Subject, throwError } from 'rxjs';
 import { AdminTransactionsService, MonitorTransaction } from '../data-access/admin-transactions.service';
 import { ManageTransactions } from './manage-transactions';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 describe('ManageTransactions', () => {
   const order: MonitorTransaction = { id: '1', kind: 'order', number: 'ORD-1', status: 'confirmed', paymentStatus: 'paid',
@@ -17,10 +18,25 @@ describe('ManageTransactions', () => {
   beforeEach(async () => {
     api = { load: vi.fn(() => of({ orders: { data: [order], failed: false }, rentals: { data: [rental], failed: false } })), get: vi.fn(() => of(order)) };
     await TestBed.configureTestingModule({ declarations: [ManageTransactions], imports: [SharedModule, FormsModule],
-      providers: [{ provide: AdminTransactionsService, useValue: api }],
+      providers: [{ provide: AdminTransactionsService, useValue: api }, { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } }],
     }).compileComponents();
   });
   function create() { const fixture = TestBed.createComponent(ManageTransactions); fixture.detectChanges(); return fixture; }
+  it('requires confirmed completed status for both purchase and rental reports', () => {
+    const fixture = create(); const page = fixture.componentInstance;
+    for (const transaction of [order, rental]) {
+      api.get.mockReturnValue(of(transaction)); page.view(transaction); expect(page.canExportReport).toBe(transaction.status === 'returned');
+      const completed = { ...transaction, status: 'completed' };
+      api.get.mockReturnValue(of(completed)); page.view(completed); fixture.detectChanges(); expect(page.canExportReport).toBe(true);
+      expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Download full report');
+      page.detailError.set('Could not verify'); expect(page.canExportReport).toBe(false);
+    }
+  });
+  it('opens the transaction type and status selected from the dashboard', () => {
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { queryParamMap: of(convertToParamMap({ kind: 'rental', status: 'returned' })) } });
+    const page = create().componentInstance;
+    expect(page.kind()).toBe('rental'); expect(page.status()).toBe('returned'); expect(page.filtered()).toEqual([rental]);
+  });
 
   it('sorts newest first and filters type, process, payment, and product snapshots', () => {
     const page = create().componentInstance;

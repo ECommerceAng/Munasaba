@@ -47,3 +47,7 @@ legend { font-weight: 600; margin-bottom: 1rem; }
 .customer-dialog input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @media (max-width: 500px) { .customer-dialog .edit-fields { grid-template-columns: 1fr; } }
 @media (max-width: 650px) { .heading, .status-actions { flex-direction: column; align-items: stretch; } .filters, .edit-fields { grid-template-columns: 1fr; } .summary { gap: .5rem; } .summary article { padding: .8rem; } .summary strong { font-size: 1.5rem; } .panel { padding: 1rem; } }
+
+.modal-close { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; padding: 0; border-color: transparent; background: transparent; color: var(--color-muted); font-size: 1.7rem; line-height: 1; }
+.modal-close:hover { background: var(--color-surface); color: var(--color-primary); }
+dialog header.heading { flex-direction: row; align-items: flex-start; }
