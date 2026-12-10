@@ -3,7 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": false
+    "analytics": "ddd24e68-2616-4e61-a5da-21fc44875332"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -35,6 +35,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "{tiny_face_detector,face_landmark_68,face_recognition}_model*",
+                "input": "node_modules/@vladmandic/face-api/model",
+                "output": "models"
               }
             ],
             "styles": [
@@ -51,8 +56,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "14kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"

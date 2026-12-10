@@ -1,0 +1,84 @@
+<main class="page-shell">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'My account' | translate }}</span>
+      <h1>
+        {{
+          (view === 'support'
+            ? 'Contact inbox'
+            : view === 'contracts'
+              ? 'Rental contracts'
+              : 'Notifications'
+          ) | translate
+        }}
+      </h1>
+      <p *ngIf="view === 'notifications'">
+        {{
+          'Your latest request statuses. Updates refresh every 30 seconds while this page is open.'
+            | translate
+        }}
+      </p>
+    </div>
+    <div class="actions">
+      <button class="button button-light" (click)="refresh()" [disabled]="loading()">
+        {{ 'Refresh' | translate }}</button
+      ><button *ngIf="view === 'notifications'" class="button button-light" (click)="read()">
+        {{ 'Mark all as read' | translate }}
+      </button>
+    </div>
+  </header>
+  <p class="notice" *ngIf="loading()">{{ 'Loading…' | translate }}</p>
+  <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
+  @if (view === 'support') {
+    <section class="content-panel">
+      <article class="cycle-row" *ngFor="let m of messages()">
+        <div>
+          <h2>{{ m.title }}</h2>
+          <p>{{ content(m).name }} · {{ content(m).email }}</p>
+          <p style="white-space: pre-wrap">{{ content(m).text }}</p>
+          <small>{{ m.createdAt | date: 'medium' }}</small>
+        </div>
+        <button *ngIf="!m.isRead" class="button button-light" (click)="readMessage(m.id)">
+          {{ 'Mark as read' | translate }}
+        </button>
+      </article>
+      <p *ngIf="!loading() && !messages().length">{{ 'No contact messages yet.' | translate }}</p>
+    </section>
+  } @else if (view === 'contracts') {
+    <section class="content-panel">
+      <p>{{ 'Contracts retain the terms accepted with each rental request.' | translate }}</p>
+      <article class="cycle-row" *ngFor="let r of rentals()">
+        <div>
+          <h2>{{ r.rentalNumber }}</h2>
+          <p>{{ r.startDate }} — {{ r.endDate }}</p>
+          <p>
+            {{ 'Refundable deposit' | translate }}: {{ r.securityDeposit | money }} ·
+            {{ r.depositStatus | translate }}
+          </p>
+          <p>
+            {{ 'Accepted terms' | translate }}: {{ r.contract?.termsVersion }} ·
+            {{ r.contract?.accepted ? ('Accepted' | translate) : ('Pending' | translate) }}
+          </p>
+        </div>
+        <a class="button button-light" [routerLink]="['/rentals/orders', r.id]">{{
+          'View contract and rental' | translate
+        }}</a>
+      </article>
+      <p *ngIf="!loading() && !rentals().length">{{ 'No rental contracts yet.' | translate }}</p>
+    </section>
+  } @else {
+    <section class="content-panel">
+      <a class="cycle-row" *ngFor="let row of rows()" [routerLink]="row.path"
+        ><div>
+          <strong>{{ row.title }}</strong>
+          <p>
+            {{ row.status | translate }}
+            <span *ngIf="!row.read" class="tag">{{ 'New' | translate }}</span>
+          </p>
+        </div>
+        <span class="muted">{{ row.date | date: 'mediumDate' }} ↗</span></a
+      >
+      <p *ngIf="!loading() && !rows().length">{{ 'No account updates yet.' | translate }}</p>
+    </section>
+  }
+</main>

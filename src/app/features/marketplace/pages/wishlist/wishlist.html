@@ -1,0 +1,13 @@
+<main class="page-shell">
+  <header class="page-heading"><div><span class="eyebrow">{{ 'PAGE 09' | translate }}</span><h1>{{ 'Wishlist' | translate }}</h1><p>{{ 'Products saved for later.' | translate }}</p></div><a class="button button-light" routerLink="/marketplace/products">{{ 'Browse products' | translate }}</a></header>
+  <p class="notice" *ngIf="loading()">{{ 'Loading your wishlist…' | translate }}</p>
+  <p class="notice error" *ngIf="message()">{{ message() | translate }}</p>
+  <section class="product-grid">
+    <article class="product-card" *ngFor="let product of products()">
+      <img [src]="getImage(product)" [alt]="product.name">
+      <div class="product-body"><h2>{{ product.name }}</h2><p>{{ (product.offerType === 'rent' ? product.dailyRentalPrice : product.salePrice) | currency:'JOD':'code' }}{{ product.offerType === 'rent' ? (' / day' | translate) : '' }}</p><a class="button" [routerLink]="['/marketplace/products', product.id]">{{ 'View product' | translate }}</a> <button class="button button-danger" type="button" (click)="remove(product)">{{ 'Remove' | translate }}</button></div>
+    </article>
+  </section>
+  <section class="content-panel" *ngIf="services().length"><h2>{{ 'Saved services, venues and catering' | translate }}</h2><article class="cycle-row" *ngFor="let s of services()"><div><h3>{{ s.title }}</h3><p>{{ s.companyName }} · {{ s.priceFrom | money }}</p></div><div class="actions"><a class="button button-light" [routerLink]="[servicePath(s),s.id]">{{ 'View details' | translate }}</a><button class="button button-light" (click)="removeService(s.id)">{{ 'Remove' | translate }}</button></div></article></section>
+  <p class="empty-state" *ngIf="!loading() && !products().length && !services().length && !message()">{{ 'Your wishlist is empty.' | translate }}</p>
+</main>

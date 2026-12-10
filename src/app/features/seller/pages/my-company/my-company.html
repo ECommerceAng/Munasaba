@@ -1,0 +1,104 @@
+<section class="seller-page container">
+  <h1>My company</h1>
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else {
+    @if (company(); as c) {
+      <div class="status status-{{ c.status }}">
+        <strong>Status: {{ c.status }}</strong>
+        @switch (c.status) {
+          @case ('pending') {
+            <p>Your company is waiting for admin approval.</p>
+          }
+          @case ('approved') {
+            <p>Your company is live. <a [routerLink]="['/companies', c.id]">View public profile</a></p>
+          }
+          @case ('rejected') {
+            <p>Reason: {{ c.rejectionReason || 'No reason given.' }} Fix the details and save to send it for review again.</p>
+          }
+          @case ('suspended') {
+            <p>Your company is suspended. Please contact support.</p>
+          }
+        }
+      </div>
+    } @else {
+      <p class="muted">You don't have a company profile yet. Fill in the form to create one. It will be reviewed by the admin.</p>
+    }
+
+    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="name">Company name *</label>
+          <input id="name" type="text" formControlName="name" />
+        </div>
+        <div class="form-field">
+          <label for="businessType">Business type</label>
+          <select id="businessType" formControlName="businessType" [attr.disabled]="true">
+            <option value="equipmentOwner">Equipment owner</option>
+            <option value="serviceProvider">Service provider</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="description">Description * (at least 20 characters)</label>
+        <textarea id="description" rows="4" formControlName="description"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="email">Email *</label>
+          <input id="email" type="email" formControlName="email" />
+        </div>
+        <div class="form-field">
+          <label for="phone">Phone *</label>
+          <input id="phone" type="tel" formControlName="phone" />
+        </div>
+        <div class="form-field">
+          <label for="city">City *</label>
+          <input id="city" type="text" formControlName="city" />
+        </div>
+        <div class="form-field">
+          <label for="address">Address</label>
+          <input id="address" type="text" formControlName="address" />
+        </div>
+        <div class="form-field">
+          <label for="open">Opens at</label>
+          <input id="open" type="time" formControlName="open" />
+        </div>
+        <div class="form-field">
+          <label for="close">Closes at</label>
+          <input id="close" type="time" formControlName="close" />
+        </div>
+        <div class="form-field">
+          <label for="logo">Logo URL</label>
+          <input id="logo" type="url" formControlName="logo" placeholder="https://…" />
+        </div>
+        <div class="form-field">
+          <label for="coverImage">Cover image URL</label>
+          <input id="coverImage" type="url" formControlName="coverImage" placeholder="https://…" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="gallery">Gallery (one image URL per line)</label>
+        <textarea id="gallery" rows="3" formControlName="gallery"></textarea>
+      </div>
+
+      @if (form.touched && form.invalid) {
+        <p class="error-text">Please fill the required fields (*).</p>
+      }
+      @if (message()) {
+        <p class="success-text">{{ message() }}</p>
+      }
+      @if (error()) {
+        <p class="error-text">{{ error() }}</p>
+      }
+
+      <button class="btn" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : company() ? 'Save changes' : 'Create company' }}
+      </button>
+    </form>
+  }
+</section>

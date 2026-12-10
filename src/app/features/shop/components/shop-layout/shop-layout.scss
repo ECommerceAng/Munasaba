@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+.shop-screen {
+  background: var(--color-surface);
+  min-height: 75vh;
+  padding-block: 24px 64px;
+  line-height: 1.7;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+nav a {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--color-text);
+}
+nav a:hover,
+nav a.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+h1 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4vw, 36px);
+}
+.preview-notice {
+  color: var(--color-muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.navigation-only {
+  min-height: 0;
+  padding-block: 12px 0;
+}
+.navigation-only nav {
+  margin: 0;
+}

@@ -1,11 +1,33 @@
 <footer class="footer">
-  <div class="container footer-inner">
-    <span>© {{ year }} Munasaba</span>
-    <nav>
-      <a routerLink="/">Home</a>
-      <a routerLink="/venues">Venues</a>
-      <a routerLink="/services">Services</a>
-      <a routerLink="/shop">Shop</a>
-    </nav>
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a routerLink="/home">Munasaba.</a>
+      <p>{{ 'Thoughtful plans. Beautiful occasions.' | translate }}</p>
+      <small>{{ 'Everything your event needs, brought together.' | translate }}</small>
+    </div>
+    <div>
+      <h3>{{ 'Explore' | translate }}</h3>
+      <a routerLink="/marketplace/products">{{ 'Equipment' | translate }}</a
+      ><a routerLink="/venues">{{ 'Venues' | translate }}</a
+      ><a routerLink="/services">{{ 'Services' | translate }}</a
+      ><a routerLink="/catering">{{ 'Catering' | translate }}</a>
+    </div>
+    <div>
+      <h3>{{ 'Our community' | translate }}</h3>
+      <a routerLink="/companies">{{ 'Companies' | translate }}</a
+      ><a routerLink="/packages">{{ 'Packages' | translate }}</a
+      ><a routerLink="/about">{{ 'About us' | translate }}</a
+      ><a routerLink="/account/register">{{ 'Join the community' | translate }}</a>
+    </div>
+    <div>
+      <h3>{{ 'Here to help' | translate }}</h3>
+      <a routerLink="/contact">{{ 'Contact us' | translate }}</a
+      ><a routerLink="/marketplace/search">{{ 'Search' | translate }}</a>
+      <p>{{ 'From your first idea to your final detail.' | translate }}</p>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© {{ year }} Munasaba. {{ 'footer.rights' | t }}</span
+    ><span>{{ 'Made for moments that matter.' | translate }}</span>
   </div>
 </footer>

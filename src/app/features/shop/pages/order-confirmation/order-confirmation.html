@@ -1,0 +1,32 @@
+<app-shop-layout title="تأكيد الطلب">
+  @if (isLoading) {
+    <p role="status">جاري التحقق من الطلب...</p>
+  } @else if (errorMessage) {
+    <p class="notice error" role="alert">{{ errorMessage }}</p>
+  } @else if (isPaid) {
+    <section class="panel">
+      <h2 class="success">تم تأكيد طلبك</h2>
+      <p>حُفظت نتيجة الدفع التجريبي عبر PayPal. تقدر تتابع كل طلب من صفحة التفاصيل.</p>
+      @for (order of orders; track order.id) {
+        <div class="list-item">
+          <div>
+            <h3>
+              <bdi>{{ order.orderNumber }}</bdi>
+            </h3>
+            <p>{{ order.totalPrice | number: '1.2-2' }} د.أ</p>
+          </div>
+          <a class="btn btn-outline" [routerLink]="['/shop/orders', order.id]">تفاصيل الطلب</a>
+        </div>
+      }
+      <div class="actions">
+        <a routerLink="/shop/orders" class="btn">كل طلباتي</a
+        ><a routerLink="/shop/cart">العودة للسلة</a>
+      </div>
+    </section>
+  } @else {
+    <div class="panel">
+      <h2>لا يوجد طلب مدفوع للتأكيد</h2>
+      <a routerLink="/shop/payment" class="btn">العودة للدفع</a>
+    </div>
+  }
+</app-shop-layout>

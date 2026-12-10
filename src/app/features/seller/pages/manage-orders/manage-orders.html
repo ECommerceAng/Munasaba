@@ -1,0 +1,66 @@
+<app-shop-layout title="إدارة طلبات الشركة">
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
+  }
+  @if (successMessage()) {
+    <p class="success" role="status">{{ successMessage() }}</p>
+  }
+  @if (isLoading()) {
+    <p role="status">جاري تحميل طلبات الشركة...</p>
+  } @else {
+    <h2>{{ companyName() }}</h2>
+    @for (order of orders(); track order.id) {
+      <article class="panel">
+        <div class="row">
+          <h2>
+            <bdi>{{ order.orderNumber }}</bdi>
+          </h2>
+          <strong>{{ order.totalPrice | number: '1.2-2' }} د.أ</strong>
+        </div>
+        <p>المستخدم رقم {{ order.userId }} — {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
+        <ul>
+          @for (item of order.items; track $index) {
+            <li>{{ item.productName }} × {{ item.quantity }}</li>
+          }
+        </ul>
+        <p>{{ order.deliveryAddress.city }}، {{ order.deliveryAddress.street }}</p>
+        <p>
+          الدفع {{ order.payment.status }}
+          @if (order.payment.isMock) {
+            <span class="badge">تجريبي</span>
+          }
+        </p>
+        <div class="fields">
+          <div>
+            <label [for]="'status-' + order.id">حالة الطلب</label
+            ><select
+              [id]="'status-' + order.id"
+              [(ngModel)]="selectedStatus[order.id]"
+              [disabled]="isBusy()"
+            >
+              @for (status of nextStatuses(order); track status) {
+                <option [value]="status">{{ labels[status] || status }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label [for]="'delivery-' + order.id">موعد التسليم</label
+            ><input
+              [id]="'delivery-' + order.id"
+              type="date"
+              [(ngModel)]="deliveryDates[order.id]"
+              [disabled]="isBusy()"
+            />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" (click)="save(order)" [disabled]="isBusy()">
+            حفظ التحديث
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <div class="panel empty"><p>لا توجد طلبات لهذه الشركة.</p></div>
+    }
+  }
+</app-shop-layout>

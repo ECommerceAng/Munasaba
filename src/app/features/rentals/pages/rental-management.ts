@@ -27,7 +27,7 @@ export class RentalManagement {
   protected readonly locale = inject(RentalLanguageService);
   private readonly companyId = signal('');
   private readonly reservations = signal<StockReservation[]>([]);
-  protected readonly isDemo = this.route.snapshot.data['demo'] === true;
+  protected readonly isDemo = false;
   protected readonly isCalendar = this.route.snapshot.data['calendar'] === true;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
@@ -63,7 +63,7 @@ export class RentalManagement {
       const profile = this.auth.profile();
       const isApprovedEquipmentOwner = profile?.role === 'equipmentOwner' &&
         (profile.status === 'approved' || profile.status === 'active');
-      const companyId = this.isDemo ? '1' : isApprovedEquipmentOwner && profile
+      const companyId = isApprovedEquipmentOwner && profile
         ? await firstValueFrom(this.rentals.findEquipmentCompanyId(profile.id))
         : undefined;
       if (!companyId) {

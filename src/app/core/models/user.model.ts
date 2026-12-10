@@ -8,7 +8,13 @@ export type RegisterRole = Exclude<UserRole, 'admin'>;
 export const SUPPLIER_ROLES: UserRole[] = ['equipmentOwner', 'serviceProvider'];
 
 export interface Address {
-  [key: string]: unknown;
+  id: string;
+  label: string; // e.g. Home, Work
+  city: string;
+  street: string;
+  details: string; // building, floor, notes
+  phone: string;
+  isDefault: boolean;
 }
 
 export interface AppUser {
@@ -25,23 +31,29 @@ export interface AppUser {
   cart: unknown[];
   preferences: { language: string; currency: string };
   createdAt: string;
+  /** true after the user entered the 6-digit email code */
+  emailVerified?: boolean;
+  /** 128 numbers from face-api.js (NOT a photo). Empty/missing = face login off. */
+  faceDescriptor?: number[];
+  /** WebAuthn (fingerprint / Windows Hello) credential ids. */
+  biometricCredentials?: { id: string; device: string; createdAt: string }[];
 }
 
 export interface Company {
   id: string;
   ownerId: string; // users.id
   name: string;
-  businessType: string;
+  businessType: 'equipmentOwner' | 'serviceProvider' | string;
   description: string;
   logo: string;
   coverImage: string;
   email: string;
   phone: string;
-  location: Record<string, unknown>;
+  location: { city?: string; address?: string };
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   documents: unknown[];
-  gallery: unknown[];
-  businessHours: Record<string, unknown>;
-  rejectionReason: string;
+  gallery: string[]; // image URLs
+  businessHours: { open?: string; close?: string };
+  rejectionReason: string | null;
   createdAt: string;
 }

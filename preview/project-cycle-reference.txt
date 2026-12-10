@@ -1,0 +1,2072 @@
+PAGE 1
+ هاد بریف المشروع بدي منك تشرحلي یاه بالتفصیل الممل و تبین كل یوزر ایش لازم یطلع عنده
+صفحات بالزبط و ایش یبین عنده و ایش ما یبین
+، والمشروع أكبر من مجرد موقعSmart Event Planning & E-Commerce Marketplace أمل، قرأت البریف كامل، وهو عبارة عن
+لتنظیم الحفلات أو متجر إلكتروني؛ لأنه یجمع بین البیع، والتأجیر، وحجز الخدمات، وإدارة المناسبات، وإدارة الشركات، والذكاء الاصطناعي في منصة
+واحدة.
+، وأحددلك كل یوزر شو لازم یشوفPermissions  والـRoles  والـFrontend  والـBusiness Logic رح أشرحلك المشروع من ناحیة الـ
+، وشو الصفحات والأزرار اللي بتظهر عنده واللي ما لازم تظهر عنده، وكیف كل الیوزرز بتعاملوا معDashboard  والـSidebar  والـNavbar بالـ
+بعض.
+البریف یحتوي على:
+.Routes  أو أسماء الـDashboard  البریف حدد الوظائف والصفحات المطلوبة، لكنه ما حدد بالتفصیل صلاحیات كل زر أو شكل كلملاحظة مهمة:
+لذلك رح أمیز بین المتطلبات الموجودة بالبریف وبین اقتراحاتي لتنظیم المشروع ومنع تداخل الصلاحیات.
+. فكرة المشروع بشكل عام1
+. شخص، وهو بحاجة إلى قاعة وكراسي وطاولات وإضاءة ومصور وبوفیه ودیكور150 تخیلي إنه عندنا شخص بده یعمل حفل تخرج لـ
+بدل ما یتواصل مع كل شركة بشكل منفصل، یدخل على موقعك ویقدر ینظم الحفل كامل من مكان واحد.
+وبالمقابل، عندنا شركات تمتلك معدات مثل الكراسي والطاولات والشاشات، ولكنها مش بحاجة تستخدم كل المعدات طوال السنة، فبتقدر تعرضها للبیع أو
+التأجیر على الموقع.
+وعندنا شركات ثانیة ما بتبیع معدات، لكنها بتقدم خدمات، مثل التصویر وتنظیم الحفلات وتجهیز الطعام.
+الموقع هو الوسیط اللي بجمع كل الأطراف مع بعض. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+الصفحات المقترحة
+59
+صفحة أساسیة
+أنواع الحسابات
+4
+ رئیسیة بالإضافة للزائرRoles
+الخصائص الذكیة والإضافیة
+31
+Feature
+أقسام الصفحات
+11
+Page Groups
+Smart_Event_Pl...
+Document
+
+PAGE 2
+Smart Event Marketplace
+المنصة الرئیسیة
+Customer
+شراء وتأجیر وحجز
+وتنظیم المناسبات
+Equipment Owner
+بیع وتأجیر المعدات
+وإدارة المخزون
+Service Provider
+تقدیم الخدمات
+وإدارة الحجوزات
+Admin
+مراقبة وإدارة
+المنصة بالكامل
+Roles . أنواع المستخدمین2
+.، وهو زائر غیر مسجل بالموقعGuest  رئیسیة بالبریف، بالإضافة إلىRoles عندك أربع
+ — العمیلCustomer
+.الشخص اللي بده یشتري أو یستأجر معدات أو یحجز خدمات أو ینظم مناسبة
+ — مالك المعداتEquipment Owner
+.شركة أو صاحب معدات بده یعرض منتجاته للبیع أو التأجیر ویدیر المخزون والطلبات
+ — مقدم الخدماتService Provider
+.شركة أو شخص بقدم خدمة مثل التصویر أو تنظیم الحفلات أو الدیكور أو تأجیر القاعات أو الطعام
+ — مدیر النظامAdmin
+.الشخص المسؤول عن مراقبة المنصة والمستخدمین والشركات والمنتجات والطلبات والتقاریر
+ — الزائرGuest
+.شخص دخل الموقع بدون تسجیل دخول، یقدر یتصفح المحتوى العام، لكن حسب التنظیم المقترح ما بقدر ینفذ عملیات شراء أو حجز بدون حساب
+الأدوار الأربعة الأساسیة ووظائفها موضحة في الصفحة الثانیة من البریف. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+Service Provider وEquipment Owner  الفرق الأساسي بین2.1
+.هاي من أهم النقاط اللي لازم تكون واضحة قبل ما تبدأي تكتبي الكود
+Equipment OwnerService Provider
+یمتلك منتجات ومعداتیقدم خدمات
+یبیع المنتجاتیستقبل حجوزات الخدمات
+یؤجر المعداتیحدد مواعید تقدیم الخدمة
+
+PAGE 3
+:مثلاً
+.Equipment Owner  طاولة، هاي100 كرسي و500 شركة عندها
+.Service Provider شركة بتوفر مصورین وتصویر فیدیو للحفلات، هاي
+شركة عندها معدات وبتقدم خدمات بنفس الوقت، البریف ما حدد بشكل صریح كیف رح تسجل. اقتراحي تدعمي مستقبلاً إمكانیة امتلاك الشركة أكثر من
+، بدل ما تضطري تكرري حساب الشركة.Business Capability  أو أكثر منRole
+Authentication . التسجیل وتسجیل الدخول3
+37  — رقمRegister صفحة
+أول ما الیوزر یدخل على التسجیل، لازم یحدد نوع الحساب.
+Create your account
+Choose your account type
+Customer
+Plan events, shop and book services
+Equipment Owner
+Sell and rent your equipment
+Service Provider
+Offer services and receive bookings
+تصور مقترح لشكل اختیار نوع الحساب
+ بالتسجیل العام؛ لأنه ما بصیر أي شخص یسجل ویعطي حاله صلاحیات مدیر النظام.Admin ما لازم یظهر خیار
+البیانات المطلوبة حسب نوع الحساب
+هاي الحقول توزیع مقترح مبني على احتیاجات البریف:
+Inventory عندهAvailability Calendar عنده
+Purchase Orders یدیرService Bookings یدیر
+Rental Orders یدیرPackages یدیر
+عنده كمیات متوفرةعنده مواعید وقدرة على تنفیذ الخدمات
+مثال: شركة كراسي وطاولاتمثال: شركة تصویر وتنظیم حفلات
+الحقلCustomerEquipment OwnerService Provider
+Full Name✓✓✓
+Email✓✓✓
+Password✓✓✓
+Confirm Password✓✓✓
+Phone Number✓✓✓
+Company Name—✓✓
+Business Type—✓✓
+Company Description—✓✓
+Locationاختیاري✓✓
+Company Logo—✓✓
+Service Categories——✓
+Equipment Categories—✓—
+
+PAGE 4
+شو بصیر بعد التسجیل؟
+Register
+Customer
+Equipment Owner /
+Service Provider
+Active Account Pending Approval
+Admin Review
+Approved Not Approved
+. بالبریفAdmin  ما علیه موافقةCustomer الـ
+ یراجع حساباتهم ویوافق علیهم قبل تفعیل الحساب. Admin  لازم الـService Provider  والـEquipment Owner لكن الـ
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+: لكل حسابAccount Status أنصحك تعملي
+، یظهر إلها صفحة مثل:Pending لو كانت الشركة
+.Your account is under review
+.وما بقدر صاحبها یضیف منتجات منشورة أو یستقبل طلبات وحجوزات لحد ما یتم تفعیل حسابه
+36  — رقمLogin صفحة
+، مش الیوزر یختار صلاحیاتهBackend صفحة تسجیل الدخول تكون مشتركة بین الجمیع، والنظام هو اللي یحدد نوع الیوزر من البیانات الراجعة من الـ
+أثناء تسجیل الدخول.
+Account Statusمعناها
+Pendingالحساب بانتظار موافقة الإدارة
+Activeالحساب فعال
+Rejectedطلب التسجیل مرفوض
+Suspendedالحساب موقوف من الإدارة
+RoleLogin الصفحة اللي أنصح یروح علیها بعد
+Customerhome/
+Equipment Ownerseller/dashboard/
+Service Providerprovider/dashboard/
+
+PAGE 5
+ مثل المشروع السابق. تفاصیل طریقة تطبیقهم مش موجودة بالبریفFingerprint وFace Login وفي ملاحظة بالبریف إنه تسجیل الدخول یدعم
+ للبصمة أو التحقق المحلي من الوجه، حسب المطلوب منWebAuthn الحالي، ولازم تكون مرتبطة بطریقة مصادقة آمنة ومدعومة من الجهاز، مثل
+المدرب.
+ — الزائر غیر المسجلGuest .4
+.هذا الیوزر هدفك إنه یتعرف على المنصة ویتصفحها، وبعدین تشجعیه یعمل حساب
+Guest  عندNavbar شكل الـ
+EVENTSLoginSign Up
+HomeEquipmentServicesVenuesCateringCompaniesPackagesAboutContact
+الصفحات اللي بقدر یشوفها
+ موجودة بالبریف، والسماح للزائر بتصفحها بدون تسجیل هو تقسیم الصلاحیات المقترح. Marketplace هاي الصفحات العامة وصفحات تصفح الـ
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+؟Guest شو ما لازم یظهر عند
+My Profile
+My Orders
+My Rentals
+My Bookings
+My Events
+My Addresses
+Adminadmin/dashboard/
+Pending Companypending-approval/
+رقمPageشو بشوف فیها؟
+1Homeأقسام الموقع والعروض والخدمات
+2About Usمعلومات عن المنصة
+3Contact Usمعلومات التواصل والأسئلة الشائعة
+4Companies Listingجمیع الشركات المنشورة
+5Company Profileالملف العام للشركة
+6Products Listingالمنتجات المتوفرة للبیع والتأجیر
+7Product Detailsتفاصیل المنتجات والأسعار
+8Compare Productsمقارنة المنتجات
+10Advanced Searchالبحث والفلترة
+16Services Listingقائمة الخدمات
+17Service Detailsتفاصیل الخدمة
+20Venues Listingالقاعات والأماكن
+21Venue Detailsتفاصیل القاعة
+23Catering Listingشركات الطعام
+24Catering Detailsتفاصیل الطعام والأسعار
+36Loginتسجیل الدخول
+37Registerإنشاء حساب
+
+PAGE 6
+My Reviews
+ الشخصیةNotifications
+Company Dashboard
+Admin Dashboard
+، وبعد تسجیلLogin ، أنصحك تخلیها ظاهرة للزائر، لكن بس یكبس علیها تطلبي منه یعملBook Now وRent Now وBuy Now بالنسبة لأزرار
+الدخول یرجع لنفس المنتج أو الخدمة.
+هیك ما بتخسري العمیل من البدایة.
+ — العمیلCustomer .5
+.هذا أهم یوزر بالمشروع؛ لأنه رح یستخدم معظم صفحات المنصة، وهو المستفید الأساسي من خصائص الذكاء الاصطناعي
+ عنده أربع وظائف رئیسیة:Customer الـ
+Customer  الخاص بالـNavbar  الـ5.1
+EVENTS
+HomeEquipmentServicesVenuesCateringCompaniesPackagesAI Planner
+My Profile
+My Orders
+My Rentals
+My Bookings
+My Events
+My Addresses
+My Reviews
+Logout
+. بعد تسجیل الدخولProfile Dropdown  والـNavbar تصور مقترح للـ
+ ویظهر بدلها حساب الیوزر والسلة والمفضلة والإشعارات.Register وLogin رح تختفي أزرار
+Event ؛ لأنه ما عنده منتجات یدیرها أو طلبات عملاء یستقبلها، لكنه بحاجة إلىSeller Dashboard  مش بحاجة إلىCustomer الـ
+ لإدارة مناسباته.Management Dashboard
+ والصفحات العامة بالتفصیلCustomer . شرح صفحات الـ6
+1  — صفحةHome Page 6.1
+.هاي الصفحة مشتركة بین الزائر والعمیل، وممكن الشركات تتصفحها أیضاً
+ بهذا الشكل:Home Page أنصح یكون ترتیب الـ
+EVENTSHome · Equipment · Services
+Buying
+.شراء المنتجات والمعدات
+Renting
+.استئجار معدات لفترة محددة
+Booking
+.حجز القاعات والخدمات والطعام
+Event Planning
+.AI تنظیم مناسبة كاملة بمساعدة
+
+PAGE 7
+Plan Your Perfect Event
+.Everything your event needs, in one place
+?What are you looking for
+Explore Categories
+EquipmentVenuesServicesCatering
+Featured Equipment
+ChairsSound SystemsDecorations
+Products for SaleView All
+Equipment for RentView All
+Featured VenuesView All
+Popular ServicesView All
+Catering & FoodView All
+Event PackagesView All
+Featured CompaniesView All
+Plan Your Event With AI
+wezoree.com
+
+
+PAGE 8
+Smart recommendations for your next event
+Customer Reviews & Testimonials
+Footer · About · Contact · Quick Links
+،AI  لازم تحتوي على المنتجات للبیع والإیجار، والخدمات والقاعات والطعام والبكجات والشركات الممیزة والعروض والتقییمات والـHome Page الـ
+زي ما هو مطلوب بالبریف. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+2  — صفحةAbout Us 6.2
+.صفحة تعریفیة عن المنصة
+محتواها: فكرة المشروع، أهداف المنصة، كیف بتساعد العملاء والشركات، الفرق بین الشراء والتأجیر، وكیف الذكاء الاصطناعي بساعد في تنظیم
+المناسبات.
+.Join as a Company  وزرStart Planning ممكن یكون فیها زر
+ما فیها عملیات إدارة أو بیانات خاصة بالمستخدمین.
+3  — صفحةContact Us 6.3
+:Contact Form فیها
+.Send Message  وزرFAQs  والأسئلة الشائعةPhone وEmail وتحت الفورم أو بجانبه معلومات التواصل،
+.Login أنصح بإظهار بیانات الاسم والإیمیل تلقائیاً إذا كان الیوزر عامل
+4  — صفحةCompanies Listing 6.4
+.Service Providers  أوEquipment Owners تعرض كل الشركات المعتمدة والمنشورة على الموقع، سواء كانت
+Explore Companies
+...Search companies
+Elite Equipment
+Equipment Owner
+Amman · 4.8 ★
+Products 120
+View Profile
+Elegant Events
+Service Provider
+Irbid · 4.9 ★
+Services 15
+View Profile
+.أسماء وبیانات افتراضیة لتوضیح التصمیم
+ تعرض الاسم واللوغو وصورة الغلاف والوصف والموقع ونوع الشركة والتقییم وعدد المنتجات أو الخدمات.Company Card كل
+ الشركات غیر المعتمدة أو الموقوفة، أرباح الشركة، بیانات المخزون الداخلیة، أو الطلبات الخاصة بالشركة.ما لازم یظهر:
+Fieldالنوع
+NameText
+EmailEmail
+SubjectText
+MessageTextarea
+
+
+PAGE 9
+5  — صفحةCompany Profile 6.5
+. للشركة، وبتختلف محتویاتها حسب نوع الشركةPublic Profile هاي الصفحة بتكون
+ ما لازمService Provider  فاضیة إذا الشركة ما عندها خدمات، وصفحةServices  ما لازم تعرضEquipment Owner الفرق إنه صفحة
+ إذا ما عندها معدات.For Rent وFor Sale تعرض
+. الأولى العمیل بشوفها، والثانیة صاحب الشركة بعدل فیها بیاناته.Company Profile Management وهاي الصفحة غیر
+ — المنتجات والمعداتEquipment Marketplace .7
+.هذا القسم خاص بالمنتجات اللي ممكن تنباع أو تتأجر
+Product Categories 7.1
+:حسب الصفحة الثالثة من البریف، المعدات مقسمة إلى سبع فئات رئیسیة
+Furniture & Venue Setup
+.كراسي، طاولات، كنب، مكاتب استقبال، أثاث المعارض
+سماعات، مایكروفونات، أنظمة صوت، إضاءة مسرح وإضاءة دیكوریة.Sound & Lighting
+.، بروجكترات وشاشات عرض تفاعلیةLED شاشاتScreens & Display Devices
+.مسارح، منصات، أجنحة معارض وحواجزStages & Exhibitions
+.دیكورات، أقواس، خلفیات تصویر وزینة حفلاتDecoration & Styling
+Elite Equipment
+Equipment Owner · Jordan
+4.8 ★
+OverviewFor SaleFor RentPackagesGalleryReviews
+Equipment & Products
+.تظهر المعدات وأسعار البیع والتأجیر والكمیات المتاحة
+اضغطي على نوع الشركة لتشوفي الفرق بین الصفحتین.
+Equipment Owner Service Provider
+pinterest.com
+
+
+PAGE 10
+.Photo Boothكامیرات، حوامل تصویر، أجهزة بث مباشر وPhotography Equipment
+.خیام، مولدات كهرباء، تدفئة، تبرید وأرضیات مؤقتةOther Equipment
+ الموجودة، مش كل شركة تنشئ تصنیف رئیسيCategories ، والشركة لما تضیف منتج تختار من الـAdmin  لازم یدیرها الـCategories هاي الـ
+جدید من عندها. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+6  — صفحةProducts Listing 7.2
+.صفحة فیها كل المنتجات من الشركات المختلفة
+.Sorting وSearch Bar ،Products Grid ،Filter Sidebar لازم تحتوي على
+الفلاتر المطلوبة:
+ لازم تعرض صورة المنتج، الاسم، اسم الشركة، السعر، نوع العرض، التقییم والتوفر.Product Card كل
+7  — صفحةProduct Details 7.3
+.Offer Type هاي من أهم صفحات المشروع، لأنها بتختلف حسب
+في ثلاث حالات للمنتج:
+Filterأمثلة
+CategoryFurniture, Lighting, Screens
+Offer TypeFor Sale, For Rent, Both
+Price RangeJOD 500–10
+LocationAmman, Irbid
+Companyاسم الشركة
+RatingStars & Above 4
+Availability Dateالتاریخ المطلوب
+Sort ByLowest Price, Top Rated, Popular
+Elegant Event Chair
+Elite Equipment Company
+4.8 ★★★★★
+Condition: Excellent
+Available Stock: 100
+JOD 25
+Sale price per chair
+JOD / day 2
+Add to CartBuy Now
+Rental Calculator
+Quantitychairs 10
+Rental durationdays 3
+For Sale For Rent Both
+
+
+PAGE 11
+شو یظهر حسب نوع المنتج؟
+غیر هیك، الصفحة لازم تعرض تفاصیل المنتج ومواصفاته وحالته وصوره واسم الشركة ومنتجات مشابهة.
+Product Reviews & Social Engagement
+.، مش بس النجومSocial Media في متطلب مهم جداً بالبریف، وهو إن تقییم المنتجات یكون أشبه بتفاعل
+Reviews & Community4.8 ★
+Ahmad
+★★★★★
+.The chairs were excellent and arrived on time
+Likes 12 Reply 
+Elite Equipment · Seller
+!Thank you for your feedback
+...Write a commentPost
+ . ومشاركة التجاربWritten Reviews  والـRatings  والـReactions  أوLikes  والـReplies  والـComments لازم تدعمي الـ
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+أنصح إنه الیوزر المسجل یقدر یتفاعل ویعلق، لكن التقییم المعتمد للمنتج یكون من عمیل اشترى أو استأجر المنتج فعلیاً. وصاحب الشركة یقدر یرد على
+التعلیقات الخاصة بمنتجاته بدون ما یقدر یعدل تقییم العمیل.
+8  — صفحةCompare Products 7.4
+.العمیل یحدد أكثر من منتج ویقارن بینهم
+Rental total (before extra fees)JOD 60
+Check Availability / Rent Now
+.جربي تغیري نوع العرض والكمیة وعدد الأیام. البیانات افتراضیة، والحاسبة للتوضیح فقط
+العنصرSaleRentBoth
+Sale Price✓—✓
+Daily Rental Price—✓✓
+Weekly Rental Price—✓✓
+Quantity✓✓✓
+Buy Now✓—✓
+Add to Cart✓حسب قواعد السلة✓
+Rent Now—✓✓
+Start Date—✓✓
+End Date—✓✓
+Rental Terms—✓✓
+Security Deposit—حسب المنتجحسب المنتج
+Availability Calendar—✓✓
+Reviews✓✓✓
+المواصفاتProduct AProduct BProduct C
+CompanyCompany ACompany BCompany C
+Sale PriceJOD 25JOD 30JOD 28
+
+PAGE 12
+.هاي بیانات افتراضیة، والغرض منها توضیح فكرة المقارنة
+ یحلل الخیارات بناءً على احتیاجات العمیل ویشرحله لیش واحد أنسب من الثاني، مش شرط الأرخص یكونAI  عشان الـAI Compare ممكن تضیفي زر
+الأفضل.
+9  — صفحةWishlist 7.5
+.تظهر فیها المنتجات والخدمات اللي العمیل حفظها بالمفضلة
+ للمنتجات المعروضة للبیع.Add to Cart ، وممكنRemove from Wishlist وView Details  یظهرCard في كل
+ الخاصة فیه فقط.Wishlist كل یوزر یشوف الـ
+10  — صفحةAdvanced Search 7.6
+.Products هي صفحة البحث الشامل، مش بس البحث عن
+Graduation party
+AllProductsServicesCompaniesVenuesCatering
+Search results · Filters · Sort by relevance
+.البحث لازم یقدر یرجع منتجات وخدمات وشركات، والنتائج تكون قابلة للفلترة والترتیب حسب السعر والتقییم والشهرة
+ — نظام تأجیر المعداتRental Management .8
+.انتبهي هون إنه في جهتین لنظام التأجیر
+ هو اللي بستقبل الطلب وبوافق علیه أو برفضه وبیدیر عملیة تسلیم المعداتEquipment Owner  هو اللي بطلب یستأجر معدات، والـCustomer الـ
+واسترجاعها.
+كیف تتم عملیة التأجیر؟
+البریف یطلب وجود موافقة أو رفض للطلب، لكن ترتیب الدفع بالنسبة للموافقة مش محدد. الترتیب فوق اقتراحي لتجنب الدفع النهائي قبل التأكد من قبول الطلب.
+11  — صفحةRental Details 8.1
+Rental PriceJOD 2JOD 3JOD 1.5
+Available Quantity10020050
+ConditionExcellentNewGood
+Rating4.84.94.2
+Product Details
+.Rent Now العمیل یختار المنتج ویضغط
+Rental Details
+.یحدد التواریخ والكمیة ویحسب التكلفة
+Availability Check
+.النظام یفحص توفر المعدات بالفترة المطلوبة
+Rental Checkout
+.مراجعة البیانات والعنوان والرسوم
+Submit Rental Request
+.إرسال الطلب للشركة
+Company Approval
+.الشركة تقبل الطلب أو ترفضه
+Payment & Delivery
+.استكمال الدفع التجریبي وتسلیم المعدات حسب السیاسة
+Active Rental
+.المعدات مع العمیل خلال فترة التأجیر
+Return & Completion
+.إرجاع المعدات وفحصها وإنهاء الطلب
+1
+2
+3
+4
+5
+6
+7
+8
+9
+
+PAGE 13
+:العمیل یشوف فیها
+ إن وجدت، شروطSecurity Deposit اسم المنتج والشركة، سعر الإیجار، تاریخ البدایة، تاریخ النهایة، عدد الأیام، الكمیة، رسوم التوصیل، قیمة التأمین
+التأجیر، والتكلفة الإجمالیة.
+12  — صفحةRental Checkout 8.2
+.تكون صفحة مراجعة قبل إرسال الطلب
+.Confirm Rental Request فیها المنتجات والكمیات والتواریخ والتكالیف ومعلومات العمیل وعنوان التوصیل، وزر
+13  — صفحةRental Confirmation 8.3
+.بعد إرسال الطلب تظهر رسالة تأكید مع رقم الطلب والشركة والمنتج والمدة والتكلفة والحالة
+ بشكل نهائي.Confirmed إذا الطلب بانتظار موافقة الشركة، لازم ما تكتبي للعمیل إن التأجیر
+.Rental request submitted successfully. Pending company approval :الأصح
+14  — صفحةMy Rentals 8.4
+.صفحة تعرض كل طلبات التأجیر الخاصة بالعمیل
+15  — صفحةRental Order Details 8.5
+. یشوف كل تفاصیل طلب التأجیر، بالإضافة لتتبع الطلب ومعلومات الدفع والتسلیم والإرجاع وشروط العقدView Details لما یضغط
+حالات الطلب المقترحة:
+My Rentals
+AllPendingActiveCompleted
+RNT-001#Active
+Event Chairs 50
+December 14–12
+JOD 300View Details
+RNT-002#Pending
+LED Screen
+December 22–20
+JOD 150View Details
+RNT-003#Completed
+Sound System
+December 3–1
+JOD 200View Details
+.أمثلة توضیحیة على حالات الطلبات
+Statusالمعنى
+Pendingبانتظار الموافقة
+Approvedالشركة وافقت
+Rejectedالشركة رفضت
+Paidتم الدفع التجریبي
+Deliveredتم تسلیم المعدات
+Activeفترة التأجیر جاریة
+Return Dueاقترب موعد الإرجاع
+Returnedتم إرجاع المعدات
+Completedتم إغلاق الطلب
+
+PAGE 14
+ ولكنApproved ؛ لأنه ممكن یكون الطلبDelivery Status  وعنPayment Status  عنRental Status في التطبیق الفعلي، أنصح تفصلي
+.Payment Pending
+ بالتأجیرBusiness Logic أهم
+30  دیسمبر، وعمیل ثاني بده یستأجر بنفس الفترة، بكون متاح للعمیل الثاني15  إلى10  كرسي من70  كرسي، وفي عمیل استأجر100 إذا الشركة عندها
+كرسي فقط.
+.Overbooking  كرسي بنفس الفترة، لأنه رح یصیر50 ما بصیر تسمحي للعمیل الثاني یستأجر
+كمان ما بصیر تحذفي الكراسي المؤجرة نهائیاً من المخزون؛ لأنها رح ترجع بعد انتهاء فترة التأجیر.
+البریف یشدد على منع تداخل الحجوزات والتحقق من الكمیات، وحساب التكلفة ومتابعة تواریخ التسلیم والإرجاع. وفیه ملاحظة بخصوص معالجة الإرجاع
+المبكر حسب سیاسة التأجیر. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+ — حجز الخدماتServices Marketplace .9
+.Product  هون مشService الـ
+.Service ، لكن خدمة تصویر حفل لمدة أربع ساعات تعتبرProduct مثلاً، الكامیرا نفسها
+16  — صفحةServices Listing 9.1
+:تعرض أنواع الخدمات التالیة
+ أیضاً. Navbar البریف بعتبر القاعات والطعام جزءاً من الخدمات، لكنه خصص إلهم صفحات مستقلة، فالأفضل یظهروا كأقسام مستقلة بالـ
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+Cancelledتم إلغاء الطلب
+Inventory Availability
+إجمالي المخزون100
+7030
+ReservedAvailable
+9
+ 10
+ 11
+ 12
+ 13
+ 14
+ 15
+ 16
+Customer A
+Customer B
+70 Chairs
+30 Chairs max.
+December
+Service Categoryأمثلة
+Event Planningتنظیم أعراس ومؤتمرات وحفلات
+Decoration & Designتصمیم الدیكور والكوشة
+Photographyتصویر فوتوغرافي وفیدیو
+Sound & Lightingتركیب وتشغیل الصوت والإضاءة
+Transport & Deliveryنقل وتركیب وفك المعدات
+Venue Bookingحجز الأماكن والقاعات
+Cateringالطعام والضیافة
+
+PAGE 15
+17  — صفحةService Details 9.2
+Professional Event Photography
+Provided by Elite Photography
+4.9 ★From 150 JOD
+Available Packages
+BasicJOD 150
+hours · Photography 2
+PremiumJOD 250
+hours · Photography & Video 4
+LuxuryJOD 400
+Full event coverage
+Book Service
+.تصور افتراضي لصفحة تفاصیل خدمة تصویر
+لازم یظهر اسم الخدمة ومقدم الخدمة والوصف والصور والسعر والبكجات والمناطق اللي بقدم فیها الخدمة والتواریخ المتوفرة والتقییمات.
+.Booking ، لأن العملیة الأساسیة هونSale/Rent Type  كأنه منتج عادي، كمیة المخزون، أوAdd to Cart :ما یظهر
+18  — صفحةService Booking 9.3
+:العمیل یحدد
+ المسؤول عن هاي الخدمة.Service Provider  والطلب بروح إلىSubmit Booking Request بعدها یضغط
+19  — صفحةMy Bookings 9.4
+.تعرض حجوزات العمیل وحالة كل حجز
+ للفصل بینهم:Tabs أنصح تجمعي فیها حجوزات الخدمات والقاعات والطعام، مع
+candidstudios.net
+Fieldالوصف
+Serviceالخدمة المختارة
+Event Typeنوع المناسبة
+Event Dateتاریخ المناسبة
+Locationموقع المناسبة
+Number of Guestsعدد الأشخاص
+Packageالبكج المختار
+Notesمتطلبات إضافیة
+
+PAGE 16
+My Bookings
+AllServicesVenuesCatering
+. واحد حسب نوع الحجزDynamic Component هیك ما بتحتاجي تعملي ثلاث صفحات مختلفة لمتابعة الحجوزات، وبتقدري تستعملي
+ — حجز القاعات والأماكنVenues Marketplace .10
+. والمواعیدAmenities وCapacity القاعات تعتبر نوعاً متخصصاً من الخدمات؛ لأنها بحاجة إلى بیانات إضافیة مثل
+20  — صفحةVenues Listing 10.1
+.تعرض قاعات الأعراس وقاعات الاجتماعات والمؤتمرات والفنادق والمعارض والأماكن الخارجیة
+الفلاتر: الموقع، السعر، السعة، نوع المناسبة، المرافق والتاریخ المتاح.
+21  — صفحةVenue Details 10.2
+تحتوي على اسم القاعة وصور المكان والوصف والموقع والسعة والسعر والمواعید المتوفرة وشروط الحجز والتقییمات، بالإضافة إلى الخدمات والمعدات اللي
+بتوفرها القاعة.
+.Catering  شخص، وعندها مواقف سیارات وتكییف ومسرح وشاشات وخدمة200 مثلاً قاعة تتسع لـ
+لازم العمیل یعرف شو مشمول بالسعر وشو لازم یحجزه بشكل منفصل.
+22  — صفحةVenue Booking 10.3
+.العمیل یحدد تاریخ المناسبة، وقت البدایة والنهایة، عدد الحضور والمتطلبات الإضافیة
+ شخص. ولازم یتأكد من عدم وجود حجز آخر300  شخص، ما بصیر یسمح النظام بحجزها لمناسبة فیها200  إذا القاعة سعتها مهم:Validation
+.متعارض مع الوقت المحدد
+ المسؤول عن القاعة.Service Provider الطلب بروح إلى الـ
+ بالصفحة السادسة من البریف. Venues Marketplace الصفحات الثلاث ومتطلباتها مذكورة في جدول
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+ — حجز الطعام والضیافةCatering Pages .11
+Photography
+Service
+Pending
+Royal Hall
+Venue
+Confirmed
+Premium Buffet
+Catering
+Completed
+15
+
+PAGE 17
+23  — صفحةCatering Listing 11.1
+.تعرض شركات الطعام والبوفیهات والحلویات والمشروبات والقهوة والضیافة والوجبات الفردیة
+24  — صفحةCatering Details 11.2
+. وصور الطعام والأسعار وسعر الشخص والحد الأدنى للطلب والبكجات والتواریخ المتاحةMenu الصفحة تعرض اسم الشركة والـ
+25  — صفحةCatering Booking 11.3
+. وعدد الضیوف والتاریخ وموقع التوصیل والملاحظات الخاصة مثل وجود أشخاص عندهم حساسیة من أنواع طعام معینةMenu العمیل یختار الـ
+ جدید.Role ، مشCatering  بنوعService Booking  یعتبرCatering الـ
+ — إدارة المناسباتEvent Planning .12
+. عاديE-Commerce هذا الجزء هو اللي بمیز مشروعك عن أي
+ ویجمع كل شيء متعلق بالمناسبة داخلها.Event الفكرة إنه العمیل ما یضل عنده طلبات متفرقة، وإنما ینشئ
+26  — صفحةCreate Event 12.1
+Create New Event
+Event Name
+Graduation Party
+Event Type
+Graduation
+Event Date
+25/12/2026
+15
+Catering Booking
+Menu Package
+Basic Buffet — 8 JOD / person
+Premium Buffet — 12 JOD / person
+Luxury Buffet — 18 JOD / person
+Number of guests100
+Estimated catering cost
+JOD 1,200
+.مثال تفاعلي لحساب التكلفة قبل التوصیل والرسوم الإضافیة
+
+
+PAGE 18
+Number of Guests
+150
+Budget (JOD)
+2500
+Location
+Irbid, Jordan
+Description
+...Graduation celebration for 150 guests
+Upload venue image (optional)
+Create Event
+ . بالبریفCreate Event هاي الحقول مأخوذة من متطلبات صفحة
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+.Plan With AI  أوPlan Manually بعد إنشاء المناسبة ممكن یظهر للعمیل خیار
+27  — صفحةMy Events 12.2
+.تعرض جمیع المناسبات اللي أنشأها العمیل
+ تعرض اسم المناسبة، نوعها، صورتها، التاریخ، عدد الضیوف، المیزانیة وحالة التخطیط.Event Card كل
+.Create New Event وDelete Event وEdit Event وView Details والأزرار المطلوبة أو المقترحة هي
+ واحد یحتوي على عدد كبیر من الطلبات والحجوزات.Event  جدید لكل طلب. ممكنEvent انتِ مش بحاجة تعملي 
+28  — صفحةEvent Details 12.3
+.Customer برأیي هاي أهم صفحة بالمشروع من ناحیة الـ
+Graduation Party
+December · 150 Guests · Irbid 25
+Planning
+Budget Used72%
+OverviewRequirementsBookingsBudgetScheduleTeamReports
+Event Resources
+Venue
+Royal Hall
+Confirmed
+Equipment
+Chairs 150
+Confirmed
+Photography
+Premium Package
+Pending
+Catering
+Meals 150
+Confirmed
+Lighting
+Not selected
+Missing
+Total Budget
+JOD 2,500
+Committed Cost
+JOD 1,800
+Remaining Budget
+JOD 700
+Requirements Ready
+10 / 6
+
+PAGE 19
+.AI Event AssistantFind missing items and optimize your budget
+.Event Management Dashboard  معEvent Details مثال مقترح لدمج
+Budget وBookings وServices وEquipment وRequirements وOverview  مثلTabs هاي الصفحة ممكن تحتوي على
+.Reports وDocuments وTeam وScheduleو
+ المذكور كمان بالخصائص الإضافیة في آخر البریف.Event Management Dashboard وبهیك بتغطي
+29  — صفحةEvent Requirements 12.4
+. لكل احتیاجات المناسبةChecklist العمیل بعمل
+ كاملة بناءً على نوع المناسبة وعدد الأشخاص.Checklist  یولدلهAI  یدویاً أو یطلب من الـRequirement ممكن العمیل یضیف
+.Event ، ولما العمیل یشتري أو یحجز یتم ربط الطلب بالـFind Service  أوFind Equipment  یكون عنده زرRequirement بعدین كل
+ لا تعني إنه تم حجزه أو شراؤه؛ هي مجرد حاجة مخطط إلها.Requirements مهم جداً: إضافة عنصر إلى
+ — عملیة الشراءE-Commerce .13
+. هي صفحات المتجر الإلكتروني35  إلى30 الصفحات من
+30  — صفحةShopping Cart 13.1
+.Checkout فیها المنتجات المختارة، الصور، الكمیات، الأسعار، التكلفة، زر زیادة وتقلیل الكمیة، حذف المنتج، والانتقال إلى
+؛Rental Checkout  عنPurchase Checkout البریف یسمح بعرض معلومات التأجیر داخل السلة حسب قواعدها. لكن أنصحك كبدایة تفصلي
+لأنه التأجیر بحاجة إلى تواریخ وموافقة شركة وتأمین وإرجاع.
+31  — صفحةCheckout 13.2
+. ومعلومات العمیل وعنوان التوصیل والتكالیف النهائیة، وممكن اختیار ربط الطلب بمناسبة موجودةOrder Summary فیها
+32  — صفحةPayment 13.3
+. حقیقيPayment Gateway ، یعني مش مطلوبMock Payment البریف طالب
+.Pending  أوFailed  أوSuccess بتعملي واجهة تحاكي عملیة الدفع وتنتج حالات مثل
+ما في داعي تجمعي أو تخزني بیانات بطاقات بنكیة حقیقیة.
+33  — صفحةOrder Confirmation 13.4
+.تظهر بعد نجاح إنشاء الطلب والدفع المطلوب
+.Continue Shopping  أوView Order فیها رسالة نجاح ورقم الطلب والتكلفة والمنتجات وزر
+Event Requirements
+Planning checklist8 / 4
+guests 150
+chairs 150
+tables 15
+meals 150
+hours 4
+system 1
+package 1
+package 1
+.جربي تحدید الاحتیاجات المنجزة. في المشروع الفعلي لازم ترتبط العناصر بالطلبات والحجوزات
+Book event venue
+Rent chairs
+Rent tables
+Book catering
+Book photographer
+Rent sound system
+Rent lighting
+Book decoration
+
+PAGE 20
+34  — صفحةMy Orders 13.5
+.تعرض طلبات الشراء الخاصة بالعمیل فقط
+كل طلب فیه رقمه وتاریخه والشركة والمبلغ وحالة الطلب.
+35  — صفحةOrder Details 13.6
+.تعرض المنتجات والكمیات والأسعار والشركة ومعلومات الدفع والتوصیل
+مراحل الطلب المقترحة:
+✓
+Placed
+✓
+Confirmed
+✓
+Processing
+4
+Shipped
+5
+Delivered
+My Bookings وMy Rentals وMy Orders الفرق بین
+ مختلف.Business Logic ما تدمجیهم كلهم باسم واحد بدون تمییز؛ لأن كل واحد عنده
+Customer Account Pages .14
+38  — صفحةMy Profile 14.1
+.تعرض الاسم والإیمیل ورقم الهاتف والصورة الشخصیة وإمكانیة تعدیل البیانات وتغییر كلمة المرور
+ممكن تعرض ملخص بسیط عن الطلبات والحجوزات والتأجیر والمناسبات، مع روابط لكل صفحة.
+39  — صفحةMy Addresses 14.2
+.العمیل یضیف أكثر من عنوان مثل عنوان المنزل وعنوان العمل ومواقع المناسبات
+.Set Default Address وDelete وEdit وAdd ویقدر یعمل
+40  — صفحةMy Reviews 14.3
+.تعرض التقییمات اللي كتبها العمیل على المنتجات والخدمات والشركات
+یقدر یعدل تقییماته أو یحذفها حسب سیاسة الموقع.
+ما بقدر یعدل تقییمات أي عمیل ثاني.
+ — صاحب المعداتEquipment Owner .15
+.Seller Dashboard  من ناحیة الـRole هسا ننتقل لأهم
+هذا الیوزر صاحب شركة عندها معدات وبدها تبیعها أو تأجرها.
+Sidebar  والـDashboard  شكل الـ15.1
+SELLER
+PORTAL
+Dashboard
+Dashboard
+Welcome, Equipment Owner
+My OrdersMy RentalsMy Bookings
+منتجات اشتراهامعدات استأجرهاخدمات حجزها
+الكمیة والسعرالكمیة والمدةالموعد والبكج
+توصیل نهائيتسلیم وإرجاعتنفیذ الخدمة
+المنتج یصبح للعمیلالمنتج یرجع للشركةلا یوجد منتج بالضرورة
+
+PAGE 21
+My Products
+Sales Orders
+Rental
+Requests
+Inventory
+Availability
+Packages
+RFQ Requests
+Contracts
+Reports
+AI Tools
+Company
+Profile
+Logout
+Sales
+JOD 3,200
+Rental Revenue
+JOD 1,450
+Products
+85
+Active Rentals
+12
+Revenue Overview
+Recent Rental Requests
+Chairs · Pending 50
+LED Screen · Approved
+Sound System · Returned
+. داخل لوحة الإدارةCustomer  الخاص بالـNavbar  ما لازم یكون عنده نفس الـEquipment Owner الـ
+ وإشعارات خاصة بالشركة.Topbar وSidebar  مستقل، یحتوي علىSeller Layout الأفضل یكون عنده
+Equipment Owner  الصفحات المطلوبة عند15.2
+Manage وManage Services  اللي ببیع ویؤجر معدات فقط. لو الشركة بتقدم خدمات أیضاً ممكن تظهر إلهاEquipment Owner هذا التقسیم للـ
+.Bookings
+41  — صفحةDashboard Home 15.3
+:تعرض إحصائیات الشركة نفسها، مثل
+رقم الصفحةPageتظهر؟
+41Dashboard Home✓
+42Manage Products✓
+43Manage Rentals✓
+44Inventory Management✓
+45Manage Services—
+46Manage Bookings—
+47Availability Calendar✓
+48Manage Orders✓
+49Financial Reports✓
+50Company Profile Management✓
+Total Sales
+JOD 5,240
+Rental Revenue
+JOD 2,100
+Total Products
+Currently Rented
+
+PAGE 22
+.Low Stock Alerts وUpcoming Returns وRecent Orders وTop Requested Products ویظهر فیها
+ إیرادات الشركات الثانیة، عدد كل المستخدمین على المنصة، أرباح المنصة بالكامل، أو بیانات المنافسین الداخلیة.ما لازم تظهر:
+42  — صفحةManage Products 15.4
+.كل المنتجات الخاصة بالشركة فقط
+.Add New Product من هون عنده زر
+Add Product Form
+.Manage Products  داخلForm  مستقل أوRoute هاي الصفحة ممكن تكون
+120
+35
+Pending Orders
+8
+Rental Requests
+12
+Sales & Rental Revenue
+بیانات افتراضیة توضح شكل التقریر
+0 JOD
+1.5K JOD
+3K JOD
+4.5K JOD
+6K JOD
+Jul Aug Sep Oct Nov
+Sales Rentals
+ProductOffer TypeStockStatusActions
+Event ChairBoth100ActiveEdit / Delete
+LED ScreenRent5ActiveEdit / Delete
+Round TableSale30ActiveEdit / Delete
+MicrophoneRent10DraftEdit / Publish
+Add New Product
+Upload product images
+AI Seller Assistant · Enhance Image · Check Condition
+Product Name
+Enter product name
+Description
+Enter description
+CategoryCondition
+
+PAGE 23
+:بناءً على نوع العرض، الحقول تتغیر
+ فقط من حقول التسعیر.Sale Price : یظهرSale
+.: تظهر أسعار التأجیر والتواریخ والشروطRent
+.: تظهر معلومات البیع والتأجیر مع بعضBoth
+ . وتحدیث الصور والأسعار والكمیات ونوع العرضDelete وEdit وAdd والبریف طالب
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+43  — صفحةManage Rentals 15.5
+.هاي الصفحة خاصة بطلبات تأجیر المعدات اللي وصلته من العملاء
+Rental Requests
+Request #RNT-024Pending
+Event Chairs 150
+ApproveReject
+.مثال على طلب تأجیر وارد للشركة
+حسب حالة الطلب تتغیر الأزرار.
+FurnitureExcellent
+Quantity
+100
+Location
+Irbid
+Offer Type
+SaleRentBoth
+Sale Price (JOD)
+25
+Daily Rental Price
+JOD 2
+Weekly Rental Price
+JOD 12
+Security Deposit
+JOD 10
+Delivery Fee
+JOD 5
+Rental Terms
+...Enter rental, cancellation and return conditions
+Set Availability Periods
+Save DraftPublish Product
+. لتشوفي الحقول اللي لازم تظهر وتختفيOffer Type غیري
+CustomerAhmad
+Rental DatesDecember 27–25
+Requested Quantity150
+Available Quantity200
+Total Rental CostJOD 900
+Rental StatusActions
+PendingApprove / Reject
+ApprovedView Details / Prepare Equipment
+
+PAGE 24
+. یعید فحص توفر الكمیة قبل الموافقة، لأنه ممكن یكون وصل طلب ثاني بنفس الوقتBackend ، لازم الـApprove لما الشركة تعمل
+.Notification ولما توافق الشركة، حالة الطلب عند العمیل تتحدث ویصله
+44  — صفحةInventory Management 15.6
+.Manage Products هاي غیر
+ لإدارة الكمیات وحالة المعدات.Inventory Management  لإدارة بیانات المنتج المعروضة على الموقع، أماManage Products
+:مثلاً
+Event Chairs Inventory
+original units 500
+Available250
+Rented150
+Sold70
+Maintenance30
+. حالات إضافیة أنصح تدعمیها، خصوصاً إن البریف طالب تتبع حالة المعدات قبل وبعد التأجیرDamaged وMaintenance
+ لتحدید قطعة المعدات وتتبع تسلیمها وإرجاعها وموقعهاBarcode  أوQR Code  یدعم إمكانیة استعمالSmart Inventory Feature وكمان في
+وحالتها. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+47  — صفحةAvailability Calendar 15.7
+.تقویم یوضح للشركة الأیام اللي معداتها فیها محجوزة والكمیات المتوفرة بكل فترة
+December 2026
+SunMonTueWedThuFriSat
+12345
+6789101112
+13141516171819
+20212223242526
+2728293031
+Rental bookingsLimited availability
+.لازم صاحب الشركة یقدر یختار المنتج اللي بده یشوف تقویمه، مش كل المعدات تكون محجوزة لمجرد إنه في منتج واحد مؤجر
+48  — صفحةManage Orders 15.8
+.هاي لإدارة طلبات البیع، مش التأجیر
+تعرض رقم الطلب والعمیل والمنتجات والكمیة والسعر وحالة الدفع والتوصیل.
+ReadyMark as Delivered
+ActiveView Rental Details
+ReturnedInspect Equipment
+InspectedComplete Rental
+EquipmentAvailableRentedSoldMaintenance
+Chairs2501507030
+Tables6025105
+Screens5311
+
+PAGE 25
+.Delivered  ثمShipped  ثمProcessing والشركة تقدر تحدث حالة الطلب، مثلاً
+49  — صفحةFinancial Reports 15.9
+ والمنتجات الأكثر طلباً وعدد الطلبات والإیجارات المكتملة والملغاةRental Revenue وSales Revenue التقاریر المطلوبة للشركة تشمل
+والإیرادات حسب الفترة.
+ كاقتراح إضافي.Export Excel وExport PDF ممكن تضیفي فلاتر حسب التاریخ والمنتج ونوع العملیة، وأزرار
+50  — صفحةCompany Profile Management 15.10
+.Gallery وEmail وPhone وLocation وDescription وCover Image وLogo وEdit Company Name فیها
+.5  العامة رقمCompany Profile التعدیلات اللي یعملها هون تظهر على صفحة
+ الشركة أو حالة اعتمادها من الإدارة.Role ما بقدر یعدل
+؟Equipment Owner  شو ما لازم یظهر عند15.11
+ الخاصة بالعمیل، ولاMy Rentals  أوMy Events  الخاصة بطلبات الشراء الشخصي أوMy Orders  أوCustomer Cart ما لازم یظهر عنده
+.Approve Companies  أوAdmin Reports  أوManage Users
+. إذا حسابه مخصص فقط لبیع وتأجیر المعداتManage Bookings وManage Services كمان ما یظهر
+ تلقائیاً.Customer  لمشاهدة الموقع العام، بدون إعطائه صلاحیاتVisit Marketplace ممكن یكون عنده زر
+ — مقدم الخدماتService Provider .16
+.Components ، لكن تقدري تعیدي استخدام نفس التصمیم والـEquipment Owner  مستقل منطقیاً عنDashboard هذا الیوزر عنده
+ الخاص فیهSidebar  الـ16.1
+PROVIDER
+PORTAL
+Dashboard
+My Services
+My Venues
+Catering Menus
+Booking
+Requests
+Availability
+Packages
+Gallery
+RFQ Requests
+Reports
+AI Tools
+Company Profile
+Provider Dashboard
+Total Bookings
+48
+Pending
+8
+Revenue
+JOD 4,500
+Rating
+5 / 4.9
+Upcoming Bookings
+Wedding Photography
+December · 10:00 AM 12
+Graduation Event
+December · 05:00 PM 25
+Popular Services
+Premium Event Package
+beautyandbeardphotography.com
+
+PAGE 26
+. مشCatering  تظهر فقط إذا الشركة بتوفر خدماتCatering Menus تظهر فقط إذا الشركة بتوفر قاعات، وMy Venues :ملاحظة مهمة
+ضروري یظهروا لكل مقدم خدمة.
+ الصفحات المطلوبة16.2
+Dashboard Home 16.3
+Completed وUpcoming Events وConfirmed Bookings وPending Bookings وTotal Bookings وTotal Services فیه
+.Average Rating وRevenue وCancelled Bookings وBookings
+. إذا الشركة ما بتبیع أو تؤجر معداتCurrent Equipment Rentals  أوTotal Equipment Sold ما یظهر
+45  — صفحةManage Services 16.4
+.كل الخدمات الخاصة بالشركة
+. والحذف أو إلغاء النشر ممكن تضیفیهم ضمن الإدارة، مع منع حذف خدمة مرتبطة بحجز فعال بطریقة تكسرEdit Service وAdd Service عنده
+بیاناته.
+Add Service Form
+Covered وService Scope وPricing Type وPrice وPhotos وDescription وCategory وService Name یحتوي على
+.Packages وAvailability وLocations
+: مرنPricing Type أنصح یكون الـ
+ بهذه الدقة، فهذا اقتراح لتجنب استعمال نفس وحدة التسعیر لكل الخدمات.Pricing Types البریف ما حدد
+ — جزء إضافي داخل إدارة الخدماتManage Venues 16.5
+.إذا مقدم الخدمات عنده قاعات، لازم یقدر یضیف قاعاته ویعدلها
+رقم الصفحةPageتظهر؟
+41Dashboard Home✓
+42Manage Products—
+43Manage Rentals—
+44Inventory Management—
+45Manage Services✓
+46Manage Bookings✓
+47Availability Calendar✓
+48Manage Orders—
+49Financial Reports✓
+50Company Profile Management✓
+ServiceCategoryPriceBookings
+Wedding PhotographyPhotographyJOD 15012
+Full Event PlanningOrganizationJOD 5008
+Wedding DecorationDecorationJOD 30015
+الخدمة المناسبPricing Type
+PhotographyPer Hour / Per Event
+CateringPer Person
+VenuePer Hour / Per Day / Per Event
+DecorationPer Package
+Event PlanningPer Event
+Delivery أو حسب المسافةFixed Price
+
+PAGE 27
+: یحتوي علىAdd Venue
+Description ،Location ،Capacity ،Price ،Amenities ،Available Dates ،Booking Terms،، الصور، Venue Name
+.Available Equipment
+.Venue  باستخدام نوعManage Services ممكن تنفذیها كصفحة مستقلة أو داخل
+Manage Catering 16.6
+. وبكجات وأطعمةMenu ، لازم یكون عنده إمكانیة إضافةCatering  عندهService Provider إذا الـ
+Available Dates وMinimum Order وPrice Per Person وImages وFood Items وMenu Name  تشملCatering حقول
+.Special Requirements وDelivery Locationsو
+ كنوع حسابService Provider  بالضرورة؛ لأن البریف حددVenue Owner  أوCatering Provider  اسمهRole ما لازم یكون عندك
+.Business Type  أوService Category رئیسي. ممكن تمیزي بینهم باستخدام
+46  — صفحةManage Bookings 16.7
+.الطلبات اللي بتیجي لمقدم الخدمة
+Booking #BKG-105Pending
+Wedding Photography
+AcceptReject
+.یقدر یقبل أو یرفض الطلب ویحدث الحالة
+.Cancelled وCompleted وIn Progress وConfirmed وRejected وAccepted وPending ممكن تكون الحالات
+، لأنه بتعامل مع تقدیم الخدمات.Sold Stock  أوReturn Equipment لكن ما عنده
+Availability Calendar 16.8
+.Equipment Owner التقویم الخاص بمقدم الخدمات یختلف عن تقویم
+ أو عدد الفرق المتوفرة.Capacity وTime Slots ، بینما مقدم الخدمة عندهQuantity per Date مالك المعدات عنده
+مثلاً، شركة تصویر عندها ثلاث فرق تصویر، ممكن تستقبل أكثر من حجز بنفس الیوم إذا عندها فرق متاحة.
+Gallery & Portfolio 16.9
+ . لمقدم الخدمات عشان یعرض أعماله السابقةGallery البریف طالب بشكل واضح إضافة
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+CustomerAhmad
+Event DateDecember 25
+LocationIrbid
+PackagePremium
+Guests150
+PriceJOD 250
+
+PAGE 28
+.یقدر یضیف صور، یحذف صور، یكتب عنوان ووصف لكل عمل سابق ویصنفه حسب نوع المناسبة
+ العام للعمیل.Company Profile الصور المنشورة تظهر على الـ
+Financial Reports 16.10
+تقاریره تكون عن الحجوزات وإیرادات الخدمات والقاعات والطعام حسب اللي بقدمه، وأكثر الخدمات طلباً، ونسب الحجوزات المكتملة والملغاة وتقییمات
+العملاء.
+، وهاي ملاحظة مكتوبة باللون الأحمر في الصفحة التاسعة. Admin وService Provider وCompany البریف طالب تقاریر شاملة لكل من
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+؟Service Provider  شو ما یظهر عند16.11
+ إذاAI Equipment Condition Checker  أوSales Orders  أوManage Rentals  أوInventory  أوManage Products ما یظهر
+.Admin ، ولا صفحات الـMy Events وCart ما عنده معدات، ولا صفحات العمیل الشخصیة مثل
+ — مدیر النظامAdmin .17
+. عنده صلاحیات على مستوى المنصة بالكامل، بینما الشركة ومقدم الخدمات عندهم صلاحیات على البیانات الخاصة فیهم فقطAdmin الـ
+Admin Dashboard  شكل17.1
+ADMIN
+PORTAL
+Dashboard
+Users
+Companies
+Products
+Services &
+Venues
+Categories
+Orders &
+Rentals
+Bookings
+Reports
+Settings
+Logout
+Platform Overview
+Customers
+1,250
+Companies
+85
+Products
+2,450
+Bookings
+380
+Sales
+35K JOD
+Pending Approval
+12
+Platform Activity
+17
+
+PAGE 29
+Pending Approvals
+Elite Equipment
+Equipment Owner
+Elegant Events
+Service Provider
+Admin  الصفحات المطلوبة عند17.2
+ .هاي هي الصفحات التسع الموجودة في البریف بشكل مباشر
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+51  — صفحةAdmin Dashboard Home 17.3
+.یشوف عدد المستخدمین والشركات والمنتجات والخدمات والطلبات والإیجارات والحجوزات والمبیعات على مستوى المنصة
+ بعرض بیانات المنصة ككل.Admin Dashboard  بعرض بیانات شركة واحدة، أماCompany Dashboard الفرق إنه
+52  — صفحةManage Users 17.4
+.جدول بالعملاء
+ یقدر یدیر حسابات العملاء ویشوف معلوماتهم اللازمة للإدارة، ویوقف أو یعید تفعیل الحساب حسب السیاسة.Admin الـ
+، ولا بیانات المصادقة الحساسة.Admin  الخاص بأي یوزر حتى للـPassword  ما لازم یظهرمهم:
+53  — صفحةManage Companies 17.5
+.هاي الصفحة مهمة جداً لأنها مسؤولة عن الموافقة على حسابات الشركات ومقدمي الخدمات
+رقمPage
+51Admin Dashboard Home
+52Manage Users
+53Manage Companies
+54Manage Products
+55Manage Services & Venues
+56Manage Categories
+57Manage Orders & Rentals
+58Manage Bookings
+59Reports & Analytics
+NameEmailStatusOrdersActions
+Ahmadahmad@example.comActive12View
+Sarasara@example.comActive8View
+Omaromar@example.comSuspended3View
+
+PAGE 30
+Company Approvals
+AllPendingApprovedSuspended
+Elite EquipmentPending
+Equipment Owner · Irbid
+Company information and registration details
+ApproveRejectView
+. وینشر عروضهDashboard ، وبصیر صاحب الشركة قادر یستخدم الـActive ، حالة الحساب تتحول إلىApprove لما یعمل
+، أنصح تمنعي نشر عروض جدیدة واستقبال معاملات جدیدة، لكن تحتفظي بالطلبات السابقة وتحددي آلیة لمعالجة الطلبات القائمة.Suspended إذا الشركة
+54  — صفحةManage Products 17.6
+. یشوف منتجات جمیع الشركات، ویفلتر حسب الشركة أو التصنیف أو حالة النشر أو نوع العرضAdmin الـ
+یقدر یراجع المنتجات ویدیرها ویوقف نشر المنتجات المخالفة.
+.Equipment Owner لكن مش شغله یدیر المخزون الیومي نیابة عن كل شركة. هاي مسؤولیة
+55  — صفحةManage Services & Venues 17.7
+. كمان لأنه نوع خدمةCatering یشوف جمیع الخدمات والقاعات، ویفضل تشمل الصفحة
+یقدر یراجع العروض المنشورة والشركات المالكة والتصنیفات وحالة النشر والتقییمات، ویدیر المحتوى المخالف حسب صلاحیاته.
+56  — صفحةManage Categories 17.8
+. هو المسؤول عن التصنیفاتAdmin الـ
+.Service Categories  والـProduct Categories  للـDelete Category وEdit Category وAdd Category یقدر یعمل
+لازم تنتبهي إذا كان التصنیف مرتبط بمنتجات أو خدمات، ما ینحذف بشكل یكسر العلاقات.
+57  — صفحةManage Orders & Rentals 17.9
+.یشوف طلبات البیع والتأجیر على مستوى المنصة، مع فلاتر حسب الشركة والعمیل والتاریخ والحالة ونوع العملیة
+. الموافقة التشغیلیة مسؤولیة صاحب المعدات.Rental Request وظیفته الأساسیة المراقبة والإدارة العامة، مش هو اللي لازم یوافق على كل
+58  — صفحةManage Bookings 17.10
+.یشوف جمیع حجوزات الخدمات والقاعات والطعام
+یراقب حالة الحجز والشركة والعمیل والسعر والتاریخ، ویقدر یتابع المشاكل التشغیلیة.
+الموافقة والرفض الطبیعي للحجز مسؤولیة مقدم الخدمة.
+59  — صفحةReports & Analytics 17.11
+Platform Analytics
+تصور لبیانات تقاریر افتراضیة
+70
+140
+210
+280
+
+PAGE 31
+.تشمل تقاریر العملاء والشركات ونمو المنصة والمنتجات والمبیعات والإیجارات والحجوزات والخدمات والتقییمات وأداء الموردین
+ من المعاملات، لازم تتفقوا على طریقة احتسابها؛ لأنها مش محددة بالبریف.Commission إذا بدكم المنصة تأخذ
+. جدول الصلاحیات الكامل لجمیع الصفحات18
+.Role Guards  والـRoutes هذا الجدول تقدري تعتمدیه كمرجع لما تیجي تكتبي الـ
+رموز الجدول:
+ مسموح. ✓
+.— غیر مسموح
+ مسموح بالتصفح العام، مش كجزء من لوحة الإدارة. ◇
+. بنفس الوقتCustomer هذا توزیع صلاحیات مقترح بناءً على وظائف الیوزرز بالبریف، مع افتراض إن الحسابات التجاریة مش
+Revenue by transaction type
+Orders Rentals Bookings
+Catering Product Sales Rentals Services Venues
+Role-Based Page Access
+اختاري نوع الیوزر لعرض الصفحات المسموحة إله
+All Roles
+#PageGuest.CustOwner.ProvAdmin
+Public Pages
+1Home✓✓◇◇◇
+2About Us✓✓◇◇◇
+3Contact Us✓✓◇◇◇
+4Companies Listing✓✓◇◇◇
+5Company Profile✓✓◇◇◇
+Equipment Marketplace
+6Products Listing✓✓◇◇◇
+7Product Details✓✓◇◇◇
+8Compare Products✓✓◇◇◇
+
+PAGE 32
+9Wishlist—✓———
+10Advanced Search✓✓◇◇◇
+Rental Pages
+11Rental Details—✓———
+12Rental Checkout—✓———
+13Rental Confirmation—✓———
+14My Rentals—✓———
+15Rental Order Details—✓———
+Services
+16Services Listing✓✓◇◇◇
+17Service Details✓✓◇◇◇
+18Service Booking—✓———
+19My Bookings—✓———
+Venues
+20Venues Listing✓✓◇◇◇
+21Venue Details✓✓◇◇◇
+22Venue Booking—✓———
+Catering
+23Catering Listing✓✓◇◇◇
+24Catering Details✓✓◇◇◇
+25Catering Booking—✓———
+Event Planning
+26Create Event—✓———
+27My Events—✓———
+28Event Details—✓———
+29Event Requirements—✓———
+E-Commerce
+30Shopping Cart—✓———
+31Checkout—✓———
+32Payment—✓———
+33Order Confirmation—✓———
+34My Orders—✓———
+35Order Details—✓———
+Account Pages
+36Login✓————
+37Register✓————
+38My Profile—✓✓✓✓
+39My Addresses—✓———
+40My Reviews—✓———
+Seller Dashboard
+41Dashboard Home——✓✓—
+42Manage Products——✓——
+43Manage Rentals——✓——
+44Inventory Management——✓——
+45Manage Services———✓—
+46Manage Bookings———✓—
+47Availability Calendar——✓✓—
+48Manage Orders——✓——
+
+PAGE 33
+ الموجودة بالبریفAI Features . شرح جمیع19
+ فعلیاً. بعضها أنظمة إداریة عادیة مثلAI ، لكن انتبهي إنه مش كلهاAI-Powered Features  موجودة تحت قسمFeature 31 عندك
+، وممكن تشتغل بدون ذكاء اصطناعي.Team Management وRFQ وNotifications
+1  — رقمAI Event Designer 19.1
+.Customer :الیوزر
+العمیل یدخل نوع المناسبة وعدد الحضور ومساحة المكان أو صورته والستایل المفضل والمیزانیة.
+ یقترح طریقة توزیع الكراسي والطاولات والمسرح والشاشات والإضاءة والدیكور، ویعرض المنتجات الحقیقیة الموجودة بالموقع لتنفیذ التصمیم.AI الـ
+ وخیارات الشراء أو التأجیر.Add to Requirements وView Product لازم النتیجة یكون فیها
+.AI Planner  أوEvent Details مكانها المقترح: داخل
+2  — رقمAI Room Scanner 19.2
+Before — Empty VenueAfter — Proposed Design
+.Customer :الیوزر
+یرفع صورة أو فیدیو للمكان ویحدد نوع المناسبة وعدد الحضور.
+. صلاحیات البیانات نفسها تحتاج تحقق منفصل.Guest الجدول یفترض الحسابات المعتمدة والفعالة، باستثناء
+49Financial Reports——✓✓—
+50Company Profile Management——✓✓—
+Admin Dashboard
+51Admin Dashboard————✓
+52Manage Users————✓
+53Manage Companies————✓
+54Manage Products————✓
+55Manage Services & Venues————✓
+56Manage Categories————✓
+57Manage Orders & Rentals————✓
+58Manage Bookings————✓
+59Reports & Analytics————✓
+14
+
+
+PAGE 34
+.Before & After Preview  یحلل المكان ویقترح أماكن الأثاث والدیكور والمسرح والشاشات، وممكن یولدAI الـ
+الصور فوق توضیحیة ولیست نتیجة تحلیل لنفس القاعة.
+ دقیق لازم تكون عندك قیاسات فعلیة.Layout مهم إنه تحلیل الصورة ما یعطي ضماناً بدقة الأبعاد أو سلامة توزیع المعدات؛ إذا بدك
+3  — رقمAI Equipment Recommendation 19.3
+.Customer :الیوزر
+مثلاً العمیل یكتب:
+ طاولة وشاشة ونظام صوت ومایكروفونات ومسرح، ثم یبحث في قاعدة البیانات عن عروض15 كرسي و150  یحول الطلب إلى احتیاجات مثلAI الـ
+مناسبة.
+ما لازم یرجع منتجات من عنده مش موجودة بالموقع.
+4  — رقمAI Smart Offer Comparison 19.4
+.Customer :الیوزر
+یقارن عروض الشركات حسب السعر والمواصفات والكمیة والتوفر والتوصیل والتقییم وشروط التأجیر.
+ویعطي توصیة مبررة بناءً على معاییر العمیل.
+.Compare Products :مكانها المناسب
+5  — رقمAI Budget Planner 19.5
+.Customer :الیوزر
+یوزع المیزانیة على احتیاجات المناسبة، وینبه العمیل لو تجاوز المیزانیة ویقترح بدائل أقل تكلفة.
+6  — رقمAI Shopping Assistant 19.6
+.Customer :الیوزر
+ عادي.Chatbot هذا مش
+ ویسمح للعمیل یختار ویعدل ویضیف للسلة، ویساعده خلال عملیةProduct Cards  ویعرضDatabase  یبحث بالـAI العمیل یكتب شو بده، والـ
+الشراء لحد خطوة الدفع.
+لكن ما لازم ینفذ عملیة دفع أو حجز نهائیة بدون تأكید العمیل.
+7  — رقمAI Rental Advisor 19.7
+.Customer :الیوزر
+یقارن تكلفة الشراء مقابل التأجیر حسب الكمیة والمدة والتوصیل والرسوم.
+ شخص.150 بدي أجهز مؤتمر لـ
+Event Budget (JOD)2,500
+VenueJOD 750
+CateringJOD 750
+EquipmentJOD 400
+DecorationJOD 250
+PhotographyJOD 200
+ContingencyJOD 150
+. الفعلي فیغیر التوزیع حسب نوع المناسبة والأسعار والاحتیاجاتAI مثال توضیحي بنسب ثابتة، أما الـ
+
+
+PAGE 35
+8  — رقمAI Availability Assistant 19.8
+.Customer :الیوزر
+ كرسي من الشركة80 كرسي من الشركة الأولى و120  كرسي وما في شركة واحدة عندها الكمیة المطلوبة، النظام ممكن یقترح200 لو العمیل بحاجة لـ
+الثانیة.
+.AI  مش من تخمین الـBackend لكن التوفر الفعلي لازم یجي من الـ
+9  — رقمAI Seller Assistant 19.9
+.Equipment Owner :الیوزر
+ یقترح اسم المنتج والوصف والتصنیف والكلمات المفتاحیة والمواصفات الظاهرة وسعر مبدئي.AI صاحب الشركة یرفع صورة المنتج، والـ
+AI Generated Details
+Suggested Name
+Professional PA Speaker
+Suggested Category
+Sound & Lighting
+Suggested Description
+.Portable sound equipment for conferences and events
+.Company reviews and edits the generated information before publishing
+.Add Product Form مكانها الأفضل داخل
+10  — رقمAI Product Image Enhancer 19.10
+.Equipment Owner :الیوزر
+BeforeEnhanced Product Image
+.یساعد بإزالة الخلفیة وتحسین الإضاءة والوضوح وتجهیز صورة تجاریة مرتبة
+الصور للتوضیح، والتحسین ما لازم یخفي تلفاً حقیقیاً بالمعدات.
+Usage durationdays 3
+Quantity50
+Buy at 25 JOD/unit
+JOD 1,250
+Rent at 2 JOD/day
+JOD 300
+.Renting is less expensive in this example
+.مقارنة مبسطة قبل الرسوم والتأمین والتسعیر الأسبوعي وقیمة إعادة الاستخدام
+
+
+PAGE 36
+11  — رقمAI Equipment Condition Checker 19.11
+.Equipment Owner :الیوزر
+.Condition Rating یحلل صور المنتج ویحاول یحدد الخدوش أو التلف الظاهر ویقترح
+، لكن الشركة لازم تؤكد الحالة الحقیقیة قبل النشر.Damaged  أوFair  أوGood  أوExcellent  أوNew ممكن یقترح
+12  — رقمAI Package Builder 19.12
+. بحسب عروضهمService Provider وEquipment Owner :الیوزر
+ یقترح بكج یتكون من معدات وخدمات مناسبة مع سعر مبدئي.AI الشركة تحدد نوع المناسبة وعدد الأشخاص، والـ
+الشركة تقدر تعدل مكونات البكج والأسعار قبل النشر.
+ شخص ممكن یحتوي على كراسي وطاولات ودیكور وإضاءة ونظام صوت.100  لـGraduation Package مثلاً
+إذا كان البكج یحتوي عروضاً من شركات ثانیة، لازم تحددوا طریقة الموافقة والتوفر والتسعیر المشترك قبل ما تسمحوا بنشره.
+ موضحة في الصفحة العاشرة من البریف. 12  إلى4 الخصائص من
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+13  — رقمAI Event Schedule Generator 19.13
+.Customer :الیوزر
+ینشئ جدولاً زمنیاً للمناسبة بناءً على وقت البدایة والنهایة وعدد الجلسات والمتحدثین والاستراحات.
+Event Schedule
+.Event Details الناتج قابل للتعدیل والحفظ داخل
+14  — رقمAI Customer Support 19.14
+.Guest  بشكل أساسي، وممكن جزء عام منه للـCustomer :الیوزر
+بجاوب على أسئلة الشراء والتأجیر والحجز والإلغاء والتوصیل وسیاسات المنصة وتتبع الطلب.
+إذا العمیل سأله وین طلبي، لازم یرجع بیانات الطلب الخاصة بالعمیل المسجل فقط.
+15  — رقمAI Visual Product Search 19.15
+.Customer :الیوزر
+ یبحث عن منتجات مشابهة موجودة على المنصة.AI یرفع صورة كرسي أو دیكور أو إضاءة شافها بمكان ثاني، والـ
+Uploaded Image
+AI identified: Chiavari Chair
+Similar Products
+PM 05:00
+Guest Arrival
+PM 05:30
+Opening Ceremony
+PM 06:00
+Graduation Speeches
+PM 07:00
+Photography Session
+PM 07:30
+Dinner Buffet
+PM 09:00
+Closing Ceremony
+1
+2
+3
+4
+5
+6
+
+PAGE 37
+Gold ChairWhite ChairCrystal Chair
+16  — رقمAI Event Feasibility Analyzer 19.16
+.Customer :الیوزر
+یفحص إذا المناسبة قابلة للتنفیذ حسب المیزانیة والمكان وعدد الأشخاص وتوفر الخدمات والمعدات.
+، ینبهه للمشكلة.200  شخص بقاعة سعتها300 مثلاً لو العمیل بده مناسبة لـ
+، ینبهه لتجاوز المیزانیة.1500  دینار بینما الالتزامات الحالیة1000 ولو المیزانیة
+17  — رقمAI Venue Layout Optimizer 19.17
+. بشكل أساسيCustomer :الیوزر
+یقترح توزیع أفضل للمقاعد والطاولات والمسرح والإضاءة والشاشات حسب مساحة المكان والاحتیاجات، مع مراعاة الراحة وإمكانیة الوصول والسلامة.
+ إنه هذا یركز أكثر على تحسین توزیع العناصر داخل المساحة الفعلیة.Event Designer الفرق بینه وبین
+18  — رقمAI Contract & Quote Analyzer 19.18
+.Customer :الیوزر
+ یستخرج البنود والأسعار والتكالیف الإضافیة وشروط الإلغاء والتأمین والدفع، ویساعده یقارن العروض.AI یرفع عرض سعر أو عقد تأجیر، والـ
+التحلیل مش بدیل عن مراجعة العقد نفسه، ولا لازم یغیر الشروط بدون موافقة الأطراف.
+19  — رقمAI Dynamic Pricing Advisor 19.19
+.Service Provider وEquipment Owner :الیوزر
+یقترح أسعار بناءً على الطلب والمواسم والتوفر ومدة التأجیر والحجوزات السابقة.
+ یقترح سعر مختلف.AI مثلاً الطلب على معدات التخرج بموسم معین یكون أعلى، فالـ
+القرار النهائي بتغییر السعر یضل عند الشركة، والأسعار المتفق علیها بالطلبات السابقة ما تتغیر تلقائیاً.
+20  — رقمAI Risk & Contingency Planner 19.20
+.Event Details ، خصوصاً داخلCustomer :الیوزر
+یحلل المخاطر المحتملة مثل تأخر التوصیل، إلغاء حجز مورد، تعطل المعدات، الطقس وتعارض المواعید.
+ویقترح بدائل، مثل مورد احتیاطي أو مكان بدیل أو معدات احتیاطیة.
+21  — رقمAI Sustainability Advisor 19.21
+15
+
+PAGE 38
+.Customer :الیوزر
+یقترح حلولاً صدیقة للبیئة مثل استخدام دیكور قابل لإعادة الاستخدام، معدات موفرة للطاقة، التأجیر بدل شراء معدات تُستخدم مرة واحدة، وتقلیل هدر الطعام.
+. الأنظمة الإضافیة المهمة بالبریف20
+.AI ، لكنها تحتاج أنظمة متكاملة مش مجرد زرFeature 31 هاي الخصائص مذكورة ضمن الـ
+22  — رقمRFQ & Vendor Bidding System 20.1
+.، یعني طلب عرض سعرRequest for Quotation  اختصار لـRFQ
+.بدل ما العمیل یبحث عن كل شركة، یرسل طلب یوضح احتیاجاته، والشركات المناسبة تقدم عروض أسعار
+Customer RFQ
+Company A
+950 JOD
+Company B
+850 JOD
+Company C
+1,100 JOD
+Compare & Negotiate
+Select Best Offer
+Customer
+. وإمكانیة التفاوض وقبول العرض المناسبCompare Offers وView Offers وMy RFQs وCreate RFQ یحتاج
+Service Provider وEquipment Owner
+. وتحدیث العرضMy Quotations وSubmit Quotation وIncoming RFQs یحتاجوا
+Admin
+. مستقلةRFQ Admin Page ممكن یراقب العملیات والمشاكل ضمن صلاحیات الإدارة، لكن البریف ما اشترط
+23  — رقمSmart Inventory & Equipment Tracking 20.2
+.Equipment Owner :الیوزر
+.Barcode  أوQR یتابع كل قطعة معدات، مكانها وحالتها وتوفرها وحالة تأجیرها، وممكن یستخدم
+.Inventory Management مكانها المناسب داخل
+24  — رقمDigital Contracts & Rental Deposits 20.3
+.، وممكن مقدم الخدمات للعقود المناسبة لخدماتهEquipment Owner وCustomer :الیوزر
+العقد یحتوي على معلومات العمیل والشركة والمعدات وفترة التأجیر والتأمین وشروط الدفع والإلغاء والتسلیم والإرجاع والتوقیع الإلكتروني.
+ویمكن إضافة صور لحالة المعدات قبل تسلیمها وبعد استرجاعها.
+
+PAGE 39
+25  — رقمEvent Management Dashboard 20.4
+.Customer :الیوزر
+هي لوحة شاملة لكل شيء متعلق بالمناسبة، مثل المیزانیة والمهام والمدفوعات والحجوزات والموردین والجدول الزمني ونسبة الإنجاز.
+ بدل ما تكرري نفس البیانات بصفحتین.28  رقمEvent Details أنصح تدمجیها مع
+26  — رقمEvent Collaboration & Team Management 20.5
+. وأعضاء الفریق المدعوون للمناسبةCustomer :الیوزر
+مثلاً أربعة أشخاص مسؤولین عن تنظیم حفل التخرج.
+ممكن صاحب المناسبة یدعو أشخاص، ویحدد مهامهم وصلاحیاتهم.
+ الرئیسیة.System Roles  خاصة بالمناسبة، ومختلفة عنRoles هاي الـ
+ على مستوى الموقع.Admin  مشEvent  داخلFinance یعني
+27  — رقمMulti-Event Management 20.6
+.Customer :الیوزر
+یقدر یدیر أكثر من مناسبة بنفس الحساب.
+ مستقلة.Reports وSchedule وTasks وSuppliers وBookings وBudget  عندهEvent كل
+ بدون صفحات مكررة.Event Details وMy Events ممكن تغطیها باستخدام
+28  — رقمReal-Time Notifications & Alerts 20.7
+.مطلوبة للعمیل والشركات ومقدمي الخدمات، وممكن تستخدم للإدارة أیضاً
+، لكن كل یوزر یشوف إشعاراته فقط.Topbar  أوNavbar  یكون بالـNotification Bell الـ
+29  — رقمSupplier Performance & Quality Score 20.8
+.النظام یحسب أداء الشركة حسب التقییمات وجودة الخدمات وحالة المعدات والالتزام بالتوصیل وإنجاز الحجوزات ووضوح الأسعار ورضا العملاء
+ یشوف تقاریر أداء الشركات كلها.Admin العمیل یشوف التقییم العام، والشركة تشوف تقریر أداء شركتها، والـ
+30  — رقمPost-Event Analytics & Performance Reports 20.9
+.Customer :الیوزر
+بعد انتهاء المناسبة، یظهر تقریر یقارن المیزانیة المخطط إلها بالمبلغ الفعلي، ویعرض أداء الموردین والمشاكل ونتائج المناسبة.
+MemberEvent RoleTask
+AmalEvent Ownerإدارة المناسبة كاملة
+SaraPlannerحجز القاعة
+AhmadCoordinatorتجهیز المعدات
+OmarFinanceمتابعة المیزانیة
+CustomerEquipment OwnerService ProviderAdmin
+تم قبول حجزكطلب تأجیر جدیدطلب خدمة جدیدشركة جدیدة للتسجیل
+موعد الدفعطلب شراء جدیدحجز قریبمشكلة بعملیة
+موعد التسلیمموعد إرجاع معداتإلغاء حجزبلاغ أو مخالفة
+تحدیث عرض سعر جدیدRFQ جدیدRFQتنبیه إداري
+تذكیر بالمناسبةتنبیه مخزونتغییر موعدتحدیثات النظام
+Post-Event Budget Report
+1K JOD
+
+PAGE 40
+31  — رقمMulti-Language & Multi-Currency 20.10
+.هاي للجمیع
+ للإنجلیزي، وترجمة النصوص وتنسیق التواریخ والأسعار.LTR للعربي وRTL دعم لغتین مثل العربیة والإنجلیزیة والعملات المختلفة، مع مراعاة
+ كعملة أساسیة، ثم تضیفي العملات الثانیة.JOD بما إن المشروع بالأردن، ممكن تعتمدي
+لازم تفرقوا بین عملة عرض السعر وعملة المعاملة الفعلیة وتحافظوا على قیمة المعاملة المحفوظة.
+ موضحة في آخر صفحتین بالبریف. 31  إلى22 الخصائص الإضافیة من
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+Role  حسب كلAI Features . توزیع21
+. بالضبطAI Tool هذا الجدول بوضح وین تحطي كل
+مثال افتراضي على مقارنة المیزانیة المتوقعة بالتكلفة النهائیة.
+Planned Actual
+AI FeatureCustomerOwnerProviderمكانها المقترح
+Event Designer✓——AI Planner
+Room Scanner✓——AI Planner
+Equipment Recommendation✓——Event Requirements
+Smart Offer Comparison✓——Compare Products
+Budget Planner✓——Event Budget
+Shopping Assistant✓——Marketplace
+Rental Advisor✓——Product Details
+Availability Assistant✓——Search / Rental
+Seller Assistant—✓—Add Product
+Image Enhancer—✓—Add Product
+Condition Checker—✓—Inventory / Products
+Package Builder—✓✓Manage Packages
+Schedule Generator✓——Event Schedule
+Customer Support✓حسب الحاجةحسب الحاجةSupport
+Visual Product Search✓——Search
+Feasibility Analyzer✓——Event Details
+
+PAGE 41
+ رئیسي للعمیلAI Planner  داخل الصفحة المرتبطة فیه، وتعمليAI Feature  بالعكس، أنصح تدمجي كل منفصلة.AI  صفحة21 مش لازم تعملي
+ للجهات التجاریة.AI Toolsو
+الهدف من الذكاء الاصطناعي بالبریف إنه یساعد بتنفیذ عملیات حقیقیة مثل فتح منتج أو إضافته للسلة أو المتطلبات أو طلب حجز، مش مجرد محادثة. 
+Smart_Event_Planning_Ecommerce_Project_Brief-v2(1).docx
+ صفحة59 . صفحات إضافیة مش مرقمة ضمن الـ22
+. صفحة، في وظائف مطلوبة بأقسام ثانیة ما إلها صفحة مستقلة بالقائمة59 رغم إن البریف حدد
+.Routes  أو الـComponents  هي عدد الصفحات المقترحة بالقسم الأساسي، مش بالضرورة العدد النهائي للـ59 یعني
+. كیف الیوزرز الأربعة بتعاملوا مع بعض؟23
+.خلینا نربط كل المشروع بمثال كامل
+ شخص.150 عمیل بده ینظم حفل تخرج لـ
+Venue Layout Optimizer✓——AI Planner
+Contract Analyzer✓——Contracts
+Dynamic Pricing Advisor—✓✓Pricing / Reports
+Risk Planner✓——Event Details
+Sustainability Advisor✓——AI Planner
+الوظیفةالصفحة أو القسم المقترح
+Packages Marketplacepackages/
+Package Detailspackages/:id/
+Manage Packagesseller/packages/
+AI Plannerai/planner/
+My RFQsaccount/rfqs/
+RFQ Detailsaccount/rfqs/:id/
+Create RFQaccount/rfqs/create/
+Incoming RFQsseller/rfqs/
+Submit Quotationseller/rfqs/:id/quote/
+Digital Contractsaccount/contracts/
+Manage Contractsseller/contracts/
+NotificationsDropdown  أوnotifications/
+Team ManagementEvent Details  داخلTab
+Event ScheduleEvent Details  داخلTab
+Post-Event ReportsEvent Details  داخلTab
+Provider GalleryCompany Profile Management  داخلTab
+Pending Approvalpending-approval/
+Unauthorizedunauthorized/
+Not Found**/
+
+PAGE 42
+Customer
+Creates Graduation Event
+AI Event Planner
+Budget & Requirements
+Equipment Owner
+150 Chairs · 15 Tables
+Rental Requests
+Service Providers
+Venue · Catering · Photo
+Booking Requests
+Accept / Reject Accept / Reject
+Customer Event Dashboard
+Confirmed resources & payments
+Event Completed
+Reviews · Reports · Returns
+Admin monitors the overall platform
+.. بعدین یختار معدات وخدمات من السوقAI Planner ، ویحدد المیزانیة والمتطلبات، ویستعملEvent العمیل یبدأ بإنشاء
+طلبات التأجیر تروح لملاك المعدات، والحجوزات تروح لمقدمي الخدمات. كل شركة تقبل أو ترفض الطلبات الخاصة فیها، والعمیل یتابع كل شيء من
+.Event Details
+.، والعمیل یكتب التقییمات ویشوف التقریر النهائيCompleted بعد استكمال المناسبة، المعدات ترجع للشركات، والخدمات تتحول
+ طول هاي العملیة براقب حالة المنصة والمعاملات، بدون ما یكون هو الطرف المسؤول عن تنفیذ كل طلب.Admin الـ
+ بناءً على الصفحاتAngular Project . تقسیم24
+ بینComponents ، هذا التقسیم اللي أنصحك تعتمدیه، مع الاستفادة من نفس الـRoutes  والـFeatures بما إنك قبل هیك كنتِ بترتبي الـ 
+.Service Provider وEquipment Owner
+src/app/
+│
+├── core/
+│   ├── guards/
+│   │   ├── auth.guard.ts
+│   │   ├── role.guard.ts
+Plain text
+
+PAGE 43
+؟Provider وOwner  منفصل كامل لكل منFeature لیش ما عملت
+.RFQ وPackages وCompany Profile وAvailability وReports وDashboard لأنه عندهم صفحات مشتركة مثل
+.Role  یتغیر حسب الـSidebar  واحد، والـSeller Layout فممكن تعملي
+:seller داخل
+Seller Routes مثال على
+│   │   └── approval.guard.ts
+│   ├── interceptors/
+│   ├── services/
+│   └── models/
+│
+├── shared/
+│   ├── components/
+│   │   ├── navbar/
+│   │   ├── footer/
+│   │   ├── product-card/
+│   │   ├── service-card/
+│   │   ├── company-card/
+│   │   ├── booking-card/
+│   │   └── status-badge/
+│   ├── pipes/
+│ └── validators/
+seller/
+│
+├── pages/
+│   ├── dashboard/
+│   ├── product-management/
+│   ├── rental-management/
+│   ├── inventory-management/
+│   ├── service-management/
+│   ├── booking-management/
+│   ├── venue-management/
+│   ├── catering-management/
+│   ├── availability-calendar/
+│   ├── order-management/
+│   ├── financial-reports/
+│   ├── company-profile/
+│   ├── package-management/
+│   └── gallery-management/
+│
+├── components/
+│   ├── sidebar/
+│   ├── revenue-chart/
+│ └── request-table/
+export const sellerRoutes: Routes = [
+  {
+    path: 'dashboard',
+    canActivate: [
+      roleGuard(['equipmentOwner', 'serviceProvider'])
+    ],
+    component: SellerDashboard
+  },
+  {
+    path: 'products',
+    canActivate: [roleGuard(['equipmentOwner'])],
+    component: ProductManagement
+  },
+  {
+    path: 'rentals',
+    canActivate: [roleGuard(['equipmentOwner'])],
+    component: RentalManagement
+  },
+  {
+Plain text
+TypeScript
+
+PAGE 44
+Lazy-loaded ، أو تستعمليStandalone  إذا صفحاتكloadComponent  ، وممكن تستبدلیه بـcomponent  هذا مثال توضیحي باستعمال
+.Standalone  إذا بتشتغلي بدونNgModules
+ مهم هون؟RoleGuard لیش الـ
+، هذا مش معناه إنه ما بقدر یكتب الرابط بإیده.if@   باستخدامService Provider  من عندManage Products لأنه لو أخفیتي زر
+مثلاً:
+.Frontend  یمنعه من الدخول للصفحة على مستوى الـRoleGuard الـ
+ الخاصة بإدارة المنتجات.API  یمنعه من استعمال الـBackend لكن لازم كمان الـ
+UI Visibility
+Sidebar إظهار وإخفاء الأزرار والـ
+Angular RoleGuard
+منع الوصول للصفحة
+Backend Authorization
+API التحقق من صلاحیة تنفیذ الـ
+Data Ownership Validation
+التحقق من ملكیة البیانات المطلوبة
+هاي أربع مستویات مختلفة لازم تكون موجودة.
+ یتأكد إنه المنتج مرتبط بـBackend  صحیح. لازم الـRole  لشركة ثانیة، رغم إنه عندهProduct  نفسه ما بقدر یعدلEquipment Owner حتى
+ الخاصة فیه.Company ID
+ منطقیاً؟Database . كیف یكون شكل الـ25
+. نهائي مفروض بالبریفDatabase Schema هذا تصمیم مبدئي للعلاقات الأساسیة، مش
+    path: 'inventory',
+canActivate: [roleGuard(['equipmentOwner'])],
+/seller/products
+Plain text
+
+PAGE 45
+Users
+Customer Profile Companies
+Events Products Services
+Orders Rentals Bookings
+Order Items Rental Items Booking Details
+Payments Reviews Notifications
+Simplified conceptual relationships
+: رئیسیةEntities ممكن یكون عندك
+Entityمسؤولیتها
+UserRole بیانات الحساب والـ
+Companyمعلومات الشركة وحالة اعتمادها
+Productبیانات المعدات
+ProductCategoryتصنیفات المنتجات
+Serviceبیانات الخدمات
+Venueالتفاصیل الخاصة بالقاعات
+CateringMenuقوائم الطعام
+Inventoryكمیات وحالة المعدات
+Orderطلبات الشراء
+OrderItemعناصر طلب الشراء
+Rentalطلبات التأجیر
+RentalItemالمعدات المؤجرة
+
+PAGE 46
+ مشتركة للخدمات مع جداول أو حقول متخصصة لكل نوع، حسب طریقة تصمیمكم للـEntity  تحتCatering وVenue وService ممكن تخزني
+.Backend
+ المطلوب بالمشروعValidation . الـ26
+.، فهاي مش شغلة ثانویةValidation on everything في ملاحظة بالبریف مكتوب فیها
+ لحمایة البیانات ومنع الطلبات غیر الصحیحة.Backend Validation لتحسین تجربة المستخدم وFrontend Validation لازم یكون عندك
+.AI  ولا الـAngular  لازم یكون المرجع النهائي للسعر والمخزون والتوفر والصلاحیات، مشBackend الـ
+. بأي ترتیب أنصحك تشتغلي المشروع؟27
+. كلها بنفس الوقتFeature 31 صفحة و59 لأنه المشروع كبیر جداً، لا تبدأي تعملي
+1Authentication & Authorization
+.Admin  وموافقة الشركات من الـGuards  والـRoles  والـLogin وRegister
+Bookingحجوزات الخدمات
+Eventبیانات المناسبة
+EventRequirementاحتیاجات المناسبة
+EventMemberأعضاء فریق المناسبة
+Packageالبكجات
+RFQطلبات عروض الأسعار
+Quotationعروض الشركات
+Contractالعقود
+Paymentالدفع
+Reviewالتقییمات
+Commentالتعلیقات والردود
+Notificationالإشعارات
+Wishlistالمفضلة
+Cartالسلة
+Addressعناوین العمیل
+المكانValidation
+Register مطابق للشروطPassword  صحیح وغیر مكرر،Email
+Productالاسم مطلوب والسعر والكمیة قیم صالحة
+Rental والكمیة متوفرةStart Date  بعدEnd Date
+Rental Pricingالسعر والمدة والرسوم محسوبة بطریقة صحیحة
+Service Bookingالموعد متاح
+Venue Bookingعدد الحضور لا یتجاوز السعة
+CateringMinimum Order عدد الضیوف یحقق
+Eventالتاریخ صالح والمیزانیة غیر سالبة
+Inventoryلا یمكن حجز كمیة أكبر من المتاح
+Paymentالمبلغ مطابق لإجمالي الطلب
+Review5 و1  بینRating
+RFQالمتطلبات والتاریخ والمعلومات اللازمة موجودة
+Authorizationالیوزر عنده صلاحیة على العملیة والبیانات
+
+PAGE 47
+2Seller Management
+.إضافة المنتجات والخدمات والقاعات والطعام وإدارة الشركات والتصنیفات والمخزون
+3Public Marketplace
+.Company Profiles وFilters وSearch وDetails وListings وHome
+4Transactions
+. وتتبع الحالاتMock Payment وBooking وRental وPurchase
+5Event Planning
+. وربط الطلبات بالمناسبةRequirements وEvent Details وMy Events وCreate Event
+6AI Integration
+.AI  وباقي أدواتRoom Scanner وBudget Planner وShopping Assistant وEquipment Recommendation
+7Advanced Features
+. والاختبارات النهائیةLocalization وNotifications وReports وTeam Collaboration وContracts وRFQ
+. نقاط لازم تتفقوا علیها قبل التنفیذ28
+:Business Logic في عدة أمور البریف ما حسمها، والأفضل تتفقوا علیها كفریق قبل كتابة الـ
+. الخلاصة النهائیة لشكل المشروع29
+Smart Event Planning Platform
+Public Website
+Home
+About
+Companies
+Customer
+My Profile
+Shopping Cart
+My Orders
+النقطةاقتراحي
+الشركة بتبیع وبتقدم خدمات بنفس الوقتBusiness Capability دعم أكثر من
+الدفع قبل أو بعد قبول الحجزبعد الموافقة بالنسبة للحجز والتأجیر
+الشراء من أكثر من شركة بسلة واحدةSeller Sub-orders  رئیسي معOrder
+سلة البیع والتأجیرمساران منفصلان كبدایة
+طریقة حساب یوم الإرجاعتحدید قاعدة واضحة وثابتة لجمیع المعاملات
+الإرجاع المبكرحسب سیاسة التأجیر المتفق علیها
+Security Deposit التأمینمبلغ منفصل عن تكلفة التأجیر
+إلغاء الطلبتحدید الحالات التي یسمح فیها بالإلغاء
+اعتماد المنتجات قبل النشرتحدید هل اعتماد الشركة كافٍ أم یحتاج المنتج مراجعة أیضاً 
+عمولة المنصةتحدیدها فقط إذا كانت مطلوبة
+Face & Fingerprint Loginتحدید طریقة المصادقة الآمنة المطلوبة
+AI Toolsتحدید الخدمات والنماذج المستخدمة وتكلفتها
+البكجات المشتركة بین الشركاتتحدید مسؤولیة كل شركة والتوفر والسعر
+سیاسة التقییماتتحدید من یستطیع كتابة تقییم معتمد
+
+PAGE 48
+Products
+Services
+Venues
+Catering
+Packages
+Search
+My Rentals
+My Bookings
+My Events
+Wishlist
+AI Planner
+RFQ & Contracts
+Equipment Owner
+Dashboard
+Manage Products
+Manage Rentals
+Manage Orders
+Inventory
+Availability
+Packages
+Reports
+AI Tools
+Service Provider
+Dashboard
+Manage Services
+Manage Bookings
+Venues / Catering
+Availability
+Gallery
+Packages
+Reports
+AI Tools
+Admin Dashboard
+Manage Users •Manage Companies •
+Manage Products •Services & Venues •
+Manage Categories •Orders & Rentals •
+Manage Bookings •Reports & Analytics •
+. اللي بتعمل نفس الوظیفةComponents ، ولا تكرري الـRole  لا تعملي أربع مشاریع منفصلة لكل:Frontend أهم نصیحة إلك بالـ
+ أساسیة:Layouts اعملي ثلاثة
+ ونوع الحساب التجاري.Permissions  والـRole  والأزرار والبیانات تتغیر حسب الـSidebar  والـRoutes وخلي الـ
+هیك بتقدري تغطي متطلبات البریف كاملة بطریقة منظمة، وتمنعي تداخل الصلاحیات، وتخففي تكرار الكود، وتخلي المشروع قابل للتوسعة فیما بعد.
+Layoutالمستخدم
+Public LayoutCustomer وGuest
+Seller LayoutService Provider وEquipment Owner
+Admin LayoutAdmin
+اعطیني تصمیم بسیط ل الهوم بیج و ال الناف بار من جوا
+، بالألوان الأخضر الهادئ والأبیض، وبحیث یكون واضح وسهلCustomer  بعد تسجیل الدخول كـHome Page هاد تصمیم بسیط ومقترح للـ
+الاستخدام.
+.Evently
+Home Equipment ServicesVenuesCateringPackagesCompaniesAI Planner 
+
+PAGE 49
+EVERY EVENT BEGINS WITH AN IDEA
+Your Event. Your Vision. Our
+.Platform
+Discover equipment, book services and create
+.unforgettable events — all in one place
+ Start Planning
+Explore Marketplace
+?What are you looking forSearch
+Everything You Need
+Explore our marketplace categories
+EquipmentVenuesServices
+CateringPackagesRentals
+Popular Equipment→ View All
+Event Chair
+For Rent
+JOD/day 2
+Round Table
+For Sale
+JOD 45
+Sound System
+For Rent
+JOD/day 35
+Plan Smarter with AI
+.Tell us about your event and let AI help you with the details
+
+
+PAGE 50
+Try AI Event Planner
+Featured Venues→ View All
+Popular Services→ View All
+Food & Catering→ View All
+Event Packages→ View All
+Featured Companies→ View All
+Special Offers→ View All
+Customer Reviews→ View All
+.Evently
+.Everything you need to create memorable events
+Explore
+Equipment
+Services
+Venues
+Company
+About Us
+Contact Us
+Join Us
+Support
+FAQs
+Privacy
+Terms
+تصمیم الناف بار من الداخل
+.Dropdown  التالي عشان تشوفي شو لازم یظهر جواه بالـNavbar اكبسي على أي قسم بالـ
+.Evently
+Home Equipment Services Venues Catering Packages Companies AI Planner
+Equipment
+All EquipmentFor Sale
+For RentFurniture & Venue Setup
+Sound & LightingScreens & Display Devices
+Stages & ExhibitionsDecoration Equipment
+Photography EquipmentOther Equipment
+
+PAGE 51
+الألوان المستخدمة
+Primary
+#355E3B
+Secondary
+#6F9B73
+Accent
+A8C9A5#
+Background
+F3F6F0#
+Evently ، بحیث المنتجات والصور هي اللي تلفت الانتباه، بدون كثرة ألوان أو ازدحام بالناف بار. والاسمModern وMinimal أنا اخترت تصمیم
+والأسعار الظاهرة مجرد أمثلة للتصمیم، مش متطلبات من البریف.
+CopyCopyCopyCopy
+: نخلیه بثیملكن بدل الأخضرأكید، بنغیّر نفس التصمیم 
+Burgundy
+Light Pink
+.events / weddings / occasions أفخم + أنعم + مناسب لموقعیعني التصمیم یصیر 
+الثیم المقترح
+هاي ألوان مرتبة تقدري تعتمدیها:
+Burgundy :أساسي #6D1F3B
+Burgundy :غامق #4A1027
+Light Pink: #F9DCE6
+Soft Pink: #F4C7D7
+Off White / Cream: #FFF8FA
+Text Dark: #2E1A22
+ بعد التعدیلNavbar شكل الـ
+Evently.
+Home | Equipment | Services | Venues | Catering | Packages | Companies | AI Planner
+:یمین الناف بار
+Search icon
+Wishlist
+Notifications
+Profile
+ألوان الناف بار
+#FFF8FA  :الخلفیة
+#2E1A22  :النص العادي
+#6D1F3B  Active: اللینك النشط
+#F4C7D7  Hover: الهوفر
+ ونص أبیض
+# 6D1F3B   خلفیةStart Planning: زر مهم مثل
+#6D1F3B   ونص
+# F9DCE6   خلفیةزر ثانوي:
+Hero Section شكل الـ
+عنوان صغیر
+EVERY EVENT BEGINS WITH A BEAUTIFUL PLAN
+العنوان الرئیسي
+Plan Elegant Events with Ease
+النص
+Browse equipment, book services, choose venues, and organize your event in one stylish platform.
+غیر الالوان خلي الثیم بیرغندي و زهر فاااتح
+
+PAGE 52
+الأزرار
+Start Planning → Burgundy
+Explore Marketplace → Light Pink
+شكل القسم
+الجهة الیسار: النص والأزرار
+الجهة الیمین: صورة مناسبة فخمة
+الخلفیة: تدرج خفیف بین
+#F9DCE6   و
+# FFF8FA
+الأقسام تحت الهیرو
+1) Categories Section
+:بطاقات ناعمة بخلفیة وردي فاتح جدًا وحدود خفیفة
+Equipment
+Venues
+Services
+Catering
+Packages
+Rentals
+شكل الكارد
+#FFFFFF  :خلفیة
+#F4C7D7  :Border
+hover: عند الـ
+یرتفع الكارد شوي
+ خفیفShadow یظهر
+Burgundy العنوان یصیر
+2) Popular Products
+:كروت المنتجات
+صورة المنتج
+اسم المنتج
+Sale / Rent :نوعه
+السعر
+View Details زر
+الألوان
+#2E1A22  :اسم المنتج
+#6D1F3B  :السعر
+:For Rent البادج مثل
+#F9DCE6  :خلفیة
+#6D1F3B  :نص
+3) AI Section
+:هذا القسم یبین بشكل ممیز
+العنوان
+Plan Smarter with AI
+الوصف
+Let AI suggest the right equipment, services, and budget for your event.
+الزر
+Try AI Planner
+
+PAGE 53
+الشكل
+Burgundy خلفیة
+النص أبیض
+الزر وردي فاتح
+ حلو ومظهر فاخر.Contrast یعطي
+Footer الفوتر
+#4A1027  :الخلفیة
+النص: أبیض أو وردي فاتح جدًا
+#F9DCE6  :الروابط
+أبیض: Hover
+:أقسام الفوتر
+Explore
+Services
+Support
+Contact
+Social Media
+ عام للموقع كلهStyle إذا بدك
+الشخصیة البصریة
+الثیم یصیر:
+Elegant
+Feminine Soft
+Luxury
+Clean Modern
+:ومناسب جدًا لـ
+weddings
+graduation events
+baby showers
+formal occasions
+event planning platforms
+CSS Colors اقتراح سریع للـ
+تصور سریع للشكل النهائي
+Navbar
+ بالبیرغنديActive + خلفیة كریمي فاتح + لینكات داكنة
+Hero
+:root {
+  --primary: #6D1F3B;
+  --primary-dark: #4A1027;
+  --secondary: #F9DCE6;
+  --secondary-dark: #F4C7D7;
+  --bg-light: #FFF8FA;
+  --text-dark: #2E1A22;
+  --white: #FFFFFF;
+}
+CSS
+
+PAGE 54
+خلفیة وردي فاتح جدًا + عنوان كبیر + زرین
+Pink  والثانيBurgundy واحد
+Cards
+ وردیة خفیفةBorders بیضاء مع
+AI Section
+Burgundy كامل مع زر وردي فاتح
+Footer
+Burgundy غامق
+HTML + CSS design structure نسخة كاملة مرتبة كـإذا بدك، أقدر هسا كمان أعطیكي 
+أو
+.burgundy + light pink  للهوم بیج كامل بنفس ثیمUI section-by-section تصمیم
+، لأنك طلبت تغییر الثیم فقط، فما غیّرت توزیع الأقسام أو المحتوى.نفس التصمیم السابق لكن فقط تغییر الألوان أنا افترضت إنك بدك ملاحظة:

@@ -41,9 +41,9 @@
           <small class="muted">{{ progress(e) }}% of requirements done</small>
 
           <div class="actions">
-            <a class="btn btn-outline" [routerLink]="['/events', e.id]">Open</a>
-            <a class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
-            <button class="btn btn-danger" type="button" (click)="remove(e)">Delete</button>
+            <button *ngIf="invited(e)" class="btn" (click)="accept(e)">{{ 'Accept event invitation' | translate }}</button><a *ngIf="!invited(e)" class="btn btn-outline" [routerLink]="['/events', e.id]">Open</a>
+            <a *ngIf="e.userId===auth.profile()?.id" class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
+            <button *ngIf="e.userId===auth.profile()?.id" class="btn btn-danger" type="button" (click)="remove(e)">Delete</button>
           </div>
         </li>
       }

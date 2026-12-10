@@ -4,10 +4,14 @@
 try {
   process.loadEnvFile('.env');
 } catch {
-  console.warn('[proxy] .env not found: AI features will fail. Copy .env.example to .env.');
+  console.warn('[proxy] NVIDIA .env is not configured. Local equipment AI uses Ollama independently.');
 }
 
 module.exports = {
+  '/ollama-api': {
+    target: 'http://127.0.0.1:11434', changeOrigin: true,
+    pathRewrite: { '^/ollama-api': '/api' }, timeout: 180000, proxyTimeout: 180000,
+  },
   '/ai-api': {
     target: 'https://integrate.api.nvidia.com',
     changeOrigin: true,

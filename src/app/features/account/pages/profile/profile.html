@@ -1,0 +1,66 @@
+<section class="account-page container">
+  <h1>My profile</h1>
+
+  @if (auth.profile(); as user) {
+    <div class="card">
+      <div class="profile-head">
+        @if (form.controls.avatar.value) {
+          <img class="avatar" [src]="form.controls.avatar.value" alt="" />
+        } @else {
+          <div class="avatar placeholder">{{ user.fullName.charAt(0) }}</div>
+        }
+        <div>
+          <strong>{{ user.fullName }}</strong>
+          <p class="muted">{{ user.email }} · {{ user.role }} · {{ user.status }}</p>
+        </div>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="form-field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" type="text" formControlName="fullName" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <span class="error-text">Full name is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="email">Email</label>
+          <input id="email" type="email" [value]="user.email" disabled />
+          <span class="muted">Email is used to log in and can't be changed here.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="phone">Phone</label>
+          <input id="phone" type="tel" formControlName="phone" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <span class="error-text">Enter a valid Jordanian mobile number (e.g. 0791234567).</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="avatar">Avatar image URL</label>
+          <input id="avatar" type="url" formControlName="avatar" placeholder="https://…" />
+        </div>
+
+        @if (message()) {
+          <p class="success-text">{{ message() }}</p>
+        }
+        @if (error()) {
+          <p class="error-text">{{ error() }}</p>
+        }
+
+        <div class="actions">
+          <button class="btn" type="submit" [disabled]="saving() || form.pristine">
+            {{ saving() ? 'Saving…' : 'Save changes' }}
+          </button>
+          <a *ngIf="auth.canUseCustomerFeatures()" class="btn btn-outline" routerLink="/account/addresses">My addresses</a>
+          <a class="btn btn-outline" routerLink="/account/biometrics">Face & fingerprint login</a>
+          <a routerLink="/account/forgot-password">Change password</a>
+        </div>
+      </form>
+    </div>
+  } @else {
+    <p class="error-text">We couldn't load your profile from the server.</p>
+  }
+</section>
