@@ -7,6 +7,13 @@
     <h2>{{ offer.product.name }}</h2>
     <p class="muted">{{ offer.product.company }}</p>
     <p>{{ offer.reason }}</p>
+    <p *ngIf="offer.verification" class="notice">{{ offer.verification | translate }}</p>
+    <p *ngIf="offer.withinBudget === false" class="muted">
+      {{ 'This option exceeds the budget or is not verified as available.' | translate }}
+    </p>
+    <p *ngIf="offer.period" class="muted">
+      {{ offer.period.startDate }} → {{ offer.period.endDate }}
+    </p>
     <p>
       {{ 'Quantity' | translate }}: {{ offer.quantity }} · {{ 'Available' | translate }}:
       {{ offer.available ?? ('Not verified' | translate) }}
@@ -23,7 +30,12 @@
       <a
         class="button button-light"
         [routerLink]="['/marketplace/products', offer.product.id]"
-        [queryParams]="{ quantity: offer.quantity, eventId: eventId }"
+        [queryParams]="{
+          quantity: offer.quantity,
+          eventId: eventId,
+          startDate: offer.period?.startDate,
+          endDate: offer.period?.endDate,
+        }"
         >{{ 'View details' | translate }}</a
       >
       <button

@@ -40,7 +40,12 @@
           }}
         </p>
         <form #aiForm="ngForm" (ngSubmit)="run()">
-          <fieldset class="form-grid" [disabled]="busy()">
+          <fieldset
+            class="form-grid"
+            [disabled]="busy()"
+            (input)="invalidate()"
+            (change)="invalidate()"
+          >
             <label class="wide"
               >{{
                 (photoRequired
@@ -94,7 +99,7 @@
                 required
             /></label>
             <label *ngIf="!tool.seller"
-              >{{ 'Quantity' | translate
+              >{{ (mode === 'recommend' ? 'Minimum quantity per item' : 'Quantity') | translate
               }}<input
                 name="quantity"
                 type="number"
@@ -214,13 +219,27 @@
             {{ 'Offers below are alternatives for each need, not one combined order.' | translate }}
           </p>
         </section>
+        <section *ngIf="answer.budget as budget" class="content-panel">
+          <h2>{{ 'Equipment budget estimate' | translate }}</h2>
+          <p>{{ 'Budget' | translate }}: {{ budget.limit | money }}</p>
+          <p *ngIf="budget.estimate !== null">
+            {{ 'Lowest available option for each need' | translate }}:
+            <strong>{{ budget.estimate | money }}</strong>
+          </p>
+          <p class="muted">
+            {{
+              'Estimate includes refundable deposits and delivery fees for each checkout group. Checkout verifies the final amount.'
+                | translate
+            }}
+          </p>
+        </section>
         <div class="product-grid" *ngIf="answer.offers.length">
           <app-equipment-match-card
             *ngFor="let offer of answer.offers"
             [offer]="offer"
             [busy]="busy()"
-            [eventId]="input.eventId"
-            [dates]="input"
+            [eventId]="analysisInput()?.eventId || null"
+            [dates]="offer.period || { startDate: '', endDate: '' }"
             (add)="add($event)"
             (requirement)="requirement($event)"
           ></app-equipment-match-card>
@@ -245,10 +264,12 @@
           <p>
             {{ 'Comparable listings' | translate }}: {{ price.sampleCount }} ·
             {{ 'Confirmed sales in 30 days' | translate }}: {{ price.confirmedUnits }} ·
-            {{ 'Approved rental units' | translate }}: {{ price.reservedUnits }}
+            {{ 'Rental units reserved for the reference period' | translate }}:
+            {{ price.reservedUnits }}
           </p>
           <h3 *ngIf="price.suggested !== null">
             {{ 'Suggested price' | translate }}: {{ price.suggested | money }}
+            {{ (price.scope === 'sale' ? ' / item' : ' / day') | translate }}
           </h3>
           <p *ngIf="price.suggested === null">
             {{ 'There is not enough comparable price data for an estimate.' | translate }}
@@ -300,7 +321,15 @@
             }}
           </p>
         </section>
-        <section *ngIf="tool.seller && mode !== 'enhance'" class="content-panel">
+        <section
+          *ngIf="
+            tool.seller &&
+            (answer.draft ||
+              mode === 'pricing' ||
+              (mode === 'condition' && (answer.confidence || 0) >= 0.5))
+          "
+          class="content-panel"
+        >
           <label
             ><input type="checkbox" [(ngModel)]="reviewed" />
             {{
