@@ -29,16 +29,19 @@ export class RfqsService {
     if (supplierMode) {
       const company = await this.session.getSellerCompany();
       const requests = await this.session.readList<Rfq>(shopConfig.rfqsUrl);
-      return requests.filter((request) => request.invitedCompanyIds.includes(company.id));
+      return requests.filter((request) => Array.isArray(request.invitedCompanyIds) && request.invitedCompanyIds.includes(company.id));
     }
     const user = await this.session.getUser();
-    return this.session.readList<Rfq>(shopConfig.rfqsUrl, { userId: user.id });
+    return (await this.session.readList<Rfq>(shopConfig.rfqsUrl, { userId: user.id })).filter(r=>r.userId===user.id&&Array.isArray(r.invitedCompanyIds)&&Array.isArray(r.offers));
   }
 
-  getById(id: string): Promise<Rfq> {
-    return firstValueFrom(
-      this.http.get<Rfq>(`${shopConfig.rfqsUrl}/${encodeURIComponent(id)}`).pipe(timeout(15000)),
-    );
+  async getById(id: string): Promise<Rfq> {
+    const user=await this.session.getUser();
+    const request=await firstValueFrom(this.http.get<Rfq>(`${shopConfig.rfqsUrl}/${encodeURIComponent(id)}`).pipe(timeout(15000)));
+    if(!Array.isArray(request.invitedCompanyIds)||!Array.isArray(request.offers))throw new Error('This quotation request is unavailable.');
+    if(user.role==='customer'){if(request.userId!==user.id)throw new Error('This request does not belong to your account.');}
+    else{const company=await this.session.getSellerCompany();if(!request.invitedCompanyIds.includes(company.id))throw new Error('This request is not addressed to your company.');}
+    return request;
   }
 
   async createRequest(request: Omit<Rfq, 'id'>): Promise<Rfq> {

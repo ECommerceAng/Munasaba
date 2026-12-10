@@ -29,6 +29,7 @@ export class Navbar {
     { key: 'nav.venues', path: '/venues' },
     { key: 'nav.services', path: '/services' },
     { key: 'nav.catering', path: '/catering' },
+    { key: 'Packages', path: '/packages' },
     { key: 'nav.companies', path: '/companies' },
   ];
 
@@ -57,7 +58,7 @@ export class Navbar {
           { key: 'nav.myCompany', path: '/seller/company' },
         ];
       }
-      const links: NavLink[] = [{ key: 'nav.myCompany', path: '/seller/company' }];
+      const links: NavLink[] = [{key:'Dashboard',path:'/seller/home'}];
       if (this.auth.role() === 'equipmentOwner') {
         links.push(
           { key: 'nav.myProducts', path: '/seller/manage-products' },
@@ -76,7 +77,25 @@ export class Navbar {
     }
 
     // Customer: browse + start planning an event
-    return [...this.browseLinks.slice(1), { key: 'nav.myEvents', path: '/events' }];
+    return this.browseLinks;
+  });
+
+  /** Additional supplier pages in the main navbar, scoped to the current role. */
+  protected readonly supplierPageLinks = computed<NavLink[]>(() => {
+    if (!this.auth.isLoggedIn() || !this.approvedSupplier()) return [];
+    const pages: NavLink[] = this.auth.role() === 'equipmentOwner'
+      ? [
+          { key: 'Price requests', path: '/seller/quotes' },
+          { key: 'Rental contracts', path: '/seller/contracts' },
+        ]
+      : [{ key: 'Service availability', path: '/seller/service-availability' }];
+    return [
+      ...pages,
+      { key: 'Packages', path: '/seller/packages' },
+      { key: 'RFQs & bidding', path: '/seller/rfqs' },
+      { key: 'Financial reports', path: '/seller/reports' },
+      { key: 'nav.myCompany', path: '/seller/company' },
+    ];
   });
 
   /** Links inside the name dropdown. */
@@ -85,9 +104,17 @@ export class Navbar {
       { key: 'nav.profile', path: '/account/profile' },
       { key: 'nav.security', path: '/account/biometrics' },
     ];
-    if (this.auth.isAdmin()) return [{ key: 'nav.adminPanel', path: '/admin' }, ...common];
+    if (this.auth.isAdmin()) return [{ key: 'nav.adminPanel', path: '/admin' }, {key:'Contact inbox',path:'/account/support-inbox'}, ...common];
     if (this.auth.isSupplier()) {
-      return [{ key: 'nav.myCompany', path: '/seller/company' }, { key: 'nav.accountStatus', path: '/account/status' }, ...common];
+      if(!this.approvedSupplier())return [{key:'nav.myCompany',path:'/seller/company'},{key:'nav.accountStatus',path:'/account/status'},...common];
+      return [
+        {key:'Dashboard',path:'/seller/home'},
+        {key:'Financial reports',path:'/seller/reports'},
+        ...(this.auth.canManageEquipment()?[{key:'Price requests',path:'/seller/quotes'},{key:'Rental contracts',path:'/seller/contracts'},{key:'AI seller tools',path:'/ai/seller-assistant'}]:[{key:'Service availability',path:'/seller/service-availability'}]),
+        {key:'Packages',path:'/seller/packages'},
+        {key:'RFQs & bidding',path:'/seller/rfqs'},
+        {key:'Visit marketplace',path:'/marketplace/products'},
+        { key: 'nav.myCompany', path: '/seller/company' }, { key: 'nav.accountStatus', path: '/account/status' }, ...common];
     }
     return [
       ...common,
@@ -95,7 +122,10 @@ export class Navbar {
       { key: 'nav.myEvents', path: '/events' },
       { key: 'nav.cart', path: '/shop/cart' },
       { key: 'nav.myOrders', path: '/shop/orders' },
-      { key: 'nav.rfqs', path: '/shop/rfqs' },
+      { key: 'Product quotes', path: '/shop/quotes' },
+      {key:'RFQs & bidding',path:'/shop/rfqs'},
+      {key:'Rental contracts',path:'/account/contracts'},
+      {key:'AI equipment tools',path:'/ai/equipment'},
       { key: 'nav.myBookings', path: '/services/my-bookings' },
       { key: 'nav.myRentals', path: '/rentals/my' },
       { key: 'nav.wishlist', path: '/marketplace/wishlist' },

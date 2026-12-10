@@ -1,10 +1,12 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { AuthService } from '@core/auth/auth.service';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../data-access/product.service';
 import { getAverageProductRating, MarketplaceCompany, Product, ProductCategory, ProductReview } from '../../data-access/marketplace.models';
 
 @Component({ selector: 'app-compare-products', standalone: false, templateUrl: './compare-products.html' })
 export class CompareProductsComponent implements OnInit {
+  readonly auth = inject(AuthService);
   allProducts = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);
@@ -68,6 +70,7 @@ export class CompareProductsComponent implements OnInit {
     });
   }
 
+  get comparisonIds(): string { return this.products.map(p=>p.id).join(','); }
   clearFilters(): void {
     this.search = '';
     this.companyId = '';

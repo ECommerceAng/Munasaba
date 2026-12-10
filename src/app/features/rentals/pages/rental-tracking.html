@@ -12,9 +12,7 @@
     <p role="status">{{ 'Loading rental requests…' | rentalTranslate }}</p>
   } @else if (error()) {
     <p role="alert" class="unavailable">{{ error() | rentalTranslate }}</p>
-    @if (!isDemo()) {
-      <a class="action" routerLink="/rentals/my" [queryParams]="{demo: '1'}">{{ 'Open demo customer rentals' | rentalTranslate }}</a>
-    }
+
   } @else if (order(); as rental) {
     @let payment = paymentSummary(rental);
     <section>
@@ -69,6 +67,9 @@
         <p class="unavailable" role="alert">{{ paymentError() | rentalTranslate }}</p>
       }
       <div class="actions">
+        @if (['pending','approved'].includes(rental.rentalStatus)) {
+          <button type="button" [disabled]="paying()" (click)="cancel(rental)">{{ 'Cancel rental request' | translate }}</button>
+        }
         @if (payment.action; as phase) {
           <button class="primary" type="button" [disabled]="paying()" (click)="pay(rental, phase)">
             {{ (paying() ? 'Recording payment…' : phase === 'late' ? 'Pay late fee (demo)' : 'Pay (demo)') | rentalTranslate }}

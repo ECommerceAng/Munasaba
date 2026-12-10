@@ -1,0 +1,59 @@
+<article class="product-card">
+  <img [src]="image(offer.product)" [alt]="offer.product.name" loading="lazy" />
+  <div class="product-body">
+    <span class="tag">{{
+      (offer.product.offerType === 'sale' ? 'For sale' : 'For rent') | translate
+    }}</span>
+    <h2>{{ offer.product.name }}</h2>
+    <p class="muted">{{ offer.product.company }}</p>
+    <p>{{ offer.reason }}</p>
+    <p>
+      {{ 'Quantity' | translate }}: {{ offer.quantity }} · {{ 'Available' | translate }}:
+      {{ offer.available ?? ('Not verified' | translate) }}
+    </p>
+    <p *ngIf="offer.total > 0">
+      <strong>{{ 'Total payable' | translate }}: {{ offer.total | money }}</strong>
+    </p>
+    <p *ngIf="offer.deposit">{{ 'Refundable deposit' | translate }}: {{ offer.deposit | money }}</p>
+    <p>{{ 'Delivery' | translate }}: {{ offer.delivery | money }}</p>
+    <p class="muted" *ngIf="!offer.sufficient">
+      {{ 'The requested quantity or dates are not verified as available.' | translate }}
+    </p>
+    <div class="actions">
+      <a
+        class="button button-light"
+        [routerLink]="['/marketplace/products', offer.product.id]"
+        [queryParams]="{ quantity: offer.quantity, eventId: eventId }"
+        >{{ 'View details' | translate }}</a
+      >
+      <button
+        *ngIf="offer.product.offerType === 'sale'"
+        class="button"
+        [disabled]="busy || !offer.sufficient"
+        (click)="add.emit(offer)"
+      >
+        {{ 'Add to cart' | translate }}
+      </button>
+      <a
+        *ngIf="offer.product.offerType === 'rent' && offer.sufficient"
+        class="button"
+        [routerLink]="['/rentals', offer.product.id, 'checkout']"
+        [queryParams]="{
+          quantity: offer.quantity,
+          startDate: dates.startDate,
+          endDate: dates.endDate,
+          eventId: eventId,
+        }"
+        >{{ 'Continue to rental checkout' | translate }}</a
+      >
+      <button
+        *ngIf="eventId"
+        class="button button-light"
+        [disabled]="busy"
+        (click)="requirement.emit(offer)"
+      >
+        {{ 'Add to event requirements' | translate }}
+      </button>
+    </div>
+  </div>
+</article>

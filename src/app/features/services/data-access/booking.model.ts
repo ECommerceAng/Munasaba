@@ -7,6 +7,7 @@ export type BookingStatus = ApiBookingStatus;
 /** Fields collected from the customer; identity comes from the shared account/profile API. */
 export interface CreateBookingInput {
   offeringId: string;
+  expectedTotal?: number;
   eventDate: string;
   startTime: string;
   endTime: string;
@@ -45,6 +46,7 @@ export interface Booking {
   paymentStatus?: 'unpaid' | 'paid' | 'refunded';
   offeringImage?: string;
   completedAt?: string;
+  payment?: {status: 'unpaid' | 'paid' | 'refunded'; isMock: true};
 }
 
 export interface BookingStatusUpdate {

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, signal } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 import { firstValueFrom } from 'rxjs';
 import { ShopLayout } from '../../../shop/components/shop-layout/shop-layout';
@@ -16,16 +16,16 @@ import { validDate, today } from '../../../shop/data-access/rfqs-service';
   styleUrl: './manage-orders.scss',
 })
 export class ManageOrders implements OnInit {
-  orders: Order[] = [];
-  companyName: string = '';
-  companyId: string = '';
+  readonly orders = signal<Order[]>([]);
+  readonly companyName = signal<string>('');
+  readonly companyId = signal<string>('');
   selectedStatus: Record<string, string> = {};
   deliveryDates: Record<string, string> = {};
   readonly labels = orderStatusLabels;
-  isLoading: boolean = true;
-  isBusy: boolean = false;
-  errorMessage: string = '';
-  successMessage: string = '';
+  readonly isLoading = signal<boolean>(true);
+  readonly isBusy = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
+  readonly successMessage = signal<string>('');
   readonly today = today();
 
   constructor(
@@ -39,17 +39,17 @@ export class ManageOrders implements OnInit {
   async load(): Promise<void> {
     try {
       const company = await this.session.getSellerCompany();
-      this.companyId = company.id;
-      this.companyName = company.name;
-      this.orders = await firstValueFrom(this.ordersService.getOrdersByCompany(company.id));
-      for (const order of this.orders) {
+      this.companyId.set(company.id);
+      this.companyName.set(company.name);
+      this.orders.set(await firstValueFrom(this.ordersService.getOrdersByCompany(company.id)));
+      for (const order of this.orders()) {
         this.selectedStatus[order.id] = order.orderStatus;
         this.deliveryDates[order.id] = order.deliveryDate || '';
       }
     } catch (error) {
-      this.errorMessage = error instanceof Error ? error.message : 'تعذر تحميل طلبات الشركة.';
+      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر تحميل طلبات الشركة.');
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
       this.changeDetector.markForCheck();
     }
   }
@@ -66,12 +66,12 @@ export class ManageOrders implements OnInit {
     return [order.orderStatus];
   }
   async save(order: Order): Promise<void> {
-    if (this.isBusy) {
+    if (this.isBusy()) {
       return;
     }
-    this.isBusy = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.isBusy.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
     try {
       const latest = await firstValueFrom(this.ordersService.getOrderById(order.id));
       const company = await this.session.getSellerCompany();
@@ -109,11 +109,11 @@ export class ManageOrders implements OnInit {
         }),
       );
       await this.load();
-      this.successMessage = 'تم تحديث الطلب.';
+      this.successMessage.set('تم تحديث الطلب.');
     } catch (error) {
-      this.errorMessage = error instanceof Error ? error.message : 'تعذر تحديث الطلب.';
+      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر تحديث الطلب.');
     } finally {
-      this.isBusy = false;
+      this.isBusy.set(false);
       this.changeDetector.markForCheck();
     }
   }

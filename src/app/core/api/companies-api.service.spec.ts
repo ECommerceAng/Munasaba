@@ -25,12 +25,12 @@ describe('CompaniesApiService', () => {
       { id: '1', ownerId: '5', status: 'approved' },
       { id: '2', ownerId: '15', status: 'approved' },
     ]);
-    await expect(result).resolves.toEqual([{ id: '1', ownerId: '5', status: 'approved' }]);
+    await expect(result).resolves.toEqual({ id: '1', ownerId: '5', status: 'approved' });
   });
 
-  it('returns an empty list when there are no companies for an owner', async () => {
+  it('returns null when there are no companies for an owner', async () => {
     const result = firstValueFrom(service.getByOwner('999'));
     http.expectOne(`${url}?ownerId=999`).flush('Not found', { status: 404, statusText: 'Not Found' });
-    await expect(result).resolves.toEqual([]);
+    await expect(result).resolves.toBeNull();
   });
 });

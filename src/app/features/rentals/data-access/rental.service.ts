@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { catchError, from, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
 import { CompaniesApiService } from '@core/api/companies-api.service';
 import { environment } from '../../../../environments/environment';
 
@@ -38,6 +39,9 @@ interface CatalogProduct {
   totalQuantity: number;
   soldQuantity: number;
   dailyRentalPrice: number | null;
+  weeklyRentalPrice?: number;
+  availabilityStart?: string;
+  availabilityEnd?: string;
   salePrice: number | null;
   deliveryFee: number;
   securityDeposit: number;
@@ -51,7 +55,7 @@ function isAmount(value: unknown): value is number {
 function toRentalProduct(product: CatalogProduct): RentalProduct | null {
   if (typeof product.id !== 'string' || !product.id || typeof product.companyId !== 'string' || !product.companyId ||
       typeof product.name !== 'string' || !product.name.trim() ||
-      product.status !== 'active' || (product.offerType !== 'rent' && product.offerType !== 'both') ||
+      product.status !== 'active' || product.offerType !== 'rent' ||
       !Number.isInteger(product.totalQuantity) || product.totalQuantity < 0 ||
       !Number.isInteger(product.soldQuantity) || product.soldQuantity < 0 ||
       !isAmount(product.dailyRentalPrice) || !isAmount(product.deliveryFee) || !isAmount(product.securityDeposit)) {
@@ -65,7 +69,8 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
     ...(product.categoryId !== undefined ? { categoryId: String(product.categoryId) } : {}),
     stock: Math.max(0, product.totalQuantity - product.soldQuantity),
     dailyRate: product.dailyRentalPrice,
-    salePrice: product.offerType === 'both' && isAmount(product.salePrice) ? product.salePrice : null,
+    salePrice: null,
+    weeklyRate: product.weeklyRentalPrice, availabilityStart: product.availabilityStart, availabilityEnd: product.availabilityEnd,
     deliveryFee: product.deliveryFee,
     depositPerItem: product.securityDeposit,
     minimumDays: Number.isInteger(minimumDays) && minimumDays > 0 ? minimumDays : 1,
@@ -75,6 +80,7 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
 @Injectable({ providedIn: 'root' })
 export class RentalService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly companies = inject(CompaniesApiService);
   private readonly apiUrl = environment.api.rentals;
   private readonly rentalsUrl = `${this.apiUrl}/rentals`;
@@ -83,50 +89,76 @@ export class RentalService {
   loadProduct(productId: string | null) {
     if (!productId) return of(null);
     return this.http.get<CatalogProduct>(`${this.productsUrl}/${encodeURIComponent(productId)}`).pipe(
-      map(toRentalProduct),
+      switchMap(product => this.companies.getById(product.companyId).pipe(map(company => company?.status === 'approved' ? toRentalProduct(product) : null))),
       catchError((error: HttpErrorResponse) => error.status === 404 ? of(null) : throwError(() => error)),
     );
   }
 
   loadCompanyProducts(companyId: string) {
-    return this.http.get<CatalogProduct[]>(this.productsUrl, { params: { companyId } }).pipe(
+    return this.findEquipmentCompanyId(this.auth.requireAccount(['equipmentOwner']).id).pipe(switchMap(owned => {
+      if (owned !== companyId) return throwError(() => new Error('This company does not belong to your account.'));
+      return this.http.get<CatalogProduct[]>(this.productsUrl, { params: { companyId } }).pipe(
       map(products => products
         .filter(product => product.companyId === companyId)
         .map(toRentalProduct)
         .filter(product => product !== null)),
     );
+    }));
   }
 
   loadRentableProducts() {
-    return this.http.get<CatalogProduct[]>(this.productsUrl).pipe(
-      map(products => products.map(toRentalProduct).filter((product): product is RentalProduct => product !== null)),
+    return forkJoin({products: this.http.get<CatalogProduct[]>(this.productsUrl), companies: this.companies.getApproved()}).pipe(
+      map(({products, companies}) => products.filter(p => companies.some(c => c.id === p.companyId)).map(toRentalProduct).filter((p): p is RentalProduct => p !== null)));
+  }
+
+  listRentals(filters: RentalFilters = {}) {
+    return from(this.auth.ready).pipe(switchMap(() => {
+      if (filters.companyId) {
+        const user = this.auth.requireAccount(['equipmentOwner']);
+        return this.findEquipmentCompanyId(user.id).pipe(switchMap(companyId => companyId === filters.companyId
+          ? this.readRentals({...filters, companyId}) : throwError(() => new Error('These rentals do not belong to your company.'))));
+      }
+      const user = this.auth.requireAccount(['customer']);
+      if (filters.userId && filters.userId !== user.id) return throwError(() => new Error('These rentals do not belong to your account.'));
+      return this.readRentals({...filters, userId: user.id});
+    }));
+  }
+
+  private readRentals(filters: RentalFilters = {}) {
+    const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined));
+    return this.http.get<Rental[]>(this.rentalsUrl, {params}).pipe(
+      map(items => items.filter(r => (!filters.userId || r.userId === filters.userId) && (!filters.companyId || r.companyId === filters.companyId) && (!filters.eventId || r.eventId === filters.eventId))),
+      catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)),
     );
   }
 
-  listRentals(filters?: RentalFilters) {
-    const params = Object.fromEntries(Object.entries(filters ?? {}).filter(([, value]) => value !== undefined));
-    return this.http.get<Rental[]>(this.rentalsUrl, { params }).pipe(
-      map((rentals) =>
-        rentals.filter((rental) =>
-          (!filters?.userId || rental.userId === filters.userId) &&
-          (!filters?.companyId || rental.companyId === filters.companyId) &&
-          (!filters?.eventId || rental.eventId === filters.eventId),
-        ),
-      ),
-    );
-  }
+  private readRental(id: string) { return this.http.get<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`); }
 
   getRental(id: string) {
-    return this.http.get<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`);
+    return from(this.auth.ready).pipe(switchMap(() => {
+      const user = this.auth.requireAccount(['customer','equipmentOwner']);
+      return this.readRental(id).pipe(switchMap(rental => {
+        if (user.role === 'customer') return rental.userId === user.id ? of(rental) : throwError(() => new Error('This rental does not belong to your account.'));
+        return this.findEquipmentCompanyId(user.id).pipe(map(companyId => {
+          if (rental.companyId !== companyId) throw new Error('This rental does not belong to your company.');
+          return rental;
+        }));
+      }));
+    }));
   }
 
   findEquipmentCompanyId(ownerId: string) {
-    return this.companies.getByOwner(ownerId).pipe(
-      map((company) => (company?.status === 'approved' ? company.id : undefined)),
-    );
+    return from(this.auth.ready).pipe(switchMap(() => {
+      const user = this.auth.requireAccount(['equipmentOwner']);
+      if (user.id !== ownerId) return throwError(() => new Error('This company does not belong to your account.'));
+      return this.companies.getByOwner(user.id).pipe(map(company => company?.status === 'approved' ? company.id : undefined));
+    }));
   }
 
   createRental(draft: RentalDraft) {
+    if (this.auth.requireAccount(['customer']).id !== draft.userId) return throwError(() => new Error('Sign in with your own verified account.'));
+    const today = new Date().toLocaleDateString('en-CA');
+    if (draft.startDate < today) return throwError(() => new Error('Choose a current or future rental start date.'));
     if (!draft.productId || !draft.userId.trim() || !draft.deliveryAddress.city.trim()) {
       return throwError(() => new Error('Select equipment and a customer account, and enter the delivery city.'));
     }
@@ -134,8 +166,11 @@ export class RentalService {
       return throwError(() => new Error('Accept the displayed version of the rental terms before submitting the request.'));
     }
 
-    return forkJoin({ product: this.loadProduct(draft.productId), bookings: this.loadReservations() }).pipe(
-      switchMap(({ product, bookings }) => {
+    return forkJoin({ product: this.loadProduct(draft.productId), bookings: this.loadReservations(),
+      event: draft.eventId ? this.http.get<{userId:string}>(`${environment.api.eventPlanning}/events/${encodeURIComponent(draft.eventId)}`) : of(null),
+    }).pipe(
+      switchMap(({ product, bookings, event }) => {
+        if (event && event.userId !== draft.userId) return throwError(() => new Error('Select an event belonging to your account.'));
         if (!product) return throwError(() => new Error('This item is not listed for rental.'));
         const quote = calculateRentalQuote(product, bookings, draft, draft.quantity);
         if (!quote?.canRent) {
@@ -182,6 +217,7 @@ export class RentalService {
   }
 
   recordMockPayment(id: string, userId: string, phase: RentalPaymentPhase) {
+    if (this.auth.requireAccount(['customer']).id !== userId) return throwError(() => new Error('This rental does not belong to your account.'));
     return this.getRental(id).pipe(
       switchMap(rental => {
         if (rental.userId !== userId) {
@@ -212,7 +248,14 @@ export class RentalService {
   }
 
   updateRentalStatus(id: string, companyId: string, change: RentalStatusChange) {
-    return this.getRental(id).pipe(
+    const userId = this.auth.requireAccount(['equipmentOwner']).id;
+    return this.findEquipmentCompanyId(userId).pipe(switchMap(owned => {
+      if (owned !== companyId) return throwError(() => new Error('This company does not belong to your account.'));
+      return this.changeRentalStatus(id, companyId, change);
+    }));
+  }
+  private changeRentalStatus(id: string, companyId: string, change: RentalStatusChange) {
+    return this.readRental(id).pipe(
       switchMap((rental) => {
         if (rental.companyId !== companyId) {
           return throwError(() => new Error('This request belongs to another company.'));
@@ -281,9 +324,21 @@ export class RentalService {
     );
   }
 
+  cancelRental(id: string) {
+    return this.getRental(id).pipe(switchMap(rental => {
+      if (rental.userId !== this.auth.profile()?.id || !['pending','approved'].includes(rental.rentalStatus) ||
+        rental.startDate <= new Date().toLocaleDateString('en-CA')) return throwError(() => new Error('Only your own requests that have not started can be cancelled.'));
+      return this.http.put<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`, {
+        rentalStatus: 'cancelled', payment: {...rental.payment, status: rental.payment.status === 'paid' ? 'refunded' : rental.payment.status},
+        depositStatus: rental.depositStatus === 'held' ? 'refunded' : rental.depositStatus,
+        statusHistory: [...rental.statusHistory, {status: 'cancelled', changedAt: new Date().toISOString()}],
+      });
+    }));
+  }
+
   loadReservations() {
     return forkJoin({
-      rentals: this.listRentals(),
+      rentals: this.readRentals(),
       blocks: this.http.get<AvailabilityBlock[]>(`${this.apiUrl}/availability`),
     }).pipe(map(({ rentals, blocks }) => getStockReservations(rentals, blocks)));
   }

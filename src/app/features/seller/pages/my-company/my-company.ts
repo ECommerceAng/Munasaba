@@ -39,7 +39,9 @@ export class MyCompany implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const company = await firstValueFrom(this.api.getByOwner(this.auth.profile()!.id));
+      await this.auth.ready;
+      const user = this.auth.requireAccount(['equipmentOwner','serviceProvider'], true);
+      const company = await firstValueFrom(this.api.getByOwner(user.id));
       if (company) this.fill(company);
     } catch {
       this.error.set('Could not load your company.');
@@ -49,6 +51,7 @@ export class MyCompany implements OnInit {
   }
 
   async save(): Promise<void> {
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -56,7 +59,7 @@ export class MyCompany implements OnInit {
     const v = this.form.getRawValue();
     const data = {
       name: v.name,
-      businessType: v.businessType,
+      businessType: this.auth.profile()?.role === 'serviceProvider' ? 'serviceProvider' : 'equipmentOwner',
       description: v.description,
       email: v.email,
       phone: v.phone,
@@ -71,24 +74,28 @@ export class MyCompany implements OnInit {
     this.message.set('');
     this.error.set('');
     try {
+      const user = this.auth.requireAccount(['equipmentOwner','serviceProvider'],true);
       const existing = this.company();
       let saved: Company;
       if (existing) {
         // A rejected company goes back to review after the owner fixes it
-        const resubmit = existing.status === 'rejected';
+        const latest = await firstValueFrom(this.api.getById(existing.id));
+        if (!latest || latest.ownerId !== user.id || latest.status === 'suspended' || this.auth.profile()?.id !== user.id) throw new Error('This company cannot be edited by your account.');
+        const resubmit = latest.status === 'rejected';
         saved = await firstValueFrom(
           this.api.update(existing.id, {
-            ...existing,
             ...data,
             ...(resubmit ? { status: 'pending' as const, rejectionReason: null } : {}),
           }),
         );
         this.message.set(resubmit ? 'Saved and sent for review again.' : 'Company saved.');
       } else {
+        if (await firstValueFrom(this.api.getByOwner(user.id))) throw new Error('A company already exists for your account. Reload the page.');
+        if (this.auth.profile()?.id !== user.id) throw new Error('The account changed.');
         saved = await firstValueFrom(
           this.api.create({
             ...data,
-            ownerId: this.auth.profile()!.id,
+            ownerId: user.id,
             status: 'pending',
             documents: [],
             rejectionReason: null,

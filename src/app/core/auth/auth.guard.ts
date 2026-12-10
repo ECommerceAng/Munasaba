@@ -36,7 +36,10 @@ export const guestGuard: CanActivateFn = async () => {
  * Usage: canActivate: [roleGuard(['admin'])]
  * `allowPending: true` also lets pending/rejected users in (e.g. to set up their company).
  */
-export function roleGuard(roles: UserRole[], options: { allowPending?: boolean } = {}): CanActivateFn {
+export function roleGuard(
+  roles: UserRole[],
+  options: { allowPending?: boolean } = {},
+): CanActivateFn {
   return async (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
@@ -53,7 +56,7 @@ export function roleGuard(roles: UserRole[], options: { allowPending?: boolean }
       return router.createUrlTree(['/']);
     }
     const ok = user.status === 'active' || user.status === 'approved';
-    const pendingOk = options.allowPending && user.status !== 'suspended';
+    const pendingOk = options.allowPending && ['pending', 'rejected'].includes(user.status);
     if (!ok && !pendingOk) {
       return router.createUrlTree(['/account/status']);
     }
@@ -61,11 +64,16 @@ export function roleGuard(roles: UserRole[], options: { allowPending?: boolean }
   };
 }
 
+/** Customer operations are unavailable to supplier and admin accounts. */
+export const customerGuard = roleGuard(['customer']);
+
 /** For seller pages that need an approved account (use on child routes). */
 export const approvedGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.ready;
   const status = auth.profile()?.status;
-  return status === 'active' || status === 'approved' ? true : router.createUrlTree(['/account/status']);
+  return status === 'active' || status === 'approved'
+    ? true
+    : router.createUrlTree(['/account/status']);
 };

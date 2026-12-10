@@ -1,3 +1,4 @@
+import { AuthService } from '@core/auth/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -27,6 +28,7 @@ type ReservationState =
   styleUrl: './rental-details.scss',
 })
 export class RentalDetails {
+  protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly rentalService = inject(RentalService);
   protected readonly locale = inject(RentalLanguageService);

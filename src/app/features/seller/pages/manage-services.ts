@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { CreateOfferingInput, Offering, OfferingKind } from '../../services/data-access/offering.model';
 import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
@@ -36,7 +35,7 @@ const EMPTY_FORM = (): ListingForm => ({
 @Component({
   selector: 'app-manage-services',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule],
   templateUrl: './manage-services.html',
   styleUrl: './manage-services.scss',
 })
@@ -54,20 +53,20 @@ export class ManageServices implements OnInit {
   ];
   readonly typeLabels: Record<OfferingKind, string> = { service: 'Event Service', venue: 'Venue', catering: 'Catering' };
 
-  profileEmail = '';
-  companyId = '';
-  companyName = 'Your provider company';
-  offerings: Offering[] = [];
-  categories: TeamCategory[] = [];
+  readonly profileEmail = signal('');
+  readonly companyId = signal('');
+  readonly companyName = signal('Your provider company');
+  readonly offerings = signal<Offering[]>([]);
+  readonly categories = signal<TeamCategory[]>([]);
   selectedTab: ListingFilter = 'all';
   search = '';
   categoryFilter = '';
   page = 1;
   readonly pageSize = 6;
-  loading = true;
-  saving = false;
-  error = '';
-  toast = '';
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly toast = signal('');
   modalOpen = false;
   packageBuilderOpen = false;
   editingId = '';
@@ -77,40 +76,40 @@ export class ManageServices implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
-    this.profileEmail = this.auth.profile()?.email ?? this.auth.firebaseUser()?.email ?? '';
+    this.profileEmail.set(this.auth.profile()?.email ?? this.auth.firebaseUser()?.email ?? '');
     const uid = this.auth.firebaseUser()?.uid;
     if (!uid) {
-      this.error = 'Sign in with your provider account to manage company listings.';
-      this.loading = false;
+      this.error.set('Sign in with your provider account to manage company listings.');
+      this.loading.set(false);
       return;
     }
     try {
       const { serviceCompany } = await this.data.getSignedInUser(uid);
       if (!serviceCompany) {
-        this.error = 'This account is not connected to an approved service-provider company.';
+        this.error.set('This account is not connected to an approved service-provider company.');
         return;
       }
-      this.companyId = serviceCompany.id;
-      this.companyName = serviceCompany.name;
+      this.companyId.set(serviceCompany.id);
+      this.companyName.set(serviceCompany.name);
       const [listings, categories] = await Promise.all([
         this.data.getManageableOfferings(serviceCompany.id),
         this.data.getActiveCategories(),
       ]);
-      this.offerings = listings;
-      this.categories = categories.filter((category) => category.type === 'service' || category.type === 'venue' || category.type === 'catering');
+      this.offerings.set(listings);
+      this.categories.set(categories.filter((category) => category.type === 'service' || category.type === 'venue' || category.type === 'catering'));
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not load your listings from the Services API.';
+      this.error.set(error instanceof Error ? error.message : 'Could not load your listings from the Services API.');
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 
-  get activeCount(): number { return this.offerings.filter((item) => this.statusOf(item) === 'active').length; }
-  get draftCount(): number { return this.offerings.filter((item) => this.statusOf(item) === 'draft').length; }
-  get activeListings(): Offering[] { return this.offerings.filter((item) => this.statusOf(item) === 'active'); }
+  get activeCount(): number { return this.offerings().filter((item) => this.statusOf(item) === 'active').length; }
+  get draftCount(): number { return this.offerings().filter((item) => this.statusOf(item) === 'draft').length; }
+  get activeListings(): Offering[] { return this.offerings().filter((item) => this.statusOf(item) === 'active'); }
   get filteredListings(): Offering[] {
     const term = this.search.trim().toLowerCase();
-    return this.offerings.filter((item) => {
+    return this.offerings().filter((item) => {
       const matchesTab = this.selectedTab === 'all'
         || (this.selectedTab === 'drafts' ? this.statusOf(item) === 'draft' : item.kind === this.selectedTab);
       const matchesCategory = !this.categoryFilter || item.category === this.categoryFilter;
@@ -120,17 +119,17 @@ export class ManageServices implements OnInit {
   }
   get pageCount(): number { return Math.max(1, Math.ceil(this.filteredListings.length / this.pageSize)); }
   get pageItems(): Offering[] { return this.filteredListings.slice((this.page - 1) * this.pageSize, this.page * this.pageSize); }
-  get listingCategories(): string[] { return [...new Set(this.offerings.map((item) => item.category).filter(Boolean))].sort(); }
-  get categoriesForKind(): TeamCategory[] { return this.categories.filter((category) => category.type === this.form.kind); }
+  get listingCategories(): string[] { return [...new Set(this.offerings().map((item) => item.category).filter(Boolean))].sort(); }
+  get categoriesForKind(): TeamCategory[] { return this.categories().filter((category) => category.type === this.form.kind); }
   get suggestedItems(): Offering[] { return this.activeListings.slice(0, 3); }
   get suggestedEstimate(): number {
     return this.suggestedItems.reduce((sum, item) => sum + (item.priceUnit === 'person' ? item.priceFrom * this.draftGuestCount : item.priceFrom), 0);
   }
 
   countFor(tab: ListingFilter): number {
-    if (tab === 'all') return this.offerings.length;
+    if (tab === 'all') return this.offerings().length;
     if (tab === 'drafts') return this.draftCount;
-    return this.offerings.filter((item) => item.kind === tab).length;
+    return this.offerings().filter((item) => item.kind === tab).length;
   }
   statusOf(item: Offering): ListingStatus { return item.apiRecord?.status ?? (item.active ? 'active' : 'draft'); }
   statusLabel(item: Offering): string { return this.statusOf(item) === 'active' ? 'Active' : this.statusOf(item) === 'draft' ? 'Draft' : 'Paused'; }
@@ -161,13 +160,13 @@ export class ManageServices implements OnInit {
   }
 
   async save(status: 'active' | 'draft'): Promise<void> {
-    if (this.saving) return;
+    if (this.saving()) return;
     if (!this.form.title.trim() || !this.form.categoryId || !this.form.description.trim() || !this.form.city.trim() || !this.form.priceFrom || this.form.priceFrom < 1) {
       this.notify('Complete the required listing fields before saving.');
       return;
     }
-    const previous = this.offerings.find((item) => item.id === this.editingId);
-    const category = this.categories.find((item) => item.id === this.form.categoryId);
+    const previous = this.offerings().find((item) => item.id === this.editingId);
+    const category = this.categories().find((item) => item.id === this.form.categoryId);
     if (!category) { this.notify('Choose a valid active category.'); return; }
     const packageName = this.form.packageName.trim();
     const packages = packageName ? [{
@@ -178,7 +177,7 @@ export class ManageServices implements OnInit {
     const input: CreateOfferingInput = {
       ...(previous ?? {} as Offering), id: previous?.id, kind: this.form.kind, title: this.form.title.trim(),
       subtitle: this.form.subtitle.trim() || this.form.title.trim(), description: this.form.description.trim(),
-      category: category.name, categoryId: category.id, companyId: this.companyId, companyName: this.companyName,
+      category: category.name, categoryId: category.id, companyId: this.companyId(), companyName: this.companyName(),
       city: this.form.city.trim(), governorate: previous?.governorate || this.form.city.trim(), area: this.form.area.trim(),
       priceFrom: Number(this.form.priceFrom), priceUnit: this.form.priceUnit, capacity: this.form.capacity || undefined,
       minimumGuests: this.form.minimumGuests || undefined, duration: previous?.duration, amenities: previous?.amenities ?? [],
@@ -186,7 +185,7 @@ export class ManageServices implements OnInit {
       menuItems: previous?.menuItems ?? [], supportedEventTypes: previous?.supportedEventTypes ?? [],
       featured: previous?.featured ?? false, active: status === 'active', apiRecord: previous?.apiRecord,
     };
-    this.saving = true;
+    this.saving.set(true);
     try {
       await this.data.saveOffering(input);
       this.modalOpen = false;
@@ -194,7 +193,7 @@ export class ManageServices implements OnInit {
       this.notify(status === 'active' ? 'Listing published.' : 'Draft saved.');
     } catch (error) {
       this.notify(error instanceof Error ? error.message : 'Could not save the listing.');
-    } finally { this.saving = false; }
+    } finally { this.saving.set(false); }
   }
 
   async publish(item: Offering): Promise<void> {
@@ -211,15 +210,15 @@ export class ManageServices implements OnInit {
   }
   showAvailability(): void { this.notify('Service and venue availability is confirmed with the provider; the shared availability API is not connected to these listings yet.'); }
   async reload(): Promise<void> {
-    this.loading = true;
-    try { this.offerings = await this.data.getManageableOfferings(this.companyId); this.error = ''; }
-    catch (error) { this.error = error instanceof Error ? error.message : 'Could not refresh your listings.'; }
-    finally { this.loading = false; }
+    this.loading.set(true);
+    try { this.offerings.set(await this.data.getManageableOfferings(this.companyId())); this.error.set(''); }
+    catch (error) { this.error.set(error instanceof Error ? error.message : 'Could not refresh your listings.'); }
+    finally { this.loading.set(false); }
   }
   notify(message: string): void {
-    this.toast = message;
+    this.toast.set(message);
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast = '', 3800);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 3800);
   }
   ngOnDestroy(): void { if (this.toastTimer) clearTimeout(this.toastTimer); }
 }

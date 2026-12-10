@@ -1,0 +1,244 @@
+import { RfqsApiService } from '@core/api/rfqs-api.service';
+import { ProductRfq } from '@core/models/rfq.model';
+import { Component, inject, OnInit, signal, computed, DestroyRef } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest, firstValueFrom } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
+import { OrdersApiService } from '@core/api/orders-api.service';
+import { SalesOrder, OrderStatus, nextOrderStatuses } from '@core/models/order.model';
+import { ProductService } from '../../marketplace/data-access/product.service';
+import { Product } from '../../marketplace/data-access/marketplace.models';
+import { CartService } from '../data-access/cart.service';
+
+@Component({ selector: 'app-shop-page', standalone: false, templateUrl: './shop-page.html' })
+export class ShopPage implements OnInit {
+  readonly auth = inject(AuthService);
+  readonly cart = inject(CartService);
+  private api = inject(OrdersApiService);
+  private quotesApi = inject(RfqsApiService);
+  readonly quotes = signal<ProductRfq[]>([]);
+  quoteProduct = this.routeProduct();
+  quoteQuantity = 1;
+  requirements = '';
+  quoteDrafts: Record<string, NonNullable<ProductRfq['quote']>> = {};
+  private routeProduct() {
+    return inject(ActivatedRoute).snapshot.queryParamMap.get('productId') || '';
+  }
+  private productsApi = inject(ProductService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+  get view(): string {
+    return this.route.snapshot.data['view'];
+  }
+  readonly seller = !!this.route.snapshot.data['seller'];
+  get id() {
+    return this.route.snapshot.paramMap.get('id');
+  }
+  get group() {
+    return this.route.snapshot.queryParamMap.get('group');
+  }
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly notice = signal('');
+  readonly products = signal<Product[]>([]);
+  readonly orders = signal<SalesOrder[]>([]);
+  selected() {
+    return this.orders().find((o) => o.id === this.id);
+  }
+  visibleOrders() {
+    return this.group
+      ? this.orders().filter((o) => o.checkoutGroupId === this.group)
+      : this.orders();
+  }
+  readonly rows = computed(() =>
+    this.cart
+      .items()
+      .map((i) => ({ ...i, product: this.products().find((p) => p.id === i.productId) })),
+  );
+  readonly subtotal = computed(() =>
+    this.rows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
+  );
+  readonly delivery = computed(() => {
+    const fees = new Map<string, number>();
+    this.rows().forEach((i) => {
+      const key = `${i.product?.companyId}:${i.eventId}`;
+      fees.set(key, Math.max(fees.get(key) || 0, Number(i.product?.deliveryFee) || 0));
+    });
+    return [...fees.values()].reduce((sum, value) => sum + value, 0);
+  });
+  readonly revenue = computed(() =>
+    this.orders()
+      .filter(
+        (o) => o.payment?.status === 'paid' && !['cancelled', 'rejected'].includes(o.orderStatus),
+      )
+      .reduce((sum, o) => sum + Number(o.totalPrice || 0), 0),
+  );
+  readonly pending = computed(
+    () => this.orders().filter((o) => o.orderStatus === 'pending').length,
+  );
+  address: SalesOrder['deliveryAddress'] = { city: '', street: '', phone: '', contactName: '' };
+  accepted = false;
+  paymentAccepted = false;
+  async ngOnInit() {
+    await this.auth.ready;
+    const user = this.auth.profile();
+    const saved = user?.addresses?.find((a) => a.isDefault) || user?.addresses?.[0];
+    this.address = {
+      city: saved?.city || '',
+      street: saved?.street || '',
+      phone: saved?.phone || user?.phone || '',
+      contactName: user?.fullName || '',
+    };
+    combineLatest([this.route.data, this.route.paramMap, this.route.queryParamMap])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => void this.load());
+  }
+  async load() {
+    this.loading.set(true);
+    this.error.set('');
+    this.orders.set([]); this.quotes.set([]);
+    try {
+      if (this.view === 'quotes') {
+        this.quotes.set(await this.quotesApi.mine(this.seller));
+        if (!this.seller) this.products.set(await firstValueFrom(this.productsApi.getProducts()));
+        this.quotes().forEach(
+          (q) =>
+            (this.quoteDrafts[q.id] = q.quote || {
+              unitPrice: 0,
+              deliveryFee: 0,
+              expiresOn: new Date().toLocaleDateString('en-CA'),
+              note: '',
+            }),
+        );
+      } else if (['cart', 'checkout'].includes(this.view))
+        this.products.set(await firstValueFrom(this.productsApi.getProducts()));
+      else this.orders.set(await this.api.mine(this.seller));
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+  label() {
+    return (
+      {
+        quotes: 'Price requests',
+        cart: 'Shopping cart',
+        checkout: 'Checkout',
+        payment: 'Mock payment',
+        confirmation: 'Order confirmation',
+        orders: this.seller ? 'Manage orders' : 'My orders',
+        detail: 'Order details',
+        report: 'Sales report',
+      } as Record<string, string>
+    )[this.view];
+  }
+  statuses(order: SalesOrder) {
+    return nextOrderStatuses(order, this.seller);
+  }
+  async quantity(productId: string, eventId: string | null, quantity: number) {
+    await this.action(async () => {
+      await this.cart.save(
+        this.cart
+          .items()
+          .map((i) =>
+            i.productId === productId && i.eventId === eventId
+              ? { ...i, quantity: Number(quantity) }
+              : i,
+          ),
+      );
+    });
+  }
+  async remove(productId: string, eventId: string | null) {
+    await this.action(() =>
+      this.cart.save(
+        this.cart.items().filter((i) => i.productId !== productId || i.eventId !== eventId),
+      ),
+    );
+  }
+  async checkout() {
+    if (!this.accepted) return;
+    await this.action(async () => {
+      const token = this.cart.token();
+      await this.api.checkout(
+        this.cart.items(),
+        this.address,
+        token,
+        this.subtotal() + this.delivery(),
+      );
+      await this.cart.save([]);
+      await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
+    });
+  }
+  async change(order: SalesOrder, status: OrderStatus) {
+    await this.action(async () => {
+      const saved = await this.api.change(order.id, status, this.seller);
+      this.replace(saved);
+    });
+  }
+  async pay(order: SalesOrder) {
+    if (!this.paymentAccepted) return;
+    await this.action(async () => {
+      const saved = await this.api.pay(order.id);
+      this.replace(saved);
+      await this.router.navigate(['/shop/orders', saved.id]);
+    });
+  }
+  async requestQuote() {
+    await this.action(async () => {
+      await this.quotesApi.request(
+        this.quoteProduct,
+        Number(this.quoteQuantity),
+        this.requirements,
+        this.route.snapshot.queryParamMap.get('eventId'),
+      );
+      this.requirements = '';
+      await this.load();
+    });
+  }
+  async sendQuote(quote: ProductRfq) {
+    await this.action(async () => {
+      await this.quotesApi.quote(quote.id, this.quoteDrafts[quote.id]);
+      await this.load();
+    });
+  }
+  async closeQuote(quote: ProductRfq) {
+    await this.action(async () => {
+      await this.quotesApi.close(quote.id, this.seller);
+      await this.load();
+    });
+  }
+  async acceptQuote(quote: ProductRfq) {
+    if (!this.accepted) return;
+    await this.action(async () => {
+      const saved = await this.api.acceptQuote(
+        quote.id,
+        this.address,
+        quote.quote!.unitPrice * quote.quantity + quote.quote!.deliveryFee,
+      );
+      await this.router.navigate(['/shop/orders', saved.id]);
+    });
+  }
+
+  private replace(saved: SalesOrder) {
+    this.orders.update((items) => items.map((i) => (i.id === saved.id ? saved : i)));
+  }
+  private fail(e: unknown) {
+    this.error.set(e instanceof Error ? e.message : 'The request failed. Please try again.');
+  }
+  private async action(work: () => Promise<unknown>) {
+    if (this.busy() || this.cart.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await work();
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

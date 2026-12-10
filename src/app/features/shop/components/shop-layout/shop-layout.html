@@ -1,13 +1,5 @@
-<section class="shop-screen" [class.navigation-only]="navigationOnly" dir="rtl" lang="ar">
+<section class="shop-screen" [class.navigation-only]="navigationOnly">
   <div class="container">
-    <nav aria-label="قسم الشراء">
-      <a routerLink="/shop/cart" routerLinkActive="active">السلة</a>
-      <a routerLink="/shop/orders" routerLinkActive="active">طلباتي</a>
-      <a routerLink="/shop/rfqs" routerLinkActive="active">عروض الأسعار</a>
-      @if (previewMode) {
-        <a routerLink="/shop/manage-orders">معاينة إدارة الشركة</a>
-      }
-    </nav>
     @if (!navigationOnly) {
       <h1>{{ title }}</h1>
     }

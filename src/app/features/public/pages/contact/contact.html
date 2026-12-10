@@ -6,6 +6,7 @@
     <p class="success-text">{{ 'contact.sent' | t }}</p>
   }
 
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
   <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="form-field">
       <label for="name">{{ 'contact.name' | t }}</label>
@@ -28,6 +29,7 @@
       <p class="error-text">{{ 'contact.required' | t }}</p>
     }
 
-    <button class="btn" type="submit">{{ 'contact.send' | t }}</button>
+    <button class="btn" type="submit" [disabled]="sending()">{{ 'contact.send' | t }}</button>
   </form>
+  <section class="content-panel" style="margin-top:24px"><h2>{{ 'Common questions' | translate }}</h2><details><summary>{{ 'When do I pay for a rental or booking?' | translate }}</summary><p>{{ 'Send your request first. Complete the available payment step after the supplier accepts it.' | translate }}</p></details><details><summary>{{ 'Where can I follow my requests?' | translate }}</summary><p>{{ 'Open your account menu for orders, rentals, bookings and events.' | translate }}</p></details></section>
 </section>

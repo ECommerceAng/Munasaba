@@ -1,3 +1,4 @@
+import { customerGuard } from '@core/auth/auth.guard';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { ProductsListingComponent } from './pages/products-listing/products-listing';
@@ -11,7 +12,7 @@ const routes: Routes = [
   { path: 'products', component: ProductsListingComponent },
   { path: 'products/:id', component: ProductDetailsComponent },
   { path: 'compare', component: CompareProductsComponent },
-  { path: 'wishlist', component: WishlistComponent },
+  { path: 'wishlist', component: WishlistComponent, canActivate: [customerGuard] },
   { path: 'search', component: AdvancedSearchComponent },
 ];
 

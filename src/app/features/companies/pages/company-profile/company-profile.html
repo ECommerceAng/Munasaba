@@ -26,16 +26,13 @@
           <p>{{ c.description }}</p>
         </div>
 
-        <!-- PRODUCTS: Member 02 fills this (GET /products?companyId={{ c.id }} from their MockAPI) -->
-        <div class="card">
-          <h2>{{ 'companies.products' | t }}</h2>
-          <p class="muted">{{ 'companies.comingSoon' | t }}</p>
+        <div class="card" *ngIf="c.businessType === 'equipmentOwner' || c.businessType === 'both' || products().length"><h2>{{ 'companies.products' | t }}</h2>
+          <article class="cycle-row" *ngFor="let product of products()"><div><strong>{{ product.name }}</strong><p>{{ product.offerType === 'sale' ? ('For sale' | translate) : ('For rent' | translate) }} · {{ (product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice) | money }}</p></div><a class="button button-light" [routerLink]="['/marketplace/products',product.id]">{{ 'View details' | translate }}</a></article>
+          <p class="muted" *ngIf="!products().length">{{ 'No published products available.' | translate }}</p>
         </div>
-
-        <!-- SERVICES: Member 05 fills this (services by companyId) -->
-        <div class="card">
-          <h2>{{ 'companies.services' | t }}</h2>
-          <p class="muted">{{ 'companies.comingSoon' | t }}</p>
+        <div class="card" *ngIf="c.businessType === 'serviceProvider' || c.businessType === 'both' || services().length"><h2>{{ 'companies.services' | t }}</h2>
+          <article class="cycle-row" *ngFor="let item of services()"><div><strong>{{ item.title }}</strong><p>{{ item.kind | titlecase }} · {{ item.priceFrom | money }}</p></div><a class="button button-light" [routerLink]="[servicePath(item),item.id]">{{ 'View details' | translate }}</a></article>
+          <p class="muted" *ngIf="!services().length">{{ 'No published services available.' | translate }}</p>
         </div>
 
         @if (c.gallery?.length) {

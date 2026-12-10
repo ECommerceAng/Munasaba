@@ -1,15 +1,15 @@
 <app-shop-layout title="إدارة طلبات الشركة">
-  @if (errorMessage) {
-    <p class="error notice" role="alert">{{ errorMessage }}</p>
+  @if (errorMessage()) {
+    <p class="error notice" role="alert">{{ errorMessage() }}</p>
   }
-  @if (successMessage) {
-    <p class="success" role="status">{{ successMessage }}</p>
+  @if (successMessage()) {
+    <p class="success" role="status">{{ successMessage() }}</p>
   }
-  @if (isLoading) {
+  @if (isLoading()) {
     <p role="status">جاري تحميل طلبات الشركة...</p>
   } @else {
-    <h2>{{ companyName }}</h2>
-    @for (order of orders; track order.id) {
+    <h2>{{ companyName() }}</h2>
+    @for (order of orders(); track order.id) {
       <article class="panel">
         <div class="row">
           <h2>
@@ -36,7 +36,7 @@
             ><select
               [id]="'status-' + order.id"
               [(ngModel)]="selectedStatus[order.id]"
-              [disabled]="isBusy"
+              [disabled]="isBusy()"
             >
               @for (status of nextStatuses(order); track status) {
                 <option [value]="status">{{ labels[status] || status }}</option>
@@ -49,12 +49,12 @@
               [id]="'delivery-' + order.id"
               type="date"
               [(ngModel)]="deliveryDates[order.id]"
-              [disabled]="isBusy"
+              [disabled]="isBusy()"
             />
           </div>
         </div>
         <div class="actions">
-          <button class="btn" type="button" (click)="save(order)" [disabled]="isBusy">
+          <button class="btn" type="button" (click)="save(order)" [disabled]="isBusy()">
             حفظ التحديث
           </button>
         </div>

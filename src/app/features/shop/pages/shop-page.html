@@ -1,0 +1,330 @@
+<main class="page-shell cycle-page">
+  <span class="eyebrow">{{ 'Munasaba' | translate }}</span>
+  <h1>{{ label() | translate }}</h1>
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <p *ngIf="error()" class="notice" role="alert">
+    {{ error() | translate }}
+    <a routerLink="/shop/orders">{{ 'View orders before retrying' | translate }}</a>
+  </p>
+  @if (!loading()) {
+    @if (view === 'quotes') {
+      <form
+        *ngIf="!seller"
+        class="content-panel form-grid"
+        #rfqForm="ngForm"
+        (ngSubmit)="requestQuote()"
+      >
+        <h2 class="wide">{{ 'Request a price quote' | translate }}</h2>
+        <label
+          >{{ 'Product' | translate
+          }}<select name="productId" [(ngModel)]="quoteProduct" required>
+            <option value="">{{ 'Select a product' | translate }}</option>
+            <ng-container *ngFor="let product of products()"
+              ><option *ngIf="product.offerType === 'sale'" [value]="product.id">
+                {{ product.name }}
+              </option></ng-container
+            >
+          </select></label
+        >
+        <label
+          >{{ 'Quantity' | translate
+          }}<input name="qty" type="number" min="1" step="1" [(ngModel)]="quoteQuantity" required
+        /></label>
+        <label class="wide"
+          >{{ 'Requirements' | translate
+          }}<textarea name="requirements" [(ngModel)]="requirements" required></textarea>
+        </label>
+        <button class="button" [disabled]="busy() || rfqForm.invalid">
+          {{ 'Send request' | translate }}
+        </button>
+      </form>
+      <section *ngIf="!seller" class="content-panel form-grid">
+        <h2 class="wide">{{ 'Delivery details for accepting a quote' | translate }}</h2>
+        <label>{{ 'Contact name' | translate }}<input [(ngModel)]="address.contactName" /></label
+        ><label>{{ 'Phone' | translate }}<input [(ngModel)]="address.phone" /></label>
+        <label>{{ 'City' | translate }}<input [(ngModel)]="address.city" /></label
+        ><label>{{ 'Street address' | translate }}<input [(ngModel)]="address.street" /></label>
+        <label class="wide"
+          ><input type="checkbox" [(ngModel)]="accepted" />
+          {{ 'I confirm the quoted price and delivery details.' | translate }}</label
+        >
+      </section>
+      <article class="content-panel" *ngFor="let quote of quotes()">
+        <h2>{{ quote.productName }} × {{ quote.quantity }}</h2>
+        <p>{{ quote.status | translate }} · {{ quote.createdAt | date: 'medium' }}</p>
+        <p>{{ quote.requirements }}</p>
+        <ng-container *ngIf="quote.quote as offer"
+          ><p>
+            {{ 'Unit price' | translate }}: {{ offer.unitPrice | money }} ·
+            {{ 'Delivery' | translate }}: {{ offer.deliveryFee | money }}
+          </p>
+          <strong
+            >{{ 'Total' | translate }}:
+            {{ offer.unitPrice * quote.quantity + offer.deliveryFee | money }}</strong
+          >
+          <p>{{ 'Valid until' | translate }}: {{ offer.expiresOn }}</p>
+          <p>{{ offer.note }}</p></ng-container
+        >
+        <form
+          *ngIf="seller && ['pending', 'quoted'].includes(quote.status)"
+          class="form-grid"
+          #quoteForm="ngForm"
+          (ngSubmit)="sendQuote(quote)"
+        >
+          <label
+            >{{ 'Unit price' | translate
+            }}<input
+              [name]="'price' + quote.id"
+              type="number"
+              min="0.001"
+              step="0.001"
+              [(ngModel)]="quoteDrafts[quote.id].unitPrice"
+              required
+          /></label>
+          <label
+            >{{ 'Delivery' | translate
+            }}<input
+              [name]="'delivery' + quote.id"
+              type="number"
+              min="0"
+              step="0.001"
+              [(ngModel)]="quoteDrafts[quote.id].deliveryFee"
+              required
+          /></label>
+          <label
+            >{{ 'Valid until' | translate
+            }}<input
+              [name]="'expires' + quote.id"
+              type="date"
+              [(ngModel)]="quoteDrafts[quote.id].expiresOn"
+              required
+          /></label>
+          <label
+            >{{ 'Note' | translate
+            }}<input [name]="'note' + quote.id" [(ngModel)]="quoteDrafts[quote.id].note"
+          /></label>
+          <button class="button" [disabled]="busy() || quoteForm.invalid">
+            {{ 'Send quote' | translate }}
+          </button>
+        </form>
+        <button
+          class="button"
+          *ngIf="!seller && quote.status === 'quoted'"
+          [disabled]="busy() || !accepted"
+          (click)="acceptQuote(quote)"
+        >
+          {{ 'Accept quote and create order' | translate }}
+        </button>
+        <button
+          *ngIf="['pending', 'quoted'].includes(quote.status)"
+          class="button button-light"
+          [disabled]="busy()"
+          (click)="closeQuote(quote)"
+        >
+          {{ (seller ? 'Reject request' : 'Cancel request') | translate }}
+        </button>
+      </article>
+      <p *ngIf="!quotes().length" class="notice">{{ 'No price requests yet.' | translate }}</p>
+    } @else if (view === 'cart' || view === 'checkout') {
+      @if (!rows().length) {
+        <section class="content-panel">
+          <h2>{{ 'Your cart is empty' | translate }}</h2>
+          <a class="button" routerLink="/marketplace/products">{{
+            'Browse products' | translate
+          }}</a>
+        </section>
+      } @else {
+        <section class="content-panel">
+          <article class="cycle-row" *ngFor="let row of rows()">
+            <div>
+              <a [routerLink]="['/marketplace/products', row.productId]"
+                ><strong>{{ row.product?.name || ('Product unavailable' | translate) }}</strong></a
+              >
+              <p *ngIf="row.eventId" class="muted">
+                {{ 'Linked event' | translate }}:
+                <a [routerLink]="['/events', row.eventId]">{{ row.eventId }}</a>
+              </p>
+              <p>{{ row.product?.salePrice || 0 | money }} × {{ row.quantity }}</p>
+            </div>
+            <div class="actions" *ngIf="view === 'cart'">
+              <label
+                >{{ 'Quantity' | translate }}
+                <input
+                  #qty
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="row.quantity"
+                  [disabled]="busy()"
+              /></label>
+              <button
+                class="button button-light"
+                (click)="quantity(row.productId, row.eventId, +qty.value)"
+                [disabled]="busy()"
+              >
+                {{ 'Update' | translate }}
+              </button>
+              <button
+                class="button button-light"
+                (click)="remove(row.productId, row.eventId)"
+                [disabled]="busy()"
+              >
+                {{ 'Remove' | translate }}
+              </button>
+            </div>
+            <strong>{{ (row.product?.salePrice || 0) * row.quantity | money }}</strong>
+          </article>
+          <p>
+            {{ 'Subtotal' | translate }}: {{ subtotal() | money }} · {{ 'Delivery' | translate }}:
+            {{ delivery() | money }}
+          </p>
+          <h2>{{ 'Total' | translate }}: {{ subtotal() + delivery() | money }}</h2>
+          <p class="muted">
+            {{
+              'Orders are grouped by company and event. Stock and prices are checked again when you submit.'
+                | translate
+            }}
+          </p>
+          <a *ngIf="view === 'cart'" class="button" routerLink="/shop/checkout">{{
+            'Continue to checkout' | translate
+          }}</a>
+        </section>
+        @if (view === 'checkout') {
+          <form class="content-panel form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
+            <h2 class="wide">{{ 'Delivery details' | translate }}</h2>
+            <label
+              >{{ 'Contact name' | translate
+              }}<input name="contact" [(ngModel)]="address.contactName" required
+            /></label>
+            <label
+              >{{ 'Phone' | translate
+              }}<input name="phone" [(ngModel)]="address.phone" required type="tel"
+            /></label>
+            <label
+              >{{ 'City' | translate }}<input name="city" [(ngModel)]="address.city" required
+            /></label>
+            <label
+              >{{ 'Street address' | translate
+              }}<input name="street" [(ngModel)]="address.street" required
+            /></label>
+            <label class="wide"
+              ><input type="checkbox" name="accept" [(ngModel)]="accepted" required />
+              {{ 'I confirm the items, total and delivery details.' | translate }}</label
+            >
+            <p class="wide muted">
+              {{
+                'This project uses mock payments. No bank card or real money is required.'
+                  | translate
+              }}
+            </p>
+            <button class="button" [disabled]="checkoutForm.invalid || busy()">
+              {{ (busy() ? 'Saving…' : 'Place order') | translate }}
+            </button>
+          </form>
+        }
+      }
+    } @else if (view === 'detail' || view === 'payment') {
+      @if (selected(); as order) {
+        <section class="content-panel">
+          <h2>{{ order.orderNumber }}</h2>
+          <p>
+            {{ order.createdAt | date: 'medium' }} ·
+            <strong>{{ order.orderStatus | translate }}</strong>
+          </p>
+          <p>{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</p>
+          <p>
+            {{ order.deliveryAddress?.contactName }} · {{ order.deliveryAddress?.phone }} ·
+            {{ order.deliveryAddress?.city }} · {{ order.deliveryAddress?.street }}
+          </p>
+          <p *ngIf="order.eventId">
+            <a [routerLink]="['/events', order.eventId]">{{ 'Linked event' | translate }}</a>
+          </p>
+          <article class="cycle-row" *ngFor="let item of order.items">
+            <span>{{ item.productName }} × {{ item.quantity }}</span
+            ><strong>{{ item.total | money }}</strong>
+          </article>
+          <p>{{ 'Delivery' | translate }}: {{ order.deliveryFee | money }}</p>
+          <h2>{{ 'Total' | translate }}: {{ order.totalPrice | money }}</h2>
+          @if (view === 'payment') {
+            <p>
+              {{
+                'This project uses mock payments. No bank card or real money is required.'
+                  | translate
+              }}
+            </p>
+            <label
+              ><input type="checkbox" [(ngModel)]="paymentAccepted" />
+              {{ 'I confirm this simulated payment.' | translate }}</label
+            >
+            <button
+              class="button"
+              (click)="pay(order)"
+              [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'"
+            >
+              {{ 'Pay with mock payment' | translate }}
+            </button>
+          } @else {
+            <div class="actions">
+              <a
+                *ngIf="
+                  !seller &&
+                  order.payment?.status === 'pending' &&
+                  ['pending', 'confirmed'].includes(order.orderStatus)
+                "
+                class="button"
+                [routerLink]="['/shop/payment', order.id]"
+                >{{ 'Pay with mock payment' | translate }}</a
+              >
+              <button
+                *ngFor="let status of statuses(order)"
+                class="button button-light"
+                [disabled]="busy()"
+                (click)="change(order, status)"
+              >
+                {{ status | translate }}
+              </button>
+            </div>
+          }
+          <h3>{{ 'Status history' | translate }}</h3>
+          <p *ngFor="let history of order.statusHistory">
+            {{ history.status | translate }} · {{ history.at | date: 'medium' }}
+          </p>
+        </section>
+      } @else {
+        <p class="notice">
+          {{ 'Order not found or does not belong to your account.' | translate }}
+        </p>
+      }
+    } @else {
+      <section class="content-panel" *ngIf="view === 'confirmation'">
+        <h2>{{ 'Your orders have been saved' | translate }}</h2>
+        <p>{{ 'Complete the mock payment, then follow your order status here.' | translate }}</p>
+      </section>
+      <section class="cycle-stats" *ngIf="seller">
+        <div class="content-panel">
+          {{ 'Orders' | translate }} <strong>{{ orders().length }}</strong>
+        </div>
+        <div class="content-panel">
+          {{ 'Pending' | translate }} <strong>{{ pending() }}</strong>
+        </div>
+        <div class="content-panel">
+          {{ 'Net paid sales' | translate }} <strong>{{ revenue() | money }}</strong>
+        </div>
+      </section>
+      <p class="notice" *ngIf="!visibleOrders().length">{{ 'No orders yet.' | translate }}</p>
+      <article class="content-panel" *ngFor="let order of visibleOrders()">
+        <div class="cycle-row">
+          <div>
+            <h2>{{ order.orderNumber }}</h2>
+            <p>{{ order.createdAt | date: 'medium' }} · {{ order.orderStatus | translate }}</p>
+            <p>{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</p>
+          </div>
+          <strong>{{ order.totalPrice | money }}</strong>
+        </div>
+        <a class="button" [routerLink]="[seller ? '/seller/orders' : '/shop/orders', order.id]">{{
+          'View details' | translate
+        }}</a>
+      </article>
+    }
+  }
+</main>
