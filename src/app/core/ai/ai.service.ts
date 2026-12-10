@@ -60,20 +60,32 @@ export class AiService {
     return { data, model, processingTimeMs: Math.round(performance.now() - started) };
   }
 
-  async json<T>(system: string, user: string): Promise<AiResult<T>> {
+  /** NVIDIA API. With `image` (a data:image URL) the vision model is used. */
+  async json<T>(system: string, user: string, image?: string): Promise<AiResult<T>> {
+    if (image && !/^data:image\/(png|jpeg|webp);base64,/.test(image))
+      throw new Error('Choose a PNG, JPEG or WebP photo.');
+    const model = image ? environment.ai.visionModel : environment.ai.model;
     const started = performance.now();
     const res = await firstValueFrom(
       this.http.post<{ choices: { message: { content: string | null } }[] }>(
         `${environment.ai.url}/chat/completions`,
         {
-          model: environment.ai.model,
+          model,
           temperature: 0.2,
-          max_tokens: 1500,
+          max_tokens: 2500,
           response_format: { type: 'json_object' },
           chat_template_kwargs: { enable_thinking: false }, // answer directly, much faster
           messages: [
             { role: 'system', content: `${system}\nReply with one JSON object only.` },
-            { role: 'user', content: user },
+            {
+              role: 'user',
+              content: image
+                ? [
+                    { type: 'text', text: user },
+                    { type: 'image_url', image_url: { url: image } },
+                  ]
+                : user,
+            },
           ],
         },
       ),
@@ -85,10 +97,6 @@ export class AiService {
     } catch {
       throw new Error('The AI returned an answer that is not valid JSON.');
     }
-    return {
-      data,
-      model: environment.ai.model,
-      processingTimeMs: Math.round(performance.now() - started),
-    };
+    return { data, model, processingTimeMs: Math.round(performance.now() - started) };
   }
 }

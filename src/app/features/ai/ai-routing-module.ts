@@ -1,10 +1,12 @@
 import { customerGuard, roleGuard } from '@core/auth/auth.guard';
 import { EquipmentAiPage } from './pages/equipment-ai-page';
+import { EventDesignerPage } from './pages/event-designer-page';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'equipment' },
+  { path: 'designer', component: EventDesignerPage, canActivate: [customerGuard] },
   ...[
     { path: 'equipment', mode: 'recommend' },
     { path: 'comparison', mode: 'compare' },
