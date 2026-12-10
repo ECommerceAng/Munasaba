@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,11 +29,14 @@ describe('Seller product writes', () => {
   let service: SellerProductService;
   const post = vi.fn();
   const put = vi.fn();
+  const get = vi.fn();
   const stockView = vi.fn();
   beforeEach(() => {
     saved = [];
     post.mockReset();
     put.mockReset();
+    get.mockReset();
+    get.mockReturnValue(of(saved));
     stockView.mockReset();
     post.mockImplementation((_url, body) => {
       const product = { ...body, id: '1' };
@@ -43,7 +46,7 @@ describe('Seller product writes', () => {
     stockView.mockReturnValue(throwError(() => new Error('Stock lookup unavailable')));
     TestBed.configureTestingModule({
       providers: [
-        { provide: HttpClient, useValue: { get: () => of(saved), post, put } },
+        { provide: HttpClient, useValue: { get, post, put } },
         {
           provide: AuthService,
           useValue: {
@@ -73,6 +76,14 @@ describe('Seller product writes', () => {
     await firstValueFrom(service.addProduct(draft));
     expect(post).toHaveBeenCalledTimes(1);
     expect(saved).toHaveLength(1);
+  });
+  it('continues creating a product when MockAPI returns 404 for an empty duplicate lookup', async () => {
+    get.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+    await expect(firstValueFrom(service.addProduct(draft))).resolves.toMatchObject({
+      id: '1',
+      name: 'Chairs',
+    });
+    expect(post).toHaveBeenCalledTimes(1);
   });
   it('does not allow archiving a suspended product to bypass moderation', async () => {
     vi.spyOn(service, 'getProduct').mockReturnValue(of({ ...draft, id: '1', status: 'suspended' }));
