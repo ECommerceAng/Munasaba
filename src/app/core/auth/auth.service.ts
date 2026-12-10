@@ -52,7 +52,7 @@ export class AuthService {
   /**
    * Email is confirmed when the user entered the 6-digit code (saved as users.emailVerified),
    * or when Firebase already marked it verified (older accounts that used the email link).
-   */
+   */  
   readonly emailVerified = computed(
     () => this.firebaseUser()?.emailVerified === true || this.profile()?.emailVerified === true,
   );
