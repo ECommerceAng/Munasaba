@@ -8,10 +8,14 @@ import { environment } from '../../../../environments/environment';
 import {
   AvailabilityBlock,
   Rental,
+  RentalConditionReport,
+  RentalContractSignature,
+  RentalContractSnapshot,
   RentalDraft,
   RentalFilters,
   RentalPaymentPhase,
   RentalStatusChange,
+  RENTAL_TERMS,
   RENTAL_TERMS_VERSION,
 } from './rental-api.models';
 import { rentalPaymentSummary } from './rental-payment';
@@ -52,6 +56,35 @@ function isAmount(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
+function isSignatureImage(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 250_000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value);
+}
+
+function makeContractSnapshot(
+  rental: Rental,
+  customer: { id: string; name: string; email?: string; phone?: string },
+  company: { id: string; name: string; email?: string; phone?: string },
+): RentalContractSnapshot {
+  return {
+    rentalNumber: rental.rentalNumber,
+    customer,
+    company,
+    items: rental.items.map(item => ({ ...item })),
+    startDate: rental.startDate,
+    endDate: rental.endDate,
+    rentalDays: rental.rentalDays,
+    rentalCost: rental.rentalCost,
+    deliveryFee: rental.deliveryFee,
+    securityDeposit: rental.securityDeposit,
+    totalPrice: rental.totalPrice,
+    deliveryAddress: {
+      city: rental.deliveryAddress.city,
+      address: String(rental.deliveryAddress['streetAddress'] ?? ''),
+    },
+    terms: [...RENTAL_TERMS],
+  };
+}
+
 function toRentalProduct(product: CatalogProduct): RentalProduct | null {
   if (typeof product.id !== 'string' || !product.id || typeof product.companyId !== 'string' || !product.companyId ||
       typeof product.name !== 'string' || !product.name.trim() ||
@@ -89,7 +122,10 @@ export class RentalService {
   loadProduct(productId: string | null) {
     if (!productId) return of(null);
     return this.http.get<CatalogProduct>(`${this.productsUrl}/${encodeURIComponent(productId)}`).pipe(
-      switchMap(product => this.companies.getById(product.companyId).pipe(map(company => company?.status === 'approved' ? toRentalProduct(product) : null))),
+      switchMap(product => this.companies.getById(product.companyId).pipe(map(company => {
+        const rentalProduct = company?.status === 'approved' ? toRentalProduct(product) : null;
+        return rentalProduct && company ? { ...rentalProduct, companyName: company.name } : null;
+      }))),
       catchError((error: HttpErrorResponse) => error.status === 404 ? of(null) : throwError(() => error)),
     );
   }
@@ -108,7 +144,11 @@ export class RentalService {
 
   loadRentableProducts() {
     return forkJoin({products: this.http.get<CatalogProduct[]>(this.productsUrl), companies: this.companies.getApproved()}).pipe(
-      map(({products, companies}) => products.filter(p => companies.some(c => c.id === p.companyId)).map(toRentalProduct).filter((p): p is RentalProduct => p !== null)));
+      map(({products, companies}) => products.flatMap(product => {
+        const company = companies.find(item => item.id === product.companyId);
+        const rentalProduct = toRentalProduct(product);
+        return company && rentalProduct ? [{ ...rentalProduct, companyName: company.name }] : [];
+      })));
   }
 
   listRentals(filters: RentalFilters = {}) {
@@ -156,7 +196,8 @@ export class RentalService {
   }
 
   createRental(draft: RentalDraft) {
-    if (this.auth.requireAccount(['customer']).id !== draft.userId) return throwError(() => new Error('Sign in with your own verified account.'));
+    const customer = this.auth.requireAccount(['customer']);
+    if (customer.id !== draft.userId) return throwError(() => new Error('Sign in with your own verified account.'));
     const today = new Date().toLocaleDateString('en-CA');
     if (draft.startDate < today) return throwError(() => new Error('Choose a current or future rental start date.'));
     if (!draft.productId || !draft.userId.trim() || !draft.deliveryAddress.city.trim()) {
@@ -164,6 +205,9 @@ export class RentalService {
     }
     if (draft.acceptedTermsVersion !== RENTAL_TERMS_VERSION) {
       return throwError(() => new Error('Accept the displayed version of the rental terms before submitting the request.'));
+    }
+    if (!draft.customerName?.trim() || !isSignatureImage(draft.customerSignatureImage)) {
+      return throwError(() => new Error('Draw and confirm the customer signature before submitting the agreement.'));
     }
 
     return forkJoin({ product: this.loadProduct(draft.productId), bookings: this.loadReservations(),
@@ -181,8 +225,16 @@ export class RentalService {
         }
 
         const now = new Date().toISOString();
+        const rentalNumber = `RNT-${crypto.randomUUID()}`;
+        const customerSignature: RentalContractSignature = {
+          signerId: customer.id,
+          signerName: draft.customerName!.trim(),
+          signedAt: now,
+          signatureImage: draft.customerSignatureImage!,
+          confirmed: true,
+        };
         const rental: Omit<Rental, 'id'> = {
-          rentalNumber: `RNT-${crypto.randomUUID()}`,
+          rentalNumber,
           userId: draft.userId.trim(),
           companyId: product.companyId,
           eventId: draft.eventId || null,
@@ -204,16 +256,82 @@ export class RentalService {
           rentalStatus: 'pending',
           payment: { status: 'pending', isMock: true, paidAmount: 0 },
           depositStatus: 'pending',
-          contract: { accepted: true, termsVersion: RENTAL_TERMS_VERSION },
+          contract: {
+            accepted: true,
+            termsVersion: RENTAL_TERMS_VERSION,
+            status: 'awaiting-company-signature',
+            createdAt: now,
+            completedAt: null,
+            snapshot: {
+              rentalNumber,
+              customer: { id: customer.id, name: draft.customerName!.trim(), email: customer.email, phone: customer.phone },
+              company: { id: product.companyId, name: `Company ${product.companyId}` },
+              items: [{ productId: product.id, productName: product.name, quantity: draft.quantity, unitDailyPrice: product.dailyRate, total: quote.rentalCost }],
+              startDate: draft.startDate,
+              endDate: draft.endDate,
+              rentalDays: quote.days,
+              rentalCost: quote.rentalCost,
+              deliveryFee: product.deliveryFee,
+              securityDeposit: quote.deposit,
+              totalPrice: quote.total,
+              deliveryAddress: { city: draft.deliveryAddress.city.trim(), address: String(draft.deliveryAddress['streetAddress'] ?? '') },
+              terms: [...RENTAL_TERMS],
+            },
+            customerSignature,
+            companySignature: null,
+          },
           deliveryAddress: { ...draft.deliveryAddress, city: draft.deliveryAddress.city.trim() },
           conditionBefore: {},
           conditionAfter: {},
           statusHistory: [{ status: 'pending', changedAt: now }],
           createdAt: now,
         };
-        return this.http.post<Rental>(this.rentalsUrl, rental);
+        return this.companies.getById(product.companyId).pipe(switchMap(company => {
+          if (!company || company.status !== 'approved') return throwError(() => new Error('The equipment company is not approved.'));
+          rental.contract.snapshot!.company = {
+            id: company.id,
+            name: company.name,
+            email: company.email,
+            phone: company.phone,
+          };
+          return this.http.post<Rental>(this.rentalsUrl, rental);
+        }));
       }),
     );
+  }
+
+  signCustomerAgreement(id: string, signatureImage: string, acceptedTermsVersion: string) {
+    const customer = this.auth.requireAccount(['customer']);
+    if (acceptedTermsVersion !== RENTAL_TERMS_VERSION) return throwError(() => new Error('Accept the displayed version of the rental terms before signing.'));
+    if (!isSignatureImage(signatureImage)) return throwError(() => new Error('Draw the customer signature before signing.'));
+    return this.getRental(id).pipe(switchMap(rental => {
+      if (rental.rentalStatus !== 'pending' || rental.contract.customerSignature) {
+        return throwError(() => new Error('This agreement is not waiting for a customer signature.'));
+      }
+      return this.companies.getById(rental.companyId).pipe(switchMap(company => {
+        const now = new Date().toISOString();
+        const customerName = this.auth.profile()?.fullName || String(rental.deliveryAddress['contactName'] ?? 'Customer');
+        const signature: RentalContractSignature = { signerId: customer.id, signerName: customerName, signedAt: now, signatureImage, confirmed: true };
+        const savedRental = { ...rental, contract: { ...rental.contract, snapshot: rental.contract.snapshot ?? makeContractSnapshot(
+          rental,
+          { id: customer.id, name: customerName, email: this.auth.profile()?.email, phone: this.auth.profile()?.phone },
+          { id: rental.companyId, name: company?.name ?? `Company ${rental.companyId}`, email: company?.email, phone: company?.phone },
+        ) } };
+        return this.http.put<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`, {
+          contract: {
+            ...savedRental.contract,
+            accepted: true,
+            termsVersion: RENTAL_TERMS_VERSION,
+            status: 'awaiting-company-signature',
+            createdAt: savedRental.contract.createdAt ?? rental.createdAt,
+            completedAt: null,
+            snapshot: { ...savedRental.contract.snapshot!, terms: [...RENTAL_TERMS] },
+            customerSignature: signature,
+            companySignature: null,
+          },
+        });
+      }));
+    }));
   }
 
   recordMockPayment(id: string, userId: string, phase: RentalPaymentPhase) {
@@ -248,13 +366,14 @@ export class RentalService {
   }
 
   updateRentalStatus(id: string, companyId: string, change: RentalStatusChange) {
-    const userId = this.auth.requireAccount(['equipmentOwner']).id;
+    const signer = this.auth.requireAccount(['equipmentOwner']);
+    const userId = signer.id;
     return this.findEquipmentCompanyId(userId).pipe(switchMap(owned => {
       if (owned !== companyId) return throwError(() => new Error('This company does not belong to your account.'));
-      return this.changeRentalStatus(id, companyId, change);
+      return this.changeRentalStatus(id, companyId, change, signer);
     }));
   }
-  private changeRentalStatus(id: string, companyId: string, change: RentalStatusChange) {
+  private changeRentalStatus(id: string, companyId: string, change: RentalStatusChange, signer: { id: string; fullName?: string }) {
     return this.readRental(id).pipe(
       switchMap((rental) => {
         if (rental.companyId !== companyId) {
@@ -263,6 +382,13 @@ export class RentalService {
         if (rental.rentalStatus === change.status) return of(rental);
         if (rental.rentalStatus !== allowedPreviousStatus[change.status]) {
           return throwError(() => new Error('This status change is not allowed from the request’s current status.'));
+        }
+        if (change.status === 'approved' && (!rental.contract.customerSignature || !rental.contract.accepted ||
+            !rental.contract.snapshot || !isSignatureImage(change.companySignatureImage))) {
+          return throwError(() => new Error('Review the agreement and add the company signature before approving it.'));
+        }
+        if ((change.status === 'delivered' || change.status === 'returned') && !change.condition) {
+          return throwError(() => new Error('Record the equipment condition before saving this step.'));
         }
         if (change.status === 'delivered' && !rentalPaymentSummary(rental).initialPaid) {
           return throwError(() => new Error('The customer must complete demo payment before delivery can be recorded.'));
@@ -280,9 +406,16 @@ export class RentalService {
             : 0;
           const depositApplied = Math.min(heldDeposit, late.lateFee);
           const depositRefunded = Math.round((heldDeposit - depositApplied) * 1000) / 1000;
+          const conditionAfter: RentalConditionReport = {
+            condition: change.condition,
+            notes: change.notes?.trim() ?? '',
+            recordedAt: changedAt,
+            recordedBy: signer.id,
+          };
           return this.http.put<Rental>(url, {
             rentalStatus: change.status,
             actualReturnDate: change.actualReturnDate,
+            conditionAfter,
             ...(heldDeposit > 0 ? {
               depositStatus: depositRefunded > 0 ? 'refunded' : 'forfeited',
               payment: { ...rental.payment, depositApplied, depositRefunded },
@@ -296,11 +429,36 @@ export class RentalService {
             ],
           });
         }
-        const update = {
+        const update: Record<string, unknown> = {
           rentalStatus: change.status,
           statusHistory: [...rental.statusHistory, { status: change.status, changedAt }],
         };
+        if (change.status === 'rejected') {
+          update['contract'] = { ...rental.contract, status: 'rejected' };
+        }
+        if (change.status === 'delivered') {
+          update['conditionBefore'] = {
+            condition: change.condition,
+            notes: change.notes?.trim() ?? '',
+            recordedAt: changedAt,
+            recordedBy: signer.id,
+          } satisfies RentalConditionReport;
+        }
         if (change.status !== 'approved') return this.http.put<Rental>(url, update);
+
+        const companySignature: RentalContractSignature = {
+          signerId: signer.id,
+          signerName: signer.fullName?.trim() || 'Equipment company representative',
+          signedAt: changedAt,
+          signatureImage: change.companySignatureImage!,
+          confirmed: true,
+        };
+        update['contract'] = {
+          ...rental.contract,
+          status: 'signed',
+          companySignature,
+          completedAt: changedAt,
+        };
 
         const quantities = new Map<string, number>();
         for (const item of rental.items) {

@@ -1,0 +1,115 @@
+<section [id]="'rental-agreement-launcher-' + (rental().id || 'preview')" class="agreement-launcher">
+  <div>
+    <h3>{{ 'Digital Rental Agreement' | rentalTranslate }}</h3>
+    <p><bdi>{{ snapshot().rentalNumber }}</bdi> · {{ stateLabel() | rentalTranslate }}</p>
+  </div>
+  <button type="button" class="primary" (click)="agreementSheet.showModal()">
+    {{ 'Open agreement sheet' | rentalTranslate }}
+  </button>
+</section>
+
+<dialog #agreementSheet class="agreement-dialog" aria-labelledby="agreement-dialog-title">
+  <header class="agreement-dialog-toolbar">
+    <h2 id="agreement-dialog-title">{{ 'Rental agreement report' | rentalTranslate }}</h2>
+    <button type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
+  </header>
+
+  <article class="agreement-document" [id]="'rental-agreement-document-' + (rental().id || 'preview')" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+    @let agreement = snapshot();
+    <header class="agreement-header">
+      <div>
+        <p class="eyebrow">{{ 'Smart Event Planning Platform' | rentalTranslate }}</p>
+        <h2>{{ 'Digital Rental Agreement' | rentalTranslate }}</h2>
+        <p>{{ 'Agreement number' | rentalTranslate }} · <bdi>{{ agreement.rentalNumber }}</bdi></p>
+        @if (rental().contract.createdAt; as createdAt) { <p>{{ 'Created at' | rentalTranslate }} · {{ createdAt | date:'medium' }}</p> }
+      </div>
+      <span class="agreement-state" [class.complete]="signed()">
+        {{ stateLabel() | rentalTranslate }}
+      </span>
+    </header>
+
+    <div class="agreement-parties">
+      <div><h3>{{ 'Customer' | rentalTranslate }}</h3><p>{{ agreement.customer.name }}</p><small>{{ agreement.customer.id }}</small><br /><small>{{ agreement.customer.email }} {{ agreement.customer.phone }}</small></div>
+      <div><h3>{{ 'Equipment company' | rentalTranslate }}</h3><p>{{ agreement.company.name }}</p><small>{{ agreement.company.id }}</small><br /><small>{{ agreement.company.email }} {{ agreement.company.phone }}</small></div>
+    </div>
+
+    <section class="agreement-section">
+      <h3>{{ 'Rental information' | rentalTranslate }}</h3>
+      <ul class="agreement-items">
+        @for (item of agreement.items; track $index) {
+          <li>{{ item.productName }} × {{ item.quantity }} <span>{{ item.total | number }} {{ 'JOD' | rentalTranslate }}</span></li>
+        }
+      </ul>
+      <dl>
+        <div><dt>{{ 'Rental start' | rentalTranslate }}</dt><dd>{{ agreement.startDate }}</dd></div>
+        <div><dt>{{ 'Agreed return date' | rentalTranslate }}</dt><dd>{{ agreement.endDate }}</dd></div>
+        <div><dt>{{ 'Duration' | rentalTranslate }}</dt><dd>{{ agreement.rentalDays }} {{ 'day(s)' | rentalTranslate }}</dd></div>
+        <div><dt>{{ 'Delivery address' | rentalTranslate }}</dt><dd>{{ agreement.deliveryAddress.city }} {{ agreement.deliveryAddress.address }}</dd></div>
+      </dl>
+    </section>
+
+    @if (rental().conditionBefore.condition || rental().conditionAfter.condition) {
+      <section class="agreement-section">
+        <h3>{{ 'Equipment condition record' | rentalTranslate }}</h3>
+        @if (rental().conditionBefore.condition; as condition) {
+          <p><strong>{{ 'Condition at delivery' | rentalTranslate }}:</strong> {{ condition | rentalTranslate }} · {{ rental().conditionBefore.recordedAt }}</p>
+          @if (rental().conditionBefore.notes) { <p>{{ rental().conditionBefore.notes }}</p> }
+        }
+        @if (rental().conditionAfter.condition; as condition) {
+          <p><strong>{{ 'Condition on return' | rentalTranslate }}:</strong> {{ condition | rentalTranslate }} · {{ rental().conditionAfter.recordedAt }}</p>
+          @if (rental().conditionAfter.notes) { <p>{{ rental().conditionAfter.notes }}</p> }
+        }
+        @if (rental().actualReturnDate) {
+          <p>{{ 'Actual return date' | rentalTranslate }}: {{ rental().actualReturnDate }}</p>
+          @if (lateFee() > 0) { <p>{{ 'Late fee' | rentalTranslate }}: {{ lateFee() | number }} {{ 'JOD' | rentalTranslate }}</p> }
+        }
+      </section>
+    }
+
+    <section class="agreement-section">
+      <h3>{{ 'Payment details' | rentalTranslate }}</h3>
+      <dl>
+        <div><dt>{{ 'Rental fee' | rentalTranslate }}</dt><dd>{{ agreement.rentalCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+        <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ agreement.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+        <div><dt>{{ 'Security deposit' | rentalTranslate }}</dt><dd>{{ agreement.securityDeposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+        <div class="agreement-total"><dt>{{ 'Total including deposit' | rentalTranslate }}</dt><dd>{{ agreement.totalPrice | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="agreement-section">
+      <h3>{{ 'Terms and conditions' | rentalTranslate }} · {{ 'Terms version' | rentalTranslate }} <bdi>{{ rental().contract.termsVersion }}</bdi></h3>
+      <ol>
+        @for (term of agreement.terms; track $index) { <li>{{ term | rentalTranslate }}</li> }
+      </ol>
+    </section>
+
+    <section class="signature-grid">
+      <article>
+        <h3>{{ 'Customer signature' | rentalTranslate }}</h3>
+        @if (rental().contract.customerSignature; as signature) {
+          <img class="signature-image" [src]="signature.signatureImage" [alt]="'Customer signature' | rentalTranslate" />
+          <p>{{ signature.signerName }}</p>
+          <small>{{ 'Signed at' | rentalTranslate }} {{ signature.signedAt | date:'medium' }}</small>
+        } @else { <p>{{ 'Waiting for customer signature.' | rentalTranslate }}</p> }
+      </article>
+      <article>
+        <h3>{{ 'Company signature' | rentalTranslate }}</h3>
+        @if (rental().contract.companySignature; as signature) {
+          <img class="signature-image" [src]="signature.signatureImage" [alt]="'Company signature' | rentalTranslate" />
+          <p>{{ signature.signerName }}</p>
+          <small>{{ 'Signed at' | rentalTranslate }} {{ signature.signedAt | date:'medium' }}</small>
+        } @else { <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p> }
+      </article>
+    </section>
+
+    <p class="agreement-notice">{{ 'Demo document only; this sample has not been legally validated.' | rentalTranslate }}</p>
+    @if (signed() || allowDraftPrint()) {
+      <div class="agreement-actions">
+        <button type="button" (click)="printAgreement()">
+          {{ (allowDraftPrint() ? 'Print / Save PDF preview' : 'Print / Save as PDF') | rentalTranslate }}
+        </button>
+        <button type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
+      </div>
+    }
+  </article>
+</dialog>

@@ -5,7 +5,7 @@ import { SharedModule } from '@shared/shared-module';
 import { AuthService } from '@core/auth/auth.service';
 import { firstValueFrom, forkJoin } from 'rxjs';
 
-import { Rental, RentalStatusChange } from '../data-access/rental-api.models';
+import { Rental, RentalEquipmentCondition, RentalStatusChange } from '../data-access/rental-api.models';
 import { calendarDay, getDailyStock, nextCalendarDate, RentalProduct, StockReservation } from '../data-access/rental-quote';
 import { RentalService } from '../data-access/rental.service';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
@@ -13,10 +13,12 @@ import { rentalStatusLabel } from './rental-status';
 import { RentalLanguageService } from '../rental-language.service';
 import { RentalLanguageToggle } from '../rental-language-toggle';
 import { RentalTranslatePipe } from '../rental-translate.pipe';
+import { RentalAgreementDocument } from '../components/rental-agreement-document';
+import { RentalSignaturePad } from '../components/rental-signature-pad';
 
 @Component({
   selector: 'app-rental-management',
-  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
+  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe, RentalAgreementDocument, RentalSignaturePad],
   templateUrl: './rental-management.html',
   styleUrl: './rental-details.scss',
 })
@@ -34,6 +36,12 @@ export class RentalManagement {
   protected readonly actionError = signal('');
   protected readonly busy = signal<string | null>(null);
   protected readonly returnDates = signal<Record<string, string>>({});
+  protected readonly agreementReviewed = signal<Record<string, boolean>>({});
+  protected readonly companySignatures = signal<Record<string, string | null>>({});
+  protected readonly deliveryConditions = signal<Record<string, string>>({});
+  protected readonly deliveryNotes = signal<Record<string, string>>({});
+  protected readonly returnConditions = signal<Record<string, string>>({});
+  protected readonly returnNotes = signal<Record<string, string>>({});
   protected readonly orders = signal<Rental[]>([]);
   protected readonly weekStart = signal('2026-12-18');
   protected readonly products = signal<RentalProduct[]>([]);
@@ -105,6 +113,37 @@ export class RentalManagement {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  protected async approveAgreement(order: Rental): Promise<void> {
+    const signature = this.companySignatures()[order.id];
+    if (!this.agreementReviewed()[order.id] || !signature) {
+      this.actionError.set('Review the agreement, confirm it, and draw the company signature first.');
+      return;
+    }
+    await this.changeStatus(order, { status: 'approved', companySignatureImage: signature });
+  }
+
+  protected setAgreementReviewed(id: string, checked: boolean): void {
+    this.agreementReviewed.update(values => ({ ...values, [id]: checked }));
+  }
+
+  protected setCompanySignature(id: string, signature: string | null): void {
+    this.companySignatures.update(values => ({ ...values, [id]: signature }));
+  }
+
+  protected setCondition(kind: 'delivery' | 'return', id: string, value: string): void {
+    const target = kind === 'delivery' ? this.deliveryConditions : this.returnConditions;
+    target.update(values => ({ ...values, [id]: value }));
+  }
+
+  protected conditionValue(value: string): RentalEquipmentCondition {
+    return value === 'wear' || value === 'damage' ? value : 'good';
+  }
+
+  protected setConditionNotes(kind: 'delivery' | 'return', id: string, value: string): void {
+    const target = kind === 'delivery' ? this.deliveryNotes : this.returnNotes;
+    target.update(values => ({ ...values, [id]: value }));
   }
 
   protected setReturnDate(id: string, date: string): void {

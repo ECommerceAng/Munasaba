@@ -7,17 +7,19 @@ import { SharedModule } from '@shared/shared-module';
 import { AuthService } from '@core/auth/auth.service';
 import { combineLatest, firstValueFrom, from, startWith, Subject, switchMap } from 'rxjs';
 
-import { Rental, RentalPaymentPhase } from '../data-access/rental-api.models';
+import { Rental, RentalPaymentPhase, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
 import { RentalService } from '../data-access/rental.service';
 import { rentalStatusLabel } from './rental-status';
 import { RentalLanguageService } from '../rental-language.service';
 import { RentalLanguageToggle } from '../rental-language-toggle';
 import { RentalTranslatePipe } from '../rental-translate.pipe';
+import { RentalAgreementDocument } from '../components/rental-agreement-document';
+import { RentalSignaturePad } from '../components/rental-signature-pad';
 
 @Component({
   selector: 'app-rental-tracking',
-  imports: [SandboxPaymentDialog, SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
+  imports: [SandboxPaymentDialog, SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe, RentalAgreementDocument, RentalSignaturePad],
   templateUrl: './rental-tracking.html',
   styleUrl: './rental-details.scss',
 })
@@ -39,6 +41,10 @@ export class RentalTracking {
   protected readonly paymentSummary = rentalPaymentSummary;
   protected readonly paying = signal(false);
   protected readonly paymentError = signal('');
+  protected readonly agreementError = signal('');
+  protected readonly savingAgreement = signal(false);
+  protected readonly acceptedCurrentTerms = signal(false);
+  protected readonly customerSignature = signal<string | null>(null);
 
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap, this.reload.pipe(startWith(undefined))]).pipe(
@@ -63,6 +69,30 @@ export class RentalTracking {
 
   protected refresh(): void {
     this.reload.next();
+  }
+
+  protected setCustomerSignature(signature: string | null): void {
+    this.customerSignature.set(signature);
+  }
+
+  protected async signAgreement(rental: Rental): Promise<void> {
+    if (this.savingAgreement() || !this.acceptedCurrentTerms() || !this.customerSignature()) return;
+    this.savingAgreement.set(true);
+    this.agreementError.set('');
+    try {
+      const saved = await firstValueFrom(this.rentals.signCustomerAgreement(
+        rental.id,
+        this.customerSignature()!,
+        RENTAL_TERMS_VERSION,
+      ));
+      this.order.set(saved);
+    } catch (error) {
+      this.agreementError.set(error instanceof Error && !(error instanceof HttpErrorResponse)
+        ? error.message
+        : 'Could not save the customer signature. Please try again.');
+    } finally {
+      this.savingAgreement.set(false);
+    }
   }
 
   protected async pay(rental: Rental, phase: RentalPaymentPhase): Promise<void> {

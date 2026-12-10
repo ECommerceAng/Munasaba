@@ -1,3 +1,4 @@
+
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -28,6 +29,7 @@ interface DesignRow {
   item: DesignItem;
   offers: EquipmentOffer[];
 }
+
 
 @Component({
   selector: 'app-event-designer-page',
