@@ -4,6 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { AdminUsersApiService as UsersApiService } from '../data-access/admin-accounts.service';
 import { AppUser, UserStatus } from '@core/models/user.model';
 import { timeout } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-manage-users',
@@ -12,8 +13,11 @@ import { timeout } from 'rxjs';
   styleUrl: './manage-users.scss',
 })
 export class ManageUsers implements OnInit {
+  readonly providerMode = inject(ActivatedRoute, { optional: true })?.snapshot.data['accountRole'] === 'serviceProvider';
+  readonly accountRole = this.providerMode ? 'serviceProvider' : 'customer';
+  readonly accountLabel = this.providerMode ? 'Service provider' : 'Customer';
   @ViewChild('createDialog') private createDialog?: ElementRef<HTMLDialogElement>;
-  @ViewChild('customerDetails') private customerDetails?: ElementRef<HTMLElement>;
+  @ViewChild('customerDetails') private customerDetails?: ElementRef<HTMLDialogElement>;
   private readonly injector = inject(Injector);
   private readonly api = inject(UsersApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -65,14 +69,14 @@ export class ManageUsers implements OnInit {
     this.api.list().pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (users) => {
         this.allUsers = users;
-        this.users.set(users.filter((user) => user.role === 'customer'));
+        this.users.set(users.filter((user) => user.role === this.accountRole));
         const selected = this.selected();
-        if (selected) this.selected.set(users.find((item) => item.id === selected.id && item.role === 'customer') ?? null);
+        if (selected) this.selected.set(users.find((item) => item.id === selected.id && item.role === this.accountRole) ?? null);
         this.loaded.set(true);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Customer accounts could not be loaded. Please try again.');
+        this.error.set(`${this.accountLabel} accounts could not be loaded. Please try again.`);
         this.loading.set(false);
       },
     });
@@ -82,7 +86,7 @@ export class ManageUsers implements OnInit {
   filterStatus(value: string): void { this.status.set(value); this.page.set(1); }
 
   open(user: AppUser, mode: 'view' | 'edit' | 'delete' = 'edit'): void {
-    if (this.saving() || user.role !== 'customer') return;
+    if (this.saving() || user.role !== this.accountRole || (this.providerMode && mode === 'delete')) return;
     this.selected.set(user);
     this.mode.set(mode);
     this.createDialog?.nativeElement.close?.();
@@ -92,20 +96,20 @@ export class ManageUsers implements OnInit {
     this.saveError.set('');
     this.message.set('');
     afterNextRender(() => {
-      this.customerDetails?.nativeElement.focus({ preventScroll: true });
-      this.customerDetails?.nativeElement.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      if (this.selected() && !this.customerDetails?.nativeElement.open) this.customerDetails?.nativeElement.showModal?.();
     }, { injector: this.injector });
   }
 
   close(): void {
     if (!this.saving()) {
       this.createDialog?.nativeElement.close?.();
+      this.customerDetails?.nativeElement.close?.();
       this.selected.set(null); this.creating.set(false); this.deleting.set(false); this.saveError.set('');
     }
   }
 
   startCreate(): void {
-    if (this.saving() || this.loading() || !this.loaded()) return;
+    if (this.providerMode || this.saving() || this.loading() || !this.loaded()) return;
     this.close();
     this.creating.set(true);
     this.form.reset({ fullName: '', phone: '' });
@@ -115,7 +119,7 @@ export class ManageUsers implements OnInit {
   }
 
   create(): void {
-    if (!this.creating() || this.saving()) return;
+    if (this.providerMode || !this.creating() || this.saving()) return;
     if (this.form.invalid || this.identityForm.invalid) {
       this.form.markAllAsTouched(); this.identityForm.markAllAsTouched(); return;
     }
@@ -160,11 +164,24 @@ export class ManageUsers implements OnInit {
     this.update({ fullName: values.fullName.trim(), phone: values.phone.trim() });
   }
 
-  setStatus(status: 'active' | 'suspended'): void { this.update({ status }); }
+  setStatus(status: 'active' | 'approved' | 'suspended'): void { this.update({ status }); }
+  toggleProviderStatus(user: AppUser): void {
+    if (!this.providerMode || user.role !== 'serviceProvider' || this.saving() || this.loading()) return;
+    this.saving.set(true); this.error.set(''); this.message.set('');
+    this.api.update(user.id, { status: user.status === 'suspended' ? 'approved' : 'suspended' }).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        const updated = { ...user, ...saved, status: (user.status === 'suspended' ? 'approved' : 'suspended') as UserStatus };
+        this.users.update(rows => rows.map(row => row.id === user.id ? updated : row));
+        if (this.selected()?.id === user.id) this.selected.set(updated);
+        this.saving.set(false); this.message.set(user.status === 'suspended' ? 'Service provider activated successfully.' : 'Service provider suspended successfully.');
+      },
+      error: () => { this.saving.set(false); this.error.set('Status change could not be confirmed. Reload accounts to check the current status.'); },
+    });
+  }
 
   private update(changes: Partial<Pick<AppUser, 'fullName' | 'phone' | 'status'>>): void {
     const user = this.selected();
-    if (!user || user.role !== 'customer' || this.saving() || this.loading()) return;
+    if (!user || user.role !== this.accountRole || this.saving() || this.loading()) return;
     this.saving.set(true);
     this.saveError.set('');
     this.message.set('');
@@ -174,7 +191,7 @@ export class ManageUsers implements OnInit {
         this.users.update((users) => users.map((item) => item.id === user.id ? updated : item));
         this.selected.set(updated);
         this.saving.set(false);
-        this.message.set('Customer account updated successfully.');
+        this.message.set(`${this.accountLabel} account updated successfully.`);
       },
       error: () => {
         this.saving.set(false);

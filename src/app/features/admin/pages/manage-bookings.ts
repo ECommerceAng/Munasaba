@@ -1,3 +1,5 @@
+import { completedReport, isCompleted } from '../data-access/admin-completed-report';
+import { downloadReportPdf } from '../data-access/admin-report-pdf';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminBookingsService, BookingMonitorData, MonitorBooking } from '../data-access/admin-bookings.service';
@@ -49,6 +51,7 @@ export class ManageBookings implements OnInit {
   filterStatus(value: string): void { this.status.set(value); this.page.set(1); }
   filterPayment(value: string): void { this.payment.set(value); this.page.set(1); }
   view(booking: MonitorBooking): void {
+    this.reportError.set('');
     const request = ++this.detailRequest;
     this.selected.set(booking); this.detailLoading.set(true); this.detailError.set('');
     if (!this.dialog?.nativeElement.open) this.dialog?.nativeElement.showModal?.();
@@ -58,6 +61,22 @@ export class ManageBookings implements OnInit {
         this.detailLoading.set(false); this.detailError.set('Latest details could not be loaded. Showing the previously loaded booking. Reload the page for current information.');
       } },
     });
+  }
+  readonly exporting = signal(false);
+  readonly reportError = signal('');
+  get canExportReport(): boolean {
+    const selected = this.selected();
+    return !!selected && isCompleted(selected.status) && !this.detailLoading() && !this.detailError();
+  }
+  async exportCompleted(): Promise<void> {
+    const selected = this.selected();
+    if (!selected || !this.canExportReport || this.exporting()) return;
+    this.exporting.set(true); this.reportError.set('');
+    try {
+      const title = 'Booking ' + (selected.number === 'unknown' ? selected.id : selected.number);
+      await downloadReportPdf(completedReport(title, selected.status, { ...selected.record, listingName: selected.listingName, bookingType: selected.type }), 'Finalized record', new Date().toLocaleString('en-GB'));
+    } catch { this.reportError.set('The PDF could not be downloaded. Please try again.'); }
+    finally { this.exporting.set(false); }
   }
   close(): void { ++this.detailRequest; this.dialog?.nativeElement.close?.(); this.selected.set(null); this.detailLoading.set(false); }
   rows(value: unknown): Record<string, unknown>[] { return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item)) : []; }

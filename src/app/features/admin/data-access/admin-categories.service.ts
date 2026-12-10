@@ -62,8 +62,8 @@ export class AdminCategoriesService {
     }).pipe(timeout(20000), switchMap((data) => {
       const categories = records(data.categories);
       const category = categories.find((entry) => id(entry['id']) === categoryId);
-      if (!category || !['product', 'service'].includes(String(category['type']))) {
-        return throwError(() => new Error('The product or service category could not be verified. Deletion is blocked.'));
+      if (!category) {
+        return throwError(() => new Error('The category could not be verified. Deletion is blocked.'));
       }
       if (categories.some((entry) => entry['parentId'] !== null && entry['parentId'] !== undefined && String(entry['parentId']) === categoryId)) {
         return throwError(() => new Error('This category has child categories and cannot be deleted.'));

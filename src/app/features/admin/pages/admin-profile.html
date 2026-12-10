@@ -1,0 +1,27 @@
+<section aria-labelledby="admin-profile-title">
+  <h1 id="admin-profile-title">My profile</h1>
+  @if (auth.profile(); as user) {
+    <div class="card profile-card">
+      <header>
+        @if (user.avatar) { <img class="avatar" [src]="user.avatar" alt="" /> }
+        @else { <span class="avatar" aria-hidden="true">{{ user.fullName.charAt(0) }}</span> }
+        <div><strong>{{ user.fullName }}</strong><p>Administrator · {{ user.status | titlecase }}</p></div>
+      </header>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <fieldset [disabled]="saving()">
+          <div class="form-field"><label for="profile-name">Full name</label><input id="profile-name" autocomplete="name" formControlName="fullName" />
+            @if (form.controls.fullName.touched && form.controls.fullName.invalid) { <span class="error-text">Full name is required.</span> }
+          </div>
+          <div class="form-field"><label for="profile-email">Email</label><input id="profile-email" type="email" [value]="user.email" readonly /></div>
+          <div class="form-field"><label for="profile-phone">Phone</label><input id="profile-phone" type="tel" autocomplete="tel" formControlName="phone" />
+            @if (form.controls.phone.touched && form.controls.phone.invalid) { <span class="error-text">Enter a valid Jordanian mobile number.</span> }
+          </div>
+          <div class="form-field"><label for="profile-avatar">Avatar image URL</label><input id="profile-avatar" type="url" formControlName="avatar" /></div>
+          <button class="btn" type="submit" [disabled]="saving() || form.pristine">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+        </fieldset>
+        @if (message()) { <p class="success-text" role="status">{{ message() }}</p> }
+        @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
+      </form>
+    </div>
+  } @else { <p class="error-text" role="alert">Your profile could not be loaded.</p> }
+</section>
