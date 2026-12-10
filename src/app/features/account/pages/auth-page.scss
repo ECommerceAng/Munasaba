@@ -100,3 +100,29 @@ h1 {
   display: block;
   margin: 0.75rem auto 0;
 }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: var(--space) 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #fff;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}

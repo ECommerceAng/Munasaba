@@ -75,6 +75,20 @@ export class Login implements OnInit {
     await this.router.navigateByUrl(returnUrl);
   }
 
+  async loginWithGoogle(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.loginWithGoogle();
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || this.auth.homeUrlFor(user);
+      await this.router.navigateByUrl(returnUrl);
+    } catch (err) {
+      this.error.set(authErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

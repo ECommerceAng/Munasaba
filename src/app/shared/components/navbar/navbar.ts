@@ -24,7 +24,6 @@ export class Navbar {
 
   /** Pages anyone can browse (guest + customer). Add / remove links here. */
   private readonly browseLinks: NavLink[] = [
-    { key: 'nav.home', path: '/home' },
     { key: 'nav.marketplace', path: '/marketplace/products' },
     { key: 'nav.venues', path: '/venues' },
     { key: 'nav.services', path: '/services' },
@@ -135,6 +134,12 @@ export class Navbar {
 
   /** Small label under the name, so the coach can see which user type is signed in. */
   protected readonly roleKey = computed(() => `role.${this.auth.role() ?? 'customer'}`);
+
+  /** Global search from the home navbar. */
+  searchFor(term: string): void {
+    const q = term.trim();
+    this.router.navigate(['/marketplace/search'], q ? { queryParams: { q } } : {});
+  }
 
   toggleLanguage(): void {
     this.prefs.setLanguage(this.prefs.language.lang() === 'ar' ? 'en' : 'ar');

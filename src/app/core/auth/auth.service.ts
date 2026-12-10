@@ -3,12 +3,14 @@ import { firstValueFrom } from 'rxjs';
 import { initializeApp } from 'firebase/app';
 import {
   Auth,
+  GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 import { environment } from '../../../environments/environment';
@@ -174,6 +176,53 @@ export class AuthService {
     }
   }
 
+  /**
+   * Login / register with Google (popup). A new Google user gets a profile with `role`
+   * (customer by default). Google already verified the email, so no code is needed.
+   */
+  async loginWithGoogle(role: RegisterRole = 'customer'): Promise<AppUser | null> {
+    this.registering = true;
+    this.clearLock();
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(this.auth, provider);
+      this.profile.set(null);
+      this.firebaseUser.set(cred.user);
+      const existing = await this.fetchProfile(cred.user.uid);
+      if (this.auth.currentUser?.uid !== cred.user.uid)
+        throw new Error('The account changed. Please try again.');
+      if (existing) {
+        this.profile.set(existing);
+        return existing;
+      }
+      const isSupplier = SUPPLIER_ROLES.includes(role);
+      const created = await firstValueFrom(
+        this.usersApi.create({
+          firebaseUid: cred.user.uid,
+          fullName: cred.user.displayName ?? cred.user.email ?? '',
+          email: cred.user.email ?? '',
+          phone: cred.user.phoneNumber ?? '',
+          avatar: cred.user.photoURL ?? '',
+          role,
+          status: isSupplier ? 'pending' : 'active',
+          addresses: [],
+          wishlist: [],
+          cart: [],
+          preferences: { language: 'en', currency: 'JOD' },
+          emailVerified: true,
+          createdAt: new Date().toISOString(),
+        }),
+      );
+      if (this.auth.currentUser?.uid !== cred.user.uid)
+        throw new Error('The account changed. Please try again.');
+      this.profile.set(created);
+      return created;
+    } finally {
+      this.registering = false;
+    }
+  }
+
   /** Saves profile changes to the API (PUT /users/:id) and updates the signal. */
   async updateProfile(changes: Partial<AppUser>): Promise<AppUser> {
     const current = this.profile();
@@ -310,6 +359,15 @@ export function authErrorMessage(err: unknown): string {
       return 'Please enter a valid email.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Try again later.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in was cancelled.';
+    case 'auth/popup-blocked':
+      return 'The browser blocked the Google popup. Allow popups and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Google sign-in is not enabled for this app yet.';
+    case 'auth/unauthorized-domain':
+      return 'This website is not allowed for Google sign-in yet.';
     case 'auth/network-request-failed':
       return 'Network error. Check your connection.';
     default:

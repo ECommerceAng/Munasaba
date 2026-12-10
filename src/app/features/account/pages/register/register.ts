@@ -47,6 +47,20 @@ export class Register {
   protected readonly submitted = signal(false);
   private readonly captcha = viewChild.required<Recaptcha>('captcha');
 
+  /** Uses the account type picked above; Google fills in name and email. */
+  async registerWithGoogle(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.loginWithGoogle(this.form.controls.role.value);
+      await this.router.navigateByUrl(this.auth.homeUrlFor(user));
+    } catch (err) {
+      this.error.set(authErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   async submit(): Promise<void> {
     this.submitted.set(true);
     if (this.form.invalid || !this.captchaToken()) {

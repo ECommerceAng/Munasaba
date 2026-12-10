@@ -2,7 +2,7 @@
   <div class="container navbar-inner">
     <a routerLink="/home" class="brand" aria-label="Munasaba home"
       ><span class="brand-mark" aria-hidden="true">m.</span
-      ><span>Munasaba<span class="brand-dot">.</span></span></a
+      ><span><span class="b-thin">Muna</span>saba<span class="brand-dot">.</span></span></a
     >
     <button
       class="menu-toggle"
@@ -62,7 +62,10 @@
       }
     </nav>
     <div class="nav-actions">
-      <a class="icon-link" routerLink="/marketplace/search" [attr.aria-label]="'Search' | translate"
+      <form class="nav-search" role="search" (submit)="$event.preventDefault(); searchFor(q.value); q.value = ''">
+        <input #q type="search" [placeholder]="'Search Munasaba…' | translate" [attr.aria-label]="'Search' | translate" />
+      </form>
+      <a class="icon-link search-link" routerLink="/marketplace/search" [attr.aria-label]="'Search' | translate"
         ><svg
           width="19"
           height="19"
