@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, from, map, Observable, of, switchMap, throwError, firstValueFrom } from 'rxjs';
+import { from, map, Observable, switchMap, throwError, firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { CompaniesApiService } from '@core/api/companies-api.service';
@@ -50,10 +50,7 @@ export class SellerProductService {
       if (latest.offerType !== product.offerType && (latest.reservedQuantity || latest.rentedQuantity)) throw new Error('Finish active transactions before changing the offer type.');
     }
     if (!id && product.clientRequestId) {
-      const previousProducts = await firstValueFrom(this.http.get<Product[]>(this.url,{params:{companyId:company.id,clientRequestId:product.clientRequestId}}).pipe(
-        catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)),
-      ));
-      const previous = previousProducts.find(p => p.clientRequestId === product.clientRequestId && p.companyId === company.id);
+      const previous = (await firstValueFrom(this.http.get<Product[]>(this.url,{params:{companyId:company.id,clientRequestId:product.clientRequestId}}))).find(p => p.clientRequestId === product.clientRequestId && p.companyId === company.id);
       if (previous) return normalizeProductQuantities(previous);
     }
     const { reservedQuantity, stockVerified, ...payload } = product;
