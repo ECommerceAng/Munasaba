@@ -4,6 +4,7 @@ const labels: Record<string, string> = {
   rejected: 'Rejected',
   delivered: 'Delivered',
   returned: 'Returned',
+  cancelled: 'Cancelled',
 };
 
 export function rentalStatusLabel(status: string): string {

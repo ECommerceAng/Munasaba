@@ -1,0 +1,68 @@
+<main class="page-shell">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'CURATED FOR YOUR OCCASION' | translate }}</span>
+      <h1>{{ 'Event packages' | translate }}</h1>
+      <p>
+        {{
+          'Explore equipment collections and service package options from approved companies.'
+            | translate
+        }}
+      </p>
+    </div>
+    <a *ngIf="selectedId" class="button button-light" routerLink="/packages">{{
+      'All packages' | translate
+    }}</a>
+  </header>
+  <section class="filter-panel" *ngIf="!selectedId">
+    <label>{{ 'Search packages' | translate }}<input [(ngModel)]="query" /></label>
+  </section>
+  <p class="notice" *ngIf="loading()">{{ 'Loading…' | translate }}</p>
+  <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
+  <div class="product-grid">
+    <article class="product-card" *ngFor="let p of visible">
+      <img [src]="p.image || '/event-hero.jpg'" [alt]="p.name" />
+      <div class="product-body">
+        <span class="tag">{{ p.kind | titlecase }}</span>
+        <h2>{{ p.name }}</h2>
+        <p class="muted">{{ p.company }}</p>
+        <p>{{ p.description }}</p>
+        @if (p.kind === 'equipment') {
+          <ul>
+            <li *ngFor="let i of p.products">
+              <a [routerLink]="['/marketplace/products', i.product.id]">{{ i.product.name }}</a> ×
+              {{ i.quantity }} ·
+              {{ (i.product.offerType === 'sale' ? 'For sale' : 'For rent') | translate }}
+            </li>
+          </ul>
+          <p>{{ 'Sale items total' | translate }}: {{ p.price | money }}</p>
+          <p class="muted">
+            {{
+              'Rental items require separate dates and availability checks. Delivery is calculated at checkout.'
+                | translate
+            }}
+          </p>
+          <button *ngIf="p.price > 0" class="button" [disabled]="busy()" (click)="add(p)">
+            {{ 'Add sale items to cart' | translate }}
+          </button>
+        } @else {
+          <strong>{{ p.price | money }}</strong>
+          <p class="muted">
+            {{
+              'Final price depends on the package pricing unit and your event details.' | translate
+            }}
+          </p>
+          <a
+            class="button"
+            [routerLink]="[route(p), p.serviceId, 'book']"
+            [queryParams]="{ packageId: p.packageId }"
+            >{{ 'Book this package' | translate }}</a
+          >
+        }
+      </div>
+    </article>
+  </div>
+  <p class="empty-state" *ngIf="!loading() && !visible.length && !error()">
+    {{ 'No published packages match your search.' | translate }}
+  </p>
+</main>

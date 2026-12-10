@@ -1,0 +1,315 @@
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { AiService } from '@core/ai/ai.service';
+import { AuthService } from '@core/auth/auth.service';
+import { accountSession } from '@core/auth/account-access.testing';
+import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
+import { OrdersApiService } from '@core/api/orders-api.service';
+import { ProductService } from '../../marketplace/data-access/product.service';
+import { Product, publicSpecifications } from '../../marketplace/data-access/marketplace.models';
+import { SellerProductService } from '../../seller/data-access/seller-product.service';
+import { RentalService } from '../../rentals/data-access/rental.service';
+import { EventsService } from '../../events/data-access/events.service';
+import { EquipmentAiService } from './equipment-ai.service';
+import {
+  EquipmentAiInput,
+  assetCode,
+  medianPrice,
+  parseNeeds,
+  positiveUnits,
+  productFromAssetCode,
+} from './equipment-ai.models';
+
+const product = (id = 'p1', overrides: Partial<Product> = {}): Product => ({
+  id,
+  companyId: 'c1',
+  categoryId: 'chairs',
+  name: 'Event chair',
+  description: 'White event chair',
+  company: 'Actual company',
+  category: 'Chairs',
+  location: 'Amman',
+  imageUrl: '',
+  salePrice: 25,
+  dailyRentalPrice: 2,
+  weeklyRentalPrice: 10,
+  quantity: 10,
+  totalQuantity: 10,
+  soldQuantity: 0,
+  rentedQuantity: 0,
+  condition: 'good',
+  rating: 0,
+  offerType: 'sale',
+  status: 'active',
+  ...overrides,
+});
+const input = (): EquipmentAiInput => ({
+  request: 'Chairs for an event',
+  guests: 10,
+  quantity: 2,
+  offerType: 'sale',
+  budget: null,
+  startDate: '',
+  endDate: '',
+  eventId: null,
+  productId: '',
+  selectedIds: [],
+  language: 'en',
+});
+
+describe('Equipment AI validates model suggestions against actual records', () => {
+  let session: ReturnType<typeof accountSession>;
+  let model: { localJson: ReturnType<typeof vi.fn> };
+  let history: { save: ReturnType<typeof vi.fn> };
+  let seller: {
+    getProduct: ReturnType<typeof vi.fn>;
+    updateProduct: ReturnType<typeof vi.fn>;
+    ownedCompany: ReturnType<typeof vi.fn>;
+  };
+  let rentals: {
+    loadProduct: ReturnType<typeof vi.fn>;
+    loadReservations: ReturnType<typeof vi.fn>;
+    listRentals: ReturnType<typeof vi.fn>;
+  };
+  let api: EquipmentAiService;
+  beforeEach(() => {
+    session = accountSession();
+    model = {
+      localJson: vi
+        .fn()
+        .mockResolvedValue({
+          data: {
+            summary: 'Actual equipment',
+            needs: [{ name: 'Chair', quantity: 2, categoryId: 'chairs', keywords: ['chair'] }],
+          },
+          model: 'local-test',
+          processingTimeMs: 1,
+        }),
+    };
+    history = { save: vi.fn().mockReturnValue(of({ id: 'saved' })) };
+    seller = {
+      getProduct: vi.fn().mockReturnValue(of(product())),
+      updateProduct: vi.fn().mockImplementation((id, p) => of(p)),
+      ownedCompany: vi.fn().mockResolvedValue({ id: 'c1' }),
+    };
+    rentals = {
+      loadProduct: vi.fn(),
+      loadReservations: vi.fn().mockReturnValue(of([])),
+      listRentals: vi.fn().mockReturnValue(of([])),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: session.auth },
+        { provide: AiService, useValue: model },
+        { provide: AiSessionsApiService, useValue: history },
+        {
+          provide: ProductService,
+          useValue: {
+            getProducts: () => of([product(), product('p2', { salePrice: 45 })]),
+            getCategories: () => of([{ id: 'chairs', name: 'Chairs', type: 'product' }]),
+            getReviews: () => of([]),
+          },
+        },
+        { provide: SellerProductService, useValue: seller },
+        { provide: RentalService, useValue: rentals },
+        { provide: OrdersApiService, useValue: { mine: () => Promise.resolve([]) } },
+        {
+          provide: EventsService,
+          useValue: {
+            get: () => throwError(() => new Error('This event does not belong to your account.')),
+          },
+        },
+      ],
+    });
+    api = TestBed.inject(EquipmentAiService);
+  });
+  const answer = (data: object) =>
+    model.localJson.mockResolvedValue({ data, model: 'local-test', processingTimeMs: 1 });
+  const owner = () => session.user.update((u) => ({ ...u!, role: 'equipmentOwner' }));
+  it('uses catalog prices and quantities rather than model-invented offers', async () => {
+    answer({
+      summary: 'Chairs',
+      needs: [
+        {
+          name: 'Chair',
+          quantity: 2,
+          categoryId: 'chairs',
+          keywords: ['chair'],
+          productId: 'invented',
+          price: 0.01,
+        },
+      ],
+      offers: [{ id: 'invented' }],
+    });
+    const result = await api.run('recommend', input());
+    expect(result.offers.map((o) => o.product.id)).toEqual(['p1', 'p2']);
+    expect(result.offers[0].total).toBe(50);
+    expect(result.offers[0].available).toBe(10);
+    expect(result.sessionId).toBe('saved');
+  });
+  it('rejects fractional model quantities', async () => {
+    answer({ summary: 'Chairs', needs: [{ name: 'Chair', quantity: 0.75 }] });
+    await expect(api.run('recommend', input())).rejects.toThrow('whole numbers');
+    expect(history.save).not.toHaveBeenCalled();
+  });
+  it('blocks seller tools for a customer before invoking the model', async () => {
+    await expect(api.run('seller', input(), 'data:image/jpeg;base64,AAAA')).rejects.toThrow('role');
+    expect(model.localJson).not.toHaveBeenCalled();
+  });
+  it('blocks linking somebody else’s event before running inference', async () => {
+    await expect(api.run('recommend', { ...input(), eventId: 'foreign' })).rejects.toThrow(
+      'does not belong',
+    );
+    expect(model.localJson).not.toHaveBeenCalled();
+  });
+  it.each([
+    { ranking: [{ productId: 'invented' }, { productId: 'p2' }] },
+    { ranking: [{ productId: 'p1' }, { productId: 'p1' }] },
+    { ranking: [{ productId: 'p1' }] },
+  ])('rejects an incomplete or invented comparison ranking %#', async ({ ranking }) => {
+    answer({ summary: 'Comparison', ranking });
+    await expect(api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] })).rejects.toThrow(
+      /unknown|repeated|omitted/,
+    );
+  });
+  it('uses the observed median for a seller draft and never accepts the model price', async () => {
+    owner();
+    answer({
+      summary: 'Photographed chair',
+      name: 'White chair',
+      description: 'White equipment in the photo',
+      categoryId: 'chairs',
+      condition: 'unknown',
+      price: 99999,
+      suggestedPrice: 99999,
+      specifications: { color: 'white', capacity: 123 },
+    });
+    const result = await api.run('seller', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.draft?.suggestedPrice).toBe(35);
+    expect(result.draft?.condition).toBeNull();
+    expect(result.draft?.specifications).toEqual({ color: 'white' });
+    expect(JSON.stringify(history.save.mock.calls[0][0])).not.toContain('base64');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('rejects invented category IDs rather than placing a draft in another category', async () => {
+    owner();
+    answer({
+      summary: 'Equipment',
+      name: 'Chair',
+      description: 'Chair photo',
+      categoryId: 'fake',
+      condition: 'good',
+    });
+    const result = await api.run('seller', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.draft?.categoryId).toBeNull();
+    expect(result.draft?.suggestedPrice).toBeNull();
+  });
+  it('bounds image corrections and retains visible-condition uncertainty', async () => {
+    owner();
+    answer({ summary: 'Unclear photo', condition: 'certified safe', confidence: 5, findings: [] });
+    const checked = await api.run('condition', input(), 'data:image/jpeg;base64,AAAA');
+    expect(checked.findings?.[0]).toBe('unknown');
+    expect(checked.warnings.join()).toContain('Preliminary');
+    answer({
+      summary: 'Lighting',
+      brightness: 1000,
+      contrast: -100,
+      sharpness: 4,
+      plainBackground: 'true',
+    });
+    const enhanced = await api.run('enhance', input(), 'data:image/jpeg;base64,AAAA');
+    expect(enhanced.photo).toEqual({
+      brightness: 1.3,
+      contrast: 0.8,
+      sharpness: 0.35,
+      plainBackground: false,
+    });
+  });
+  it('does not discard analysis or publish a draft when history is unavailable', async () => {
+    history.save.mockReturnValue(throwError(() => new Error('Offline')));
+    const result = await api.run('recommend', input());
+    expect(result.offers.length).toBe(2);
+    expect(result.sessionId).toBeUndefined();
+    expect(result.warnings.join()).toContain('history could not be saved');
+  });
+  it('rejects results when the account changes during inference', async () => {
+    model.localJson.mockImplementation(async () => {
+      session.user.set(null);
+      return { data: { summary: 'Chairs' }, model: 'test' };
+    });
+    await expect(api.run('recommend', input())).rejects.toThrow();
+    expect(history.save).not.toHaveBeenCalled();
+  });
+  it('records private inspection metadata without changing stock counters', async () => {
+    owner();
+    await api.inspect('p1', 'Warehouse A', 'good', 2, 'Checked legs');
+    const saved = seller.updateProduct.mock.calls[0][1] as Product;
+    expect(saved.quantity).toBe(10);
+    expect(saved.soldQuantity).toBe(0);
+    expect(saved.rentedQuantity).toBe(0);
+    const specs = saved.specifications as Record<string, unknown>;
+    expect(specs['_inventoryTracking']).toMatchObject({
+      location: 'Warehouse A',
+      inspections: [{ quantity: 2, note: 'Checked legs' }],
+    });
+    expect(publicSpecifications(specs)).not.toHaveProperty('_inventoryTracking');
+  });
+  it('rejects inspecting more units than the company owns', async () => {
+    owner();
+    await expect(api.inspect('p1', 'Warehouse', 'good', 11, '')).rejects.toThrow('exceeds total');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('uses confirmed company sales and current comparable prices for pricing advice', async () => {
+    owner();
+    answer({
+      summary: 'Based on current prices',
+      findings: ['One comparable listing'],
+      suggestedPrice: 999999,
+    });
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({
+      median: 45,
+      suggested: 45,
+      sampleCount: 1,
+      confirmedUnits: 0,
+      reservedUnits: 0,
+    });
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('cannot inspect a foreign product even with a forged product ID', async () => {
+    owner();
+    seller.getProduct.mockReturnValue(
+      throwError(() => new Error('This product does not belong to your company.')),
+    );
+    await expect(api.inspect('foreign', 'Warehouse', 'good', 1, '')).rejects.toThrow(
+      'does not belong',
+    );
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('rejects fractional requested quantities before model inference', async () => {
+    await expect(api.run('recommend', { ...input(), quantity: 0.75 })).rejects.toThrow(
+      'whole numbers',
+    );
+    expect(model.localJson).not.toHaveBeenCalled();
+  });
+});
+
+describe('Equipment quantities, references and company labels', () => {
+  it.each([0.75, 0, -1, NaN, Infinity, '2', true])('rejects invalid whole units %s', (value) =>
+    expect(() => positiveUnits(value)).toThrow(),
+  );
+  it('ignores missing and invalid prices when calculating a median', () => {
+    expect(medianPrice([0, -1, NaN, 20, 40, 100, 10])).toBe(30);
+    expect(medianPrice([NaN, 0])).toBeNull();
+  });
+  it('discards model-invented category IDs', () =>
+    expect(
+      parseNeeds({ needs: [{ name: 'Chair', quantity: 1, categoryId: 'fake' }] }, ['chairs'])[0]
+        .categoryId,
+    ).toBeNull());
+  it('decodes labels only for the current company, including encoded identifiers', () => {
+    expect(productFromAssetCode(assetCode('c:1', 'p/2'), 'c:1')).toBe('p/2');
+    expect(() => productFromAssetCode(assetCode('other', 'p1'), 'c1')).toThrow('does not belong');
+    expect(() => productFromAssetCode('EVT:c1:%bad', 'c1')).toThrow();
+  });
+});

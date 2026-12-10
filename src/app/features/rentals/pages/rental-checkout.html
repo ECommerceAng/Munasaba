@@ -21,12 +21,7 @@
             <label>{{ 'Delivery address' | rentalTranslate }}<input formControlName="streetAddress" autocomplete="street-address" required /></label>
           </fieldset>
           <p class="company">{{ 'Demo payment becomes available after company approval.' | rentalTranslate }}</p>
-          @if (!isLoggedIn()) {
-            <label class="checkbox-option">
-              <input type="checkbox" [checked]="demoCustomer()" [disabled]="submitting()" (change)="demoCustomer.set($any($event.target).checked)" />
-              {{ 'Submit as the team\'s demo customer' | rentalTranslate }}
-            </label>
-          }
+
         </section>
         <section [attr.aria-label]="'Rental summary' | rentalTranslate">
           <h2>{{ equipment.name }}</h2>

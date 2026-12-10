@@ -1,5 +1,6 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SharedModule } from '@shared/shared-module';
@@ -16,11 +17,12 @@ import { RentalTranslatePipe } from '../rental-translate.pipe';
 
 @Component({
   selector: 'app-rental-tracking',
-  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
+  imports: [SandboxPaymentDialog, SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe],
   templateUrl: './rental-tracking.html',
   styleUrl: './rental-details.scss',
 })
 export class RentalTracking {
+  @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly rentals = inject(RentalService);
@@ -41,7 +43,7 @@ export class RentalTracking {
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap, this.reload.pipe(startWith(undefined))]).pipe(
       switchMap(([params, query]) => {
-        const demo = query.get('demo') === '1';
+        const demo = false;
         this.isDemo.set(demo);
         this.loading.set(true);
         this.error.set('');
@@ -68,8 +70,10 @@ export class RentalTracking {
     this.paying.set(true);
     this.paymentError.set('');
     try {
+      await this.paymentDialog.open(rentalPaymentSummary(rental).outstanding, async () => {
       const saved = await firstValueFrom(this.rentals.recordMockPayment(rental.id, rental.userId, phase));
       if (this.order()?.id === rental.id) this.order.set(saved);
+      });
     } catch (error) {
       this.paymentError.set(error instanceof Error && !(error instanceof HttpErrorResponse)
         ? error.message
@@ -77,6 +81,14 @@ export class RentalTracking {
     } finally {
       this.paying.set(false);
     }
+  }
+
+  protected async cancel(rental: Rental): Promise<void> {
+    if (this.paying()) return;
+    this.paying.set(true); this.paymentError.set('');
+    try { this.order.set(await firstValueFrom(this.rentals.cancelRental(rental.id))); }
+    catch (e) { this.paymentError.set(e instanceof Error ? e.message : 'Could not cancel this rental.'); }
+    finally { this.paying.set(false); }
   }
 
   private async load(id: string | null, demo: boolean): Promise<{
@@ -87,7 +99,7 @@ export class RentalTracking {
     try {
       await this.auth.ready;
       const profile = this.auth.profile();
-      const userId = demo ? '1' : profile?.role === 'customer' ? profile.id : undefined;
+      const userId = profile?.role === 'customer' ? profile.id : undefined;
       if (!userId) return { error: 'Sign in with a linked customer account, or open the demo rentals list.' };
       if (!id) return { orders: await firstValueFrom(this.rentals.listRentals({ userId })) };
       const order = await firstValueFrom(this.rentals.getRental(id));

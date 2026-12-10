@@ -1,3 +1,5 @@
+import { PackagesPage } from './pages/packages';
+import { NotFoundPage } from './pages/not-found';
 import { NgModule } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 
@@ -7,7 +9,7 @@ import { About } from './pages/about/about';
 import { Contact } from './pages/contact/contact';
 
 @NgModule({
-  declarations: [Home, About, Contact],
+  declarations: [Home, About, Contact, PackagesPage, NotFoundPage],
   imports: [SharedModule, PublicRoutingModule],
 })
 export class PublicModule {}

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, signal, ElementRef, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { CheckoutService, money } from '../../data-access/checkout-service';
 import { Order } from '../../data-access/order';
@@ -12,13 +12,28 @@ import { PaypalReceipt } from '../../components/paypal-button/paypal-button';
   styleUrl: './payment.scss',
 })
 export class Payment implements OnInit {
-  orders: Order[] = [];
-  isLoading: boolean = true;
-  isBusy: boolean = false;
-  errorMessage: string = '';
+  readonly orders = signal<Order[]>([]);
+  readonly isLoading = signal<boolean>(true);
+  readonly isBusy = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
   conversionRate: number = shopConfig.paypalDemoUsdPerJod;
-  paypalOpen: boolean = false;
-  private receipt: PaypalReceipt | null = null;
+  readonly paypalOpen = signal<boolean>(false);
+  paymentMethod: 'card' | 'paypal' = 'card';
+  readonly paymentConfirmed = signal(false);
+  @ViewChild('paymentDialog') paymentDialog?: ElementRef<HTMLDialogElement>;
+
+  requestPayment(): void {
+    if (!this.isBusy() && this.orders().length > 0 && !this.canRecover) {
+      this.paymentDialog?.nativeElement.showModal();
+    }
+  }
+
+  confirmPayment(): void {
+    this.paymentDialog?.nativeElement.close();
+    this.paymentConfirmed.set(true);
+  }
+
+  private readonly receipt = signal<PaypalReceipt | null>(null);
 
   constructor(
     private readonly checkoutService: CheckoutService,
@@ -31,9 +46,9 @@ export class Payment implements OnInit {
   }
 
   async load(): Promise<void> {
-    this.isLoading = true;
+    this.isLoading.set(true);
     try {
-      this.orders = await this.checkoutService.getGroupOrders();
+      this.orders.set(await this.checkoutService.getGroupOrders());
       const savedReceipt = sessionStorage.getItem('munasaba.paypalReceipt');
       if (savedReceipt) {
         const saved = JSON.parse(savedReceipt) as { groupId: string; receipt: PaypalReceipt };
@@ -43,45 +58,45 @@ export class Payment implements OnInit {
           Number.isFinite(saved.receipt.amountUsd) &&
           saved.receipt.amountUsd > 0
         ) {
-          this.receipt = saved.receipt;
+          this.receipt.set(saved.receipt);
         }
       }
     } catch (error) {
-      this.errorMessage = error instanceof Error ? error.message : 'تعذر تحميل الدفع.';
+      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر تحميل الدفع.');
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
       this.changeDetector.markForCheck();
     }
   }
 
   get total(): number {
-    return money(this.orders.reduce((sum, order) => sum + order.totalPrice, 0));
+    return money(this.orders().reduce((sum, order) => sum + order.totalPrice, 0));
   }
   get amountUsd(): number {
     return money(this.total * this.conversionRate);
   }
   get hasSavedPayment(): boolean {
-    return this.orders.some((order) => order.payment.status === 'paid');
+    return this.orders().some((order) => order.payment.status === 'paid');
   }
 
   readonly preparePaypal = async (): Promise<number> => {
-    if (this.isBusy || this.receipt || this.paypalOpen) {
+    if (this.isBusy() || this.receipt() || this.paypalOpen()) {
       throw new Error('يجري حفظ الدفع، انتظر أو أكمل التحديث.');
     }
     if (!Number.isFinite(this.conversionRate) || this.conversionRate <= 0) {
       throw new Error('أدخل معامل تحويل تجريبي موجبًا.');
     }
     const orders = await this.checkoutService.validatePayment();
-    this.orders = orders;
-    this.paypalOpen = true;
-    this.errorMessage = '';
+    this.orders.set(orders);
+    this.paypalOpen.set(true);
+    this.errorMessage.set('');
     this.changeDetector.markForCheck();
     return this.amountUsd;
   };
 
   async approved(receipt: PaypalReceipt): Promise<void> {
-    this.receipt = receipt;
-    this.paypalOpen = false;
+    this.receipt.set(receipt);
+    this.paypalOpen.set(false);
     sessionStorage.setItem(
       'munasaba.paypalReceipt',
       JSON.stringify({ groupId: this.checkoutService.groupId, receipt }),
@@ -90,15 +105,15 @@ export class Payment implements OnInit {
   }
 
   async complete(): Promise<void> {
-    if (this.isBusy) {
+    if (this.isBusy()) {
       return;
     }
-    this.isBusy = true;
-    this.errorMessage = '';
+    this.isBusy.set(true);
+    this.errorMessage.set('');
     try {
-      let receipt = this.receipt;
+      let receipt = this.receipt();
       if (!receipt) {
-        const saved = this.orders.find(
+        const saved = this.orders().find(
           (order) => order.payment.transactionId && order.payment.amountUsd,
         );
         if (saved) {
@@ -117,27 +132,26 @@ export class Payment implements OnInit {
         queryParams: { group: this.checkoutService.groupId },
       });
     } catch (error) {
-      this.errorMessage =
-        'إذا أكملت PayPal، استخدم إكمال التحديث دون دفع جديد. ' +
-        (error instanceof Error ? error.message : 'تعذر حفظ النتيجة.');
-      this.orders = await this.checkoutService.getGroupOrders().catch(() => this.orders);
+      this.errorMessage.set('إذا أكملت PayPal، استخدم إكمال التحديث دون دفع جديد. ' +
+        (error instanceof Error ? error.message : 'تعذر حفظ النتيجة.'));
+      this.orders.set(await this.checkoutService.getGroupOrders().catch(() => this.orders()));
     } finally {
-      this.isBusy = false;
+      this.isBusy.set(false);
       this.changeDetector.markForCheck();
     }
   }
 
   failed(message: string): void {
-    this.paypalOpen = false;
-    this.errorMessage = message;
+    this.paypalOpen.set(false);
+    this.errorMessage.set(message);
     this.changeDetector.markForCheck();
   }
   cancelled(): void {
-    this.paypalOpen = false;
-    this.errorMessage = 'ألغيت نافذة PayPal. الطلب ما زال بانتظار الدفع.';
+    this.paypalOpen.set(false);
+    this.errorMessage.set('ألغيت نافذة PayPal. الطلب ما زال بانتظار الدفع.');
     this.changeDetector.markForCheck();
   }
   get canRecover(): boolean {
-    return this.receipt !== null || this.hasSavedPayment;
+    return this.receipt() !== null || this.hasSavedPayment;
   }
 }

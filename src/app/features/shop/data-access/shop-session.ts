@@ -46,7 +46,7 @@ export class ShopSession {
     }
 
     const user = users[0];
-    if (users.length !== 1 || !user || user.status !== 'active') {
+    if (users.length !== 1 || !user || !['active','approved'].includes(user.status)) {
       throw new Error('ملف المستخدم غير موجود أو الحساب غير مفعّل.');
     }
     if (!Array.isArray(user.cart)) {

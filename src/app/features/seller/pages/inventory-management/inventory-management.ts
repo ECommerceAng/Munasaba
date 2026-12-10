@@ -41,7 +41,7 @@ export class InventoryManagementComponent implements OnInit, OnDestroy {
     this.requests.add(this.sellerProductService.getProduct(product.id).subscribe({
       next: (latest) => {
         const stock = inventoryCounts(latest);
-        const updated = { ...latest, quantity, totalQuantity: quantity + stock.sold + stock.rented };
+        const updated = { ...latest, quantity, totalQuantity: quantity + stock.sold + stock.rented + stock.reserved };
         this.requests.add(this.sellerProductService.updateProduct(product.id!, updated).subscribe({
           next: (saved) => {
             this.products.update((products) => products.map((item) => item.id === product.id ? saved : item));

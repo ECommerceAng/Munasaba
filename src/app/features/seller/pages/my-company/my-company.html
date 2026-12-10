@@ -34,7 +34,7 @@
         </div>
         <div class="form-field">
           <label for="businessType">Business type</label>
-          <select id="businessType" formControlName="businessType">
+          <select id="businessType" formControlName="businessType" [attr.disabled]="true">
             <option value="equipmentOwner">Equipment owner</option>
             <option value="serviceProvider">Service provider</option>
           </select>
