@@ -5,7 +5,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError, from, switchMap, firstValueFrom } from 'rxjs';
 import { AppUser } from '@core/models/user.model';
-import { eventAccess, eventMembers, EventTeamMember } from './event.model';
+import { eventAccess, eventMembers, eventMessages, EventMessage, EventTeamMember } from './event.model';
 import { environment } from '../../../../environments/environment';
 import {
   AiSession,
@@ -79,10 +79,16 @@ export class EventsService {
   }
   private async saveChanges(event:EventItem,changes:Partial<EventItem>) {
     const actor=this.auth.requireAccount(['customer']);const access=eventAccess(event,actor.id);
-    const fields=access==='finance'?['budgetPlan']:['tasks','schedule'];
+    const fields=access==='finance'?['budgetPlan','messages']:['tasks','schedule','messages'];
     if(access!=='owner'&&Object.keys(changes).some(k=>!fields.includes(k)))throw new Error('Your event role cannot make this change.');
     if(changes.budgetPlan&&Object.values(changes.budgetPlan).some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0))throw new Error('Budget amounts must be valid non-negative numbers.');
     if(changes.schedule?.some(s=>!s.title?.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.startTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.endTime)||s.endTime<=s.startTime))throw new Error('Choose valid schedule titles and times.');
+    if(changes.messages){
+      // Messages are append-only: earlier messages stay as they are, new ones are the actor's own.
+      const old=eventMessages(event);const next=changes.messages;
+      if(next.length<old.length||old.some((m,i)=>next[i]?.id!==m.id||next[i]?.text!==m.text))throw new Error('Team messages cannot be changed or deleted.');
+      if(next.slice(old.length).some(m=>m.userId!==actor.id||typeof m.text!=='string'||!m.text.trim()||m.text.length>1000))throw new Error('Write a message of up to 1000 characters.');
+    }
     if(changes.status==='completed'){
       if((changes.endDate||event.endDate)>new Date().toLocaleDateString('en-CA'))throw new Error('The event cannot be completed before its end date.');
       const [orders,rentals,bookings]=await Promise.all([firstValueFrom(this.ordersFor(event.id)),firstValueFrom(this.rentalsFor(event.id)),firstValueFrom(this.bookingsFor(event.id))]);
@@ -99,6 +105,12 @@ export class EventsService {
     if(!user||user.id===actor.id)throw new Error('Choose another active customer account.');
     const members=eventMembers(e);if(members.some(m=>m.userId===user.id))throw new Error('This customer is already in the event team.');
     return firstValueFrom(this.update(id,{teamMembers:[...members,{userId:user.id,name:user.fullName,role,status:'invited'}]}));
+  }
+  /** Adds a team message to the latest copy of the event, so messages sent at the same time are kept. */
+  async postMessage(id:string,text:string) {
+    const actor=this.auth.requireAccount(['customer']);const e=await firstValueFrom(this.get(id));
+    const message:EventMessage={id:crypto.randomUUID(),userId:actor.id,name:actor.fullName||'Team member',text:text.trim().slice(0,1000),createdAt:new Date().toISOString()};
+    return this.saveChanges(e,{messages:[...eventMessages(e),message]});
   }
   async acceptInvitation(id:string) {
     await this.auth.ready;const actor=this.auth.requireAccount(['customer']);const e=await firstValueFrom(this.http.get<EventItem>(`${this.url}/${encodeURIComponent(id)}`));

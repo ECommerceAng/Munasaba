@@ -1,3 +1,4 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { RfqsModule } from '../shop/rfqs-module';
 import { ManagePackages } from './pages/manage-packages';
 import { NgModule } from '@angular/core';
@@ -17,6 +18,6 @@ import { SalesOrders } from './pages/sales-orders';
 
 @NgModule({
   declarations: [ManageProductsComponent, InventoryManagementComponent, MyCompany, SellerHome, SalesOrders, SupplierWorkspace, ManagePackages],
-  imports: [RfqsModule, SharedModule, SellerRoutingModule, ManageOrders],
+  imports: [SandboxPaymentDialog, RfqsModule, SharedModule, SellerRoutingModule, ManageOrders],
 })
 export class SellerModule {}

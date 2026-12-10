@@ -11,6 +11,7 @@ const SELLER_TOOLS = [
   'condition-check',
   'dynamic-pricing',
   'inventory-tracking',
+  'package-builder',
 ];
 @Injectable({ providedIn: 'root' })
 export class AiSessionsApiService {
@@ -18,6 +19,8 @@ export class AiSessionsApiService {
   private auth = inject(AuthService);
   private url = `${environment.api.eventPlanning}/aiSessions`;
   private actor(feature: string) {
+    if (feature === 'package-builder')
+      return this.auth.requireAccount(['equipmentOwner', 'serviceProvider']);
     return this.auth.requireAccount(
       SELLER_TOOLS.includes(feature) ? ['equipmentOwner'] : ['customer'],
     );

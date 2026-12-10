@@ -331,10 +331,11 @@ export class EquipmentAiService {
     return result;
   }
 
-  private async offer(
+  /** Price, deposit and stock of one product for a quantity (rentals need the dates). Also used by the event designer. */
+  async offer(
     product: Product,
     quantity: number,
-    input: EquipmentAiInput,
+    input: Pick<EquipmentAiInput, 'startDate' | 'endDate'>,
   ): Promise<EquipmentOffer> {
     let rate = Number(product.salePrice);
     let deposit = 0;

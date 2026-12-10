@@ -11,12 +11,15 @@
       <a routerLink="/admin/categories" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">≡</span> Manage categories</a>
       <a routerLink="/admin/transactions" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">⇄</span> Orders &amp; rentals</a>
       <a routerLink="/admin/bookings" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▣</span> Manage bookings</a>
+
       <a routerLink="/admin/reports" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▥</span> Reports &amp; Analytics</a>
       <a routerLink="/admin/alerts" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">♧</span> Notifications &amp; alerts</a>
       <a routerLink="/admin/supplier-performance" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">☆</span> Supplier performance</a>
       <a routerLink="/admin/post-event-reports" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▥</span> Post-event analytics</a>
       <a routerLink="/admin/contact-inbox" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">✉</span> Contact inbox</a>
+      <a routerLink="/admin/assistant" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">✦</span> AI assistant</a>
     </nav>
+
     <a class="back-link" routerLink="/">Back to website <span aria-hidden="true">→</span></a>
   </aside>
   <div class="workspace">
@@ -43,5 +46,6 @@
     </details></div></header>
     <main><router-outlet /></main>
     <footer>Munasaba · Platform administration</footer>
+    <app-ai-chat />
   </div>
 </div>

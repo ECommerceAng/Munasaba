@@ -33,11 +33,13 @@ export interface PaypalActions {
   };
 }
 interface PaypalButtons {
+  isEligible(): boolean;
   render(element: HTMLElement): Promise<void>;
   close(): Promise<void>;
 }
 export interface PaypalSdk {
   Buttons(options: {
+    fundingSource: 'card' | 'paypal';
     style: { shape: string; color: string; layout: string; label: string };
     createOrder(data: unknown, actions: PaypalActions): Promise<string>;
     onApprove(data: { orderID: string }, actions: PaypalActions): Promise<void>;
@@ -51,6 +53,7 @@ let sdkPromise: Promise<PaypalSdk> | null = null;
 @Component({ selector: 'app-paypal-button', standalone: true, templateUrl: './paypal-button.html' })
 export class PaypalButton implements AfterViewInit, OnDestroy {
   @Input({ required: true }) prepare!: () => Promise<number>;
+  @Input() fundingSource: 'card' | 'paypal' = 'paypal';
   @Output() approved = new EventEmitter<PaypalReceipt>();
   @Output() failed = new EventEmitter<string>();
   @Output() cancelled = new EventEmitter<void>();
@@ -66,6 +69,7 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
         return;
       }
       this.buttons = paypal.Buttons({
+        fundingSource: this.fundingSource,
         style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'paypal' },
         createOrder: async (data, actions) => {
           this.expectedAmount = await this.prepare();
@@ -101,6 +105,11 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
         onError: (error) =>
           this.failed.emit(error instanceof Error ? error.message : 'تعذر إتمام تجربة PayPal.'),
       });
+      if (!this.buttons.isEligible()) {
+        throw new Error(this.fundingSource === 'card'
+          ? 'الدفع بالبطاقة غير متاح لحساب PayPal Sandbox الحالي. استخدم حساب تاجر تجريبي مؤهلاً أو اختر PayPal.'
+          : 'طريقة الدفع هذه غير متاحة لحساب PayPal الحالي.');
+      }
       await this.buttons.render(this.container.nativeElement);
     } catch (error) {
       if (!this.destroyed) {
@@ -119,7 +128,7 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
     }
     sdkPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(shopConfig.paypalClientId)}&currency=USD&components=buttons&intent=capture`;
+      script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(shopConfig.paypalClientId)}&currency=USD&components=buttons,funding-eligibility&intent=capture&enable-funding=card`;
       script.onload = () => {
         if (paypalWindow.paypal) {
           resolve(paypalWindow.paypal);

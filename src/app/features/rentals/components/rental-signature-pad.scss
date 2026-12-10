@@ -1,0 +1,36 @@
+.signature-pad {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: 160px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--color-muted);
+}
+
+button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
