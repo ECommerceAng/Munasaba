@@ -62,8 +62,8 @@ export class PackagesApiService {
     for (const item of serviceItems as { serviceId: string }[]) {
       const service = activeServices.find(s => s.id === item.serviceId && s.status === 'active');
       if (!service) throw new Error('A service in this package is no longer available.');
-      if (service.capacity && request.guestsCount > service.capacity) throw new Error(`${service.name} cannot host this many guests.`);
-      if (service.minimumGuests && request.guestsCount < service.minimumGuests) throw new Error(`${service.name} requires at least ${service.minimumGuests} guests.`);
+      if (service.type === 'venue' && service.capacity && request.guestsCount > service.capacity) throw new Error(`${service.name} cannot host this many guests.`);
+      if (service.type === 'catering' && service.minimumGuests && request.guestsCount < service.minimumGuests) throw new Error(`${service.name} requires at least ${service.minimumGuests} guests.`);
       if (availability.some(block => block.status === 'active' && block.resourceId === service.id && block.resourceType === service.type && block.startDate <= request.bookingDate && block.endDate >= request.bookingDate && (!block.startTime || !block.endTime || (request.startTime < block.endTime && request.endTime > block.startTime))))
         throw new Error(`${service.name} is unavailable at the selected date and time.`);
       if (companyBookings.some(b => b.serviceId === service.id && b.bookingDate === request.bookingDate && ['pending', 'confirmed', 'in-progress'].includes(b.status) && request.startTime < b.endTime && request.endTime > b.startTime))
@@ -231,6 +231,7 @@ export class PackagesApiService {
     price = 0,
     eventType = '',
     guests = 0,
+    packageImages?: string[],
   ) {
     const { actor, company, products } = await this.owned();
     if (!['equipmentOwner', 'serviceProvider'].includes(actor.role))
@@ -275,7 +276,7 @@ export class PackagesApiService {
         name: name.trim(),
         description: description.trim(),
         type: 'package',
-        images: [first?.imageUrl || firstService?.images?.[0]].filter((image): image is string => !!image),
+        images: packageImages ?? [first?.imageUrl || firstService?.images?.[0]].filter((image): image is string => !!image),
         price,
         pricingType: 'fixed',
         location: { city: company.location.city || '' },
@@ -366,6 +367,7 @@ export class PackagesApiService {
     price: number,
     eventType: string,
     guests: number,
+    packageImages?: string[],
   ) {
     const { actor, company, services, products } = await this.owned();
     const draft = services.find(s => s.id === serviceId && s.type === 'package' && s.status === 'draft');
@@ -381,7 +383,7 @@ export class PackagesApiService {
     const firstService = services.find(s => s.id === serviceItems[0]?.serviceId);
     return firstValueFrom(this.api.updateService(serviceId, {
       name: name.trim(), description: description.trim(), price,
-      images: [firstProduct?.imageUrl || firstService?.images?.[0]].filter((image): image is string => !!image),
+      images: packageImages ?? [firstProduct?.imageUrl || firstService?.images?.[0]].filter((image): image is string => !!image),
       serviceDetails: { ...draft.serviceDetails, equipmentItems: items, serviceItems, packageEventDate: eventDate || null, packageEventType: eventType.trim(), packageGuests: guests },
     }));
   }

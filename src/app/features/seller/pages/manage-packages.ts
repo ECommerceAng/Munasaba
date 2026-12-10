@@ -4,6 +4,20 @@ import {
   PackageBuilderService,
   PackageBuilderProposal,
 } from '../data-access/package-builder.service';
+import { readEquipmentPhoto } from '../../ai/data-access/equipment-photo';
+interface PackageDraftSummary {
+  serviceId: string;
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  eventDate: string;
+  equipment: boolean;
+  images: string[];
+  eventType: string;
+  guests: number;
+  components: string[];
+}
 @Component({
   selector: 'app-manage-packages',
   standalone: false,
@@ -36,6 +50,10 @@ export class ManagePackages implements OnInit {
   productPrices: Record<string, number> = {};
   price: number | null = null;
   quantities: Record<string, number> = {};
+  packageImages: string[] = [];
+  imageSelectionCustomized = false;
+  readonly coverError = signal('');
+  readonly reviewingDraft = signal<PackageDraftSummary | null>(null);
   async ngOnInit() {
     await this.load();
   }
@@ -79,7 +97,7 @@ export class ManagePackages implements OnInit {
             return { productId, quantity, unitPrice: Number(this.productPrices[productId] || 0), name: product?.name || '', offerType: product?.offerType || 'rent' };
           });
       if (this.editDraftId) {
-        await this.api.updateEquipmentDraft(this.editDraftId, this.name, this.description, equipmentItems, this.aiDate, serviceItems, this.estimatedTotal, this.aiEventType, Number(this.aiGuests));
+        await this.api.updateEquipmentDraft(this.editDraftId, this.name, this.description, equipmentItems, this.aiDate, serviceItems, this.estimatedTotal, this.aiEventType, Number(this.aiGuests), this.packageImagesForSave);
       } else await this.api.saveEquipment(
         this.name,
         this.description,
@@ -89,6 +107,7 @@ export class ManagePackages implements OnInit {
         this.estimatedTotal,
         this.aiEventType,
         Number(this.aiGuests),
+        this.packageImagesForSave,
       );
       this.name = this.description = '';
       this.price = null;
@@ -97,6 +116,8 @@ export class ManagePackages implements OnInit {
       this.servicePrices = {};
       this.productPrices = {};
       this.editDraftId = '';
+      this.packageImages = [];
+      this.imageSelectionCustomized = false;
       this.proposal.set(null);
       await this.load();
     } catch (e) {
@@ -129,6 +150,8 @@ export class ManagePackages implements OnInit {
         result.items.map((item) => [item.productId, item.quantity]),
       );
       this.productPrices = Object.fromEntries(result.items.map((item) => [item.productId, item.unitPrice]));
+      this.packageImages = [];
+      this.imageSelectionCustomized = false;
     } catch (e) {
       this.aiError.set(e instanceof Error ? e.message : 'Could not build a package suggestion.');
     } finally {
@@ -147,16 +170,11 @@ export class ManagePackages implements OnInit {
     this.serviceSelections = {};
     this.quantities = {};
     this.editDraftId = '';
+    this.packageImages = [];
+    this.imageSelectionCustomized = false;
+    this.coverError.set('');
   }
-  get drafts(): {
-    serviceId: string;
-    id: string;
-    name: string;
-    description: string;
-    price: number;
-    eventDate: string;
-    equipment: boolean;
-  }[] {
+  get drafts(): PackageDraftSummary[] {
     const services = this.context()?.services ?? [];
     return services.flatMap<{
       serviceId: string;
@@ -166,6 +184,10 @@ export class ManagePackages implements OnInit {
       price: number;
       eventDate: string;
       equipment: boolean;
+      images: string[];
+      eventType: string;
+      guests: number;
+      components: string[];
     }>((service) => {
       if (
         service.type === 'package' &&
@@ -181,6 +203,10 @@ export class ManagePackages implements OnInit {
             price: this.packagePrice(service),
             eventDate: String(service.serviceDetails?.['packageEventDate'] || ''),
             equipment: true,
+            images: (service.images || []).filter(Boolean).slice(0, 6),
+            eventType: String(service.serviceDetails?.['packageEventType'] || 'Event'),
+            guests: Number(service.serviceDetails?.['packageGuests'] || 0),
+            components: this.packageComponents(service.id),
           },
         ];
       const values = Array.isArray(service.serviceDetails?.['packageBuilderDrafts'])
@@ -194,6 +220,10 @@ export class ManagePackages implements OnInit {
         price: Number(draft['price'] || 0),
         eventDate: String(draft['eventDate'] || ''),
         equipment: false,
+        images: [],
+        eventType: String(draft['eventType'] || 'Event'),
+        guests: Number(draft['guests'] || 0),
+        components: [],
       }));
     });
   }
@@ -206,14 +236,144 @@ export class ManagePackages implements OnInit {
     return Object.values(this.quantities).filter((quantity) => Number(quantity) > 0).length +
       Object.values(this.serviceSelections).filter(Boolean).length;
   }
+  get activePackageComponents() {
+    return (this.context()?.services ?? []).filter(
+      (service) => service.status === 'active' && ['service', 'venue', 'catering'].includes(service.type),
+    );
+  }
+  get venueCapacityInsight(): { status: 'match' | 'missing' | 'none'; title: string; detail: string } {
+    const venues = (this.context()?.services ?? []).filter(service => service.type === 'venue' && service.status === 'active');
+    const guests = Math.max(1, Number(this.aiGuests) || 1);
+    if (!venues.length) return {
+      status: 'none',
+      title: 'No active venue is listed yet.',
+      detail: 'The AI can use your services and catering, but needs an active venue listing to add a hall.',
+    };
+
+    const fits = venues
+      .filter(venue => Number(venue.capacity) >= guests)
+      .sort((a, b) => {
+        // A venue that seats just above the guest count is the closest fit.
+        if (!a.capacity) return 1;
+        if (!b.capacity) return -1;
+        return a.capacity - b.capacity || a.price - b.price;
+      });
+    if (fits.length) {
+      const closest = fits[0];
+      const capacity = closest.capacity ? `${closest.capacity} guests` : 'capacity not listed';
+      const more = fits.length > 1 ? ` ${fits.length} venues fit your guest count.` : '';
+      return {
+        status: 'match',
+        title: `For ${guests} guests, the closest fit is ${closest.name} (${capacity}).`,
+        detail: `The AI will compare venues that hold at least ${guests} guests and prioritize the closest capacity.${more}`,
+      };
+    }
+
+    const unknownCapacity = venues.filter(venue => !Number(venue.capacity));
+    if (unknownCapacity.length) return {
+      status: 'missing',
+      title: `I can’t confirm a venue for ${guests} guests yet.`,
+      detail: `${unknownCapacity.map(venue => venue.name).join(', ')} ${unknownCapacity.length === 1 ? 'has' : 'have'} no capacity listed. Add the real capacity so the AI can check whether it fits.`,
+    };
+
+    const closest = venues
+      .filter(venue => Number(venue.capacity) > 0)
+      .sort((a, b) => Number(b.capacity) - Number(a.capacity) || a.price - b.price)[0];
+    return {
+      status: 'missing',
+      title: `No listed venue currently fits ${guests} guests.`,
+      detail: closest
+        ? `Closest listing: ${closest.name} holds ${closest.capacity} (${guests - closest.capacity!} short). Add or activate a venue with capacity of ${guests} or more; the AI will then choose the closest fit.`
+        : 'Your venue capacities are not listed. Add the actual capacity to a venue so the AI can check the guest count.',
+    };
+  }
   get estimatedTotal(): number {
     const services = (this.context()?.services ?? []).reduce((sum, service) =>
-      sum + (this.serviceSelections[service.id] ? Math.max(0, Number(this.servicePrices[service.id] || 0)) : 0), 0);
+      sum + (this.serviceSelections[service.id] ? this.serviceEstimate(service) : 0), 0);
     const products = (this.context()?.products ?? []).reduce((sum, product) => {
       const quantity = Math.max(0, Number(this.quantities[product.id!] || 0));
       return sum + quantity * Math.max(0, Number(this.productPrices[product.id!] || 0));
     }, 0);
     return services + products;
+  }
+  serviceEstimate(service: { id: string; pricingType: string }): number {
+    const unitPrice = Math.max(0, Number(this.servicePrices[service.id] || 0));
+    return unitPrice * (service.pricingType === 'perPerson' ? Math.max(1, Number(this.aiGuests) || 1) : 1);
+  }
+  pricingUnitLabel(pricingType: string): string {
+    return pricingType === 'perPerson' ? '/ guest' : pricingType === 'perHour' ? '/ hour' : pricingType === 'perDay' ? '/ day' : '/ event';
+  }
+  get coverOptions(): { id: string; name: string; source: string; url: string }[] {
+    const context = this.context();
+    if (!context) return [];
+    const serviceImages = context.services
+      .filter((service) => this.serviceSelections[service.id] && service.status === 'active')
+      .flatMap((service) => (service.images || []).filter(Boolean).map((url, index) => ({
+        id: `service-${service.id}-${index}`,
+        name: service.name,
+        source: service.type,
+        url,
+      })));
+    const productImages = context.products
+      .filter((product) => Number(this.quantities[product.id!] || 0) > 0 && !!product.imageUrl)
+      .map((product) => ({
+        id: `product-${product.id}`,
+        name: product.name,
+        source: 'Equipment',
+        url: product.imageUrl,
+      }));
+    return [...serviceImages, ...productImages].filter(
+      (option, index, all) => all.findIndex((candidate) => candidate.url === option.url) === index,
+    );
+  }
+  get packageImagesForSave(): string[] {
+    return this.imageSelectionCustomized ? [...this.packageImages] : this.coverOptions.slice(0, 1).map(option => option.url);
+  }
+  async chooseCover(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.coverError.set('');
+    if (!files.length) return;
+    const current = this.packageImagesForSave;
+    const availableSlots = Math.max(0, 6 - current.length);
+    if (!availableSlots) {
+      this.coverError.set('A package can include up to 6 photos. Remove a photo before adding more.');
+      return;
+    }
+    try {
+      const photos = await Promise.all(files.slice(0, availableSlots).map(file => readEquipmentPhoto(file)));
+      this.packageImages = [...current, ...photos.filter(photo => !current.includes(photo))].slice(0, 6);
+      this.imageSelectionCustomized = true;
+      if (files.length > availableSlots) this.coverError.set('Only the first photos were added. A package can include up to 6 photos.');
+    } catch (error) {
+      this.coverError.set(error instanceof Error ? error.message : 'Could not load these photos.');
+    }
+  }
+  addCatalogImage(url: string): void {
+    this.coverError.set('');
+    const current = this.packageImagesForSave;
+    if (current.includes(url)) return;
+    if (current.length >= 6) {
+      this.coverError.set('A package can include up to 6 photos. Remove a photo before adding more.');
+      return;
+    }
+    this.packageImages = [...current, url];
+    this.imageSelectionCustomized = true;
+  }
+  removePackageImage(index: number): void {
+    this.packageImages = this.packageImagesForSave.filter((_, imageIndex) => imageIndex !== index);
+    this.imageSelectionCustomized = true;
+    this.coverError.set('');
+  }
+  setPackageCover(index: number): void {
+    const images = this.packageImagesForSave;
+    if (index <= 0 || index >= images.length) return;
+    this.packageImages = [images[index], ...images.filter((_, imageIndex) => imageIndex !== index)];
+    this.imageSelectionCustomized = true;
+  }
+  isPackageImageSelected(url: string): boolean {
+    return this.packageImagesForSave.includes(url);
   }
   private packagePrice(service: { serviceDetails?: Record<string, unknown> }): number {
     const values = Array.isArray(service.serviceDetails?.['equipmentItems'])
@@ -229,16 +389,25 @@ export class ManagePackages implements OnInit {
           : 0)
       );
     }, 0);
+    const guests = Math.max(1, Number(service.serviceDetails?.['packageGuests']) || 1);
     const services = Array.isArray(service.serviceDetails?.['serviceItems'])
-      ? (service.serviceDetails['serviceItems'] as { price?: number }[])
+      ? (service.serviceDetails['serviceItems'] as { price?: number; pricingType?: string }[])
       : [];
-    return productTotal + services.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    return productTotal + services.reduce(
+      (sum, item) => sum + Number(item.price || 0) * (item.pricingType === 'perPerson' ? guests : 1),
+      0,
+    );
   }
   packageComponents(serviceId: string): string[] {
     const service = this.context()?.services.find(item => item.id === serviceId);
     if (!service) return [];
     const includedServices = Array.isArray(service.serviceDetails?.['serviceItems'])
-      ? (service.serviceDetails['serviceItems'] as { name: string; price: number }[]).map(item => `${item.name} (${Number(item.price || 0).toFixed(2)} JOD)`)
+      ? (service.serviceDetails['serviceItems'] as { name: string; price: number; pricingType?: string }[]).map(item => {
+          const unit = this.pricingUnitLabel(item.pricingType || 'fixed');
+          const guests = Math.max(1, Number(service.serviceDetails?.['packageGuests']) || 1);
+          const total = Number(item.price || 0) * (item.pricingType === 'perPerson' ? guests : 1);
+          return `${item.name} (${Number(item.price || 0).toFixed(2)} JOD ${unit}${item.pricingType === 'perPerson' ? ` × ${guests} = ${total.toFixed(2)} JOD` : ''})`;
+        })
       : [];
     const includedProducts = Array.isArray(service.serviceDetails?.['equipmentItems'])
       ? (service.serviceDetails['equipmentItems'] as { productId: string; quantity: number }[]).map(item => {
@@ -273,8 +442,16 @@ export class ManagePackages implements OnInit {
     this.servicePrices = { ...this.servicePrices, ...Object.fromEntries(serviceItems.map(item => [item.serviceId, item.price])) };
     this.quantities = Object.fromEntries(productItems.map(item => [item.productId, item.quantity]));
     this.productPrices = { ...this.productPrices, ...Object.fromEntries(productItems.map(item => [item.productId, item.unitPrice || this.productPrices[item.productId] || 0])) };
+    this.packageImages = (service.images || []).filter(Boolean).slice(0, 6);
+    this.imageSelectionCustomized = true;
     this.proposal.set(null);
     document.querySelector('.package-edit-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  openReview(draft: PackageDraftSummary): void {
+    this.reviewingDraft.set(draft);
+  }
+  closeReview(): void {
+    if (!this.busy()) this.reviewingDraft.set(null);
   }
   cancelEdit(): void {
     this.editDraftId = '';
@@ -285,17 +462,12 @@ export class ManagePackages implements OnInit {
   }
   async publishDraft(draft: { serviceId: string; id: string; equipment: boolean }) {
     if (this.busy()) return;
-    if (
-      !window.confirm(
-        'Review the package name, included items, price, and availability. Publish it for customers now?',
-      )
-    )
-      return;
     this.busy.set(true);
     this.error.set('');
     try {
       if (draft.equipment) await this.api.publishEquipment(draft.serviceId);
       else await this.api.publishServiceDraft(draft.serviceId, draft.id);
+      this.reviewingDraft.set(null);
       await this.load();
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not publish this reviewed package.');

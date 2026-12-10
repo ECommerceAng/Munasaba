@@ -339,7 +339,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if(this.cateringMinRating) items=items.filter(item=>item.rating>=this.cateringMinRating);
     if(this.cateringDietFilters.length) items=items.filter(item=>this.cateringDietFilters.every(option=>this.cateringFeatureMatch(item,option)));
     if(this.cateringIncludeFilters.length) items=items.filter(item=>this.cateringIncludeFilters.every(option=>this.cateringFeatureMatch(item,option)));
-    if(this.cateringGuestsFilter) items=items.filter(item=>(item.capacity ?? 0)>=this.cateringGuestsFilter && (item.minimumGuests ?? 0)<=this.cateringGuestsFilter);
+    if(this.cateringGuestsFilter) items=items.filter(item=>(item.minimumGuests ?? 0)<=this.cateringGuestsFilter);
     if(this.cateringSort==='price') items.sort((a,b)=>a.priceFrom-b.priceFrom); else if(this.cateringSort==='rating') items.sort((a,b)=>b.rating-a.rating); else items.sort((a,b)=>Number(b.featured)-Number(a.featured)||b.rating-a.rating);
     return items;
   }
@@ -621,7 +621,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (!Number.isInteger(Number(value.guestsCount))) { this.bookingForm.controls.guestsCount.setErrors({ integer: true }); return; }
     if (this.offering.kind === 'catering' && this.offering.minimumGuests && Number(value.guestsCount) < this.offering.minimumGuests) { this.bookingForm.controls.guestsCount.setErrors({ minimumOrder: true }); return; }
     if (value.startTime && value.endTime && value.endTime <= value.startTime) { this.bookingForm.controls.endTime.setErrors({ beforeStart: true }); return; }
-    if (this.offering.capacity && Number(value.guestsCount) > this.offering.capacity) { this.bookingForm.controls.guestsCount.setErrors({ capacity: true }); return; }
+    if (this.offering.kind === 'venue' && this.offering.capacity && Number(value.guestsCount) > this.offering.capacity) { this.bookingForm.controls.guestsCount.setErrors({ capacity: true }); return; }
     const specificRequirements = this.offering.kind === 'catering'
       ? [value.menuSelection && `Menu choice: ${value.menuSelection}`, value.servingStyle && `Serving style: ${value.servingStyle}`, value.dietaryRequirements && `Dietary requirements: ${value.dietaryRequirements}`, value.cateringVegetarian && 'Vegetarian options requested', value.cateringKidsMeals && 'Children’s mini meals requested', value.cateringLiveStation && 'Live carving/cooking station requested', value.cateringUniformedStaff && 'Uniformed staff with service manager requested', value.cateringArabicCoffee && 'Arabic coffee and traditional hospitality station add-on (+150 JOD)', value.cateringMocktailBar && 'Live mocktail and juice bar add-on (+200 JOD)'].filter(Boolean).join('\n')
       : this.offering.kind === 'venue' && value.venueLayout ? `Preferred seating/layout: ${value.venueLayout}` : '';
@@ -677,7 +677,8 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       ...(previous ?? {} as Offering), kind: value.kind!, title: value.title!, subtitle: value.subtitle!, description: value.description!,
       category: selectedCategory.name, categoryId: selectedCategory.id, companyId: this.profileCompanyId, companyName: this.profileCompanyName() || this.profileCompanyId,
       city: value.city!, governorate: previous?.governorate ?? value.city!, area: value.area!, priceFrom: Number(value.priceFrom), priceUnit: value.priceUnit!,
-      capacity: value.capacity ? Number(value.capacity) : undefined, minimumGuests: value.minimumGuests ? Number(value.minimumGuests) : undefined,
+      capacity: value.kind === 'venue' && value.capacity ? Number(value.capacity) : undefined,
+      minimumGuests: value.kind === 'catering' && value.minimumGuests ? Number(value.minimumGuests) : undefined,
       duration: previous?.duration, amenities: previous?.amenities ?? [],
       images: (value.imageUrls ?? '').split(/\r?\n/).map((url) => url.trim()).filter(Boolean),
       packages, featured: previous?.featured ?? false, active: true, id: previous?.id,
@@ -748,7 +749,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   get bookingAddOnTotal(): number { return (this.bookingForm.controls.onSiteInspection.value ? 45 : 0) + (this.bookingForm.controls.extraFloralPillars.value ? 150 : 0) + (this.bookingForm.controls.cateringArabicCoffee.value ? 150 : 0) + (this.bookingForm.controls.cateringMocktailBar.value ? 200 : 0); }
   get bookingDeposit(): number { return this.offering?.kind === 'service' ? Math.round((this.getPackageTotal(this.offering) + this.bookingAddOnTotal) * .15) : 0; }
   get bookingEstimatedTotal(): number { return this.offering ? this.getPackageTotal(this.offering) + this.bookingAddOnTotal : 0; }
-  get bookingCapacityFits(): boolean { return !this.offering?.capacity || Number(this.bookingForm.controls.guestsCount.value || 0) <= this.offering.capacity; }
+  get bookingCapacityFits(): boolean { return this.offering?.kind !== 'venue' || !this.offering.capacity || Number(this.bookingForm.controls.guestsCount.value || 0) <= this.offering.capacity; }
   get venueBookingExtraCost(): number { return this.bookingForm.controls.venueLedScreens.value ? 250 : 0; }
   get venueBookingTotal(): number { return this.offering ? this.getPackageTotal(this.offering) + this.venueBookingExtraCost : 0; }
   get venueBookingDeposit(): number { return Math.round(this.venueBookingTotal * .15); }

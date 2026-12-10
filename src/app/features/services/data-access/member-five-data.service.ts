@@ -146,7 +146,9 @@ export class MemberFiveDataService {
       ['pending', 'confirmed', 'in-progress'].includes(booking.status))) {
       throw new Error('You already have an active request for this listing. Track it in My Bookings before requesting it again.');
     }
-    if ((service.capacity && input.guestsCount > service.capacity) || (service.minimumGuests && input.guestsCount < service.minimumGuests)) throw new Error('The guest count is outside this offering’s limits.');
+    if ((service.type === 'venue' && service.capacity && input.guestsCount > service.capacity) ||
+      (service.type === 'catering' && service.minimumGuests && input.guestsCount < service.minimumGuests))
+      throw new Error('The guest count is outside this offering’s limits.');
     const blocks = await firstValueFrom(this.api.listAvailability());
     const requestedSlot = {serviceId: service.id, bookingDate: input.eventDate, startTime: input.startTime, endTime: input.endTime};
     if (serviceBlocked(blocks,requestedSlot) || bookingConflict(await firstValueFrom(this.api.listBookings()), requestedSlot)) throw new Error('This time is already reserved. Select another time.');
