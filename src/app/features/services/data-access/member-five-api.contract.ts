@@ -77,4 +77,4 @@ export interface ApiBooking {
 }
 
 export type CreateApiBooking = Omit<ApiBooking, 'id'>;
-export type UpdateApiBooking = Partial<Pick<ApiBooking, 'status' | 'statusHistory'>>;
+export type UpdateApiBooking = Partial<Pick<ApiBooking, 'status' | 'statusHistory' | 'payment'>>;

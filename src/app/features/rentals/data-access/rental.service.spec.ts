@@ -1,7 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
+import { CompaniesApiService } from '@core/api/companies-api.service';
+import { Company } from '@core/models/user.model';
+import { firstValueFrom, of } from 'rxjs';
 
 import { Rental, RENTAL_TERMS_VERSION } from './rental-api.models';
 import { rentalPaymentSummary } from './rental-payment';
@@ -12,7 +15,7 @@ describe('RentalService', () => {
   const productsUrl = 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products';
   const companiesUrl = 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/companies';
   const product = {
-    id: '1', companyId: '1', name: 'Event Chair', status: 'active', offerType: 'both',
+    id: '1', companyId: '1', name: 'Event Chair', status: 'active', offerType: 'rent',
     totalQuantity: 200, soldQuantity: 10, dailyRentalPrice: 2, salePrice: 25,
     deliveryFee: 10, securityDeposit: 1, rentalTerms: { minimumDays: 1 },
   };
@@ -25,19 +28,30 @@ describe('RentalService', () => {
     deliveryAddress: { city: 'Amman' },
     acceptedTermsVersion: RENTAL_TERMS_VERSION,
   };
+  let profileId = '1';
   let service: RentalService;
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    profileId = '1';
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
+      {provide: AuthService, useValue: {ready: Promise.resolve(), profile: () => ({id: profileId}), requireAccount: (roles: string[]) => ({id: profileId, role: roles[0]}), emailVerified: () => true}},
+    ] });
     service = TestBed.inject(RentalService);
     http = TestBed.inject(HttpTestingController);
+    vi.spyOn(TestBed.inject(CompaniesApiService), 'getById').mockReturnValue(of({id: '1', status: 'approved'} as Company));
+    vi.spyOn(service, 'findEquipmentCompanyId').mockReturnValue(of('1'));
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => { http.verify(); vi.useRealTimers(); });
 
   it('resolves an approved equipment company from the signed-in profile ID', async () => {
+    profileId = '2';
+    vi.mocked(service.findEquipmentCompanyId).mockRestore();
     const result = firstValueFrom(service.findEquipmentCompanyId('2'));
+    await Promise.resolve();
     http.expectOne(`${companiesUrl}?ownerId=2`).flush([
       { id: '3', ownerId: '2', status: 'pending' },
       { id: '1', ownerId: '2', status: 'approved' },
@@ -81,7 +95,7 @@ describe('RentalService', () => {
       { ...product, id: '2', offerType: 'sale' },
       { ...product, id: '3', companyId: '2' },
     ]);
-    await expect(products).resolves.toMatchObject([{ id: '1', stock: 190, salePrice: 25, dailyRate: 2 }]);
+    await expect(products).resolves.toMatchObject([{ id: '1', stock: 190, salePrice: null, dailyRate: 2 }]);
   });
 
   it('requires a new checkout review if the live catalog price changes', async () => {
@@ -168,6 +182,7 @@ describe('RentalService', () => {
       totalPrice: 85, securityDeposit: 15, payment: { status: 'pending', isMock: true },
     };
     const paid = firstValueFrom(service.recordMockPayment('8', '1', 'initial'));
+    await Promise.resolve();
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(rental);
     const update = http.expectOne({ method: 'PUT', url: `${baseUrl}/rentals/8` });
     expect(update.request.body).toMatchObject({
@@ -195,6 +210,7 @@ describe('RentalService', () => {
       statusHistory: [{ status: 'returned', lateDays: 2, lateFee: 40 }],
     };
     const paid = firstValueFrom(service.recordMockPayment('8', '1', 'late'));
+    await Promise.resolve();
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(rental);
     const update = http.expectOne({ method: 'PUT', url: `${baseUrl}/rentals/8` });
     expect(update.request.body).toEqual({
@@ -204,6 +220,7 @@ describe('RentalService', () => {
     update.flush(saved);
     await expect(paid).resolves.toMatchObject({ payment: { paidAmount: 125 } });
     const retry = firstValueFrom(service.recordMockPayment('8', '1', 'late'));
+    await Promise.resolve();
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(saved);
     http.expectNone({ method: 'PUT', url: `${baseUrl}/rentals/8` });
     await expect(retry).resolves.toMatchObject({ payment: { paidAmount: 125 } });
@@ -240,6 +257,7 @@ describe('RentalService', () => {
 
     if (outstanding) {
       const paid = firstValueFrom(service.recordMockPayment('8', '1', 'late'));
+    await Promise.resolve();
       http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(saved);
       const balance = http.expectOne({ method: 'PUT', url: `${baseUrl}/rentals/8` });
       expect(balance.request.body.payment).toMatchObject({ paidAmount: 55 + outstanding, depositApplied });

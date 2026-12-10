@@ -2,6 +2,10 @@
 
 export type EventStatus = 'draft' | 'planning' | 'confirmed' | 'completed' | 'cancelled';
 export type RequirementStatus = 'planned' | 'linked' | 'done';
+export interface EventTeamMember {userId:string;name:string;role:'planner'|'coordinator'|'finance';status:'invited'|'accepted';}
+export interface EventTask {id:string;title:string;assigneeId:string|null;done:boolean;}
+export function eventMembers(event:EventItem):EventTeamMember[]{return (Array.isArray(event.teamMembers)?event.teamMembers:[]).filter((m):m is EventTeamMember=>!!m&&typeof m==='object'&&typeof (m as EventTeamMember).userId==='string'&&['planner','coordinator','finance'].includes((m as EventTeamMember).role)&&['invited','accepted'].includes((m as EventTeamMember).status));}
+export function eventAccess(event:EventItem,userId:string){return event.userId===userId?'owner':eventMembers(event).find(m=>m.userId===userId&&m.status==='accepted')?.role;}
 
 export interface EventRequirement {
   id: string;
@@ -140,6 +144,9 @@ export interface OrderSummary {
   totalPrice: number;
   orderStatus: string;
   deliveryDate: string;
+  createdAt?: string;
+  userId?: string;
+  payment?: {status:string};
 }
 
 /** rentals (member 04) */
@@ -151,6 +158,9 @@ export interface RentalSummary {
   endDate: string;
   totalPrice: number;
   rentalStatus: string;
+  userId?: string;
+  securityDeposit?: number;
+  payment?: {status:string; paidAmount?:number; depositRefunded?:number};
 }
 
 /** aiSessions (member 06): one saved AI result (Eventora guide, 21 fields). */

@@ -5,10 +5,11 @@ export interface InventoryCounts {
   sold: number;
   rented: number;
   available: number;
+  reserved: number;
 }
 
 export function inventoryCounts(product: Product): InventoryCounts {
   const normalized = normalizeProductQuantities(product);
   return { total: normalized.totalQuantity!, sold: normalized.soldQuantity!,
-    rented: normalized.rentedQuantity!, available: normalized.quantity };
+    rented: normalized.rentedQuantity!, reserved: normalized.reservedQuantity || 0, available: normalized.quantity };
 }

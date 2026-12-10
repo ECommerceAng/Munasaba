@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import type { AvailabilityBlock } from '../../rentals/data-access/rental-api.models';
+import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map, catchError, of, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   ApiBooking,
@@ -49,8 +50,12 @@ export class MemberFiveApiService {
   listBookings(filters: { userId?: string; companyId?: string } = {}): Observable<ApiBooking[]> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
-    return this.http.get<ApiBooking[]>(`${this.baseUrl}/bookings`, { params });
+    return this.http.get<ApiBooking[]>(`${this.baseUrl}/bookings`, { params }).pipe(
+      map(items => items.filter(i => (!filters.userId || i.userId === filters.userId) && (!filters.companyId || i.companyId === filters.companyId))),
+      catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)));
   }
+
+  listAvailability() { return this.http.get<AvailabilityBlock[]>(environment.apiUrls.availability); }
 
   getBooking(id: string): Observable<ApiBooking> {
     return this.http.get<ApiBooking>(`${this.baseUrl}/bookings/${encodeURIComponent(id)}`);
@@ -91,7 +96,9 @@ export class MemberFiveApiService {
   }
 
   listEventsByUser(userId: string): Observable<TeamEvent[]> {
-    return this.http.get<TeamEvent[]>(`${this.memberSixUrl}/events`, { params: { userId } });
+    return this.http.get<TeamEvent[]>(`${this.memberSixUrl}/events`, { params: { userId } }).pipe(
+      map(events => events.filter(e => e.userId === userId && e.status !== 'cancelled')),
+      catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)));
   }
 
   private get baseUrl(): string {

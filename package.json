@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:cycle": "ng test --watch=false --ts-config=tsconfig.cycle-spec.json --include=src/app/core/api/*.spec.ts --include=src/app/core/models/*.spec.ts --include=src/app/features/rentals/**/*.spec.ts --include=src/app/features/shop/**/*.spec.ts --include=src/app/features/seller/data-access/*.spec.ts --include=src/app/features/services/data-access/*.spec.ts --include=src/app/features/events/data-access/budget-planner.spec.ts --include=src/app/shared/validators/date-range.validator.spec.ts --include=src/app/core/auth/*.spec.ts --include=src/app/core/ai/*.spec.ts --include=src/app/features/ai/**/*.spec.ts"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -20,6 +21,7 @@
     "@emailjs/browser": "^5.0.3",
     "@vladmandic/face-api": "^1.7.15",
     "firebase": "^13.4.0",
+    "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -27,6 +29,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@types/qrcode": "^1.5.6",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

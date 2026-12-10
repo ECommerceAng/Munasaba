@@ -1,0 +1,167 @@
+<app-shop-layout [navigationOnly]="true" />
+<section class="orders-page" dir="rtl" lang="ar">
+  <div class="container orders-container">
+    <nav class="breadcrumb" aria-label="مسار الصفحة">
+      <a routerLink="/">الرئيسية</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">طلباتي</span>
+    </nav>
+
+    <header class="page-heading">
+      <div>
+        <h1>طلباتي</h1>
+        <p>تابع مشترياتك، من تأكيد الطلب لحد وصولها إلك.</p>
+      </div>
+      <button class="refresh-button" type="button" (click)="loadOrders()" [disabled]="isLoading">
+        تحديث الطلبات
+      </button>
+    </header>
+
+    @if (previewMode) {
+      <p class="preview-notice">معاينة أولية ببيانات المستخدم التجريبي رقم 1 من MockAPI.</p>
+    }
+
+    @if (isLoading) {
+      <div class="feedback-panel" role="status" aria-live="polite">
+        <h2>جاري تحميل طلباتك...</h2>
+      </div>
+    } @else if (errorMessage) {
+      <div class="feedback-panel" role="alert">
+        <h2>ما قدرنا نحمّل الطلبات</h2>
+        <p>{{ errorMessage }}</p>
+        <button class="btn" type="button" (click)="loadOrders()">حاول مرة أخرى</button>
+      </div>
+    } @else {
+      <dl class="order-statistics">
+        <div>
+          <dt>إجمالي الطلبات</dt>
+          <dd>{{ orders.length }}</dd>
+        </div>
+        <div>
+          <dt>قيد التنفيذ</dt>
+          <dd>{{ activeOrdersCount }}</dd>
+        </div>
+        <div>
+          <dt>تم تسليمها</dt>
+          <dd>{{ deliveredOrdersCount }}</dd>
+        </div>
+      </dl>
+
+      <div class="orders-toolbar">
+        <div class="filter-buttons" role="group" aria-label="تصفية الطلبات حسب الحالة">
+          @for (filter of filters; track filter.value) {
+            <button
+              type="button"
+              [class.selected]="selectedFilter === filter.value"
+              [attr.aria-pressed]="selectedFilter === filter.value"
+              (click)="selectedFilter = filter.value"
+            >
+              {{ filter.label }}
+            </button>
+          }
+        </div>
+        <div class="search-field">
+          <label for="order-search">البحث في الطلبات</label>
+          <input
+            id="order-search"
+            type="search"
+            [(ngModel)]="searchText"
+            placeholder="رقم الطلب أو اسم المنتج"
+          />
+        </div>
+      </div>
+
+      <p class="results-count" role="status" aria-live="polite">{{ filteredOrders.length }} طلب</p>
+
+      <div class="orders-grid">
+        @for (order of filteredOrders; track order.id) {
+          <article class="order-card">
+            <header class="order-card-heading">
+              <div>
+                <h2>
+                  <a [routerLink]="['/shop/orders', order.id]">
+                    <bdi>{{ order.orderNumber }}</bdi>
+                  </a>
+                </h2>
+                <p>تاريخ الطلب {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
+              </div>
+              <span class="status-badge" [attr.data-status]="order.orderStatus">
+                {{ statusLabels[order.orderStatus] || order.orderStatus }}
+              </span>
+            </header>
+
+            <ul class="order-items">
+              @for (item of order.items; track $index) {
+                <li>
+                  <div>
+                    <h3>{{ item.productName }}</h3>
+                    <p>الكمية {{ item.quantity }} × {{ item.unitPrice | number: '1.2-2' }} د.أ</p>
+                  </div>
+                  <strong>{{ item.total | number: '1.2-2' }} <small>د.أ</small></strong>
+                </li>
+              }
+            </ul>
+
+            <div class="order-total">
+              <span>إجمالي الطلب</span>
+              <strong>{{ order.totalPrice | number: '1.2-2' }} <small>د.أ</small></strong>
+            </div>
+
+            <div class="payment-summary">
+              <span [class.payment-error]="order.payment.status === 'failed'">
+                {{ paymentLabels[order.payment.status] || order.payment.status }}
+              </span>
+              @if (order.payment.isMock) {
+                <span>دفع تجريبي</span>
+              }
+            </div>
+
+            <details class="order-details">
+              <summary>تفاصيل الطلب</summary>
+              <dl>
+                <div>
+                  <dt>المنتجات</dt>
+                  <dd>{{ order.subtotal | number: '1.2-2' }} د.أ</dd>
+                </div>
+                <div>
+                  <dt>التوصيل</dt>
+                  <dd>{{ order.deliveryFee | number: '1.2-2' }} د.أ</dd>
+                </div>
+                <div>
+                  <dt>الخصم</dt>
+                  <dd>{{ order.discount | number: '1.2-2' }} د.أ</dd>
+                </div>
+                <div>
+                  <dt>عنوان التسليم</dt>
+                  <dd>{{ order.deliveryAddress.city }}، {{ order.deliveryAddress.street }}</dd>
+                </div>
+                @if (order.deliveryDate) {
+                  <div>
+                    <dt>موعد التسليم</dt>
+                    <dd>{{ order.deliveryDate | date: 'dd/MM/yyyy' }}</dd>
+                  </div>
+                }
+              </dl>
+              <a class="btn btn-outline" [routerLink]="['/shop/orders', order.id]">
+                عرض صفحة الطلب
+              </a>
+            </details>
+          </article>
+        } @empty {
+          <div class="feedback-panel empty-panel">
+            @if (orders.length === 0) {
+              <h2>ما عندك طلبات بعد</h2>
+              <p>طلبات الشراء رح تظهر هون بعد إتمام أول طلب.</p>
+            } @else {
+              <h2>ما في طلبات مطابقة</h2>
+              <p>جرّب رقم طلب أو اسم منتج مختلف.</p>
+              <button class="btn btn-outline" type="button" (click)="resetFilters()">
+                عرض كل الطلبات
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

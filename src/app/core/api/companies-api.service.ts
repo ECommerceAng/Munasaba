@@ -30,7 +30,7 @@ export class CompaniesApiService {
   /** The company that belongs to a user (users.id). */
   getByOwner(ownerId: string): Observable<Company | null> {
     return this.http.get<Company[]>(this.url, { params: { ownerId } }).pipe(
-      map((list) => list.find((c) => c.ownerId === ownerId) ?? null),
+      map((list) => list.find((c) => c.ownerId === ownerId && c.status === 'approved') ?? list.find((c) => c.ownerId === ownerId) ?? null),
       catchError((err: HttpErrorResponse) => (err.status === 404 ? of(null) : throwError(() => err))),
     );
   }

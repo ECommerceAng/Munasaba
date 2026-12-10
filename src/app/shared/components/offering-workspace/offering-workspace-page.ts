@@ -1,6 +1,11 @@
+import { ServiceReviewsService } from '../../../features/services/data-access/service-reviews.service';
+import { ProductReview } from '../../../features/marketplace/data-access/marketplace.models';
+import { ServiceWishlistService } from '../../../features/services/data-access/service-wishlist.service';
+import { LanguageService } from '@core/i18n/language.service';
+import { SharedModule } from '@shared/shared-module';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
@@ -41,37 +46,49 @@ const HERO_PHOTOS: Record<OfferingKind, readonly HeroPhoto[]> = {
 @Component({
   selector: 'app-offering-workspace-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [SharedModule],
   templateUrl: './offering-workspace-page.html',
 })
 export class OfferingWorkspacePage implements OnInit, OnDestroy {
+  readonly language = inject(LanguageService);
   kind: OfferingKind = 'service';
   view: WorkspaceView = 'listing';
-  offering?: Offering;
-  offerings: Offering[] = [];
-  bookings: Booking[] = [];
+  private readonly offeringState = signal<Offering | undefined>(undefined);
+  get offering(): Offering | undefined { return this.offeringState(); }
+  set offering(value: Offering | undefined) { this.offeringState.set(value); }
+  readonly offerings = signal<Offering[]>([]);
+  readonly bookings = signal<Booking[]>([]);
   search = '';
   selectedArea = '';
   categoryFilter = '';
   activeFilter = 'All';
-  toast = '';
-  loading = false;
-  loadError = '';
-  requestedOfferingId = '';
-  apiNotice = '';
-  isOfferingFormOpen = false;
+  readonly toast = signal('');
+  readonly loading = signal(false);
+  readonly working = signal(false);
+  readonly loadError = signal('');
+  readonly requestedOfferingId = signal('');
+  readonly apiNotice = signal('');
+  readonly isOfferingFormOpen = signal(false);
   editingOfferingId?: string;
-  packageSuggestion?: { title: string; items: Offering[]; estimatedTotal: number };
+  private readonly packageSuggestionState = signal<{ title: string; items: Offering[]; estimatedTotal: number } | undefined>(undefined);
+  get packageSuggestion(): { title: string; items: Offering[]; estimatedTotal: number } | undefined { return this.packageSuggestionState(); }
+  set packageSuggestion(value: { title: string; items: Offering[]; estimatedTotal: number } | undefined) { this.packageSuggestionState.set(value); }
   packageGuests = 100;
-  bookingSuccess?: Booking;
-  activeCategories: TeamCategory[] = [];
-  userEvents: TeamEvent[] = [];
-  profileCompanyName = '';
+  private readonly bookingSuccessState = signal<Booking | undefined>(undefined);
+  get bookingSuccess(): Booking | undefined { return this.bookingSuccessState(); }
+  set bookingSuccess(value: Booking | undefined) { this.bookingSuccessState.set(value); }
+  readonly activeCategories = signal<TeamCategory[]>([]);
+  readonly userEvents = signal<TeamEvent[]>([]);
+  readonly profileCompanyName = signal('');
 
   /** Resolved from the shared users API using the signed-in Firebase UID. */
-  profileUserId: string | null = null;
+  private readonly profileUserIdState = signal<string | null>(null);
+  get profileUserId(): string | null { return this.profileUserIdState(); }
+  set profileUserId(value: string | null) { this.profileUserIdState.set(value); }
   /** Resolved from the shared companies API using users.id. */
-  profileCompanyId: string | null = null;
+  private readonly profileCompanyIdState = signal<string | null>(null);
+  get profileCompanyId(): string | null { return this.profileCompanyIdState(); }
+  set profileCompanyId(value: string | null) { this.profileCompanyIdState.set(value); }
 
   readonly serviceCategoryOptions = ['Event Planning & Coordination', 'Decoration & Floral Styling', 'Photography & Videography', 'Sound & Stage Lighting', 'Transport & Setup'];
   readonly venueTypeOptions = ['Wedding & Banquet Halls', 'Hotels & Ballrooms', 'Outdoor Gardens & Estates', 'Conference & Meeting Rooms', 'Exhibition & Event Centers'];
@@ -139,20 +156,25 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     { id: 'all', label: 'All Bookings' }, { id: 'pending', label: 'Pending' }, { id: 'confirmed', label: 'Confirmed' },
     { id: 'in-progress', label: 'In Progress' }, { id: 'completed', label: 'Completed' }, { id: 'cancelled', label: 'Cancelled' },
   ] as const;
-  private readonly serviceWishlist = new Set<string>();
+  private readonly serviceWishlist = computed(() => new Set(this.savedServices.ids()));
 
   readonly filters = ['All', 'Top rated', 'Lowest price'];
   readonly areas = ['All governorates', 'Ajloun', 'Amman', 'Aqaba', 'Balqa', 'Irbid', 'Jerash', 'Karak', "Ma'an", 'Madaba', 'Mafraq', 'Tafileh', 'Zarqa'];
   readonly today = new Date().toISOString().slice(0, 10);
   private readonly fb = inject(FormBuilder);
-  private readonly auth = inject(AuthService);
-  private readonly cdr = inject(ChangeDetectorRef);
+  readonly auth = inject(AuthService);
+  private reviewsApi=inject(ServiceReviewsService);readonly reviewRows = signal<ProductReview[]>([]);reviewRating=5;reviewText='';readonly reviewError = signal('');readonly reviewSaving = signal(false);
+  get liveRating(){return this.reviewRows().length?Math.round(this.reviewRows().reduce((n,r)=>n+Number(r.rating),0)/this.reviewRows().length*10)/10:0;}
+  async loadReviews(id:string){try{const rows=await this.reviewsApi.list(id);if(this.requestedOfferingId()===id){this.reviewRows.set(rows);}}catch{this.reviewError.set('Could not load reviews.');}}
+  async submitServiceReview(){if(this.reviewSaving()||!this.offering)return;this.reviewSaving.set(true);this.reviewError.set('');try{await this.reviewsApi.save(this.offering.id,Number(this.reviewRating),this.reviewText);this.reviewText='';await this.loadReviews(this.offering.id);}catch(e){this.reviewError.set(e instanceof Error?e.message:'Could not save review.');}finally{this.reviewSaving.set(false);}}
+
+  private savedServices=inject(ServiceWishlistService);
   private routeSubscription?: Subscription;
   private currentRouteKey = '';
-  private profileContextResolved = false;
+  private readonly profileContextResolved = signal(false);
   private toastTimer?: ReturnType<typeof setTimeout>;
   private heroTimer?: ReturnType<typeof setInterval>;
-  heroSlideIndex = 0;
+  readonly heroSlideIndex = signal(0);
 
   readonly bookingForm = this.fb.group({
     eventDate: ['', Validators.required], startTime: ['', Validators.required], endTime: ['', Validators.required],
@@ -175,35 +197,34 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   constructor(private readonly route: ActivatedRoute, private readonly router: Router, readonly data: MemberFiveDataService) {}
 
   ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      try { (JSON.parse(window.localStorage.getItem('munasaba-service-wishlist') ?? '[]') as string[]).forEach((id) => this.serviceWishlist.add(id)); }
-      catch { this.serviceWishlist.clear(); }
-    }
     this.routeSubscription = combineLatest([this.route.data, this.route.paramMap]).subscribe(([data, params]) => {
       this.kind = (data['kind'] as OfferingKind | undefined) ?? 'service';
       this.view = (data['view'] as WorkspaceView | undefined) ?? 'listing';
-      this.offerings = [];
-      this.bookings = [];
-      this.heroSlideIndex = 0;
+      this.offerings.set([]);
+      this.bookings.set([]);
+      this.heroSlideIndex.set(0);
       this.startHeroAutoSlide();
       this.bookingSuccess = undefined;
-      this.requestedOfferingId = params.get('id') ?? '';
-      this.currentRouteKey = `${this.kind}/${this.view}/${this.requestedOfferingId}`;
+      this.requestedOfferingId.set(params.get('id') ?? '');
+      this.reviewRows.set([]);this.reviewError.set('');if(this.view==='details'&&this.requestedOfferingId())void this.loadReviews(this.requestedOfferingId());
+      this.currentRouteKey = `${this.kind}/${this.view}/${this.requestedOfferingId()}`;
       const navigationState = this.router.getCurrentNavigation()?.extras.state as { selectedOffering?: Offering; eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } | undefined;
       const historyState = typeof window !== 'undefined' ? window.history.state as { selectedOffering?: Offering; eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } : undefined;
       if (navigationState?.eventDate) this.serviceEventDate = navigationState.eventDate;
       const selectedOffering = navigationState?.selectedOffering ?? historyState?.selectedOffering;
+      const query = this.route.snapshot.queryParamMap;
+      this.bookingForm.patchValue({eventId: query.get('eventId') || '', guestsCount: Number(query.get('guests')) || 50});
       this.offering = selectedOffering && selectedOffering.kind === this.kind
-        && String(selectedOffering.id) === this.requestedOfferingId
+        && String(selectedOffering.id) === this.requestedOfferingId()
         && (this.view === 'details' || this.view === 'booking')
         ? selectedOffering : undefined;
       if (this.view === 'booking') {
         const routeState = navigationState ?? historyState;
         this.bookingForm.patchValue({
           eventDate: routeState?.eventDate ?? this.serviceEventDate,
-          eventId: routeState?.eventId ?? '',
-          packageId: routeState?.packageId ?? '',
-          guestsCount: routeState?.guestsCount ?? 50,
+          eventId: query.get('eventId') || routeState?.eventId || '',
+          packageId: query.get('packageId') || routeState?.packageId || '',
+          guestsCount: Number(query.get('guests')) || routeState?.guestsCount || 50,
           startTime: routeState?.startTime ?? '',
           specialRequirements: routeState?.specialRequirements ?? '',
         });
@@ -217,14 +238,14 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         this.detailEventDate = this.serviceEventDate;
         this.detailGuests = Math.max(100, selectedOffering?.minimumGuests ?? 1);
       }
-      this.loadError = '';
+      this.loadError.set('');
       // Hide the not-found state immediately while route data is being requested.
-      this.loading = !this.offering;
-      this.cdr.markForCheck();
-      if (this.needsProfileContext && !this.profileContextResolved) {
+      this.loading.set(!this.offering);
+
+      if (this.needsProfileContext && !this.profileContextResolved()) {
         void this.loadCategories(this.kind);
       } else {
-        void this.loadCategoriesAndRefresh(this.requestedOfferingId);
+        void this.loadCategoriesAndRefresh(this.requestedOfferingId());
       }
     });
     void this.loadSignedInContext();
@@ -244,23 +265,23 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   get collectionLabel(): string { return this.kind === 'venue' ? 'Venues' : this.kind === 'catering' ? 'Catering' : 'Services'; }
   get detailsPageName(): string { return this.kind === 'venue' ? 'Venue Details' : this.kind === 'catering' ? 'Catering Details' : 'Service Details'; }
   get bookingPageName(): string { return this.kind === 'venue' ? 'Venue Booking' : this.kind === 'catering' ? 'Catering Booking' : 'Service Booking'; }
-  private get needsProfileContext(): boolean { return this.view === 'my-bookings' || this.view === 'manage' || this.view === 'manage-bookings'; }
-  get providerAccessRequired(): boolean { return (this.view === 'manage' || this.view === 'manage-bookings') && this.profileContextResolved && !this.profileCompanyId; }
+  private get needsProfileContext(): boolean { return this.view === 'booking' || this.view === 'my-bookings' || this.view === 'manage' || this.view === 'manage-bookings'; }
+  get providerAccessRequired(): boolean { return (this.view === 'manage' || this.view === 'manage-bookings') && this.profileContextResolved() && !this.profileCompanyId; }
   get providerAccessTitle(): string { return this.view === 'manage-bookings' ? 'Review booking requests from a provider account' : 'Manage your services from a provider account'; }
   get visibleCustomerBookings(): Booking[] {
-    if (this.bookingStatusFilter === 'all') return this.bookings;
-    if (this.bookingStatusFilter === 'cancelled') return this.bookings.filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
-    return this.bookings.filter((booking) => booking.status === this.bookingStatusFilter);
+    if (this.bookingStatusFilter === 'all') return this.bookings();
+    if (this.bookingStatusFilter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    return this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
   }
   bookingStatusCount(filter: string): number {
-    if (filter === 'all') return this.bookings.length;
-    if (filter === 'cancelled') return this.bookings.filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected').length;
-    return this.bookings.filter((booking) => booking.status === filter).length;
+    if (filter === 'all') return this.bookings().length;
+    if (filter === 'cancelled') return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected').length;
+    return this.bookings().filter((booking) => booking.status === filter).length;
   }
   setBookingStatusFilter(filter: 'all' | 'pending' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled'): void { this.bookingStatusFilter = filter; }
 
   get filteredOfferings(): Offering[] {
-    let items = [...this.offerings];
+    let items = [...this.offerings()];
     const term = this.search.trim().toLowerCase();
     if (term) items = items.filter((item) => `${item.title} ${item.companyName} ${item.category} ${item.area} ${item.city} ${item.governorate}`.toLowerCase().includes(term));
     if (this.selectedArea) items = items.filter((item) => item.governorate === this.selectedArea);
@@ -273,7 +294,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   get matchingServices(): Offering[] {
     const term = this.search.trim().toLowerCase();
-    let items = this.offerings.filter((item) => item.kind === 'service');
+    let items = this.offerings().filter((item) => item.kind === 'service');
     if (term) items = items.filter((item) => `${item.title} ${item.companyName} ${item.category} ${item.area} ${item.city} ${item.governorate}`.toLowerCase().includes(term));
     if (this.selectedArea) items = items.filter((item) => item.governorate === this.selectedArea);
     if (this.serviceCategoryFilters.length) items = items.filter((item) => this.serviceCategoryFilters.includes(this.serviceCategoryLabel(item)));
@@ -289,7 +310,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   get matchingVenues(): Offering[] {
     const term = this.search.trim().toLowerCase();
-    let items = this.offerings.filter((item) => item.kind === 'venue');
+    let items = this.offerings().filter((item) => item.kind === 'venue');
     if (term) items = items.filter((item) => `${item.title} ${item.companyName} ${item.category} ${item.city} ${item.area}`.toLowerCase().includes(term));
     if (this.selectedArea) items = items.filter((item) => item.governorate === this.selectedArea || item.city === this.selectedArea);
     if (this.venueTypeFilters.length) items = items.filter((item) => this.venueTypeFilters.some((type) => this.venueCategoryMatches(item.category, type)));
@@ -304,7 +325,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return items;
   }
   get matchingCatering(): Offering[] {
-    const term=this.search.trim().toLowerCase(); let items=this.offerings.filter(item=>item.kind==='catering');
+    const term=this.search.trim().toLowerCase(); let items=this.offerings().filter(item=>item.kind==='catering');
     if(term) items=items.filter(item=>`${item.title} ${item.companyName} ${item.category} ${item.city} ${item.area}`.toLowerCase().includes(term));
     if(this.selectedArea) items=items.filter(item=>item.governorate===this.selectedArea||item.city===this.selectedArea);
     if(this.cateringCategoryFilters.length) items=items.filter(item=>this.cateringCategoryFilters.includes(this.cateringCategoryLabel(item)));
@@ -344,32 +365,32 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return this.matchingServices.slice(start, start + this.servicePageSize);
   }
   get servicePageCount(): number { return Math.max(1, Math.ceil(this.matchingServices.length / this.servicePageSize)); }
-  get servicePriceCeiling(): number { return Math.max(100, ...this.offerings.filter((item) => item.kind === 'service').map((item) => item.priceFrom)); }
+  get servicePriceCeiling(): number { return Math.max(100, ...this.offerings().filter((item) => item.kind === 'service').map((item) => item.priceFrom)); }
   get hasServiceFilters(): boolean { return Boolean(this.search || this.selectedArea || this.serviceCategoryFilters.length || this.providerTypeFilters.length || this.serviceMinPrice || this.serviceMaxPrice || this.serviceMinRating); }
 
   get currencyLabel(): string { return 'JOD'; }
-  get categories(): TeamCategory[] { return this.activeCategories; }
-  get listingCategories(): string[] { return [...new Set(this.offerings.map((item) => item.category).filter(Boolean))].sort(); }
+  get categories(): TeamCategory[] { return this.activeCategories(); }
+  get listingCategories(): string[] { return [...new Set(this.offerings().map((item) => item.category).filter(Boolean))].sort(); }
   get hasActiveFilters(): boolean { return Boolean(this.search || this.selectedArea || this.categoryFilter || this.activeFilter !== 'All'); }
   get heroGalleryImages(): readonly HeroPhoto[] { return HERO_PHOTOS[this.kind]; }
-  get activeHeroPhoto(): HeroPhoto { return this.heroGalleryImages[this.heroSlideIndex]; }
+  get activeHeroPhoto(): HeroPhoto { return this.heroGalleryImages[this.heroSlideIndex()]; }
   get heroPhotoTitle(): string {
     const captions: Record<OfferingKind, string[]> = {
       venue: ['A beautiful space for your celebration', 'Thoughtful details for your special day', 'A table set for gathering', 'Room for every kind of event', 'A warm welcome for your guests'],
       service: ['The finishing touches make the day', 'Thoughtful details, beautifully arranged', 'A team to bring your plans together', 'Make your celebration memorable', 'Find the right people for your event'],
       catering: ['A menu made for sharing', 'Fresh details for the celebration', 'A table everyone can gather around', 'Made to bring people together', 'A little something for every guest'],
     };
-    return captions[this.kind][this.heroSlideIndex] ?? captions[this.kind][0];
+    return captions[this.kind][this.heroSlideIndex()] ?? captions[this.kind][0];
   }
 
   changeHeroSlide(direction: -1 | 1): void {
     const length = this.heroGalleryImages.length;
-    this.heroSlideIndex = (this.heroSlideIndex + direction + length) % length;
+    this.heroSlideIndex.set((this.heroSlideIndex() + direction + length) % length);
     this.startHeroAutoSlide();
   }
 
   showHeroSlide(index: number): void {
-    this.heroSlideIndex = index;
+    this.heroSlideIndex.set(index);
     this.startHeroAutoSlide();
   }
 
@@ -377,7 +398,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     this.pauseHeroAutoSlide();
     if (this.view !== 'listing' || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     this.heroTimer = setInterval(() => {
-      this.heroSlideIndex = (this.heroSlideIndex + 1) % this.heroGalleryImages.length;
+      this.heroSlideIndex.set((this.heroSlideIndex() + 1) % this.heroGalleryImages.length);
     }, 4000);
   }
 
@@ -388,15 +409,15 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   async refresh(routeId?: string | null): Promise<void> {
     const requestKey = `${this.kind}/${this.view}/${routeId ?? this.route.snapshot.paramMap.get('id') ?? ''}`;
-    this.loading = true;
-    this.cdr.markForCheck();
-    this.loadError = '';
-    this.apiNotice = '';
+    this.loading.set(true);
+
+    this.loadError.set('');
+    this.apiNotice.set('');
     try {
       if (this.view === 'details' || this.view === 'booking') {
         const id = routeId ?? this.route.snapshot.paramMap.get('id');
         if (!id) throw new Error('The service ID is missing from this route.');
-        this.requestedOfferingId = id;
+        this.requestedOfferingId.set(id);
         if (this.offering && String(this.offering.id) === String(id) && this.offering.kind === this.kind) return;
         let detail: Offering | undefined;
         try { detail = await this.data.getOffering(id); }
@@ -412,36 +433,36 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         this.offering = this.withCategoryLabel(detail);
         if (this.kind === 'catering' && this.view === 'details' && this.detailGuests < (detail.minimumGuests ?? 1)) this.detailGuests = detail.minimumGuests ?? 1;
         if (this.kind === 'catering' && this.view === 'booking' && Number(this.bookingForm.controls.guestsCount.value ?? 0) < (detail.minimumGuests ?? 1)) this.bookingForm.controls.guestsCount.setValue(detail.minimumGuests ?? 1);
-        this.cdr.markForCheck();
+
       } else if (this.view === 'manage') {
         if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
-        this.offerings = (await this.data.getManageableOfferings(this.profileCompanyId)).map((item) => this.withCategoryLabel(item));
+        this.offerings.set((await this.data.getManageableOfferings(this.profileCompanyId)).map((item) => this.withCategoryLabel(item)));
       } else if (this.view === 'my-bookings') {
         if (!this.profileUserId) throw new Error('Your users.id from the shared account API is required to load bookings.');
-        this.bookings = await this.data.getMyBookings(this.profileUserId);
+        this.bookings.set(await this.data.getMyBookings(this.profileUserId));
       } else if (this.view === 'manage-bookings') {
         if (!this.profileCompanyId) throw new Error('This page is for service providers. Sign in with a service-provider account linked to an approved company in the shared Accounts API.');
-        this.bookings = await this.data.getSellerBookings(this.profileCompanyId);
+        this.bookings.set(await this.data.getSellerBookings(this.profileCompanyId));
       } else {
         const result = await this.data.getMarketplaceOfferings(this.kind);
         if (requestKey !== this.currentRouteKey) return;
-        this.offerings = result.offerings
+        this.offerings.set(result.offerings
           .filter((item) => item.kind === this.kind)
-          .map((item) => this.withCategoryLabel(item));
-        this.cdr.markForCheck();
-        if (this.offerings.length === 0 && result.invalidRecords > 0) {
-          this.apiNotice = `The API is responding, but ${result.invalidRecords} service records have incomplete or invalid fields. Correct those records in MockAPI, then reload the page.`;
+          .map((item) => this.withCategoryLabel(item)));
+
+        if (this.offerings().length === 0 && result.invalidRecords > 0) {
+          this.apiNotice.set(`The API is responding, but ${result.invalidRecords} service records have incomplete or invalid fields. Correct those records in MockAPI, then reload the page.`);
         }
       }
     } catch (error) {
       if (requestKey !== this.currentRouteKey) return;
-      this.loadError = error instanceof Error ? error.message : 'Could not load data from the API.';
-      if (!this.providerAccessRequired) this.showToast(this.loadError);
+      this.loadError.set(error instanceof Error ? error.message : 'Could not load data from the API.');
+      if (!this.providerAccessRequired) this.showToast(this.loadError());
     } finally {
       // Every route attempt must leave the loading state, including a request that
       // completed after Angular already emitted a newer data/paramMap snapshot.
-      this.loading = false;
-      this.cdr.markForCheck();
+      this.loading.set(false);
+
     }
   }
 
@@ -457,12 +478,12 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   private async loadCategories(kind: OfferingKind): Promise<void> {
     try {
       const categories = await this.data.getActiveCategories(kind);
-      if (this.kind === kind) this.activeCategories = categories;
+      if (this.kind === kind) this.activeCategories.set(categories);
     } catch (error) {
-      if (this.kind === kind) this.activeCategories = [];
+      if (this.kind === kind) this.activeCategories.set([]);
       this.showToast(error instanceof Error ? error.message : 'Could not load categories.');
     } finally {
-      this.cdr.markForCheck();
+
     }
   }
 
@@ -470,31 +491,31 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     try {
       await this.auth.ready;
       const firebaseUid = this.auth.firebaseUser()?.uid;
-      if (firebaseUid) {
+      if (firebaseUid && ['customer','serviceProvider'].includes(this.auth.profile()?.role || '')) {
         const context = await this.data.getSignedInUser(firebaseUid);
         this.profileUserId = context.user.id;
         this.profileCompanyId = context.serviceCompany?.id ?? null;
-        this.profileCompanyName = context.serviceCompany?.name ?? '';
-        this.cdr.markForCheck();
-        try { this.userEvents = await this.data.getUserEvents(context.user.id); }
-        catch { this.userEvents = []; }
+        this.profileCompanyName.set(context.serviceCompany?.name ?? '');
+
+        try { this.userEvents.set(await this.data.getUserEvents(context.user.id)); }
+        catch { this.userEvents.set([]); }
       }
     } catch (error) {
       this.showToast(error instanceof Error ? error.message : 'Could not load your shared account profile.');
     } finally {
-      this.profileContextResolved = true;
+      this.profileContextResolved.set(true);
       if (this.needsProfileContext) await this.refresh();
     }
   }
 
   private withCategoryLabel(item: Offering): Offering {
-    const category = this.activeCategories.find((candidate) => candidate.id === item.categoryId);
+    const category = this.activeCategories().find((candidate) => candidate.id === item.categoryId);
     return category && item.category === item.categoryId ? { ...item, category: category.name } : item;
   }
 
-  openDetails(item: Offering): void { void this.router.navigate([this.basePath, item.id], { state: { selectedOffering: item, eventDate: this.serviceEventDate } }); }
+  openDetails(item: Offering): void { void this.router.navigate([this.basePath, item.id], { state: { selectedOffering: item, eventDate: this.serviceEventDate }, queryParamsHandling: 'preserve' }); }
   openBooking(item: Offering, prefill: { eventDate?: string; eventId?: string | null; packageId?: string; guestsCount?: number; startTime?: string; specialRequirements?: string } = {}): void {
-    void this.router.navigate([this.basePath, item.id, 'book'], { state: { selectedOffering: item, ...prefill } });
+    void this.router.navigate([this.basePath, item.id, 'book'], { state: { selectedOffering: item, ...prefill }, queryParamsHandling: 'preserve' });
   }
   get basePath(): string { return this.kind === 'venue' ? '/venues' : this.kind === 'catering' ? '/catering' : '/services'; }
 
@@ -507,7 +528,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (/transport|setup/.test(category)) return 'Transport & Setup';
     return item.category;
   }
-  countServicesForCategory(category: string): number { return this.offerings.filter((item) => item.kind === 'service' && this.serviceCategoryLabel(item) === category).length; }
+  countServicesForCategory(category: string): number { return this.offerings().filter((item) => item.kind === 'service' && this.serviceCategoryLabel(item) === category).length; }
   toggleServiceCategory(category: string, checked: boolean): void { this.serviceCategoryFilters = checked ? [...new Set([...this.serviceCategoryFilters, category])] : this.serviceCategoryFilters.filter((item) => item !== category); this.servicePage = 1; }
   toggleProviderType(filter: string, checked: boolean): void { this.providerTypeFilters = checked ? [...new Set([...this.providerTypeFilters, filter])] : this.providerTypeFilters.filter((item) => item !== filter); this.servicePage = 1; }
   resetServiceFilters(): void {
@@ -516,12 +537,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   }
   searchServices(): void { this.servicePage = 1; document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   setServicePage(page: number): void { this.servicePage = Math.min(Math.max(1, page), this.servicePageCount); document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  toggleWishlist(item: Offering): void {
-    if (this.serviceWishlist.has(item.id)) this.serviceWishlist.delete(item.id); else this.serviceWishlist.add(item.id);
-    if (typeof window !== 'undefined') window.localStorage.setItem('munasaba-service-wishlist', JSON.stringify([...this.serviceWishlist]));
-    this.showToast(this.serviceWishlist.has(item.id) ? 'Added to your wishlist.' : 'Removed from your wishlist.');
+  async toggleWishlist(item: Offering): Promise<void> {
+    if(!this.auth.canUseCustomerFeatures()){void this.router.navigate(['/account/login'],{queryParams:{returnUrl:this.basePath+'/'+item.id}});return;}
+    try{await this.savedServices.toggle(item.id);this.showToast(this.serviceWishlist().has(item.id)?'Added to your wishlist.':'Removed from your wishlist.');}catch(e){this.showToast(e instanceof Error?e.message:'Could not save this service.');}
   }
-  isWishlisted(item: Offering): boolean { return this.serviceWishlist.has(item.id); }
+  isWishlisted(item: Offering): boolean { return this.serviceWishlist().has(item.id); }
   selectServiceTab(tab: string): void { this.serviceDetailTab = tab; }
   selectCateringTab(tab: string): void { this.cateringDetailTab = tab; }
   setServiceGalleryImage(index: number): void { this.serviceGalleryIndex = index; }
@@ -533,7 +553,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return terms.some((term) => text.includes(term.toLowerCase()));
   }
   openCateringBooking(item: Offering, linkToEvent = false, customMenu = false): void {
-    if (linkToEvent && this.userEvents.length === 0) {
+    if (linkToEvent && this.userEvents().length === 0) {
       this.showToast('There are no saved events to link yet. Create an event first.');
       return;
     }
@@ -545,7 +565,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       eventDate: this.detailEventDate || undefined,
       packageId: this.detailPackageId || item.packages[0]?.id,
       guestsCount: Number(this.detailGuests) || undefined,
-      eventId: linkToEvent ? (this.selectedEventId || this.userEvents[0]?.id || null) : null,
+      eventId: linkToEvent ? (this.selectedEventId || this.userEvents()[0]?.id || null) : null,
       specialRequirements: customMenu ? 'I would like to request a custom menu. Please contact me to discuss menu options.' : undefined,
     });
   }
@@ -560,7 +580,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (linkToEvent && !this.profileUserId) { this.showToast('Sign in to link a saved event to your booking.'); return; }
     this.openBooking(item, {
       eventDate: this.detailEventDate || this.serviceEventDate || undefined,
-      eventId: linkToEvent ? (this.selectedEventId || this.userEvents[0]?.id || null) : null,
+      eventId: linkToEvent ? (this.selectedEventId || this.userEvents()[0]?.id || null) : null,
       packageId: this.detailPackageId || item.packages[0]?.id,
       guestsCount: Number(this.detailGuests) || undefined,
       startTime: this.detailStartTime || undefined,
@@ -584,7 +604,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
 
   async submitBooking(): Promise<void> {
     this.bookingForm.markAllAsTouched();
-    if (this.bookingForm.invalid || !this.offering) return;
+    if (this.bookingForm.invalid || !this.offering || this.working() || this.bookingSuccess) return;
     if (!this.profileUserId) { this.showToast('Booking requires your users.id from the shared account API.'); return; }
     const value = this.bookingForm.getRawValue();
     if (value.eventDate && value.eventDate < this.today) { this.bookingForm.controls.eventDate.setErrors({ pastDate: true }); return; }
@@ -604,46 +624,47 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     const payload: CreateBookingInput = {
       offeringId: this.offering.id, eventDate: value.eventDate!, startTime: value.startTime!, endTime: value.endTime!,
       eventType: value.eventType!, guestsCount: Number(value.guestsCount),
-      location: { city: this.offering.city, area: value.location! }, packageId: value.packageId || undefined,
-      additionalPrice: this.offering.kind === 'catering' ? (value.cateringArabicCoffee ? 150 : 0) + (value.cateringMocktailBar ? 200 : 0) : 0,
+      location: { city: this.offering.city, area: value.location! }, packageId: value.packageId || this.offering.packages[0]?.id, expectedTotal: this.getPackageTotal(this.offering) + (this.offering.kind === 'catering' ? this.bookingAddOnTotal : 0),
+      additionalPrice: this.offering.kind === 'catering' ? this.bookingAddOnTotal : 0,
       eventId: value.eventId || null,
       specialRequirements: [value.specialRequirements, specificRequirements, serviceBookingNotes, venueBookingNotes].filter(Boolean).join('\n\n'),
     };
+    this.working.set(true);
     try {
       this.bookingSuccess = await this.data.createBooking(payload, this.profileUserId);
       await this.refresh();
       this.view = 'booking';
       this.bookingForm.reset({ guestsCount: 50 });
       this.showToast('Your booking request was saved.');
-    } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not send the booking request.'); }
+    } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not send the booking request.'); } finally { this.working.set(false);  }
   }
 
   startCreateOffering(): void {
     this.editingOfferingId = undefined;
     this.offeringForm.reset({ kind: 'service', priceUnit: 'event', priceFrom: 0, packagePriceUnit: 'event' });
-    this.isOfferingFormOpen = true;
+    this.isOfferingFormOpen.set(true);
   }
 
   startEditOffering(item: Offering): void {
     this.editingOfferingId = item.id;
     const primaryPackage = item.packages[0];
     this.offeringForm.patchValue({ kind: item.kind, title: item.title, subtitle: item.subtitle, description: item.description, categoryId: item.categoryId, city: item.city, area: item.area, imageUrls: item.images.join('\n'), priceFrom: item.priceFrom, priceUnit: item.priceUnit, capacity: item.capacity ?? null, minimumGuests: item.minimumGuests ?? null, packageName: primaryPackage?.name ?? '', packageDescription: primaryPackage?.description ?? '', packagePrice: primaryPackage?.price ?? null, packagePriceUnit: primaryPackage?.priceUnit ?? 'event', packageIncludes: primaryPackage?.includes.join(', ') ?? '' });
-    this.isOfferingFormOpen = true;
+    this.isOfferingFormOpen.set(true);
   }
 
   async saveOffering(): Promise<void> {
     this.offeringForm.markAllAsTouched();
     if (this.offeringForm.invalid) return;
     const value = this.offeringForm.getRawValue();
-    const previous = this.editingOfferingId ? this.offerings.find((item) => item.id === this.editingOfferingId) : undefined;
+    const previous = this.editingOfferingId ? this.offerings().find((item) => item.id === this.editingOfferingId) : undefined;
     if (!this.profileCompanyId) { this.showToast('Your approved service-provider company is required before publishing an offer.'); return; }
-    const selectedCategory = this.activeCategories.find((category) => category.id === value.categoryId);
+    const selectedCategory = this.activeCategories().find((category) => category.id === value.categoryId);
     if (!selectedCategory) { this.showToast('Choose an active category from the team categories API.'); return; }
     const packageName = value.packageName?.trim();
     const packages = packageName ? [{ id: previous?.packages[0]?.id ?? crypto.randomUUID(), name: packageName, description: value.packageDescription?.trim() || packageName, price: Number(value.packagePrice || value.priceFrom), priceUnit: value.packagePriceUnit ?? value.priceUnit!, minimumGuests: value.minimumGuests ? Number(value.minimumGuests) : undefined, includes: (value.packageIncludes ?? '').split(/[،,]/).map((item) => item.trim()).filter(Boolean) }, ...(previous?.packages.slice(1) ?? [])] : (previous?.packages ?? []);
     const input: CreateOfferingInput = {
       ...(previous ?? {} as Offering), kind: value.kind!, title: value.title!, subtitle: value.subtitle!, description: value.description!,
-      category: selectedCategory.name, categoryId: selectedCategory.id, companyId: this.profileCompanyId, companyName: this.profileCompanyName || this.profileCompanyId,
+      category: selectedCategory.name, categoryId: selectedCategory.id, companyId: this.profileCompanyId, companyName: this.profileCompanyName() || this.profileCompanyId,
       city: value.city!, governorate: previous?.governorate ?? value.city!, area: value.area!, priceFrom: Number(value.priceFrom), priceUnit: value.priceUnit!,
       capacity: value.capacity ? Number(value.capacity) : undefined, minimumGuests: value.minimumGuests ? Number(value.minimumGuests) : undefined,
       duration: previous?.duration, amenities: previous?.amenities ?? [],
@@ -652,7 +673,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     };
     try {
       await this.data.saveOffering(input);
-      this.isOfferingFormOpen = false;
+      this.isOfferingFormOpen.set(false);
       await this.refresh();
       this.showToast('The service was saved to the API.');
     } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not save the service.'); }
@@ -664,14 +685,27 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not delete the service.'); }
   }
 
+  async payBooking(booking: Booking): Promise<void> {
+    if (this.working()) return;
+    this.working.set(true);
+    try {
+      const saved = await this.data.payBooking(booking.id);
+      this.bookings.set(this.bookings().map(b => b.id === saved.id ? saved : b));
+      this.showToast('Mock payment completed.');
+    } catch (e) { this.showToast(e instanceof Error ? e.message : 'Could not record payment.'); }
+    finally { this.working.set(false);  }
+  }
+
   async updateBooking(booking: Booking, status: BookingStatus): Promise<void> {
+    if (this.working()) return;
     if (!this.profileUserId) { this.showToast('Updating bookings requires your users.id from the shared account API.'); return; }
+    this.working.set(true);
     try {
       const saved = await this.data.updateBookingStatus(booking.id, { status }, this.profileUserId);
       if (!saved) { this.showToast('This request cannot move to that status from its current state.'); return; }
       await this.refresh();
       this.showToast('Booking status updated.');
-    } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not update booking status.'); }
+    } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not update booking status.'); } finally { this.working.set(false);  }
   }
 
   async suggestPackage(): Promise<void> {
@@ -709,7 +743,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   get cateringBookingDeposit(): number { return Math.round(this.cateringBookingTotal * .15); }
   get cateringBookingMinimumMet(): boolean { return !this.offering?.minimumGuests || Number(this.bookingForm.controls.guestsCount.value ?? 0) >= this.offering.minimumGuests; }
   get cateringBookingDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
-  selectBookingEvent(): void { if (!this.userEvents.length) { this.showToast('There are no saved events to link yet. Create an event first.'); return; } this.bookingForm.controls.eventId.setValue(this.selectedEventId || this.userEvents[0].id); }
+  selectBookingEvent(): void { if (!this.userEvents().length) { this.showToast('There are no saved events to link yet. Create an event first.'); return; } this.bookingForm.controls.eventId.setValue(this.selectedEventId || this.userEvents()[0].id); }
   get venueDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
   private durationHours(start?: string | null, end?: string | null): number {
     if (!start || !end) return 1;
@@ -720,9 +754,9 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   setStatusFilter(filter: string): void { this.activeFilter = filter; }
   clearFilters(): void { this.search = ''; this.selectedArea = ''; this.categoryFilter = ''; this.activeFilter = 'All'; }
   showToast(message: string): void {
-    this.toast = message;
-    this.cdr.markForCheck();
+    this.toast.set(message);
+
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast = '', 4800);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 4800);
   }
 }

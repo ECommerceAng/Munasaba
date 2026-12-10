@@ -1,3 +1,4 @@
+import { AccountActivityPage } from './pages/account-activity';
 import { NgModule } from '@angular/core';
 import { SharedModule } from '@shared/shared-module';
 import { AccountRoutingModule } from './account-routing-module';
@@ -15,7 +16,7 @@ import { Biometrics } from './pages/biometrics/biometrics';
 import { Addresses } from './pages/addresses/addresses';
 
 @NgModule({
-  declarations: [MyReviewsComponent, Login, Register, ForgotPassword, AccountStatus, Profile, Addresses, VerifyEmail, Recaptcha, PasswordStrength, FaceScanner, Biometrics],
+  declarations: [AccountActivityPage, MyReviewsComponent, Login, Register, ForgotPassword, AccountStatus, Profile, Addresses, VerifyEmail, Recaptcha, PasswordStrength, FaceScanner, Biometrics],
   imports: [SharedModule, AccountRoutingModule],
 })
 export class AccountModule {}

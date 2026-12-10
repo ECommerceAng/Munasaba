@@ -1,6 +1,10 @@
 export interface Product {
   id?: string;
   createdAt?: string;
+  clientRequestId?: string;
+  status?: 'active' | 'draft' | 'suspended';
+  reservedQuantity?: number;
+  stockVerified?: boolean;
   companyId?: string;
   categoryId?: string;
   name: string;
@@ -61,7 +65,7 @@ export interface WishlistItem {
   customerId: string;
 }
 
-export interface MarketplaceService { id?: string; name: string; company: string; category: string; location: string; description: string; price: number; }
+export interface MarketplaceService { id?: string; type?: 'service'|'venue'|'catering'|'package'; name: string; company: string; category: string; location: string; description: string; price: number; }
 export interface MarketplaceCompany { id?: string; name: string; category: string; location: string; description: string; }
 export interface ProductCategory { id?: string; name: string; nameAr?: string; type?: string; isActive?: boolean; }
 
@@ -85,9 +89,9 @@ export function normalizeProductQuantities(product: Product): Product {
   const soldQuantity = wholeQuantity(product.soldQuantity);
   const rentedQuantity = wholeQuantity(product.rentedQuantity);
   const recordedAvailable = wholeQuantity(product.quantity);
-  const totalQuantity = Math.max(wholeQuantity(product.totalQuantity), recordedAvailable + soldQuantity + rentedQuantity);
+  const totalQuantity = product.totalQuantity == null ? recordedAvailable + soldQuantity + rentedQuantity : wholeQuantity(product.totalQuantity);
   return { ...product, soldQuantity, rentedQuantity, totalQuantity,
-    quantity: Math.max(0, totalQuantity - soldQuantity - rentedQuantity) };
+    quantity: Math.max(0, totalQuantity - soldQuantity - rentedQuantity - wholeQuantity(product.reservedQuantity)) };
 }
 
 export function hasWholeProductQuantities(product: Product): boolean {
@@ -126,4 +130,10 @@ export function getAverageProductRating(productId: string | undefined, reviews: 
   }
 
   return Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10;
+}
+
+/** Operational inspection notes are shown only in the company inventory workspace. */
+export function publicSpecifications(value:Product['specifications']):Product['specifications'] {
+  if (!value || typeof value !== 'object') return value;
+  const {_inventoryTracking, ...publicValues}=value;return publicValues;
 }

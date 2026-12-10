@@ -1,32 +1,11 @@
 <section class="manage-services-shell">
-  <aside class="provider-sidebar" aria-label="Provider dashboard">
-    <div class="provider-brand">
-      <div class="provider-avatar">{{ companyName.slice(0, 1) }}</div>
-      <div class="provider-identity"><strong>{{ companyName }}</strong><a [routerLink]="['/companies', companyId]">View Company Profile <span>↗</span></a></div>
-    </div>
-    <nav class="provider-menu">
-      <a routerLink="/seller/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>⌂</span>Dashboard</a>
-      <a routerLink="/seller/services" routerLinkActive="active"><span>▤</span>Manage Services</a>
-      <a routerLink="/seller/manage-bookings" routerLinkActive="active"><span>▣</span>Manage Bookings</a>
-      <a routerLink="/seller/availability"><span>▦</span>Availability Calendar</a>
-      <button type="button" (click)="notify('Financial reports are not part of the Services API workspace yet.')"><span>⌁</span>Financial Reports</button>
-      <a routerLink="/seller/company"><span>◎</span>Company Profile</a>
-    </nav>
-    <div class="sidebar-account"><span class="account-dot"></span><span><b>Signed in as</b><small>{{ profileEmail }}</small></span></div>
-  </aside>
 
   <main class="manage-main">
     <header class="manage-header">
       <div class="heading-copy"><span class="eyebrow">PROVIDER STUDIO</span><div class="title-line"><h1>Manage Services &amp; Listings</h1><span class="summary-pill"><b>{{ activeCount }}</b> Active <i>•</i> <b>{{ draftCount }}</b> Draft{{ draftCount === 1 ? '' : 's' }}</span></div><p>Keep your services, spaces, and catering offers up to date.</p></div>
-      <div class="header-actions"><button type="button" class="ai-button" (click)="packageBuilderOpen = !packageBuilderOpen">✦ <span>AI Package Builder</span></button><button type="button" class="add-button" (click)="openCreate()"><span>＋</span> Add New Listing</button></div>
+      <div class="header-actions"><button type="button" class="add-button" (click)="openCreate()"><span>＋</span> Add New Listing</button></div>
     </header>
 
-    <section class="package-builder-panel" *ngIf="packageBuilderOpen">
-      <div><span class="eyebrow">BUILT FROM YOUR ACTIVE LISTINGS</span><h2>Plan a package for your client</h2><p>Review a quick estimate using the current prices saved in your Services API listings.</p></div>
-      <label class="guest-input">Guests <input type="number" min="1" [(ngModel)]="draftGuestCount" name="packageGuests"></label>
-      <div class="suggestion-items"><span *ngFor="let item of suggestedItems"><b>{{ item.title }}</b><small>{{ item.priceFrom | number }} JOD{{ item.priceUnit === 'person' ? ' / guest' : ' / event' }}</small></span><span class="suggestion-total">Estimated starting total <b>{{ suggestedEstimate | number }} JOD</b></span></div>
-      <button type="button" class="icon-close" aria-label="Close package builder" (click)="packageBuilderOpen = false">×</button>
-    </section>
 
     <section class="manager-card">
       <div class="listing-toolbar">
@@ -36,10 +15,10 @@
         <div class="table-filters"><label class="table-search"><span>⌕</span><input type="search" name="listingSearch" [(ngModel)]="search" (ngModelChange)="changeFilter()" placeholder="Search listings..." aria-label="Search listings"></label><label class="category-select"><span class="sr-only">Category</span><select name="listingCategory" [(ngModel)]="categoryFilter" (ngModelChange)="changeFilter()"><option value="">All categories</option><option *ngFor="let category of listingCategories" [value]="category">{{ category }}</option></select></label></div>
       </div>
 
-      <div class="loading-state" *ngIf="loading"><span class="spinner"></span><p>Loading your company listings from the Services API…</p></div>
-      <div class="error-state" *ngIf="!loading && error"><p>{{ error }}</p><button type="button" (click)="reload()">Try again</button></div>
+      <div class="loading-state" *ngIf="loading()"><span class="spinner"></span><p>Loading your company listings from the Services API…</p></div>
+      <div class="error-state" *ngIf="!loading() && error()"><p>{{ error() }}</p><button type="button" (click)="reload()">Try again</button></div>
 
-      <div class="table-scroll" *ngIf="!loading && !error">
+      <div class="table-scroll" *ngIf="!loading() && !error()">
         <table>
           <thead><tr><th>Image</th><th>Listing Name</th><th>Type / Category</th><th>Pricing &amp; Capacity</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
@@ -56,7 +35,7 @@
         </table>
       </div>
 
-      <footer class="table-footer" *ngIf="!loading && !error"><span>Showing {{ filteredListings.length ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, filteredListings.length) }} of {{ filteredListings.length }} listings</span><nav class="pagination" aria-label="Listing pages"><button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">Previous</button><button *ngFor="let number of [].constructor(pageCount); let i = index" type="button" [class.current]="page === i + 1" (click)="goToPage(i + 1)">{{ i + 1 }}</button><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">Next</button></nav></footer>
+      <footer class="table-footer" *ngIf="!loading() && !error()"><span>Showing {{ filteredListings.length ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, filteredListings.length) }} of {{ filteredListings.length }} listings</span><nav class="pagination" aria-label="Listing pages"><button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">Previous</button><button *ngFor="let number of [].constructor(pageCount); let i = index" type="button" [class.current]="page === i + 1" (click)="goToPage(i + 1)">{{ i + 1 }}</button><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">Next</button></nav></footer>
     </section>
   </main>
 </section>
@@ -77,8 +56,8 @@
       <label>Package name<input name="packageName" [(ngModel)]="form.packageName" placeholder="Optional package"></label><label>Package price (JOD)<input type="number" name="packagePrice" [(ngModel)]="form.packagePrice" min="1"></label>
       <label class="wide">Listing image URLs <small>Enter one URL per line</small><textarea name="images" [(ngModel)]="form.imageUrls" rows="2" placeholder="https://..."></textarea></label>
     </div>
-    <div class="modal-actions"><button type="button" class="draft-button" [disabled]="saving" (click)="save('draft')">{{ saving ? 'Saving…' : 'Save as Draft' }}</button><button type="button" class="add-button" [disabled]="saving" (click)="save('active')">{{ saving ? 'Saving…' : editingId ? 'Save & Publish' : 'Publish Listing' }}</button></div>
+    <div class="modal-actions"><button type="button" class="draft-button" [disabled]="saving()" (click)="save('draft')">{{ saving() ? 'Saving…' : 'Save as Draft' }}</button><button type="button" class="add-button" [disabled]="saving()" (click)="save('active')">{{ saving() ? 'Saving…' : editingId ? 'Save & Publish' : 'Publish Listing' }}</button></div>
   </section>
 </div>
 
-<div class="toast" *ngIf="toast" role="status">{{ toast }}</div>
+<div class="toast" *ngIf="toast()" role="status">{{ toast() }}</div>

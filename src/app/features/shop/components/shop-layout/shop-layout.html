@@ -1,0 +1,13 @@
+<section class="shop-screen" [class.navigation-only]="navigationOnly">
+  <div class="container">
+    @if (!navigationOnly) {
+      <h1>{{ title }}</h1>
+    }
+    @if (previewMode && !navigationOnly) {
+      <p class="preview-notice">
+        وضع المعاينة — العميل رقم 1 والشركة رقم 1. التغييرات تحفظ في بيانات MockAPI التجريبية.
+      </p>
+    }
+    <ng-content />
+  </div>
+</section>

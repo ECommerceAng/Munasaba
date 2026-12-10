@@ -1,18 +1,19 @@
 <main class="page-shell">
   <header class="page-heading"><div><span class="eyebrow">{{ 'PAGE 10' | translate }}</span><h1>{{ 'Advanced search' | translate }}</h1><p>{{ 'Search products, services, and companies. Sort products by price or rating.' | translate }}</p></div></header>
+  <a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/visual-search">{{ 'Search by photo' | translate }}</a>
   <section class="filter-panel">
     <label class="grow">{{ 'Search' | translate }}<input [(ngModel)]="query" [placeholder]="'Product, service, company, or location' | translate"></label>
     <label>{{ 'Product category' | translate }}<select [(ngModel)]="category"><option value="">{{ 'All categories' | translate }}</option><option *ngFor="let item of categories()" [value]="item.id">{{ item.name }}</option></select></label>
     <label>{{ 'Sort products' | translate }}<select [(ngModel)]="sort"><option value="newest">{{ 'Newest first' | translate }}</option><option value="price">{{ 'Price: low to high' | translate }}</option><option value="rating">{{ 'Rating: high to low' | translate }}</option></select></label>
   </section>
-  <p class="notice error" *ngIf="error">{{ error | translate }}</p>
+  <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
   <section class="content-panel">
     <h2>{{ 'Products (' | translate }}{{ filteredProducts.length }})</h2>
     <div class="result-list"><a *ngFor="let p of filteredProducts" [routerLink]="['/marketplace/products', p.id]"><strong>{{ p.name }}</strong><span>{{ p.company || p.companyId }} · {{ p.location }} · ★ {{ getRating(p) ?? ('Not rated' | translate) }}</span><b>{{ getPrice(p) | currency:'JOD':'code' }}{{ p.offerType === 'rent' ? (' / day' | translate) : '' }}</b></a></div>
-    <p class="muted" *ngIf="!filteredProducts.length && !error">{{ 'No matching products.' | translate }}</p>
+    <p class="muted" *ngIf="!filteredProducts.length && !error()">{{ 'No matching products.' | translate }}</p>
   </section>
   <div class="two-columns">
-    <section class="content-panel"><h2>{{ 'Services (' | translate }}{{ filteredServices.length }})</h2><article class="review-row" *ngFor="let s of filteredServices"><strong>{{ s.name }}</strong><span>{{ s.company }} · {{ s.location }} · {{ s.price | currency:'JOD':'code' }}</span><p>{{ s.description }}</p></article></section>
-    <section class="content-panel"><h2>{{ 'Companies (' | translate }}{{ filteredCompanies.length }})</h2><article class="review-row" *ngFor="let c of filteredCompanies"><strong>{{ c.name }}</strong><span>{{ c.category }} · {{ c.location }}</span><p>{{ c.description }}</p></article></section>
+    <section class="content-panel"><h2>{{ 'Services (' | translate }}{{ filteredServices.length }})</h2><article class="review-row" *ngFor="let s of filteredServices"><a [routerLink]="[s.type === 'venue' ? '/venues' : s.type === 'catering' ? '/catering' : '/services', s.id]"><strong>{{ s.name }}</strong></a><span>{{ s.company }} · {{ s.location }} · {{ s.price | currency:'JOD':'code' }}</span><p>{{ s.description }}</p></article></section>
+    <section class="content-panel"><h2>{{ 'Companies (' | translate }}{{ filteredCompanies.length }})</h2><article class="review-row" *ngFor="let c of filteredCompanies"><a [routerLink]="['/companies',c.id]"><strong>{{ c.name }}</strong></a><span>{{ c.category }} · {{ c.location }}</span><p>{{ c.description }}</p></article></section>
   </div>
 </main>

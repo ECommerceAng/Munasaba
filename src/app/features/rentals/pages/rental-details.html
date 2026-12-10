@@ -4,9 +4,7 @@
     <app-rental-language-toggle />
   </div>
   <nav class="rental-navigation" [attr.aria-label]="'Rental navigation' | rentalTranslate">
-    <a class="action" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
-    <a class="action" routerLink="/seller/rentals">{{ 'Equipment company dashboard' | rentalTranslate }}</a>
-    <a class="action" routerLink="/rentals/demo/manage">{{ 'Demo company dashboard' | rentalTranslate }}</a>
+    <a *ngIf="auth.canUseCustomerFeatures()" class="action" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
   </nav>
   @if (product(); as equipment) {
     @let result = quote();
@@ -50,7 +48,7 @@
           <button type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
         @if (result?.canRent) {
-          <a class="primary action" routerLink="checkout" [queryParams]="selection()" queryParamsHandling="merge">
+          <a *ngIf="auth.canUseCustomerFeatures()" class="primary action" routerLink="checkout" [queryParams]="selection()" queryParamsHandling="merge">
             {{ 'Review request' | rentalTranslate }}
           </a>
         }

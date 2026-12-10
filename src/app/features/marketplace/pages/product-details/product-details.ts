@@ -1,15 +1,21 @@
+import { CompaniesApiService } from '@core/api/companies-api.service';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../data-access/product.service';
 import { getAverageProductRating, getProductImage, MarketplaceCompany, Product, ProductCategory, ProductReview } from '../../data-access/marketplace.models';
 import { ProductDetailsService } from '../../data-access/product-details.service';
-import { PurchaseOrder, remainingRentalStock } from '../../data-access/product-details.models';
+import { AuthService } from '@core/auth/auth.service';
+import { CartService } from '../../../shop/data-access/cart.service';
+import { RentalService } from '../../../rentals/data-access/rental.service';
+import { calculateRentalQuote, rentalUnitCost } from '../../../rentals/data-access/rental-quote';
+import { firstValueFrom } from 'rxjs';
 
 @Component({ selector: 'app-product-details', standalone: false, templateUrl: './product-details.html', styleUrls: ['./product-details.scss'] })
 export class ProductDetailsComponent implements OnInit, OnDestroy {
   product = signal<Product | null>(null);
   reviews = signal<ProductReview[]>([]);
+  ownCompanyId = signal('');
   loading = signal(true);
   message = signal('');
   allProducts = signal<Product[]>([]);
@@ -18,6 +24,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   selectedImage = signal('');
   checking = signal(false);
   purchasing = signal(false);
+  savingWishlist = signal(false);
   availabilityMessage = signal('');
   reviewsError = signal('');
   posting = signal(false);
@@ -40,9 +47,15 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   replyingTo = '';
   rating = 5;
 
-  constructor(private route: ActivatedRoute, private productService: ProductService, private detailsService: ProductDetailsService) {}
+  constructor(private route: ActivatedRoute, private productService: ProductService, private detailsService: ProductDetailsService, readonly auth: AuthService, private router: Router, private cart: CartService, private rentals: RentalService, private companyApi: CompaniesApiService) {}
 
   ngOnInit(): void {
+    void this.auth.ready.then(() => {
+      const user = this.auth.profile();
+      if (user && this.auth.canManageEquipment()) this.subscriptions.add(this.companyApi.getByOwner(user.id).subscribe(company => {
+        if (this.auth.profile()?.id === user.id) this.ownCompanyId.set(company?.id || '');
+      }));
+    });
     this.subscriptions.add(this.productService.getCompanies().subscribe({ next: (items) => this.companies.set(items), error: () => this.companies.set([]) }));
     this.subscriptions.add(this.productService.getCategories().subscribe({ next: (items) => this.categories.set(items), error: () => this.categories.set([]) }));
     this.subscriptions.add(this.route.paramMap.subscribe((params) => this.loadProduct(params.get('id'))));
@@ -79,6 +92,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     this.pageRequests.add(this.productService.getProduct(id).subscribe({
       next: (product) => {
         this.product.set(product);
+        const requested = Number(this.route.snapshot.queryParamMap.get('quantity'));
+        if (Number.isSafeInteger(requested) && requested > 0) this.quantity = this.purchaseQuantity = requested;
         this.loading.set(false);
       },
       error: () => {
@@ -101,8 +116,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
 
   get availableQuantity(): number {
     const product = this.product();
-    return product ? Math.max(0, Math.floor(Number(product.totalQuantity ?? product.quantity ?? 0) - Number(product.soldQuantity || 0)
-      - (product.offerType === 'sale' ? Number(product.rentedQuantity || 0) : 0))) : 0;
+    if (product?.stockVerified === false) return 0;
+    return product ? Math.max(0, product.offerType === 'rent' ? Number(product.totalQuantity || 0) - Number(product.soldQuantity || 0) - Number(product.reservedQuantity || 0) : product.quantity) : 0;
   }
 
   get imageUrl(): string {
@@ -122,6 +137,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     return [...new Set([...images, product.imageUrl].filter((image): image is string => typeof image === 'string' && !!image.trim()))];
   }
 
+  get canReply(): boolean { return this.auth.canUseCustomerFeatures() || (this.auth.canManageEquipment() && this.product()?.companyId === this.ownCompanyId()); }
   get canBuy(): boolean { return this.product()?.offerType === 'sale'; }
   get canRent(): boolean { return this.product()?.offerType === 'rent'; }
   get companyName(): string {
@@ -161,46 +177,24 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   get purchaseSubtotal(): number { return this.purchaseQuantity * Number(this.product()?.salePrice || 0); }
   get purchaseTotal(): number { return this.purchaseSubtotal + Number(this.product()?.deliveryFee || 0); }
 
-  buyNow(): void {
+  private signedIn(): boolean {
+    if (this.auth.profile() && this.auth.emailVerified()) return true;
+    void this.router.navigate(['/account/login'], { queryParams: { returnUrl: this.router.url } });
+    return false;
+  }
+  get eventId(): string | null { return this.route.snapshot.queryParamMap.get('eventId'); }
+  async buyNow(): Promise<void> {
     const product = this.product();
-    if (!product?.id || !this.canBuy || this.purchasing()) return;
-    if (!Number.isInteger(this.purchaseQuantity) || this.purchaseQuantity < 1 || this.purchaseQuantity > this.availableQuantity ||
-      !this.city.trim() || !this.street.trim() || !this.purchaseConfirmed) {
-      this.message.set('Enter a valid quantity, delivery address, and confirm your purchase request.');
-      return;
+    if (!product?.id || !this.canBuy || this.purchasing() || !this.signedIn()) return;
+    if (!Number.isSafeInteger(this.purchaseQuantity) || this.purchaseQuantity < 1 || this.purchaseQuantity > this.availableQuantity) {
+      this.message.set('Choose a quantity within the available stock.'); return;
     }
     this.purchasing.set(true);
-    this.pageRequests.add(this.productService.getProduct(product.id).subscribe({
-      next: (latest) => {
-        this.product.set(latest);
-        if (!this.canBuy || this.purchaseQuantity > this.availableQuantity || Number(latest.salePrice) !== Number(product.salePrice) || Number(latest.deliveryFee || 0) !== Number(product.deliveryFee || 0)) {
-          this.purchasing.set(false);
-          this.purchaseConfirmed = false;
-          this.message.set('The price, product, or available stock has changed. Please review and confirm your request again.');
-          return;
-        }
-        const createdAt = new Date().toISOString();
-        const order: PurchaseOrder = {
-          orderNumber: `ORD-${Date.now()}`, checkoutGroupId: `direct-${Date.now()}`, userId: '1',
-          companyId: latest.companyId || '', eventId: null, rfqId: null,
-          items: [{ productId: product.id!, productName: latest.name, quantity: this.purchaseQuantity,
-            unitPrice: Number(latest.salePrice), total: this.purchaseSubtotal }],
-          subtotal: this.purchaseSubtotal, deliveryFee: Number(latest.deliveryFee || 0), discount: 0,
-          totalPrice: this.purchaseTotal, deliveryAddress: { city: this.city.trim(), street: this.street.trim() },
-          payment: { method: 'cash', status: 'pending', isMock: true }, orderStatus: 'pending',
-          statusHistory: [{ status: 'pending', at: createdAt }], createdAt,
-        };
-        this.pageRequests.add(this.detailsService.purchase(order).subscribe({
-          next: (saved) => {
-            this.purchasing.set(false);
-            this.purchaseConfirmed = false;
-            this.message.set(`Purchase request ${saved.orderNumber} created. Payment is pending; availability is subject to company confirmation.`);
-          },
-          error: () => { this.purchasing.set(false); this.message.set('Could not create your purchase request. Please try again.'); },
-        }));
-      },
-      error: () => { this.purchasing.set(false); this.message.set('Could not verify the latest product stock. Please try again.'); },
-    }));
+    try {
+      await this.cart.add(product.id, this.purchaseQuantity, this.eventId);
+      await this.router.navigate(['/shop/cart']);
+    } catch { this.message.set('Could not save your cart. Please try again.'); }
+    finally { this.purchasing.set(false); }
   }
 
   get rentalDays(): number {
@@ -214,62 +208,48 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     if (!product) return 0;
     const daily = Number(product.dailyRentalPrice) || 0;
     const weekly = Number(product.weeklyRentalPrice) || 0;
-    const dailyTotal = this.rentalDays * daily;
-    const weeklyTotal = Math.floor(this.rentalDays / 7) * weekly + (this.rentalDays % 7) * daily;
-    return this.quantity * (weekly > 0 ? Math.min(dailyTotal, weeklyTotal) : dailyTotal);
+    return this.quantity * rentalUnitCost({dailyRate: daily, weeklyRate: weekly}, this.rentalDays);
   }
 
-  checkRental(): void {
-    this.invalidateAvailability();
+  async checkRental(): Promise<void> {
     const product = this.product();
-    if (!product?.id || !this.canRent || !this.rentalDays || this.rentalStart < this.today ||
-      !Number.isInteger(this.quantity) || this.quantity < 1 || this.quantity > this.availableQuantity || this.rentalDays < this.minimumDays ||
-      (product.availabilityStart && this.rentalStart < product.availabilityStart) ||
-      (product.availabilityEnd && this.rentalEnd > product.availabilityEnd)) {
-      this.availabilityMessage.set(`Choose valid dates (at least ${this.minimumDays} day(s)) and a quantity within the available stock.`);
-      return;
-    }
+    if (!product?.id || !this.canRent || this.checking() || !this.signedIn()) return;
+    if (this.rentalStart < this.today) { this.availabilityMessage.set('Choose a current or future date.'); return; }
     this.checking.set(true);
-    this.availabilityRequest = forkJoin({ product: this.productService.getProduct(product.id), rentals: this.detailsService.getRentals(), blocks: this.detailsService.getAvailability() }).subscribe({
-      next: ({ product: latest, rentals, blocks }) => {
-        this.product.set(latest);
-        if (!this.canRent || this.rentalDays < this.minimumDays ||
-          (latest.availabilityStart && this.rentalStart < latest.availabilityStart) ||
-          (latest.availabilityEnd && this.rentalEnd > latest.availabilityEnd)) {
-          this.checking.set(false);
-          this.availabilityMessage.set('Rental terms or available dates have changed. Please review your selection.');
-          return;
-        }
-        const available = remainingRentalStock(this.availableQuantity, product.id!, this.rentalStart, this.rentalEnd, rentals, blocks);
-        this.availabilityMessage.set(this.quantity <= available
-          ? `Available: ${available} units for your selected dates. Rental estimate: ${this.rentalTotal.toFixed(2)} JOD, excluding deposit and delivery.`
-          : `Only ${available} units are available for these dates. Choose another quantity or date range.`);
-        this.checking.set(false);
-      },
-      error: () => { this.checking.set(false); this.availabilityMessage.set('Could not check availability. Please try again.'); },
-    });
+    try {
+      const [latest, reservations] = await Promise.all([
+        firstValueFrom(this.rentals.loadProduct(product.id)), firstValueFrom(this.rentals.loadReservations()),
+      ]);
+      const quote = latest && calculateRentalQuote(latest, reservations, {startDate: this.rentalStart, endDate: this.rentalEnd}, this.quantity);
+      if (!quote?.canRent) { this.availabilityMessage.set('The requested dates or quantity are not available for rental.'); return; }
+      await this.router.navigate(['/rentals', product.id, 'checkout'], { queryParams: {
+        startDate: this.rentalStart, endDate: this.rentalEnd, quantity: this.quantity, eventId: this.eventId,
+      }});
+    } catch { this.availabilityMessage.set('Could not check availability. Please try again.'); }
+    finally { this.checking.set(false); }
   }
 
   addToWishlist(): void {
     const product = this.product();
-    if (!product?.id) return;
-    this.productService.addToWishlist({ productId: product.id, productName: product.name, customerId: 'demo-customer' })
+    if (!product?.id || !this.signedIn() || this.savingWishlist()) return;
+    this.savingWishlist.set(true);
+    this.productService.addToWishlist({ productId: product.id, productName: product.name, customerId: this.auth.profile()!.id })
       .subscribe({
-        next: () => this.message.set('Product added to your wishlist.'),
-        error: () => this.message.set('Wishlist resource is unavailable in MockAPI. Check its endpoint.'),
+        next: () => { this.savingWishlist.set(false); this.message.set('Product added to your wishlist.'); },
+        error: () => { this.savingWishlist.set(false); this.message.set('Wishlist resource is unavailable in MockAPI. Check its endpoint.'); },
       });
   }
 
   postReview(): void {
     const product = this.product();
-    if (!product?.id || !this.reviewText.trim() || this.posting()) return;
+    if (!product?.id || !this.reviewText.trim() || this.posting() || !this.signedIn()) return;
     this.posting.set(true);
 
     const review: ProductReview = {
-      userId: '1',
-      targetId: product.id,
+      userId: this.auth.profile()!.id,
+      targetId: product.id, productName: product.name, targetName: product.name,
       targetType: 'product',
-      companyId: product.companyId || '1',
+      companyId: product.companyId || '',
       type: 'review',
       parentId: null,
       rating: this.commentOnly ? 0 : this.rating,
@@ -277,8 +257,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       likedBy: [],
       status: 'visible',
       createdAt: new Date().toISOString(),
-      customerName: 'Guest',
-      customerId: '1',
+      customerName: this.auth.profile()!.fullName,
+      customerId: this.auth.profile()!.id,
       date: new Date().toISOString(),
     };
 
@@ -294,9 +274,9 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   }
 
   like(review: ProductReview): void {
-    if (!review.id || this.reacting()) return;
+    if (!review.id || this.reacting() || !this.signedIn()) return;
     this.reacting.set(true);
-    const userId = '1';
+    const userId = this.auth.profile()!.id;
     const likedBy = Array.isArray(review.likedBy) ? review.likedBy : [];
     const alreadyLiked = likedBy.includes(userId);
     const updated: ProductReview = {
@@ -305,7 +285,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       likes: alreadyLiked ? likedBy.length - 1 : likedBy.length + 1,
     };
 
-    this.pageRequests.add(this.productService.updateReview(review.id, updated).subscribe({
+    this.pageRequests.add(this.productService.reactToReview(review.id).subscribe({
       next: (saved) => {
         this.reacting.set(false);
         this.reviews.update((reviews) => reviews.map((item) => item.id === saved.id ? saved : item));
@@ -321,14 +301,14 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
 
   postReply(review: ProductReview): void {
     const product = this.product();
-    if (!product?.id || !review.id || !this.replyText.trim() || this.posting()) return;
+    if (!product?.id || !review.id || !this.replyText.trim() || this.posting() || !this.signedIn()) return;
     this.posting.set(true);
 
     const reply: ProductReview = {
-      userId: '1',
-      targetId: product.id,
+      userId: this.auth.profile()!.id,
+      targetId: product.id, productName: product.name, targetName: product.name,
       targetType: 'product',
-      companyId: product.companyId || '1',
+      companyId: product.companyId || '',
       type: 'reply',
       parentId: review.id,
       rating: 0,
@@ -336,8 +316,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       likedBy: [],
       status: 'visible',
       createdAt: new Date().toISOString(),
-      customerName: 'Guest',
-      customerId: '1',
+      customerName: this.auth.profile()!.fullName,
+      customerId: this.auth.profile()!.id,
       date: new Date().toISOString(),
     };
 

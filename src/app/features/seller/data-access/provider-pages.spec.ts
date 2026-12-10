@@ -1,0 +1,172 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { AuthService } from '@core/auth/auth.service';
+import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
+import { Offering } from '../../services/data-access/offering.model';
+import { Booking } from '../../services/data-access/booking.model';
+import { ManageServices } from '../pages/manage-services';
+import { ManageBookings } from '../pages/manage-bookings';
+import { SellerHome } from '../pages/seller-home/seller-home';
+import { SellerModule } from '../seller-module';
+import { SupplierWorkspaceService } from './supplier-workspace.service';
+import { SharedModule } from '@shared/shared-module';
+import { Navbar } from '@shared/components/navbar/navbar';
+import { accountSession } from '@core/auth/account-access.testing';
+import { UserRole, UserStatus } from '@core/models/user.model';
+
+describe('Provider screens refresh after asynchronous API responses', () => {
+  const company = { id: '6', name: 'Cycle Services Demo' };
+  const listing = {
+    id: '37', title: 'Cycle Test Photography', kind: 'service', category: 'Photography',
+    city: 'Amman', area: '', images: [], packages: [], priceFrom: 100,
+    priceUnit: 'event', active: true,
+  } as unknown as Offering;
+  const booking = {
+    id: 'b1', userId: '25', offeringTitle: listing.title, bookingType: 'service',
+    bookingDate: '2099-12-20', createdAt: '2026-12-10', status: 'pending', totalPrice: 100,
+  } as Booking;
+  let data: {
+    getSignedInUser: ReturnType<typeof vi.fn>;
+    getManageableOfferings: ReturnType<typeof vi.fn>;
+    getActiveCategories: ReturnType<typeof vi.fn>;
+    getSellerBookings: ReturnType<typeof vi.fn>;
+    getCustomer: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    data = {
+      getSignedInUser: vi.fn(async () => ({ user: { id: '27' }, serviceCompany: company })),
+      getManageableOfferings: vi.fn(async () => [listing]),
+      getActiveCategories: vi.fn(async () => []),
+      getSellerBookings: vi.fn(async () => [booking]),
+      getCustomer: vi.fn(async () => ({ id: '25', fullName: 'Cycle Customer', email: 'customer@example.com' })),
+    };
+    TestBed.configureTestingModule({
+      imports: [ManageServices, ManageBookings],
+      providers: [
+        provideRouter([{ path: 'services', component: ManageServices }, { path: 'bookings', component: ManageBookings }]),
+        { provide: AuthService, useValue: {
+          ready: Promise.resolve(), profile: () => ({ email: 'provider@example.com' }),
+          firebaseUser: () => ({ uid: 'provider-uid' }),
+        } },
+        { provide: MemberFiveDataService, useValue: data },
+      ],
+    });
+  });
+
+  it('shows services without requiring another click to finish loading', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/services', ManageServices);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    expect(data.getManageableOfferings).toHaveBeenCalledWith('6');
+    expect(harness.routeNativeElement!.querySelector('tbody')?.textContent).toContain(listing.title);
+    expect(harness.routeNativeElement!.querySelector('.loading-state')).toBeNull();
+  });
+
+  it('shows the booking and customer name and email after both API requests', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/bookings', ManageBookings);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    expect(data.getSellerBookings).toHaveBeenCalledWith('6');
+    expect(data.getCustomer).toHaveBeenCalledWith('25');
+    const card = harness.routeNativeElement!.querySelector('.booking-card');
+    expect(card?.textContent).toContain('Cycle Customer');
+    expect(card?.textContent).toContain('customer@example.com');
+    expect(card?.textContent).toContain(listing.title);
+  });
+
+  it('shows an API failure instead of leaving the loading screen displayed', async () => {
+    data.getManageableOfferings.mockRejectedValue(new Error('Services API unavailable'));
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/services', ManageServices);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.error-state')?.textContent).toContain('Services API unavailable');
+    expect(harness.routeNativeElement!.querySelector('.loading-state')).toBeNull();
+  });
+
+  it('identifies the company when it has no booking requests', async () => {
+    data.getSellerBookings.mockResolvedValue([]);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/bookings', ManageBookings);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.company-context')?.textContent).toContain(company.name);
+    expect(harness.routeNativeElement!.querySelector('.empty-state')?.textContent).toContain('No requests have been received');
+    expect(harness.routeNativeElement!.querySelector('.empty-state a')?.getAttribute('href')).toBe('/seller/services');
+    expect(data.getCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe('Seller dashboard page access', () => {
+  it.each(['equipmentOwner', 'serviceProvider'])('exposes the %s pages without exposing the other role’s workflows', async (role) => {
+    TestBed.configureTestingModule({
+      imports: [SellerModule],
+      providers: [
+        provideRouter([{ path: 'seller/home', component: SellerHome }]),
+        { provide: AuthService, useValue: {
+          profile: () => ({ fullName: 'Test supplier' }),
+          canManageEquipment: () => role === 'equipmentOwner',
+          canManageServices: () => role === 'serviceProvider',
+          accountActive: () => true,
+        } },
+        { provide: SupplierWorkspaceService, useValue: { load: async () => ({
+          company: { name: 'My test company' }, products: [], orders: [], rentals: [], services: [], bookings: [], blocks: [],
+        }) } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/seller/home', SellerHome);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const paths = [...harness.routeNativeElement!.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const common = ['/seller/company', '/seller/packages', '/seller/rfqs', '/seller/reports'];
+    const equipment = ['/seller/manage-products', '/seller/inventory-management', '/seller/orders', '/seller/quotes', '/seller/rentals', '/seller/availability', '/seller/contracts'];
+    const provider = ['/seller/services', '/seller/manage-bookings', '/seller/service-availability'];
+    expect(paths).toEqual(expect.arrayContaining([...common, ...(role === 'equipmentOwner' ? equipment : provider)]));
+    for (const path of role === 'equipmentOwner' ? provider : equipment) expect(paths).not.toContain(path);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
+describe('Supplier pages in the main navbar', () => {
+  it.each([
+    ['serviceProvider', 'active'],
+    ['equipmentOwner', 'active'],
+    ['serviceProvider', 'pending'],
+    ['customer', 'active'],
+    ['admin', 'active'],
+  ] as [UserRole, UserStatus][])('shows only the %s / %s account links', async (role, status) => {
+    const session = accountSession(role, '27', status);
+    TestBed.configureTestingModule({
+      imports: [SharedModule],
+      providers: [
+        provideRouter([{ path: 'navigation', component: Navbar }]),
+        { provide: AuthService, useValue: session.auth },
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/navigation');
+    await harness.fixture.whenStable();
+    const nav = harness.routeNativeElement!.querySelector('.nav')!;
+    const paths = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const supplier = ['serviceProvider', 'equipmentOwner'].includes(role) && status === 'active';
+    expect(!!nav.querySelector('.supplier-pages')).toBe(supplier);
+    if (supplier) {
+      expect(paths).toEqual(expect.arrayContaining(['/seller/packages', '/seller/rfqs', '/seller/reports', '/seller/company']));
+      if (role === 'serviceProvider') {
+        expect(paths).toEqual(expect.arrayContaining(['/seller/services', '/seller/manage-bookings', '/seller/service-availability']));
+        expect(paths).not.toContain('/seller/manage-products');
+        expect(paths).not.toContain('/seller/contracts');
+      } else {
+        expect(paths).toEqual(expect.arrayContaining(['/seller/manage-products', '/seller/quotes', '/seller/contracts']));
+        expect(paths).not.toContain('/seller/manage-bookings');
+      }
+    } else {
+      expect(paths).not.toContain('/seller/rfqs');
+    }
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+});

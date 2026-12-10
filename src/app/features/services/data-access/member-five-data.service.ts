@@ -1,3 +1,5 @@
+import { AuthService } from '@core/auth/auth.service';
+import { bookingConflict, serviceBlocked } from './booking-availability';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { ApiBooking, ApiPricingType, ApiService, ApiServiceType, CreateApiBooking, CreateApiService } from './member-five-api.contract';
@@ -10,6 +12,7 @@ import { TeamCategory, TeamCompany, TeamEvent, TeamUser } from './team-api.model
 export class MemberFiveDataService {
   private readonly api = inject(MemberFiveApiService);
   private readonly companyRequests = new Map<string, Promise<TeamCompany | undefined>>();
+  private readonly auth = inject(AuthService);
 
   async getOfferings(kind?: OfferingKind): Promise<Offering[]> {
     return (await this.getMarketplaceOfferings(kind)).offerings;
@@ -22,22 +25,28 @@ export class MemberFiveDataService {
       ...(kind ? { type: kind } : {}),
       status: 'active',
     }).pipe(timeout({ first: 10000 })));
-    const validRecords = records.filter((record) => this.hasValidServiceShape(record));
+    const validRecords = records.filter((record) => this.hasValidServiceShape(record) && record.type!=='package');
+    const companyIds = [...new Set(validRecords.map(s => s.companyId))];
+    const companyResults = await Promise.allSettled(companyIds.map(id => this.getCompany(id)));
+    const companies = companyResults.filter((r):r is PromiseFulfilledResult<TeamCompany>=>r.status==='fulfilled').map(r=>r.value);
+    const approvedIds = new Set(companies.filter(c => c.status === 'approved').map(c => c.id));
     const offerings = await Promise.all(validRecords
-      .filter((record) => record.status === 'active' && (!kind || this.toViewKind(record.type) === kind))
+      .filter((record) => record.status === 'active' && approvedIds.has(record.companyId) && (!kind || this.toViewKind(record.type) === kind))
       .map((record) => this.toOfferingWithCompany(record)));
     return { offerings, invalidRecords: records.length - validRecords.length };
   }
 
   async getSignedInUser(firebaseUid: string): Promise<{ user: TeamUser; serviceCompany: TeamCompany | null }> {
+    const profile = this.auth.requireAccount(['customer','serviceProvider']);
+    if (profile.firebaseUid !== firebaseUid) throw new Error('This account does not belong to your session.');
     const users = await firstValueFrom(this.api.findUsersByFirebaseUid(firebaseUid).pipe(timeout({ first: 8000 })));
     const user = users.find((item) => item.firebaseUid === firebaseUid);
-    if (!user) throw new Error('Your Firebase account is not linked to a users.id in Member 1’s API yet.');
+    if (!user || user.id !== profile.id) throw new Error('Your account profile could not be verified.');
     let companies: TeamCompany[] = [];
     try { companies = await firstValueFrom(this.api.listCompaniesByOwner(user.id).pipe(timeout({ first: 2500 }))); }
     catch { /* A customer account may not own a company; this must not block booking. */ }
     const serviceCompany = companies.find((company) =>
-      company.status === 'approved' && (company.businessType === 'serviceProvider' || company.businessType === 'both'),
+      profile.role === 'serviceProvider' && company.ownerId === user.id && company.status === 'approved' && (company.businessType === 'serviceProvider' || company.businessType === 'both'),
     ) ?? null;
     return { user, serviceCompany };
   }
@@ -48,7 +57,7 @@ export class MemberFiveDataService {
   }
 
   async getUserEvents(userId: string): Promise<TeamEvent[]> {
-    this.requireId(userId, 'users.id');
+    if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('These events do not belong to your account.');
     return firstValueFrom(this.api.listEventsByUser(userId));
   }
 
@@ -72,8 +81,8 @@ export class MemberFiveDataService {
   }
 
   async getManageableOfferings(companyId: string): Promise<Offering[]> {
-    this.requireId(companyId, 'companyId');
-    const records = await firstValueFrom(this.api.listServices().pipe(timeout({ first: 10000 })));
+    await this.ownedServiceCompany(companyId);
+    const records = await firstValueFrom(this.api.listServices({companyId}).pipe(timeout({ first: 10000 })));
     return Promise.all(records
       .filter((record) => record.companyId === companyId && this.hasValidServiceShape(record))
       .map((record) => this.toOfferingWithCompany(record)));
@@ -92,14 +101,22 @@ export class MemberFiveDataService {
       service = records.find((record) => String(record.id) === String(id));
     }
 
-    if (!service) throw new Error(`The Services API returned no record with ID ${id}.`);
+    if (!service || service.status !== 'active' || !this.hasValidServiceShape(service)) throw new Error('This offering is unavailable.');
+    if ((await this.getCompany(service.companyId)).status !== 'approved') throw new Error('This provider is unavailable.');
 
     // The selected service is enough to render details and booking. Do not hold
     // the screen open while looking up the provider's optional display name.
-    return this.toOffering(service, service.companyId);
+    return this.toOfferingWithCompany(service);
   }
 
   async saveOffering(input: CreateOfferingInput): Promise<Offering> {
+    const user = this.auth.requireAccount(['serviceProvider']);
+    const context = await this.getSignedInUser(user.firebaseUid);
+    if (!context.serviceCompany || context.serviceCompany.id !== input.companyId) throw new Error('This company does not belong to your account.');
+    if (input.id) {
+      const previous = await firstValueFrom(this.api.getService(input.id));
+      if (previous.companyId !== context.serviceCompany.id || previous.status === 'suspended') throw new Error('This service cannot be edited by your account.');
+    }
     const body = this.toApiService(input);
     const saved = input.id
       ? await firstValueFrom(this.api.updateService(input.id, body))
@@ -108,17 +125,33 @@ export class MemberFiveDataService {
   }
 
   async removeOffering(id: string): Promise<void> {
-    await firstValueFrom(this.api.deleteService(id));
+    const current = await firstValueFrom(this.api.getService(id));
+    const user = this.auth.requireAccount(['serviceProvider']);
+    if (current.status === 'suspended' || (await this.getCompany(current.companyId)).ownerId !== user.id) throw new Error('This service does not belong to your company.');
+    await firstValueFrom(this.api.updateService(id, { status: 'draft' }));
   }
 
   async createBooking(input: CreateBookingInput, userId: string): Promise<Booking> {
     this.requireId(userId, 'users.id');
+    if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('Sign in with your own verified account.');
+    if (input.eventDate < new Date().toLocaleDateString('en-CA') || !/^\d{4}-\d{2}-\d{2}$/.test(input.eventDate) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.endTime) || input.startTime >= input.endTime ||
+      !Number.isSafeInteger(input.guestsCount) || input.guestsCount < 1) throw new Error('Choose valid dates, times, and a whole guest count.');
+    if (input.eventId && !(await this.getUserEvents(userId)).some(e => e.id === input.eventId)) throw new Error('Select an event belonging to your account.');
     const service = await firstValueFrom(this.api.getService(input.offeringId).pipe(timeout({ first: 5000 })));
     if (service.status !== 'active') throw new Error('This service is not accepting booking requests.');
+    if ((await this.getCompany(service.companyId)).status !== 'approved') throw new Error('This provider is unavailable.');
+    if ((service.capacity && input.guestsCount > service.capacity) || (service.minimumGuests && input.guestsCount < service.minimumGuests)) throw new Error('The guest count is outside this offering’s limits.');
+    const blocks = await firstValueFrom(this.api.listAvailability());
+    const requestedSlot = {serviceId: service.id, bookingDate: input.eventDate, startTime: input.startTime, endTime: input.endTime};
+    if (serviceBlocked(blocks,requestedSlot) || bookingConflict(await firstValueFrom(this.api.listBookings()), requestedSlot)) throw new Error('This time is already reserved. Select another time.');
     const selectedPackage = service.packages.find((item) => item.id === input.packageId);
+    if (input.packageId && !selectedPackage) throw new Error('The selected package changed. Review this offering again.');
     const price = selectedPackage?.price ?? service.price;
     const pricingType = selectedPackage?.pricingType ?? service.pricingType;
-    const totalPrice = price * this.pricingQuantity(pricingType, input.guestsCount, input.startTime, input.endTime) + Math.max(0, input.additionalPrice ?? 0);
+    const totalPrice = Math.round((price * this.pricingQuantity(pricingType, input.guestsCount, input.startTime, input.endTime) + Math.max(0, input.additionalPrice ?? 0)) * 1000) / 1000;
+    if (!Number.isFinite(totalPrice) || totalPrice <= 0) throw new Error('This offering has an invalid price.');
+    if (input.expectedTotal !== undefined && Math.abs(totalPrice - input.expectedTotal) > .001) throw new Error('The price changed. Review the updated offering before booking.');
     const packageSnapshot = selectedPackage
       ? { id: selectedPackage.id, name: selectedPackage.name, price: selectedPackage.price, pricingType: selectedPackage.pricingType }
       : {};
@@ -151,27 +184,47 @@ export class MemberFiveDataService {
 
   async getMyBookings(userId: string): Promise<Booking[]> {
     this.requireId(userId, 'users.id');
+    if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('These bookings do not belong to your account.');
     const bookings = await this.listBookingViews({ userId });
     return bookings.filter((booking) => booking.userId === userId);
   }
 
   async getSellerBookings(companyId: string): Promise<Booking[]> {
-    this.requireId(companyId, 'companies.id');
+    await this.ownedServiceCompany(companyId);
     const bookings = await this.listBookingViews({ companyId });
     return bookings.filter((booking) => booking.companyId === companyId);
   }
 
   async updateBookingStatus(id: string, update: BookingStatusUpdate, changedBy: string): Promise<Booking | undefined> {
-    this.requireId(changedBy, 'users.id');
+    const actor = this.auth.requireAccount(update.status === 'cancelled' ? ['customer','serviceProvider'] : ['serviceProvider']);
+    if (actor.id !== changedBy) throw new Error('This account does not belong to your session.');
     const current = await firstValueFrom(this.api.getBooking(id));
+    if (this.auth.profile()?.id !== changedBy || !this.auth.emailVerified()) throw new Error('Sign in with your own verified account.');
+    const customer = actor.role === 'customer' && current.userId === changedBy;
+    const company = await this.getCompany(current.companyId);
+    const supplier = actor.role === 'serviceProvider' && company.ownerId === changedBy && company.status === 'approved';
+    if (update.status === 'cancelled' ? !customer && !supplier : !supplier) throw new Error('You cannot update this booking.');
     if (!this.isAllowedTransition(current.status, update.status)) return undefined;
+    const now = new Date();
+    if (update.status === 'cancelled' && new Date(`${current.bookingDate}T${current.startTime}`).getTime() <= now.getTime()) throw new Error('An event that has started cannot be cancelled.');
+    if (update.status === 'confirmed' && (serviceBlocked(await firstValueFrom(this.api.listAvailability()), current) || bookingConflict(await firstValueFrom(this.api.listBookings()), current, current.id))) throw new Error('This time is already reserved.');
+    if (update.status === 'completed' && current.payment.status !== 'paid') throw new Error('Complete mock payment before recording completion.');
+    if (update.status === 'completed' && new Date(`${current.bookingDate}T${current.endTime}`).getTime() > now.getTime()) throw new Error('The booking cannot be completed before its end time.');
     const history = [
       ...current.statusHistory,
       { status: update.status, changedAt: new Date().toISOString(), changedBy, ...(update.note ? { note: update.note } : {}) },
     ];
-    const saved = await firstValueFrom(this.api.updateBooking(id, { status: update.status, statusHistory: history }));
+    const saved = await firstValueFrom(this.api.updateBooking(id, { status: update.status, statusHistory: history, ...(['cancelled','rejected'].includes(update.status) && current.payment.status === 'paid' ? {payment: {...current.payment, status: 'refunded' as const}} : {}) }));
     const service = await firstValueFrom(this.api.getService(saved.serviceId));
     return this.toBooking(saved, service);
+  }
+
+  async payBooking(id: string): Promise<Booking> {
+    const current = await firstValueFrom(this.api.getBooking(id));
+    if (current.userId !== this.auth.requireAccount(['customer']).id) throw new Error('This booking does not belong to your account.');
+    if (current.status !== 'confirmed') throw new Error('Payment is available after provider confirmation.');
+    const saved = current.payment.status === 'paid' ? current : await firstValueFrom(this.api.updateBooking(id, {payment: {status: 'paid', isMock: true}}));
+    return this.toBooking(saved, await firstValueFrom(this.api.getService(saved.serviceId)));
   }
 
   async getSuggestedPackage(guestCount: number): Promise<{ title: string; items: Offering[]; estimatedTotal: number }> {
@@ -180,8 +233,15 @@ export class MemberFiveDataService {
     return { title: guestCount > 120 ? 'Large Event Starter Package' : 'Balanced Event Starter Package', items, estimatedTotal };
   }
 
+  private async ownedServiceCompany(companyId: string) {
+    const user = this.auth.requireAccount(['serviceProvider']);
+    const company = await this.getCompany(companyId);
+    if (company.ownerId !== user.id || company.status !== 'approved' || !['serviceProvider','both'].includes(company.businessType)) throw new Error('This company does not belong to your service-provider account.');
+    return company;
+  }
+
   private async listBookingViews(filters: { userId?: string; companyId?: string }): Promise<Booking[]> {
-    const bookings = await firstValueFrom(this.api.listBookings(filters).pipe(timeout({ first: 10000 })));
+    const bookings = (await firstValueFrom(this.api.listBookings(filters).pipe(timeout({ first: 10000 })))).filter(b => (!filters.userId || b.userId === filters.userId) && (!filters.companyId || b.companyId === filters.companyId));
     const serviceIds = [...new Set(bookings.map((booking) => booking.serviceId).filter(Boolean))];
     const relatedServices = await Promise.all(serviceIds.map(async (id) => {
       try {
@@ -348,6 +408,7 @@ export class MemberFiveDataService {
       paymentStatus: booking.payment.status,
       offeringImage: service?.images[0],
       completedAt: [...booking.statusHistory].reverse().find((entry) => entry.status === 'completed')?.changedAt,
+      payment: booking.payment,
     };
   }
 

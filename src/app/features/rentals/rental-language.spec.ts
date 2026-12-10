@@ -4,14 +4,15 @@ import { RentalLanguageService } from './rental-language.service';
 import { RentalTranslatePipe } from './rental-translate.pipe';
 
 describe('Rental language toggle', () => {
-  const storageKey = 'munasaba-rental-language';
+  const storageKey = 'eventora-language';
 
   beforeEach(() => {
     localStorage.removeItem(storageKey);
+    localStorage.removeItem('lang');
     TestBed.configureTestingModule({ providers: [RentalLanguageService] });
   });
 
-  afterEach(() => localStorage.removeItem(storageKey));
+  afterEach(() => {localStorage.removeItem(storageKey); localStorage.removeItem('lang');});
 
   it('starts in English and switches layout direction to Arabic', () => {
     const language = TestBed.inject(RentalLanguageService);

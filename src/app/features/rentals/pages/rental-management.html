@@ -6,9 +6,9 @@
   @if (isDemo) { <p class="company">{{ 'Demo equipment company dashboard' | rentalTranslate }}</p> }
   <div class="actions">
     @if (isCalendar) {
-      <a class="action" [routerLink]="isDemo ? '/rentals/demo/manage' : '/seller/rentals'">{{ 'Rental management' | rentalTranslate }}</a>
+      <a class="action" routerLink="/seller/rentals">{{ 'Rental management' | rentalTranslate }}</a>
     } @else {
-      <a class="action" [routerLink]="isDemo ? '/rentals/demo/calendar' : '/seller/availability'">{{ 'Availability calendar' | rentalTranslate }}</a>
+      <a class="action" routerLink="/seller/availability">{{ 'Availability calendar' | rentalTranslate }}</a>
       <button type="button" [disabled]="loading() || busy() !== null" (click)="refresh()">{{ 'Refresh requests' | rentalTranslate }}</button>
     }
   </div>

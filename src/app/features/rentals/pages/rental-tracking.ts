@@ -41,7 +41,7 @@ export class RentalTracking {
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap, this.reload.pipe(startWith(undefined))]).pipe(
       switchMap(([params, query]) => {
-        const demo = query.get('demo') === '1';
+        const demo = false;
         this.isDemo.set(demo);
         this.loading.set(true);
         this.error.set('');
@@ -79,6 +79,14 @@ export class RentalTracking {
     }
   }
 
+  protected async cancel(rental: Rental): Promise<void> {
+    if (this.paying()) return;
+    this.paying.set(true); this.paymentError.set('');
+    try { this.order.set(await firstValueFrom(this.rentals.cancelRental(rental.id))); }
+    catch (e) { this.paymentError.set(e instanceof Error ? e.message : 'Could not cancel this rental.'); }
+    finally { this.paying.set(false); }
+  }
+
   private async load(id: string | null, demo: boolean): Promise<{
     order?: Rental;
     orders?: Rental[];
@@ -87,7 +95,7 @@ export class RentalTracking {
     try {
       await this.auth.ready;
       const profile = this.auth.profile();
-      const userId = demo ? '1' : profile?.role === 'customer' ? profile.id : undefined;
+      const userId = profile?.role === 'customer' ? profile.id : undefined;
       if (!userId) return { error: 'Sign in with a linked customer account, or open the demo rentals list.' };
       if (!id) return { orders: await firstValueFrom(this.rentals.listRentals({ userId })) };
       const order = await firstValueFrom(this.rentals.getRental(id));
