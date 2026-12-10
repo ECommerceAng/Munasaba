@@ -2,6 +2,7 @@ import { customerGuard, roleGuard } from '@core/auth/auth.guard';
 import { EquipmentAiPage } from './pages/equipment-ai-page';
 import { EventDesignerPage } from './pages/event-designer-page';
 import { RoomScannerPage } from './pages/room-scanner-page';
+import { UserAssistantPage } from './pages/user-assistant';
 import { EventAiToolsPage } from './pages/event-ai-tools-page';
 import { EVENT_AI_TOOLS } from './data-access/event-ai-tools';
 import { NgModule } from '@angular/core';
@@ -9,6 +10,12 @@ import { RouterModule, Routes } from '@angular/router';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'equipment' },
+  {
+    path: 'assistant',
+    component: UserAssistantPage,
+    canActivate: [roleGuard(['customer', 'equipmentOwner', 'serviceProvider'])],
+    title: 'AI assistant | Munasaba',
+  },
   { path: 'designer', component: EventDesignerPage, canActivate: [customerGuard] },
   { path: 'room-scanner', component: RoomScannerPage, canActivate: [customerGuard] },
   ...EVENT_AI_TOOLS.map((t) => ({

@@ -1,3 +1,4 @@
+import { UserAssistantPage } from './pages/user-assistant';
 import { EquipmentAiPage } from './pages/equipment-ai-page';
 import { EventDesignerPage } from './pages/event-designer-page';
 import { RoomScannerPage } from './pages/room-scanner-page';
@@ -10,6 +11,7 @@ import { AiRoutingModule } from './ai-routing-module';
 
 @NgModule({
   declarations: [
+    UserAssistantPage,
     EquipmentAiPage,
     EquipmentMatchCard,
     EventDesignerPage,
