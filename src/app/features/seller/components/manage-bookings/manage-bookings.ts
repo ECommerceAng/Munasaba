@@ -5,7 +5,6 @@ import { AuthService } from '@core/auth/auth.service';
 import { Booking, BookingStatus } from '../../../services/data-access/booking.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
 import { TeamUser } from '../../../services/data-access/team-api.model';
-import { SharedModule } from '../../../../shared/shared-module';
 import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 type BookingFilter = 'all' | BookingStatus;
