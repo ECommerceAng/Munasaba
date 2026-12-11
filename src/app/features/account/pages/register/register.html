@@ -1,4 +1,4 @@
-<section class="auth">
+<section class="auth register">
   <div class="panel">
     <!-- Progress: one bar per screen -->
     <div class="progress" aria-hidden="true">
@@ -6,7 +6,7 @@
         <i [class.done]="i <= index()"></i>
       }
     </div>
-    <p class="step-count">{{ 'Step' | translate }} {{ index() + 1 }} / {{ steps.length }}</p>
+    <p class="step-count"><span class="no">No. {{ (index() + 1).toString().padStart(2, '0') }}</span> {{ 'of' | translate }} {{ steps.length.toString().padStart(2, '0') }} · {{ 'Create account' | translate }}</p>
 
     <form [formGroup]="form" (ngSubmit)="onEnter()" novalidate>
       @switch (step()) {
@@ -163,14 +163,26 @@
     </div>
   </div>
 
-  <aside class="art" [class.stripes]="index() % 2 === 0" [class.gingham]="index() % 2 === 1" aria-hidden="true">
-    <div class="tag">
-      @if (isLast()) {
-        <span class="caps">{{ art().small }} {{ art().big }}</span>
-      } @else {
-        <small>{{ art().small | translate }}</small>
-        <strong>{{ art().big | translate }}</strong>
-      }
+  <aside class="invite-side" aria-hidden="true">
+    <!-- cherry ribbons crossing the gingham -->
+    <span class="ribbon v"></span>
+    <span class="ribbon h"></span>
+
+    <div class="invite">
+      <svg class="bow" viewBox="0 0 120 70">
+        <path d="M60 35 C40 10 12 6 10 22 C8 38 36 42 60 35Z" />
+        <path d="M60 35 C80 10 108 6 110 22 C112 38 84 42 60 35Z" />
+        <path class="tail" d="M56 38 L44 66 L52 62 L57 68 L61 40Z" />
+        <path class="tail" d="M64 38 L76 66 L68 62 L63 68 L59 40Z" />
+        <circle cx="60" cy="35" r="7" />
+      </svg>
+
+      <div class="invite-inner">
+        <span class="kicker">{{ 'You’re invited' | translate }}</span>
+        <p class="script">{{ 'Let’s celebrate together' | translate }}</p>
+        <span class="rule"><i>✦</i></span>
+        <span class="step-note">{{ art().small | translate }} {{ art().big | translate }}</span>
+      </div>
     </div>
   </aside>
 </section>

@@ -23,6 +23,7 @@ export class Login implements OnInit {
   });
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly showPassword = signal(false);
   private readonly attempts = inject(LoginAttemptsService);
   /** Shown when we logged the user out after 30 minutes without activity */
   protected readonly idleMessage = this.route.snapshot.queryParamMap.get('reason') === 'idle';
