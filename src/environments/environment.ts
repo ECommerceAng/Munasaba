@@ -45,7 +45,13 @@ export const environment = {
   recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
   // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
   equipmentAi: {url: '/ollama-api', model: 'qwen3.5:4b', visionModel: 'gemma3:4b'},
-  ai: { url: '/ai-api', model: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
+  ai: {
+    url: '/ai-api',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    visionModel: 'nvidia/nemotron-3.5-super-vl-120b-a12b', // used when a photo is sent
+    imageUrl: '/ai-image', // image generation (before/after previews)
+    imageModel: 'black-forest-labs/flux-3-image-klein',
+  },
   firebase: {
     apiKey: 'AIzaSyD92nHbdvI6mAb71d587tCwbiUlFBxhghs',
     authDomain: 'munasaba-bc894.firebaseapp.com',

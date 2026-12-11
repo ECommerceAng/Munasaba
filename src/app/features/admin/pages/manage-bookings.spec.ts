@@ -18,6 +18,15 @@ describe('ManageBookings', () => {
     await TestBed.configureTestingModule({ declarations: [ManageBookings], imports: [SharedModule, FormsModule], providers: [{ provide: AdminBookingsService, useValue: api }] }).compileComponents();
   });
   function create() { const fixture = TestBed.createComponent(ManageBookings); fixture.detectChanges(); return fixture; }
+  it('offers a full report only after completed status is confirmed by the detail request', () => {
+    const fixture = create(); const page = fixture.componentInstance;
+    page.view(venue); fixture.detectChanges(); expect(page.canExportReport).toBe(false);
+    const pending = new Subject<MonitorBooking>(); api.get.mockReturnValue(pending);
+    page.view({ ...venue, status: 'completed' }); expect(page.canExportReport).toBe(false);
+    pending.next({ ...venue, status: 'completed' }); pending.complete(); fixture.detectChanges();
+    expect(page.canExportReport).toBe(true); expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Download full report');
+    page.detailError.set('Could not verify'); fixture.detectChanges(); expect(page.canExportReport).toBe(false);
+  });
 
   it('filters venue and service processes and keeps unknown records visible without taking over catering', () => {
     const page = create().componentInstance; expect(page.bookings().length).toBe(3); expect(page.invalidCount()).toBe(1);
@@ -25,14 +34,14 @@ describe('ManageBookings', () => {
     page.filterType('service'); page.search(''); page.filterPayment('pending'); expect(page.filtered()).toEqual([service]);
   });
 
-  it('offers only View, displays a booking popup and history, and closes on Escape', () => {
+  it('offers only View, displays a compact booking popup, and closes on Escape', () => {
     const fixture = create(); const page = fixture.componentInstance;
     const labels = Array.from(fixture.nativeElement.querySelectorAll('button')).map((button) => (button as HTMLButtonElement).textContent?.trim());
     expect(labels).not.toContain('Edit'); expect(labels).not.toContain('Delete'); expect(labels).not.toContain('Approve');
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement; dialog.showModal = vi.fn(); dialog.close = vi.fn();
     fixture.nativeElement.querySelector('[aria-label="View booking 1"]').click(); fixture.detectChanges();
     expect(dialog.showModal).toHaveBeenCalled(); expect(api.get).toHaveBeenCalledWith('1');
-    expect(fixture.nativeElement.querySelector('dialog form')).toBeNull(); expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Booking process history');
+    expect(fixture.nativeElement.querySelector('dialog form')).toBeNull(); expect(fixture.nativeElement.querySelector('dialog').textContent).not.toContain('Booking process history');
     dialog.dispatchEvent(new Event('cancel', { cancelable: true })); expect(page.selected()).toBeNull();
   });
 

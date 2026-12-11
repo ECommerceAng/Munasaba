@@ -1,0 +1,50 @@
+.thumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.thumbs img {
+  width: 140px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+figure {
+  margin: 0;
+}
+figcaption {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+figure img {
+  width: 100%;
+  border-radius: 10px;
+  display: block;
+}
+.plan {
+  position: relative;
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px #fff;
+}
+.pin.static {
+  position: static;
+  transform: none;
+  margin-inline-end: 6px;
+}

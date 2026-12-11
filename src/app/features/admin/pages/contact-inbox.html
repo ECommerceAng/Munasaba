@@ -1,0 +1,24 @@
+<section aria-labelledby="inbox-title" [attr.aria-busy]="loading()">
+  <header><p class="eyebrow">CUSTOMER COMMUNICATION</p><h1 id="inbox-title">Contact inbox</h1><p class="muted">Read messages sent through the website contact form.</p></header>
+  <div class="summary"><article><span>Total messages</span><strong>{{ loaded() ? messages().length : '—' }}</strong></article><article><span>Unread</span><strong>{{ loaded() ? unread() : '—' }}</strong></article><article><span>Read</span><strong>{{ loaded() ? messages().length - unread() : '—' }}</strong></article></div>
+  @if (loading()) { <p role="status" class="notice">Loading messages...</p> }
+  @if (error()) { <div class="notice error-text" role="alert">{{ error() }} <button class="btn btn-outline" type="button" (click)="load()">Try again</button></div> }
+  <section class="panel" aria-label="Contact messages">
+    <div class="filters"><label>Search messages<input type="search" placeholder="Subject, sender, email, or message" [ngModel]="query()" (ngModelChange)="search($event)"></label><label>Message status<select [ngModel]="status()" (ngModelChange)="filter($event)"><option value="">All messages</option><option value="unread">Unread</option><option value="read">Read</option></select></label></div>
+    @if (loaded()) {
+      <p class="muted" aria-live="polite">{{ filtered().length }} messages found</p>
+      <div class="messages">@for (message of visible(); track message.id) {
+        <article class="message-card"><header><h2>{{ message.title || 'No subject' }}</h2><span class="badge">{{ message.isRead === true ? 'Read' : 'Unread' }}</span></header><strong>{{ content(message.message).name }}</strong><p class="sender">{{ content(message.message).email }}</p><p class="preview">{{ content(message.message).text }}</p><footer><small class="muted">{{ date(message.createdAt) }}</small><button class="btn btn-outline" type="button" (click)="view(message)" [disabled]="saving()" [attr.aria-label]="'View message ' + (message.title || message.id)">View message</button></footer></article>
+      } @empty { <p class="muted">{{ messages().length ? 'No messages match your filters.' : 'No contact messages yet.' }}</p> }</div>
+      @if (pageCount() > 1) { <nav class="pagination" aria-label="Message pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav> }
+    }
+  </section>
+  <dialog #messageDialog aria-labelledby="message-title" (cancel)="$event.preventDefault(); close()">
+    @if (selected(); as message) {
+      <header><div><p class="eyebrow">CONTACT MESSAGE · {{ message.isRead === true ? 'READ' : 'UNREAD' }}</p><h2 id="message-title">{{ message.title || 'No subject' }}</h2></div><button class="btn btn-outline modal-close" type="button" (click)="close()" [disabled]="saving()" aria-label="Close dialog" title="Close"><span aria-hidden="true">×</span></button></header>
+      <dl><div><dt>Sender</dt><dd>{{ content(message.message).name }}</dd></div><div><dt>Email</dt><dd>{{ content(message.message).email }}</dd></div><div><dt>Received</dt><dd>{{ date(message.createdAt) }}</dd></div></dl><h3>Message</h3><p class="message-body">{{ content(message.message).text }}</p>
+      @if (actionError()) { <p class="error-text" role="alert">{{ actionError() }}</p> }
+      @if (message.isRead !== true) { <button class="btn" type="button" (click)="markRead()" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Mark as read' }}</button> }
+    }
+  </dialog>
+</section>

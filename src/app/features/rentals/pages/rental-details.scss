@@ -60,7 +60,9 @@ label {
   min-width: 0;
 }
 
-input {
+input,
+textarea,
+select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -71,6 +73,10 @@ input {
   background: var(--color-bg);
   color: inherit;
   font: inherit;
+}
+
+textarea {
+  resize: vertical;
 }
 
 .availability {
@@ -115,6 +121,29 @@ input {
   gap: 12px;
 }
 
+.comparison-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.comparison-summary article {
+  padding: 12px;
+  border: 1px solid var(--color-surface);
+  border-radius: 8px;
+  background: var(--color-bg);
+}
+
+.comparison-summary h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.comparison-summary p {
+  margin: 4px 0 0;
+}
+
 .comparison-option {
   padding: 12px;
   border: 1px solid var(--color-surface);
@@ -122,8 +151,89 @@ input {
   background: var(--color-bg);
 }
 
+.comparison-option.recommended {
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 1px var(--color-success);
+}
+
+.recommendation {
+  color: var(--color-success);
+}
+
 .comparison-option p {
   margin: 6px 0 0;
+}
+
+.ai-advisor > p {
+  margin: 8px 0 12px;
+}
+
+.selection-summary {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.advisor-chat {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-surface);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.chat-message {
+  max-width: min(90%, 680px);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.chat-message strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.chat-message p {
+  margin: 0;
+}
+
+.chat-user {
+  justify-self: end;
+  background: var(--color-success);
+  color: var(--color-bg);
+}
+
+.chat-assistant {
+  justify-self: start;
+  border: 1px solid var(--color-surface);
+}
+
+.offer-details {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-surface);
+  padding-top: 12px;
+}
+
+.offer-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ai-answer {
+  margin-top: 14px;
+  padding: 12px;
+  border-inline-start: 3px solid var(--color-success);
+  background: var(--color-bg);
+}
+
+.ai-answer h3,
+.ai-answer p {
+  margin: 0;
+}
+
+.ai-answer p {
+  margin-top: 6px;
 }
 
 button,
@@ -173,6 +283,26 @@ button,
 .order-card {
   margin-top: 14px;
 }
+
+.agreement-signing {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.agreement-signing h2,
+.agreement-signing h3 { margin-top: 0; }
+
+.customer-signature-section {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
 
 .order-card table {
   width: 100%;

@@ -4,18 +4,48 @@
     <p class="sidebar-label">ADMIN WORKSPACE</p>
     <nav><a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span> Overview</a>
       <a routerLink="/admin/users" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">◎</span> Manage users</a>
+      <a routerLink="/admin/service-providers" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">♧</span> Service providers</a>
       <a routerLink="/admin/companies" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span> Manage companies</a>
       <a routerLink="/admin/products" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▧</span> Manage products</a>
       <a routerLink="/admin/services" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">◇</span> Services &amp; venues</a>
       <a routerLink="/admin/categories" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">≡</span> Manage categories</a>
       <a routerLink="/admin/transactions" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">⇄</span> Orders &amp; rentals</a>
       <a routerLink="/admin/bookings" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▣</span> Manage bookings</a>
-    <a routerLink="/account/support-inbox"><span aria-hidden="true">✉</span> Contact inbox</a></nav>
+
+      <a routerLink="/admin/reports" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▥</span> Reports &amp; Analytics</a>
+      <a routerLink="/admin/alerts" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">♧</span> Notifications &amp; alerts</a>
+      <a routerLink="/admin/supplier-performance" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">☆</span> Supplier performance</a>
+      <a routerLink="/admin/post-event-reports" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▥</span> Post-event analytics</a>
+      <a routerLink="/admin/contact-inbox" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">✉</span> Contact inbox</a>
+      <a routerLink="/admin/assistant" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">✦</span> AI assistant</a>
+    </nav>
+
     <a class="back-link" routerLink="/">Back to website <span aria-hidden="true">→</span></a>
   </aside>
   <div class="workspace">
-    <header class="topbar"><span>Platform administration</span><span class="admin-label">Administrator</span></header>
+    <header class="topbar"><span>Platform administration</span><div class="admin-actions"><details class="alerts-menu" #alertsMenu (keydown.escape)="alertsMenu.open = false; bell.focus()">
+      <summary #bell class="alerts-link" [attr.aria-label]="'Notifications, ' + monitoring.unreadCount() + ' unread'">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        @if (monitoring.unreadCount()) { <span class="alert-count" aria-hidden="true">{{ monitoring.unreadCount() }}</span> }
+      </summary>
+      <section class="alerts-preview" aria-label="Latest notifications">
+        <strong>Latest notifications</strong>
+        <ul>@for (alert of latestAlerts(); track alert.id) {
+          <li><a [routerLink]="alert.path" [queryParams]="alert.queryParams" (click)="alertsMenu.open = false">{{ alert.title }} @if (!monitoring.readIds().includes(alert.id)) { <small>New</small> } @if (alert.category === 'return' || alert.category === 'delivery') { <small class="return-due">{{ alert.detail }}</small> }</a></li>
+        } @empty { <li>{{ monitoring.loading() ? 'Loading notifications…' : monitoring.error() || 'No notifications yet.' }}</li> }</ul>
+        <a routerLink="/admin/alerts" (click)="alertsMenu.open = false">View all notifications →</a>
+      </section>
+    </details>
+    <details class="account-menu" #accountMenu (keydown.escape)="accountMenu.open = false; accountToggle.focus()">
+      <summary class="admin-label" #accountToggle>Administrator <span aria-hidden="true">▾</span></summary>
+      <div class="account-options">
+        <a routerLink="/admin/profile" (click)="accountMenu.open = false">My profile</a>
+        <button type="button" (click)="logout()" [disabled]="loggingOut()">{{ loggingOut() ? 'Logging out…' : 'Logout' }}</button>
+        @if (logoutError()) { <p class="error-text" role="alert">{{ logoutError() }}</p> }
+      </div>
+    </details></div></header>
     <main><router-outlet /></main>
     <footer>Munasaba · Platform administration</footer>
+    <app-ai-chat />
   </div>
 </div>

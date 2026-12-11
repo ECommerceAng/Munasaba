@@ -18,7 +18,7 @@
     }
   </section>
   <dialog #productDialog aria-labelledby="product-dialog-title" (cancel)="$event.preventDefault(); close()">
-    <header class="dialog-heading"><div><p class="eyebrow">PRODUCT REVIEW</p><h2 id="product-dialog-title">{{ mode() | titlecase }} product</h2></div><button class="btn btn-outline" type="button" (click)="close()" [disabled]="saving()">Close</button></header>
+    <header class="dialog-heading"><div><p class="eyebrow">PRODUCT REVIEW</p><h2 id="product-dialog-title">{{ mode() | titlecase }} product</h2></div><button class="btn btn-outline modal-close" type="button" (click)="close()" [disabled]="saving()" aria-label="Close dialog" title="Close"><span aria-hidden="true">×</span></button></header>
     @if (selected(); as product) {
       <h3>{{ product.name }}</h3><p class="muted">Product #{{ product.id }} · {{ offerLabel(product.offerType) }}</p>
       @if (mode() === 'view') {

@@ -1,0 +1,266 @@
+MUNASABA - REMAINING ADMIN LOGIC
+Reviewed: 9 December 2026
+Project: Angular + Firebase Authentication + MockAPI
+Branch: codex/admin-v2
+
+PURPOSE AND SCOPE
+=================
+This checklist records page-level gaps in the current admin implementation.
+It does not request a backend or authorize changes to other team members' code.
+It separates confirmed gaps, decisions needed for broader functionality, and
+optional improvements. Not every possible feature is a missing requirement.
+
+Existing admin pages:
+- Dashboard: /admin
+- Manage Users: /admin/users
+- Manage Companies: /admin/companies
+- Manage Products: /admin/products
+- Manage Services & Venues: /admin/services
+- Manage Categories: /admin/categories
+- Orders & Rentals: /admin/transactions
+- Manage Bookings: /admin/bookings
+
+Priority meanings:
+P1 = fix before depending on the complete administrative workflow.
+P2 = complete the agreed workflow or improve data consistency.
+OPTIONAL = additional capability; not part of the current agreed scope.
+DECISION = business rules must be agreed before implementation.
+
+1. MANAGE USERS
+===============
+Already implemented:
+- Customer profiles only: list/search/filter, view, create, edit name/phone,
+  activate/suspend, and delete the MockAPI profile.
+- Creation links the profile to a manually entered existing Firebase UID.
+
+Remaining logic:
+[DECISION] Determine whether Manage Users covers customers only or all roles.
+  Current filtering excludes equipment owners, service providers, and admins.
+  Full CRUD for every role is therefore NOT currently implemented.
+[P1 if expanded] Add role filtering and role-specific detail/action forms.
+[P1 if expanded] Prevent an admin from deleting, suspending, or demoting their
+  own account or removing the last active admin.
+[P1 if expanded] Define permitted role changes. Block a supplier-to-customer
+  change when company ownership or related business records would be invalid.
+[P1] Check orders, rentals, bookings, events, and company ownership before
+  deleting a user. Current deletion sends DELETE without dependency checks.
+  Agree whether referenced accounts must be retained or suspended instead.
+[P1] Make suspended account status consistently affect allowed app actions.
+  Updating a profile status currently does not disable Firebase sign-in.
+  Integration with shared authentication/consumer flows needs team coordination.
+[P2] Confirm that a supplied Firebase UID actually belongs to the intended
+  sign-in account. Current form validation cannot verify another user's UID
+  and email pairing through the existing client authentication flow.
+[P2] Define supplier approval/rejection rules if suppliers are added to this page.
+[P2] Recheck duplicate profile identity against fresh data before creation.
+  Current duplicate email/UID checks use the list loaded when the page opened.
+[OPTIONAL] Add an admin-triggered password reset using the existing reset flow.
+
+Credential limits, not ordinary profile CRUD:
+- Current admin forms do not create/delete another person's Firebase account.
+- Editing a MockAPI email would not change that person's Firebase login email.
+- Do not imply that profile deletion, suspension, or email edits perform these
+  authentication operations.
+
+2. MANAGE COMPANIES
+==================
+Already implemented:
+- Company profile creation, viewing, editing, deletion, approval, suspension.
+- Owner ID is checked against an existing supplier role when saving a profile.
+
+Remaining logic:
+[P1] Connect company approval with the seller access rules. Company status is
+  updated separately, while the current seller guard checks the owner's USER
+  role/status. An approved company can still have an owner blocked as pending.
+[P1] Define company suspension effects. Decide what happens to new listings and
+  new transactions, while preserving existing orders/bookings and their history.
+  Do not automatically change an owner's personal account without agreed rules.
+[P1] Block company deletion when products, services, orders, rentals, or bookings
+  still reference it. Current company deletion has no such dependency check.
+[P1] Define ownership transfer rules before allowing ownerId changes for a
+  company with existing business records. Confirm owner eligibility/status.
+[P2] Add rejection with a required reason. The model includes rejectionReason,
+  but current review actions expose approval and suspension only.
+[P2] Define the allowed status transitions and required review information.
+  Record review/suspension reasons rather than only overwriting status.
+[DECISION] Decide whether one supplier can own multiple companies. There is no
+  uniqueness rule for company ownerId in the current admin form.
+[P2] Define required documents and checks before approving a company. The page
+  can display submitted documents, but does not enforce a review checklist.
+
+3. MANAGE PRODUCTS
+==================
+Already implemented:
+- View/edit/delete, search, sale/rent filters, stock and pricing validation.
+- Confirmed deletion rechecks orders, rentals, and recorded sold quantity.
+- Referenced products cannot be deleted; failed checks also block deletion.
+
+Remaining logic:
+[P1] Replace unrestricted status selection with agreed moderation transitions.
+  Define which transitions represent approval, rejection, and deactivation.
+  Do not confuse editing a listing with approving it.
+[P2] Add required rejection/deactivation reasons and review history.
+[P2] Validate owner/company eligibility before approval or activation.
+[P2] Re-read current stock and sales information before saving quantity edits.
+  The current minimum-stock check uses the product loaded in the page.
+[DECISION] Define whether booked/reserved rental quantities constrain total
+  stock edits. The current edit form does not calculate rental commitments.
+[DECISION] Define whether price changes affect only future transactions. Keep
+  existing order/rental item snapshots unchanged.
+[OPTIONAL] Add image, specification, rental-term, and category reassignment tools
+  only if admins should own those edits. Current editing intentionally covers
+  selected fields; operational product creation remains outside this page.
+
+4. MANAGE SERVICES & VENUES
+==========================
+Already implemented:
+- View/edit/delete, service/venue filters, status/pricing/location/guest fields.
+- Deletion rechecks bookings and blocks referenced or unverifiable listings.
+- Catering is outside this page's scope.
+
+Remaining logic:
+[P1] Define approval/rejection/deactivation transitions and required reasons.
+[P2] Check the company/owner's eligibility before activating a listing.
+[P2] Define how capacity changes interact with existing bookings. Current form
+  checks minimumGuests <= capacity, but not confirmed bookings' guest counts.
+[P2] Define price/package changes for future bookings while preserving previous
+  bookings' package snapshots and agreed prices.
+[P2] Record moderation reasons and previous/new statuses.
+[DATA] Booking serviceId fields currently include invalid MockAPI placeholder
+  data. This makes reliable usage verification impossible for some records.
+  Keep deletion blocked until the source data is corrected by its owner.
+[OPTIONAL] Package, amenity, schedule, image, and availability editing requires
+  an explicit scope decision; it is not automatically part of admin moderation.
+
+5. MANAGE CATEGORIES
+===================
+Already implemented:
+- Create/edit/delete product and service categories, active flag, sorting,
+  Arabic name, unique-slug checks against loaded data, search and filters.
+- Deletion checks current products, services, child categories, orders/rentals,
+  and category snapshots when supplied. Failed verification blocks deletion.
+- Existing category type is preserved during edits.
+
+Remaining logic:
+[P2] Recheck slug uniqueness against fresh categories before saving.
+[DECISION] Define effects of deactivating a category containing active listings.
+  Agree how other features will handle browsing and new listing assignments.
+[DECISION] Decide whether admins manage only product/service categories or also
+  venue/catering types. Other types are currently outside this page's scope.
+[OPTIONAL] Parent/subcategory creation and reassignment. New categories are
+  currently root categories; existing parent links are preserved during edits.
+  Any hierarchy editor must prevent cycles and invalid cross-type parents.
+[OPTIONAL] Define how to retire a used category and reassign its listings without
+  rewriting historical transaction snapshots.
+[LIMIT] If an external feature moves/deletes a product and historical orders
+  contain no original category snapshot, its former category may be unknowable.
+  Do not claim complete historical reconstruction from the current catalog.
+
+6. ORDERS & RENTALS MONITORING
+============================
+Already implemented:
+- Read-only GET requests, type/status/payment filters, search, pagination,
+  current-detail lookup, financial fields, items, and process history.
+- Partial source failures remain distinguishable from empty data.
+
+Remaining monitoring logic:
+[P2] Add date-range filters and consistent date-only versus timestamp display.
+[P2] Resolve customer/company names for easier review while retaining IDs and
+  historical item snapshots. Missing linked records must remain understandable.
+[P2] Identify and display incomplete or inconsistent process data: e.g. returned
+  rentals without a return date, or delivery recorded without matching history.
+[DECISION] Agree overdue rental rules, expected return time, and timezone before
+  adding overdue alerts. Do not guess allowed statuses or financial penalties.
+[OPTIONAL] CSV export, printable detail views, and additional reconciliation
+  summaries if monitoring requirements include them.
+
+Not missing: editing/deleting orders, refunds, payment capture, rental returns,
+or changing process statuses. These actions were explicitly excluded by the user.
+
+7. BOOKINGS MONITORING
+=====================
+Already implemented:
+- Read-only venue/service booking monitoring, listing lookup, type/status/payment
+  filters, search, pagination, details, and process history.
+- Invalid fields display as Unavailable; unclassified bookings stay visible.
+- Known catering bookings are outside this page's scope.
+
+Remaining monitoring logic:
+[DATA/P1] Correct invalid serviceId, bookingNumber, bookingDate, status, payment,
+  and related source fields. The monitor should not silently fabricate values.
+  Source correction belongs to the owning feature/team.
+[P2] Add booking-date ranges and upcoming/past grouping using agreed timezone
+  and cancellation/completion rules.
+[P2] Resolve customer/company names and distinguish missing listings from failed
+  lookup requests and invalid reference IDs.
+[P2] Validate displayed process history and mark missing timestamps clearly.
+[OPTIONAL] Read-only conflict warnings for overlapping venue bookings, after
+  agreeing which statuses reserve a slot and which resources are exclusive.
+[OPTIONAL] Export or print filtered booking records.
+
+Not missing: booking approval, cancellation, rescheduling, deletion, or payment
+changes. These workflows were explicitly excluded from the admin monitor.
+
+8. DASHBOARD AND REPORTS
+========================
+Already implemented:
+- Record counts, order-status distribution, service-type distribution, recent
+  orders, and companies awaiting approval.
+
+Remaining logic:
+[P2] Define date ranges and metrics before adding growth/trend comparisons.
+[P2] Add navigation from dashboard counts and review queues to the relevant
+  filtered management pages.
+[DATA] Booking summary statistics were deliberately deferred while booking
+  data was invalid. Reconsider them only after the data is reliable.
+[OPTIONAL] Platform reports, downloadable reports, and financial summaries.
+  First define currency, completed/paid status rules, refunds, commissions,
+  and deposits. totalPrice alone is not platform revenue or profit.
+
+9. CROSS-PAGE ADMIN LOGIC
+========================
+[P1] Define consistent lifecycle rules across user, company, and listing states.
+  Avoid contradictory outcomes such as active listings for a suspended company
+  or an approved company whose eligible owner still cannot access the seller area.
+[P2] Add an audit trail: acting admin ID, action, target, previous/new values,
+  reason, and timestamp. Choose supported persistence before implementing it.
+  No dedicated audit resource is currently configured in this project.
+[P2] Add in-app notifications for review decisions and suspension where required.
+  An existing notifications resource is configured, but these workflows do not
+  currently write decision notifications. Prevent duplicate notifications on retry.
+[P2] Add unsaved-change warnings when closing forms or leaving a page.
+[P2] Re-read edited records and warn when another admin has changed them.
+  A normal MockAPI PUT does not provide an atomic concurrency guarantee.
+[P2] Reconcile page data after an uncertain timeout before retrying create/delete.
+  A timeout can occur after MockAPI has already applied an operation.
+[P2] Make stale-data and retry guidance consistent without reintroducing the
+  Refresh buttons that the user explicitly asked to remove.
+[P2] Apply shared validation rules for IDs, status values, numeric fields, and
+  source responses within admin code; preserve unrelated operational fields.
+[OPTIONAL] Larger-data pagination/filtering through verified API capabilities.
+  Current management pages generally load full lists and paginate in Angular.
+
+10. ANGULAR/MOCKAPI LIMITS AND TEAM BOUNDARIES
+===========================================
+- This checklist does not propose adding a backend to this project.
+- Angular route checks and pre-delete reads provide application behavior, not
+  an unbypassable security or atomic transaction guarantee.
+- Current protected deletion is useful, but simultaneous remote requests cannot
+  be locked together by a read-then-delete sequence in Angular alone.
+- Coordinate shared account/access rules with the responsible team rather than
+  editing public, seller, authentication, or other feature files without approval.
+- Preserve the existing structure. Put admin-only changes in features/admin and
+  admin shell changes in layouts/admin-layout. Do not create new folders.
+- Firebase credential limitations are separate from missing MockAPI profile CRUD.
+- Do not add create/edit/delete controls to the read-only transaction monitors.
+- No operational data or application behavior was changed to write this document.
+
+SUGGESTED IMPLEMENTATION ORDER
+==============================
+1. Decide all-user scope and the allowed role/status transitions.
+2. Protect user/company deletion and ownership/role changes.
+3. Align company approval/suspension with the agreed account access rules.
+4. Add rejection reasons, moderation history, and decision notifications.
+5. Correct source data through the responsible team; retain safe failure states.
+6. Improve monitoring/date filters and define dashboard/report metrics.
+7. Add optional capabilities only after their scope is agreed.

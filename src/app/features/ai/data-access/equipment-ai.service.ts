@@ -488,6 +488,72 @@ export class EquipmentAiService {
       throw new Error('The account changed. Please try again.');
   }
 
+  /** Price, deposit and stock of one product for a quantity (rentals need the dates). Also used by the event designer. */
+  async offer(
+    product: Product,
+    quantity: number,
+    input: Pick<EquipmentAiInput, 'startDate' | 'endDate'>,
+  ): Promise<EquipmentOffer> {
+    let rate = Number(product.salePrice);
+    let deposit = 0;
+    let total = rate * quantity + Number(product.deliveryFee || 0);
+    let available: number | null = product.stockVerified === false ? null : product.quantity;
+    if (product.offerType === 'rent') {
+      rate = Number(product.dailyRentalPrice);
+      if (
+        !input.startDate ||
+        !input.endDate ||
+        input.startDate < new Date().toLocaleDateString('en-CA')
+      )
+        return {
+          product,
+          quantity,
+          unitPrice: rate,
+          total: 0,
+          delivery: Number(product.deliveryFee || 0),
+          deposit: 0,
+          available: null,
+          reason: 'Choose dates to verify rental availability and total.',
+          sufficient: false,
+        };
+      const [rental, reservations] = await Promise.all([
+        firstValueFrom(this.rentals.loadProduct(product.id!)),
+        firstValueFrom(this.rentals.loadReservations()),
+      ]);
+      const quote =
+        rental &&
+        calculateRentalQuote(
+          rental,
+          reservations,
+          { startDate: input.startDate, endDate: input.endDate },
+          quantity,
+        );
+      total = quote?.total || 0;
+      deposit = quote?.deposit || 0;
+      available = quote?.available ?? 0;
+    }
+    if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(total)) {
+      rate = 0;
+      total = 0;
+    }
+    return {
+      product,
+      quantity,
+      unitPrice: rate,
+      total: Math.round(total * 1000) / 1000,
+      deposit,
+      delivery: Number(product.deliveryFee || 0),
+      available,
+      reason: '',
+      sufficient:
+        available !== null &&
+        available >= quantity &&
+        Number.isFinite(rate) &&
+        rate > 0 &&
+        total > 0,
+    };
+  }
+
   private async buildOffers(
     candidates: { product: Product; quantity: number; need?: string; reason?: string }[],
     input: EquipmentAiInput,

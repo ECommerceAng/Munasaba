@@ -25,3 +25,28 @@ describe('validateBudgetPlan', () => {
     expect(() => validateBudgetPlan('nonsense', 1000)).toThrow();
   });
 });
+
+describe('validateBudgetPlan extras', () => {
+  it('keeps a positive minimum and complete alternatives only', () => {
+    const r = validateBudgetPlan(
+      {
+        plan: { venue: 1 },
+        minimumNeeded: '4200',
+        alternatives: [
+          { item: 'Chairs', instead: 'Rent instead of buying', savesJod: 300 },
+          { item: 'Cake', instead: '' },
+          { item: 'Lights', instead: 'LED kit rental', savesJod: -50 },
+        ],
+      },
+      1000,
+    );
+    expect(r.minimumNeeded).toBe(4200);
+    expect(r.alternatives).toEqual([
+      { item: 'Chairs', instead: 'Rent instead of buying', savesJod: 300 },
+      { item: 'Lights', instead: 'LED kit rental', savesJod: 0 },
+    ]);
+    expect(
+      validateBudgetPlan({ plan: { venue: 1 }, minimumNeeded: 'lots' }, 10).minimumNeeded,
+    ).toBeNull();
+  });
+});

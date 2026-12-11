@@ -49,7 +49,7 @@ export interface Company {
   coverImage: string;
   email: string;
   phone: string;
-  location: { city?: string; address?: string };
+  location: { city?: string; address?: string; [key: string]: unknown };
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   documents: unknown[];
   gallery: string[]; // image URLs

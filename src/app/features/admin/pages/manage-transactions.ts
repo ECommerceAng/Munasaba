@@ -1,5 +1,9 @@
-import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { completedReport, isCompleted } from '../data-access/admin-completed-report';
+import { downloadReportPdf } from '../data-access/admin-report-pdf';
+import { formatAdminDetail } from '../components/admin-detail-format';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AdminTransactionsService, MonitorTransaction, TransactionData } from '../data-access/admin-transactions.service';
 
 @Component({
@@ -10,6 +14,9 @@ export class ManageTransactions implements OnInit {
   @ViewChild('transactionDialog') private dialog?: ElementRef<HTMLDialogElement>;
   private readonly api = inject(AdminTransactionsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly router = inject(Router, { optional: true });
   private detailRequest = 0;
   readonly data = signal<TransactionData | null>(null);
   readonly loading = signal(false);
@@ -48,6 +55,18 @@ export class ManageTransactions implements OnInit {
   })));
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const kind = params.get('kind');
+      this.filterKind(kind === 'order' || kind === 'rental' ? kind : '');
+      this.filterStatus(params.get('status') ?? '');
+      if (kind !== 'rental' && kind !== 'order') return;
+      const parameter = kind === 'rental' ? 'rentalId' : 'orderId';
+      const transactionId = params.get(parameter);
+      if (transactionId) afterNextRender(() => {
+        const current = this.route.snapshot.queryParamMap;
+        if (current.get('kind') === kind && current.get(parameter) === transactionId) this.openDetails(kind, transactionId, null);
+      }, { injector: this.injector });
+    });
     this.loading.set(true);
     this.api.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => { this.data.set(data); this.loading.set(false); });
   }
@@ -57,17 +76,47 @@ export class ManageTransactions implements OnInit {
   filterPayment(value: string): void { this.payment.set(value); this.page.set(1); }
 
   view(transaction: MonitorTransaction): void {
+    this.openDetails(transaction.kind, transaction.id, transaction);
+  }
+
+  private openDetails(kind: MonitorTransaction['kind'], id: string, transaction: MonitorTransaction | null): void {
+    this.reportError.set('');
     const request = ++this.detailRequest;
     this.selected.set(transaction); this.detailLoading.set(true); this.detailError.set('');
     if (!this.dialog?.nativeElement.open) this.dialog?.nativeElement.showModal?.();
-    this.api.get(transaction.kind, transaction.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.get(kind, id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (fresh) => { if (request === this.detailRequest) { this.selected.set(fresh); this.detailLoading.set(false); } },
       error: () => { if (request === this.detailRequest) {
-        this.detailLoading.set(false); this.detailError.set('Latest details could not be loaded. Showing the previously loaded record. Reload the page for current information.');
+        this.detailLoading.set(false); this.detailError.set(transaction ? 'Latest details could not be loaded. Showing the previously loaded record. Reload the page for current information.' : 'Transaction details could not be loaded.');
       } },
     });
   }
-  close(): void { ++this.detailRequest; this.dialog?.nativeElement.close?.(); this.selected.set(null); this.detailLoading.set(false); }
+  readonly exporting = signal(false);
+  readonly reportError = signal('');
+  get canExportReport(): boolean {
+    const selected = this.selected();
+    return !!selected && isCompleted(selected.status) && !this.detailLoading() && !this.detailError();
+  }
+  async exportCompleted(): Promise<void> {
+    const selected = this.selected();
+    if (!selected || !this.canExportReport || this.exporting()) return;
+    this.exporting.set(true); this.reportError.set('');
+    try {
+      const title = (selected.kind === 'order' ? 'Purchase order ' : 'Rental transaction ') + selected.number;
+      await downloadReportPdf(completedReport(title, selected.status, { ...selected.record, transactionType: selected.kind }), 'Finalized record', new Date().toLocaleString('en-GB'));
+    } catch { this.reportError.set('The PDF could not be downloaded. Please try again.'); }
+    finally { this.exporting.set(false); }
+  }
+  close(): void {
+    ++this.detailRequest;
+    this.dialog?.nativeElement.close?.();
+    this.selected.set(null);
+    this.detailLoading.set(false);
+    const params = this.route.snapshot?.queryParamMap;
+    if (params?.has('rentalId') || params?.has('orderId')) {
+      void this.router?.navigate([], { relativeTo: this.route, queryParams: { rentalId: null, orderId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
   rows(value: unknown): Record<string, unknown>[] {
     return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item)) : [];
   }
@@ -77,7 +126,7 @@ export class ManageTransactions implements OnInit {
   text(value: unknown): string {
     if (value === null || value === undefined || value === '' || /invalid faker method/i.test(String(value))) return 'Unavailable';
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+    return typeof value === 'object' ? formatAdminDetail(value) : String(value);
   }
   money(value: unknown): string {
     if (value === null || value === undefined || value === '' || !['string', 'number'].includes(typeof value)) return 'Unavailable';

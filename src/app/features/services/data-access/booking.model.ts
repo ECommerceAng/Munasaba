@@ -24,7 +24,7 @@ export interface CreateBookingInput {
 export interface Booking {
   id: string;
   serviceId: string;
-  bookingType: OfferingKind;
+  bookingType: OfferingKind | 'package';
   offeringTitle: string;
   companyId: string;
   companyName: string;
@@ -36,6 +36,7 @@ export interface Booking {
   location: string;
   packageId?: string;
   packageName?: string;
+  packageComponents?: string[];
   userId: string;
   eventId?: string | null;
   specialRequirements: string;

@@ -109,6 +109,7 @@ export class Navbar {
       if(!this.approvedSupplier())return [{key:'nav.myCompany',path:'/seller/company'},{key:'nav.accountStatus',path:'/account/status'},...common];
       return [
         {key:'Dashboard',path:'/seller/home'},
+        {key:'AI assistant',path:'/ai/assistant'},
         {key:'Financial reports',path:'/seller/reports'},
         ...(this.auth.canManageEquipment()?[{key:'Price requests',path:'/seller/quotes'},{key:'Rental contracts',path:'/seller/contracts'},{key:'AI seller tools',path:'/ai/seller-assistant'}]:[{key:'Service availability',path:'/seller/service-availability'}]),
         {key:'Packages',path:'/seller/packages'},
@@ -127,6 +128,7 @@ export class Navbar {
       {key:'RFQs & bidding',path:'/shop/rfqs'},
       {key:'Rental contracts',path:'/account/contracts'},
       {key:'AI equipment tools',path:'/ai/equipment'},
+      {key:'AI assistant',path:'/ai/assistant'},
       { key: 'nav.myBookings', path: '/services/my-bookings' },
       { key: 'nav.myRentals', path: '/rentals/my' },
       { key: 'nav.wishlist', path: '/marketplace/wishlist' },

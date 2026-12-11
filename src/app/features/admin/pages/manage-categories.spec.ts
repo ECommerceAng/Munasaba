@@ -19,10 +19,19 @@ describe('ManageCategories', () => {
   function create() {
     const fixture = TestBed.createComponent(ManageCategories); fixture.detectChanges(); return fixture;
   }
+  it('opens a read-only category popup from View without allowing writes', () => {
+    const fixture = create(); const page = fixture.componentInstance;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn();
+    fixture.nativeElement.querySelector('[aria-label="View Furniture"]').click(); fixture.detectChanges();
+    expect(dialog.showModal).toHaveBeenCalledOnce(); expect(page.mode()).toBe('view');
+    expect(dialog.querySelector('form')).toBeNull(); expect(dialog.textContent).toContain('Event furniture');
+    page.save(); expect(api.update).not.toHaveBeenCalled(); expect(api.create).not.toHaveBeenCalled();
+  });
 
-  it('filters product and service categories while excluding other workflows', () => {
+  it('shows all category types and retains search and status filters', () => {
     const page = create().componentInstance;
-    expect(page.managed().length).toBe(2);
+    expect(page.managed().length).toBe(3);
     page.filterType('product'); page.search('FURNITURE'); expect(page.filtered().length).toBe(1);
     page.filterActive('inactive'); expect(page.filtered()).toEqual([]);
   });
@@ -41,13 +50,24 @@ describe('ManageCategories', () => {
     expect(page.categories().length).toBe(4);
   });
 
-  it('edits details while preserving category type and unrelated metadata', () => {
+  it('edits category type while preserving unrelated metadata', () => {
     const page = create().componentInstance;
     page.open('edit', category); page.form.patchValue({ name: 'Updated Furniture', isActive: false, type: 'service' });
     api.update.mockReturnValue(of({ ...category, name: 'Updated Furniture', isActive: false })); page.save();
-    expect(api.update).toHaveBeenCalledWith('1', expect.objectContaining({ name: 'Updated Furniture', type: 'product', isActive: false }));
+    expect(api.update).toHaveBeenCalledWith('1', expect.objectContaining({ name: 'Updated Furniture', type: 'service', isActive: false }));
     expect(api.update.mock.calls[0][1]).not.toHaveProperty('parentId');
     expect(api.update.mock.calls[0][1]).not.toHaveProperty('createdAt');
+  });
+  it('keeps unknown types visible and allows correction to venue or catering', () => {
+    const page = create().componentInstance;
+    const unknown = { ...category, id: '9', type: 'type 9', slug: 'unknown' };
+    page.categories.update(rows => [...rows, unknown, { ...category, id: '10', type: 'venue', slug: 'venues' }]);
+    page.filterType('__unknown__'); expect(page.filtered()).toEqual([unknown]);
+    page.filterType('venue'); expect(page.filtered()).toHaveLength(1);
+    page.open('edit', unknown); page.form.patchValue({ type: 'catering' });
+    api.update.mockReturnValue(of({ ...unknown, type: 'catering' })); page.save();
+    expect(api.update).toHaveBeenCalledWith('9', expect.objectContaining({ type: 'catering' }));
+    expect(page.categories().find(row => row.id === '9')!.type).toBe('catering');
   });
 
   it('requires confirmation, retains an ordered category, and blocks duplicate submissions', () => {

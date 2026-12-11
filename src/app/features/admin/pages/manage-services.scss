@@ -38,3 +38,18 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 700px) { .summary { grid-template-columns: repeat(2, 1fr); } .filters { grid-template-columns: 1fr; } }
 @media (max-width: 450px) { .edit-fields, dl { grid-template-columns: 1fr; } .panel { padding: 1rem; } }
+
+.modal-close { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; padding: 0; border-color: transparent; background: transparent; color: var(--color-muted); font-size: 1.7rem; line-height: 1; }
+.modal-close:hover { background: var(--color-surface); color: var(--color-primary); }
+dialog header.heading { flex-direction: row; align-items: flex-start; }
+
+/* Readable detail groups, including nested API values and long references. */
+dialog > h3 { overflow-wrap: anywhere; font-size: 1.05rem; }
+dialog > dl { gap: .75rem; }
+dialog > dl > div { min-width: 0; padding: .85rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+dialog dd { white-space: pre-line; line-height: 1.65; font-size: .9rem; }
+dialog dt { font-weight: 600; }
+dialog .dialog-heading { position: sticky; top: -1.5rem; z-index: 1; padding-block: .75rem; background: var(--color-bg); border-bottom: 1px solid var(--color-border); align-items: flex-start; }
+dialog .dialog-heading > div { min-width: 0; }
+dialog .dialog-heading .eyebrow { font-size: .7rem; }
+@media (max-width: 600px) { dialog > dl { grid-template-columns: 1fr; } }

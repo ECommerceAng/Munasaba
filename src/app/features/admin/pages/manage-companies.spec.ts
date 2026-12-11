@@ -37,7 +37,10 @@ describe('ManageCompanies', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Amman');
     expect(fixture.nativeElement.textContent).toContain('No documents submitted.');
-    expect(fixture.nativeElement.textContent).toContain('Approve company');
+    const details = fixture.nativeElement.querySelector('.detail-dialog') as HTMLDialogElement;
+    expect(details.textContent).not.toContain('Approve company');
+    expect(details.textContent).not.toContain('Edit company');
+    expect(details.querySelector('.delete-area')).toBeNull();
   });
 
   it('waits for approval to succeed and prevents duplicate requests', () => {
@@ -100,7 +103,8 @@ describe('ManageCompanies', () => {
     page.save();
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending', documents: [], gallery: [], ownerId: '5' }));
     expect(page.companies().length).toBe(2);
-    page.review({ ...company, location: { city: 'Amman', lat: 31 } });
+    const locationWithCoordinates = { city: 'Amman', lat: 31 };
+    page.review({ ...company, location: locationWithCoordinates });
     page.edit();
     page.form.patchValue({ businessType: 'Equipment', email: 'office@example.com', city: 'Irbid' });
     api.update.mockImplementation((id, changes) => of({ ...company, ...changes, id }));
@@ -132,27 +136,26 @@ describe('ManageCompanies', () => {
     expect(page.selected()).toBeNull();
   });
 
-  it('opens company create and edit popups and provides separate row actions', () => {
+  it('hides company creation and retains edit, view and delete actions', () => {
     const fixture = create();
     const page = fixture.componentInstance;
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     dialog.showModal = vi.fn(); dialog.close = vi.fn();
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
     expect(buttons.some((button) => button.textContent?.trim() === 'Refresh')).toBe(false);
-    buttons.find((button) => button.textContent?.includes('Add company'))!.click();
-    expect(dialog.showModal).toHaveBeenCalled();
-    expect(page.creating()).toBe(true);
-    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(buttons.some((button) => button.textContent?.includes('Add company'))).toBe(false);
     expect(page.creating()).toBe(false);
     fixture.nativeElement.querySelector('[aria-label="Edit Occasion Supplies"]').click();
     fixture.detectChanges();
+    expect(dialog.showModal).toHaveBeenCalled();
     expect(page.editing()).toBe(true);
     expect(page.form.controls.name.value).toBe(company.name);
     page.cancelEditor();
     fixture.nativeElement.querySelector('[aria-label="View Occasion Supplies"]').click();
     expect(page.editing()).toBe(false);
-    fixture.nativeElement.querySelector('[aria-label="Delete Occasion Supplies"]').click();
-    expect(page.deleting()).toBe(true);
+    expect(fixture.nativeElement.querySelector('[aria-label="Delete Occasion Supplies"]')).toBeNull();
+    page.review(company, 'edit'); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.editor').textContent).toContain('Suspend company');
     expect(api.remove).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
+import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
 import { RfqsApiService } from '@core/api/rfqs-api.service';
 import { ProductRfq } from '@core/models/rfq.model';
-import { Component, inject, OnInit, signal, computed, DestroyRef } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, DestroyRef, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { combineLatest, firstValueFrom } from 'rxjs';
@@ -15,6 +16,7 @@ import { calculateRentalQuote, RentalProduct, StockReservation } from '../../ren
 
 @Component({ selector: 'app-shop-page', standalone: false, templateUrl: './shop-page.html' })
 export class ShopPage implements OnInit {
+  @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   readonly auth = inject(AuthService);
   readonly cart = inject(CartService);
   private api = inject(OrdersApiService);
@@ -225,9 +227,11 @@ export class ShopPage implements OnInit {
   async pay(order: SalesOrder) {
     if (!this.paymentAccepted) return;
     await this.action(async () => {
+      await this.paymentDialog.open(order.totalPrice, async () => {
       const saved = await this.api.pay(order.id);
       this.replace(saved);
       await this.router.navigate(['/shop/orders', saved.id]);
+      });
     });
   }
   async requestQuote() {

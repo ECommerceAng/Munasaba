@@ -38,7 +38,7 @@
           }
           <div>
             <dt>{{ 'Rental agreement' | rentalTranslate }}</dt>
-            <dd>{{ (rental.contract.accepted ? 'Accepted · {version}' : 'Acceptance not recorded') | rentalTranslate:{version: rental.contract.termsVersion} }}</dd>
+            <dd>{{ rental.contract.status === 'rejected' ? ('Agreement rejected' | rentalTranslate) : rental.contract.companySignature ? ('Signed by both parties' | rentalTranslate) : rental.contract.customerSignature ? ('Waiting for company review and signature.' | rentalTranslate) : ('Waiting for customer signature.' | rentalTranslate) }}</dd>
           </div>
           <div class="total"><dt>{{ (rental.rentalStatus === 'returned' ? 'Total before deposit settlement' : 'Total including deposit') | rentalTranslate }}</dt><dd>{{ rental.totalPrice | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
         </dl>
@@ -47,7 +47,7 @@
         }
       }
       @if (rental.rentalStatus === 'pending') {
-        <p>{{ 'Demo payment becomes available after company approval.' | rentalTranslate }}</p>
+        <p>{{ 'Demo payment becomes available after both parties sign the agreement.' | rentalTranslate }}</p>
       } @else if (payment.action || payment.initialPaid) {
         <dl>
           <div><dt>{{ 'Paid in demo' | rentalTranslate }}</dt><dd>{{ payment.paid | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
@@ -79,6 +79,34 @@
         <button type="button" [disabled]="paying()" (click)="refresh()">{{ 'Refresh request status' | rentalTranslate }}</button>
         <a class="action" routerLink="/rentals/my" queryParamsHandling="preserve">{{ 'View my rentals' | rentalTranslate }}</a>
       </div>
+      <app-rental-agreement-document [rental]="rental" />
+      @if (rental.rentalStatus === 'pending' && !rental.contract.customerSignature) {
+        <section class="agreement-signing">
+          <h2>{{ 'Sign the rental agreement' | rentalTranslate }}</h2>
+          <p>{{ 'Read the agreement above. Confirm the terms, draw your signature, and submit it to the company for review.' | rentalTranslate }}</p>
+          <label class="checkbox-option">
+            <input #agreeCurrent type="checkbox" [checked]="acceptedCurrentTerms()" [disabled]="savingAgreement()" (change)="acceptedCurrentTerms.set(agreeCurrent.checked)" />
+            {{ 'I agree to the displayed rental terms.' | rentalTranslate }}
+          </label>
+          <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
+          @if (agreementError()) { <p class="unavailable" role="alert">{{ agreementError() | rentalTranslate }}</p> }
+          <button class="primary" type="button" [disabled]="savingAgreement() || !acceptedCurrentTerms() || !customerSignature()" (click)="signAgreement(rental)">
+            {{ (savingAgreement() ? 'Saving signature…' : 'Sign and send to company') | rentalTranslate }}
+          </button>
+        </section>
+      }
+      @if (rental.conditionBefore.condition; as before) {
+        <section class="agreement-signing"><h2>{{ 'Condition at delivery' | rentalTranslate }}</h2>
+          <p>{{ before | rentalTranslate }} · {{ rental.conditionBefore.recordedAt }}</p>
+          @if (rental.conditionBefore.notes) { <p>{{ rental.conditionBefore.notes }}</p> }
+        </section>
+      }
+      @if (rental.conditionAfter.condition; as after) {
+        <section class="agreement-signing"><h2>{{ 'Condition on return' | rentalTranslate }}</h2>
+          <p>{{ after | rentalTranslate }} · {{ rental.conditionAfter.recordedAt }}</p>
+          @if (rental.conditionAfter.notes) { <p>{{ rental.conditionAfter.notes }}</p> }
+        </section>
+      }
     </section>
   } @else {
     @for (rental of orders(); track rental.id) {
@@ -93,3 +121,4 @@
     }
   }
 </main>
+<app-sandbox-payment-dialog />

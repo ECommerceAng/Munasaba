@@ -20,6 +20,8 @@
         <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
         <a *ngIf="own" class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
         <a *ngIf="own" class="btn" [routerLink]="['/events', e.id, 'requirements']">Requirements</a>
+        <a *ngIf="own" class="btn" routerLink="/ai/room-scanner" [queryParams]="{ eventId: e.id }">📷 Room Scanner</a>
+        <a *ngIf="own" class="btn" routerLink="/ai/designer" [queryParams]="{ eventId: e.id }">✨ AI Designer</a>
       </div>
     </div>
 
@@ -47,6 +49,36 @@
         <div class="progress"><div [style.width.%]="progress()"></div></div>
       </div>
     </div>
+
+    @if (dashboard(); as d) {
+      <div class="card section">
+        <h2>{{ 'Event dashboard' | translate }}</h2>
+        <div class="stats">
+          <div><span class="muted">{{ 'Days until the event' | translate }}</span><strong>{{ d.daysLeft === null ? '—' : d.daysLeft < 0 ? ((e.endDate >= today ? 'In progress' : 'Past') | translate) : d.daysLeft }}</strong></div>
+          <div><span class="muted">{{ 'Tasks done' | translate }}</span><strong>{{ d.tasksDone }} / {{ d.tasksTotal }}</strong><small *ngIf="d.overdue" class="error-text">{{ d.overdue }} {{ 'overdue' | translate }}</small></div>
+          <div><span class="muted">{{ 'Active supplier requests' | translate }}</span><strong>{{ d.suppliers }}</strong></div>
+          <div><span class="muted">{{ 'Schedule items' | translate }}</span><strong>{{ d.scheduleItems }}</strong></div>
+          <div><span class="muted">{{ 'Budget paid' | translate }}</span><strong>{{ d.paidPercent }}%</strong><div class="progress"><div [style.width.%]="d.paidPercent > 100 ? 100 : d.paidPercent"></div></div></div>
+          <div><span class="muted">{{ 'Team members' | translate }}</span><strong>{{ d.teamSize }}</strong></div>
+        </div>
+        <div class="actions" *ngIf="own">
+          <span class="muted">{{ 'AI planning' | translate }}:</span>
+          <a *ngFor="let t of aiTools" class="btn btn-outline" [routerLink]="'/ai/' + t.path" [queryParams]="{ eventId: e.id }">{{ t.label | translate }}</a>
+        </div>
+        @if (savedRisks().length) {
+          <h3>{{ 'Risks and backup plans' | translate }}</h3>
+          <ul>
+            <li *ngFor="let r of savedRisks()"><strong>{{ r.title }}</strong><span *ngIf="r.backup"> — {{ 'Backup' | translate }}: {{ r.backup }}</span></li>
+          </ul>
+        }
+        @if (greenActions().length) {
+          <h3>{{ 'Sustainability plan' | translate }}</h3>
+          <ul>
+            <li *ngFor="let a of greenActions()">{{ a.action }}</li>
+          </ul>
+        }
+      </div>
+    }
 
     @if (e.description) {
       <div class="card section">
@@ -94,6 +126,17 @@
       </div>
 
       <form class="form-grid" *ngIf="own||access==='finance'" #budgetForm="ngForm" (ngSubmit)="addBudget()"><label>{{ 'Budget category' | translate }}<input name="budgetCategory" [(ngModel)]="budgetCategory" required maxlength="80"></label><label>{{ 'Planned amount' | translate }}<input name="budgetAmount" type="number" min="0" step="0.001" [(ngModel)]="budgetAmount" required></label><button class="button button-light" [disabled]="working()||budgetForm.invalid">{{ 'Save budget item' | translate }}</button></form>
+      <label class="budget-needs"
+        >{{ 'What do you need? (optional, for the AI)' | translate }}
+        <input
+          name="budgetNeeds"
+          [(ngModel)]="budgetNeeds"
+          maxlength="500"
+          placeholder="Buffet dinner, DJ, stage, photographer"
+      /></label>
+      @for (a of budgetAlerts(); track a) {
+        <p class="error-text" role="alert">⚠ {{ a }}</p>
+      }
       @if (aiError()) {
         <p class="error-text" role="alert">{{ aiError() }}</p>
       }
@@ -106,6 +149,24 @@
               <li>{{ item[0] | titlecase }}: {{ item[1] | number }} JOD</li>
             }
           </ul>
+          @if (s.minimumNeeded) {
+            <p>
+              {{ 'Lowest realistic total' | translate }}: <strong>{{ s.minimumNeeded | number }} JOD</strong>
+            </p>
+          }
+          @if (s.alternatives.length) {
+            <p class="muted">{{ 'Cheaper alternatives' | translate }}:</p>
+            <ul>
+              @for (a of s.alternatives; track $index) {
+                <li>
+                  <strong>{{ a.item }}</strong>: {{ a.instead }}
+                  @if (a.savesJod) {
+                    <em>(saves about {{ a.savesJod | number }} JOD)</em>
+                  }
+                </li>
+              }
+            </ul>
+          }
           @if (s.tips.length) {
             <p class="muted">Tips:</p>
             <ul>
@@ -215,7 +276,19 @@
 
     <p *ngIf="planningError()" class="notice error" role="alert">{{ planningError() | translate }}</p>
     <section class="card section"><h2>{{ 'Event schedule' | translate }}</h2><article class="cycle-row" *ngFor="let slot of e.schedule"><div><strong>{{ slot.startTime }}–{{ slot.endTime }}</strong><p>{{ slot.title }}</p></div><button *ngIf="canPlan" class="button button-light" [disabled]="working()" (click)="removeSlot(slot.id)">{{ 'Remove' | translate }}</button></article><p *ngIf="!e.schedule.length" class="muted">{{ 'No schedule items yet.' | translate }}</p><form *ngIf="canPlan" class="form-grid" #slotForm="ngForm" (ngSubmit)="addSlot()"><label>{{ 'Activity' | translate }}<input name="slotTitle" [(ngModel)]="scheduleTitle" required maxlength="200"></label><label>{{ 'Start time' | translate }}<input name="slotStart" type="time" [(ngModel)]="scheduleStart" required></label><label>{{ 'End time' | translate }}<input name="slotEnd" type="time" [(ngModel)]="scheduleEnd" required></label><button class="button" [disabled]="working()||slotForm.invalid">{{ 'Add schedule item' | translate }}</button></form></section>
-    <section class="card section"><h2>{{ 'Team & tasks' | translate }}</h2><p class="muted">{{ 'Planners and coordinators manage tasks and the schedule. Finance members manage the budget plan. Only the owner manages the team and event status.' | translate }}</p><article class="cycle-row" *ngFor="let member of team"><div><strong>{{ member.name }}</strong><p>{{ member.role | translate }} · {{ member.status | translate }}</p></div><button class="button button-light" *ngIf="own" [disabled]="working()" (click)="removeMember(member.userId)">{{ 'Remove' | translate }}</button></article><form *ngIf="own" #teamForm="ngForm" class="form-grid" (ngSubmit)="invite()"><label>{{ 'Customer account email' | translate }}<input name="email" type="email" [(ngModel)]="teamEmail" required email></label><label>{{ 'Event role' | translate }}<select name="role" [(ngModel)]="teamRole"><option value="planner">{{ 'Planner' | translate }}</option><option value="coordinator">{{ 'Coordinator' | translate }}</option><option value="finance">{{ 'Finance' | translate }}</option></select></label><button class="button button-light" [disabled]="working()||teamForm.invalid">{{ 'Invite to event' | translate }}</button><p class="muted">{{ 'The invitation appears in the customer’s My Events page. No email is sent.' | translate }}</p></form><hr><article class="cycle-row" *ngFor="let task of tasks"><label><input type="checkbox" [checked]="task.done" [disabled]="working()||!canPlan" (change)="toggleTask(task,$any($event.target).checked)"> {{ task.title }}</label><button class="button button-light" *ngIf="canPlan" (click)="removeTask(task.id)" [disabled]="working()">{{ 'Remove' | translate }}</button></article><form *ngIf="canPlan" #taskForm="ngForm" class="form-grid" (ngSubmit)="addTask()"><label>{{ 'Task' | translate }}<input name="task" [(ngModel)]="taskTitle" required maxlength="200"></label><label>{{ 'Assigned to' | translate }}<select name="assignee" [(ngModel)]="assignee"><option value="">{{ 'Event owner' | translate }}</option><option *ngFor="let member of team" [value]="member.userId">{{ member.name }}</option></select></label><button class="button" [disabled]="working()||taskForm.invalid">{{ 'Add task' | translate }}</button></form></section>
+    <section class="card section"><h2>{{ 'Team & tasks' | translate }}</h2><p class="muted">{{ 'Planners and coordinators manage tasks and the schedule. Finance members manage the budget plan. Only the owner manages the team and event status.' | translate }}</p><article class="cycle-row" *ngFor="let member of team"><div><strong>{{ member.name }}</strong><p>{{ member.role | translate }} · {{ member.status | translate }}</p></div><button class="button button-light" *ngIf="own" [disabled]="working()" (click)="removeMember(member.userId)">{{ 'Remove' | translate }}</button></article><form *ngIf="own" #teamForm="ngForm" class="form-grid" (ngSubmit)="invite()"><label>{{ 'Customer account email' | translate }}<input name="email" type="email" [(ngModel)]="teamEmail" required email></label><label>{{ 'Event role' | translate }}<select name="role" [(ngModel)]="teamRole"><option value="planner">{{ 'Planner' | translate }}</option><option value="coordinator">{{ 'Coordinator' | translate }}</option><option value="finance">{{ 'Finance' | translate }}</option></select></label><button class="button button-light" [disabled]="working()||teamForm.invalid">{{ 'Invite to event' | translate }}</button><p class="muted">{{ 'The invitation appears in the customer’s My Events page. No email is sent.' | translate }}</p></form><hr><article class="cycle-row" *ngFor="let task of tasks"><label><input type="checkbox" [checked]="task.done" [disabled]="working()||!canPlan" (change)="toggleTask(task,$any($event.target).checked)"> {{ task.title }} <small class="muted">· {{ memberName(task.assigneeId) }}<ng-container *ngIf="task.dueDate"> · {{ 'Due' | translate }} {{ task.dueDate | date: 'mediumDate' }}</ng-container></small> <span *ngIf="!task.done&&task.dueDate&&task.dueDate<today" class="badge" data-status="cancelled">{{ 'Overdue' | translate }}</span></label><button class="button button-light" *ngIf="canPlan" (click)="removeTask(task.id)" [disabled]="working()">{{ 'Remove' | translate }}</button></article><form *ngIf="canPlan" #taskForm="ngForm" class="form-grid" (ngSubmit)="addTask()"><label>{{ 'Task' | translate }}<input name="task" [(ngModel)]="taskTitle" required maxlength="200"></label><label>{{ 'Assigned to' | translate }}<select name="assignee" [(ngModel)]="assignee"><option value="">{{ 'Event owner' | translate }}</option><option *ngFor="let member of team" [value]="member.userId">{{ member.name }}</option></select></label><label>{{ 'Due date (optional)' | translate }}<input name="taskDue" type="date" [(ngModel)]="taskDue"></label><button class="button" [disabled]="working()||taskForm.invalid">{{ 'Add task' | translate }}</button></form></section>
+    <section class="card section" *ngIf="canChat">
+      <h2>{{ 'Team messages' | translate }}</h2>
+      <p class="muted">{{ 'Visible to the event owner and accepted team members.' | translate }}</p>
+      <article class="cycle-row" *ngFor="let m of messages">
+        <div><strong>{{ m.name }}</strong> <small class="muted">{{ m.createdAt | date: 'short' }}</small><p>{{ m.text }}</p></div>
+      </article>
+      <p *ngIf="!messages.length" class="muted">{{ 'No messages yet.' | translate }}</p>
+      <form class="form-grid" #chatForm="ngForm" (ngSubmit)="sendMessage()">
+        <label>{{ 'Message' | translate }}<textarea name="chat" rows="2" maxlength="1000" [(ngModel)]="chatText" required></textarea></label>
+        <button class="button" [disabled]="working()||chatForm.invalid">{{ 'Send' | translate }}</button>
+      </form>
+    </section>
     <section class="card section"><h2>{{ 'Event report' | translate }}</h2><div class="stats"><div><span>{{ 'Planned budget' | translate }}</span><strong>{{ e.budget | money }}</strong></div><div><span>{{ 'Committed cost' | translate }}</span><strong>{{ spent() | money }}</strong></div><div><span>{{ 'Paid, excluding deposits' | translate }}</span><strong>{{ paid() | money }}</strong></div><div><span>{{ 'Remaining budget' | translate }}</span><strong>{{ e.budget-paid() | money }}</strong></div></div><p class="muted">{{ 'The report uses the linked orders, rentals and bookings. Cancelled requests and refundable deposits are excluded.' | translate }}</p><button *ngIf="own&&e.status!=='completed'&&e.status!=='cancelled'" class="button" [disabled]="working()||!!linkedError()" (click)="complete()">{{ 'Complete event' | translate }}</button></section>
   } @else if (!error()) {
     <p class="muted">Loading…</p>
