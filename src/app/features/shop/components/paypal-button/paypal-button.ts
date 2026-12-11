@@ -70,7 +70,7 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
       }
       this.buttons = paypal.Buttons({
         fundingSource: this.fundingSource,
-        style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'paypal' },
+        style: { shape: 'rect', color: this.fundingSource === 'card' ? 'black' : 'gold', layout: 'vertical', label: 'paypal' },
         createOrder: async (data, actions) => {
           this.expectedAmount = await this.prepare();
           if (!Number.isFinite(this.expectedAmount) || this.expectedAmount <= 0) {

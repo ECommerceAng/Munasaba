@@ -89,6 +89,6 @@
 :host-context(.home-reel) .footer a, :host-context(.home-reel) .footer h3 { color: #c91845; }
 :host-context(.home-reel) .footer-bottom { border-top-color: rgba(201, 24, 69, 0.22); }
 
-/* Leave room for the floating "Ask AI" button in the bottom corner. */
+/* Leave room for the floating AI assistant button in the bottom corner. */
 .footer-bottom { padding-inline-end: 190px; }
 @media (max-width: 700px) { .footer-bottom { padding-inline-end: 0; padding-bottom: 64px; } }

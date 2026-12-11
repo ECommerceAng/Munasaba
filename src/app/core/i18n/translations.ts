@@ -1031,7 +1031,7 @@ export const arabicTranslations: Record<string, string> = {
   "Working hours": "ساعات العمل",
   "Amman, Jordan": "عمّان، الأردن",
   "Sat – Thu, 9:00 – 18:00": "السبت – الخميس، 9:00 – 18:00",
-  "Need a quick answer? Open Ask AI at the bottom of the page.": "بدك جواب سريع؟ افتح «اسأل الذكاء» أسفل الصفحة.",
+  "Need a quick answer? Log in and open the AI assistant at the bottom of the page.": "بدك جواب سريع؟ سجّل دخولك وافتح المساعد الذكي أسفل الصفحة.",
   "We usually reply within one working day.": "عادةً نرد خلال يوم عمل واحد.",
   "Send another message": "إرسال رسالة أخرى",
   "What is it about?": "عن ماذا تريد أن تسأل؟",
