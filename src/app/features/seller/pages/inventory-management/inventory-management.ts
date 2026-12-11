@@ -14,7 +14,7 @@ export class InventoryManagementComponent implements OnInit, OnDestroy {
   counts = inventoryCounts;
   private requests = new Subscription();
 
-  constructor(private sellerProductService: SellerProductService) {}
+  constructor(public sellerProductService: SellerProductService) {}
   ngOnInit(): void { this.load(); }
   ngOnDestroy(): void { this.requests.unsubscribe(); }
 

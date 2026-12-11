@@ -1,4 +1,4 @@
-import { Component, Input, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 
 interface TreeVoxel {
   top: string;
@@ -95,6 +95,9 @@ export class EquipmentQrLabel {
   @Input({ required: true }) qr = '';
   @Input({ required: true }) productName = '';
   @Input() code = '';
+  @Input() trackingUrl = '';
+  @Input() preparing = false;
+  @Output() generatePdf = new EventEmitter<void>();
   readonly showQr = signal(false);
   readonly bloom = signal(false);
   readonly breeze = signal(true);

@@ -20,6 +20,7 @@ export interface OfferingMenuItem {
 
 /** UI view of a live /services resource. Wire fields are defined in the API contract. */
 export interface Offering {
+  createdAt?: string;
   id: string;
   kind: OfferingKind;
   title: string;

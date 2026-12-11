@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -59,7 +60,7 @@ export class MyEvents {
         return;
       }
       const list = await firstValueFrom(this.api.listAccessible(userId));
-      this.events.set(list.sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      this.events.set(newestFirst(list));
     } catch {
       this.error.set('Could not load your events. Try again later.');
     } finally {

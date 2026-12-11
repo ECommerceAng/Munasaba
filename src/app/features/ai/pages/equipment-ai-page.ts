@@ -9,11 +9,22 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { LanguageService } from '@core/i18n/language.service';
 import { ProductService } from '../../marketplace/data-access/product.service';
-import { Product } from '../../marketplace/data-access/marketplace.models';
+import { Product, getProductImage } from '../../marketplace/data-access/marketplace.models';
+import { inventoryCounts } from '../../seller/data-access/inventory.models';
+import {
+  calendarDay,
+  getDailyStock,
+  getStockReservations,
+  nextCalendarDate,
+  StockReservation,
+} from '../../rentals/data-access/rental-quote';
+import { rentalPaymentSummary } from '../../rentals/data-access/rental-payment';
 import { SellerProductService } from '../../seller/data-access/seller-product.service';
 import { CartService } from '../../shop/data-access/cart.service';
 import { EventsService } from '../../events/data-access/events.service';
@@ -28,9 +39,13 @@ import {
   aiText,
   productFromAssetCode,
   trackingFor,
+  assetTrackingUrl,
 } from '../data-access/equipment-ai.models';
-import { enhanceEquipmentPhoto, readEquipmentPhoto } from '../data-access/equipment-photo';
+import { readEquipmentPhoto, PhotoBackground } from '../data-access/equipment-photo';
+import { EquipmentPhotoService } from '../data-access/equipment-photo.service';
 import { environment } from '../../../../environments/environment';
+import { Rental } from '../../rentals/data-access/rental-api.models';
+import { EquipmentPdfStorageService } from '../data-access/equipment-pdf-storage.service';
 
 const PATHS: Record<EquipmentAiMode, string> = {
   recommend: 'equipment',
@@ -49,13 +64,20 @@ const PATHS: Record<EquipmentAiMode, string> = {
   styleUrl: './equipment-ai-page.scss',
 })
 export class EquipmentAiPage implements OnInit, OnDestroy {
+  private document = inject(DOCUMENT);
+  private sanitizer = inject(DomSanitizer);
+  private pdfStorage = inject(EquipmentPdfStorageService);
+  readonly pdfUrl = signal<SafeUrl | null>(null);
+  readonly pdfBusy = signal(false);
+  readonly pdfPhotoMissing = signal(false);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   readonly auth = inject(AuthService);
   private language = inject(LanguageService);
   readonly api = inject(EquipmentAiService);
+  private photoEditor = inject(EquipmentPhotoService);
   private productsApi = inject(ProductService);
-  private seller = inject(SellerProductService);
+  readonly seller = inject(SellerProductService);
   private eventsApi = inject(EventsService);
   private cart = inject(CartService);
   readonly mode = this.route.snapshot.data['mode'] as EquipmentAiMode;
@@ -79,19 +101,90 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   readonly image = signal('');
   readonly enhanced = signal('');
   readonly qr = signal('');
+  readonly assetRentals = signal<Rental[]>([]);
+  readonly assetRentalsLoading = signal(false);
+  readonly assetRentalsError = signal(false);
+  readonly assetReservations = signal<StockReservation[]>([]);
+  readonly assetAvailabilityError = signal(false);
+  readonly assetId = signal('');
+  readonly rentalEdits = signal<
+    Record<string, { condition: string; note: string; date: string; confirmed: boolean }>
+  >({});
+  readonly counts = inventoryCounts;
+  readonly productImage = getProductImage;
+  readonly paymentSummary = rentalPaymentSummary;
+  private assetVersion = 0;
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
   readonly modelReady = signal(false);
   selected() {
-    return this.products().find((p) => p.id === this.input.productId);
+    const id =
+      this.mode === 'tracking' ? this.assetId() || this.input.productId : this.input.productId;
+    return this.products().find((p) => p.id === id);
   }
   tracking() {
     const product = this.selected();
     return product ? trackingFor(product) : null;
   }
   readonly today = new Date().toLocaleDateString('en-CA');
+  readonly availabilityDate = signal(this.today);
+  readonly assetDays = computed(() => {
+    const p = this.selected(),
+      start = this.availabilityDate();
+    if (
+      !p ||
+      p.offerType !== 'rent' ||
+      !Number.isFinite(calendarDay(start)) ||
+      this.assetAvailabilityError() ||
+      this.assetRentalsError()
+    )
+      return [];
+    const counts = inventoryCounts(p);
+    const reservations = [
+      ...this.assetReservations().filter((r) => r.kind === 'block'),
+      ...getStockReservations(
+        this.assetRentals().map((r) =>
+          r.rentalStatus === 'delivered' && r.endDate <= this.today
+            ? { ...r, endDate: nextCalendarDate(start > this.today ? start : this.today, 7) }
+            : r,
+        ),
+        [],
+      ),
+    ];
+    const product = {
+      id: p.id!,
+      companyId: p.companyId!,
+      name: p.name,
+      stock: Math.max(0, counts.total - counts.sold - counts.reserved),
+      dailyRate: p.dailyRentalPrice,
+      salePrice: null,
+      deliveryFee: p.deliveryFee || 0,
+      depositPerItem: p.securityDeposit || 0,
+      minimumDays: 1,
+    };
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = nextCalendarDate(start, i);
+      const day = getDailyStock(product, reservations, date);
+      return {
+        ...day,
+        available:
+          p.status !== 'active' ||
+          (p.availabilityStart && date < p.availabilityStart) ||
+          (p.availabilityEnd && date >= p.availabilityEnd)
+            ? 0
+            : day.available,
+      };
+    });
+  });
+  get trackingUrl(): string {
+    const p = this.selected();
+    return p ? assetTrackingUrl(p, this.document.location.origin) : '';
+  }
+  get localQrHost(): boolean {
+    return ['localhost', '127.0.0.1'].includes(this.document.location.hostname);
+  }
   input: EquipmentAiInput = {
     request: '',
     guests: 50,
@@ -106,7 +199,19 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     language: 'en',
   };
   reviewed = false;
-  cleanBackground = false;
+  readonly background = signal<PhotoBackground>('original');
+  readonly notesOpen = signal(false);
+  readonly filtersOpen = signal(false);
+  get hasRentalSelection() {
+    if (this.mode === 'compare')
+      return this.products().some(
+        (p) => this.input.selectedIds.includes(p.id || '') && p.offerType === 'rent',
+      );
+    return !this.tool.seller && this.input.offerType !== 'sale';
+  }
+  get showProductSelection() {
+    return ['seller', 'condition', 'pricing'].includes(this.mode);
+  }
   assetInput = '';
   inspectionLocation = '';
   inspectionCondition = 'good';
@@ -125,6 +230,12 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
           this.events.set([]);
           this.history.set([]);
           this.qr.set('');
+          this.pdfUrl.set(null);
+          this.assetRentals.set([]);
+          this.assetReservations.set([]);
+          this.rentalEdits.set({});
+          this.assetRentalsLoading.set(false);
+          this.assetVersion++;
         });
     });
   }
@@ -133,6 +244,18 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   }
   get photoRequired() {
     return ['seller', 'enhance', 'condition', 'visual'].includes(this.mode);
+  }
+  get actionLabel() {
+    return {
+      recommend: 'Find equipment',
+      compare: 'Compare selected offers',
+      seller: 'Suggest product details',
+      enhance: 'Analyze and enhance photo',
+      condition: 'Assess visible condition',
+      visual: 'Find similar products',
+      pricing: 'Analyze price reference',
+      tracking: 'Save inspection',
+    }[this.mode];
   }
   async ngOnInit() {
     try {
@@ -144,6 +267,7 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
         ? null
         : this.route.snapshot.queryParamMap.get('eventId');
       this.input.productId = this.route.snapshot.queryParamMap.get('productId') || '';
+      const labelCompany = this.route.snapshot.queryParamMap.get('companyId');
       this.input.selectedIds = (this.route.snapshot.queryParamMap.get('ids') || '')
         .split(',')
         .filter(Boolean)
@@ -163,6 +287,8 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       );
       if (this.input.productId && !this.selected())
         throw new Error('This product is not available to your account.');
+      if (labelCompany && this.selected()?.companyId !== labelCompany)
+        throw new Error('This equipment label does not belong to your company.');
       if (!this.tool.seller) {
         try {
           this.events.set(await firstValueFrom(this.eventsApi.listByUser(user.id)));
@@ -178,7 +304,7 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       if (this.mode === 'tracking' && !this.input.productId)
         this.input.productId = this.products()[0]?.id || '';
       if (this.input.productId) await this.selectProduct();
-      await this.loadHistory();
+      if (this.mode !== 'tracking') await this.loadHistory();
     } catch (e) {
       this.fail(e);
     } finally {
@@ -236,6 +362,15 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       set.add(id);
     } else set.delete(id);
     this.input.selectedIds = [...set];
+    if (!this.hasRentalSelection) this.clearDates();
+    this.invalidate();
+  }
+  private clearDates() {
+    this.input.startDate = '';
+    this.input.endDate = '';
+  }
+  offerTypeChanged() {
+    if (this.input.offerType === 'sale') this.clearDates();
     this.invalidate();
   }
   async run() {
@@ -255,7 +390,7 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       this.result.set(result);
       if (this.mode === 'enhance' && result.photo)
         this.enhanced.set(
-          await enhanceEquipmentPhoto(this.image(), result.photo, this.cleanBackground),
+          await this.photoEditor.enhance(this.image(), result.photo, this.background()),
         );
       await this.loadHistory();
     });
@@ -263,9 +398,18 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   async regeneratePhoto() {
     const photo = this.result()?.photo;
     if (!photo || !this.image()) return;
-    await this.action(async () =>
-      this.enhanced.set(await enhanceEquipmentPhoto(this.image(), photo, this.cleanBackground)),
-    );
+    this.enhanced.set('');
+    await this.action(async () => {
+      const enhanced = await this.photoEditor.enhance(this.image(), photo, this.background());
+      this.ensureActor();
+      this.enhanced.set(enhanced);
+    });
+  }
+  async changeBackground(background: PhotoBackground) {
+    this.background.set(background);
+    this.enhanced.set('');
+    this.error.set('');
+    if (this.result()?.photo) await this.regeneratePhoto();
   }
   async saveHistory() {
     const result = this.result();
@@ -318,28 +462,72 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     });
   }
   async selectProduct() {
+    if (this.mode === 'tracking') this.assetId.set(this.input.productId);
+    const version = ++this.assetVersion;
     const product = this.selected();
     this.invalidate();
     this.error.set('');
     if (!product) {
       this.qr.set('');
+      this.assetRentals.set([]);
+      this.assetRentalsLoading.set(false);
       return;
     }
     this.input.offerType = product.offerType;
+    if (product.offerType === 'sale') this.clearDates();
     this.inspectionLocation = trackingFor(product).location;
-    this.inspectionCondition = ['new', 'good', 'used', 'worn'].includes(product.condition)
-      ? product.condition
+    this.pdfUrl.set(null);
+    this.pdfPhotoMissing.set(false);
+    this.inspectionNote = '';
+    this.inspectionQuantity = 1;
+    const lastCondition = trackingFor(product).inspections[0]?.condition || product.condition;
+    this.inspectionCondition = ['new', 'good', 'used', 'worn'].includes(lastCondition)
+      ? lastCondition
       : 'good';
     if (this.mode === 'tracking') {
       this.qr.set('');
-      const qr = await this.api.qr(product);
-      if (this.alive && this.selected()?.id === product.id) this.qr.set(qr);
+      this.assetRentals.set([]);
+      this.assetReservations.set([]);
+      this.assetAvailabilityError.set(false);
+      this.assetRentalsError.set(false);
+      this.assetRentalsLoading.set(true);
+      const [qr, rentals, reservations] = await Promise.allSettled([
+        this.api.qr(product),
+        this.api.assetRentals(product.id!),
+        this.api.assetReservations(product.id!),
+      ]);
+      if (!this.alive || version !== this.assetVersion || this.selected()?.id !== product.id)
+        return;
+      this.ensureActor();
+      if (qr.status === 'fulfilled') this.qr.set(qr.value);
+      else this.fail(qr.reason);
+      if (rentals.status === 'fulfilled') this.assetRentals.set(rentals.value);
+      else this.assetRentalsError.set(true);
+      if (reservations.status === 'fulfilled') this.assetReservations.set(reservations.value);
+      else this.assetAvailabilityError.set(true);
+      this.assetRentalsLoading.set(false);
     }
+  }
+  assetQuantity(rental: Rental): number {
+    return rental.items
+      .filter((item) => item.productId === this.input.productId)
+      .reduce((total, item) => total + item.quantity, 0);
   }
   async findAsset() {
     try {
       const company = await this.seller.ownedCompany();
-      const id = productFromAssetCode(this.assetInput, company.id);
+      const fileMatches = this.products().filter(
+        (product) =>
+          product.companyId === company.id &&
+          trackingFor(product).reportUrl === this.assetInput.trim(),
+      );
+      if (fileMatches.length > 1)
+        throw new Error(
+          'This PDF link matches several products. Choose the equipment from the dropdown.',
+        );
+      const id =
+        fileMatches[0]?.id ||
+        productFromAssetCode(this.assetInput, company.id, this.document.location.origin);
       if (!this.products().some((p) => p.id === id))
         throw new Error('This equipment label does not belong to your company.');
       this.input.productId = id;
@@ -347,6 +535,113 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     } catch (e) {
       this.fail(e);
     }
+  }
+  async refreshTracking(): Promise<void> {
+    const products = await firstValueFrom(this.seller.getProducts());
+    this.ensureActor();
+    this.products.set(products);
+    await this.selectProduct();
+  }
+  async reloadTracking(): Promise<void> {
+    await this.action(() => this.refreshTracking());
+  }
+  rentalEdit(id: string) {
+    return (
+      this.rentalEdits()[id] || { condition: '', note: '', date: this.today, confirmed: false }
+    );
+  }
+  setRentalEdit(
+    id: string,
+    field: 'condition' | 'note' | 'date' | 'confirmed',
+    value: string | boolean,
+  ): void {
+    this.rentalEdits.update((edits) => ({
+      ...edits,
+      [id]: { ...this.rentalEdit(id), [field]: value },
+    }));
+  }
+  async recordRental(rental: Rental): Promise<void> {
+    const edit = this.rentalEdit(rental.id),
+      productId = this.input.productId;
+    if (!edit.confirmed || !['good', 'wear', 'damage'].includes(edit.condition)) return;
+    await this.action(async () => {
+      const condition = edit.condition as 'good' | 'wear' | 'damage';
+      if (
+        rental.rentalStatus === 'delivered' &&
+        (!Number.isFinite(calendarDay(edit.date)) || edit.date > this.today)
+      )
+        throw new Error('Use an actual return date on or before today.');
+      const change =
+        rental.rentalStatus === 'delivered'
+          ? {
+              status: 'returned' as const,
+              actualReturnDate: edit.date,
+              condition,
+              notes: edit.note,
+            }
+          : { status: 'delivered' as const, condition, notes: edit.note };
+      await this.api.recordAssetRental(productId, rental.id, change);
+      this.ensureActor();
+      this.rentalEdits.update((edits) => {
+        const next = { ...edits };
+        delete next[rental.id];
+        return next;
+      });
+      await this.refreshTracking();
+      if (this.selected()) await this.seller.refreshEquipmentPdf(this.selected()!);
+      this.notice.set('Rental status updated. Stock and availability have been refreshed.');
+    });
+  }
+  async copyTrackingLink(): Promise<void> {
+    try {
+      await this.document.defaultView!.navigator.clipboard.writeText(this.trackingUrl);
+      this.notice.set('Tracking link copied.');
+    } catch {
+      this.notice.set('Open the tracking link below, or copy it from your browser address bar.');
+    }
+  }
+  async preparePdf(): Promise<string | undefined> {
+    if (this.pdfBusy() || !this.selected()) return;
+    const id = this.input.productId,
+      version = this.assetVersion;
+    this.pdfBusy.set(true);
+    this.pdfUrl.set(null);
+    this.pdfPhotoMissing.set(false);
+    this.error.set('');
+    try {
+      this.ensureActor();
+      const { data, photoMissing } = await this.pdfStorage.createReport(id);
+      this.ensureActor();
+      if (version !== this.assetVersion || this.input.productId !== id) return;
+      this.pdfUrl.set(this.sanitizer.bypassSecurityTrustUrl(data));
+      this.pdfPhotoMissing.set(photoMissing);
+      return data;
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.pdfBusy.set(false);
+    }
+    return undefined;
+  }
+  async generatePdfQr(): Promise<void> {
+    if (this.busy() || this.pdfBusy() || !this.selected()) return;
+    const id = this.input.productId,
+      version = this.assetVersion;
+    const data = await this.preparePdf();
+    if (!data || version !== this.assetVersion || this.input.productId !== id) return;
+    await this.action(async () => {
+      const url = await this.pdfStorage.publish(id, data);
+      this.ensureActor();
+      if (version !== this.assetVersion || this.input.productId !== id) return;
+      const saved = await this.api.saveEquipmentPdfLink(id, url);
+      this.products.update((products) =>
+        products.map((product) => (product.id === saved.id ? saved : product)),
+      );
+      await this.selectProduct();
+      this.notice.set(
+        'Scan the QR with your phone camera to download the equipment PDF, then open it from your downloads.',
+      );
+    });
   }
   async inspect() {
     if (!this.reviewed || !this.selected()) return;
@@ -383,6 +678,7 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   }
   ngOnDestroy(): void {
     this.alive = false;
+    this.assetVersion++;
     this.photoVersion++;
     this.invalidate();
   }

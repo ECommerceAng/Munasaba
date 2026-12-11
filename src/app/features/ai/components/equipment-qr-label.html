@@ -17,8 +17,12 @@
   <button
     type="button"
     class="sakura-scene"
-    (click)="showQr.set(!showQr())"
-    [attr.aria-label]="(showQr() ? 'Show Sakura tree' : 'Show equipment QR code') | translate"
+    (click)="qr ? showQr.set(!showQr()) : generatePdf.emit()"
+    [disabled]="preparing"
+    [attr.aria-label]="
+      (!qr ? 'Prepare PDF QR' : showQr() ? 'Show Sakura tree' : 'Show equipment QR code')
+        | translate
+    "
     [attr.aria-pressed]="showQr()"
   >
     <div class="tree-view" [attr.aria-hidden]="showQr()">
@@ -60,7 +64,7 @@
       }
     </div>
     <div class="qr-view" [attr.aria-hidden]="!showQr()">
-      <img [src]="qr" [alt]="'Equipment QR label' | translate" class="sakura-qr" />
+      <img *ngIf="qr" [src]="qr" [alt]="'Equipment QR label' | translate" class="sakura-qr" />
     </div>
     <span class="scene-hint">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -68,12 +72,24 @@
           d="M9 12V5a2 2 0 0 1 4 0v6l1-1 5 2v5a5 5 0 0 1-5 5h-2c-2 0-3-1-4-3l-4-5a2 2 0 0 1 3-2l2 2M5 5 3 3M16 4l2-2"
         />
       </svg>
-      {{ (showQr() ? 'Tap to see the tree' : 'Tap the tree to see QR code') | translate }}
+      {{
+        (preparing
+          ? 'Preparing equipment PDF and QR…'
+          : !qr
+            ? 'Tap the tree to prepare the PDF QR'
+            : showQr()
+              ? 'Tap to see the tree'
+              : 'Tap the tree to see QR code'
+        ) | translate
+      }}
     </span>
   </button>
   <div class="sakura-product">
     <h3>{{ productName }}</h3>
     <code dir="ltr">{{ code }}</code>
+    <a *ngIf="trackingUrl" [href]="trackingUrl" target="_blank" rel="noopener noreferrer"
+      >{{ 'Download equipment PDF' | translate }} ↓</a
+    >
   </div>
   <div class="sakura-controls" [attr.aria-label]="'Tree appearance' | translate">
     <button
@@ -113,7 +129,17 @@
       ></button>
     }
   </div>
-  <a class="sakura-download" [href]="qr" download="equipment-label.png">
+  <button class="sakura-download" type="button" (click)="generatePdf.emit()" [disabled]="preparing">
+    {{
+      (preparing
+        ? 'Preparing equipment PDF and QR…'
+        : qr
+          ? 'Refresh equipment PDF'
+          : 'Prepare PDF QR'
+      ) | translate
+    }}
+  </button>
+  <a *ngIf="qr" class="sakura-download" [href]="qr" download="equipment-label.png">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5" />
     </svg>

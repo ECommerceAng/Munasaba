@@ -199,6 +199,13 @@
   text-align: center;
   margin: 6px 0 16px;
 }
+.sakura-product a {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
 .sakura-product h3 {
   color: #705058;
   font-size: 1rem;
@@ -272,6 +279,10 @@
   outline-offset: 2px;
 }
 .sakura-download {
+  width: 100%;
+  border: 0;
+  margin-top: 8px;
+  font-family: inherit;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -289,6 +300,10 @@
     0 5px 14px #b26e8226,
     inset 0 1px 0 #ffffff30;
   transition: filter 0.2s;
+}
+.sakura-download:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 .sakura-download:hover {
   color: white;

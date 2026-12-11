@@ -65,11 +65,13 @@ export interface EquipmentOffer {
   period?: { startDate: string; endDate: string };
   need?: string;
   withinBudget?: boolean;
+  rating?: number | null;
 }
 export interface ProductDraftSuggestion {
   name: string;
   description: string;
   categoryId: string | null;
+  categoryName?: string | null;
   keywords: string[];
   specifications: Record<string, string>;
   condition: string | null;
@@ -99,6 +101,9 @@ export interface EquipmentAiResult {
     confirmedUnits: number;
     reservedUnits: number;
     scope: string;
+    rentalDays?: number;
+    currentPeriodRentalCost?: number;
+    historicalBookings?: number;
   };
   sessionId?: string;
   model?: string;
@@ -115,6 +120,16 @@ export interface AssetTracking {
   code: string;
   location: string;
   inspections: AssetInspection[];
+  reportUrl?: string;
+  reportLinkedAt?: string;
+}
+export function equipmentPdfUrl(value: string): string {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && url.hostname.includes('.') &&
+      !url.hostname.startsWith('127.') && value.length <= 1500) return url.href;
+  } catch { /* Show one clear validation message for malformed and local URLs. */ }
+  throw new Error('Use an HTTPS viewing link to an uploaded PDF, not a local file or localhost address.');
 }
 
 export function aiRecord(value: unknown): Record<string, unknown> {
@@ -235,7 +250,31 @@ export function matchEquipment(need: EquipmentNeed, products: Product[]): Produc
 export function assetCode(companyId: string, productId: string): string {
   return `EVT:${encodeURIComponent(companyId)}:${encodeURIComponent(productId)}`;
 }
-export function productFromAssetCode(code: string, companyId: string): string {
+export function assetTrackingUrl(
+  product: Pick<Product, 'id' | 'companyId'>,
+  origin: string,
+): string {
+  const url = new URL('/ai/inventory-tracking', origin);
+  url.searchParams.set('productId', product.id || '');
+  url.searchParams.set('companyId', product.companyId || '');
+  return url.href;
+}
+export function productFromAssetCode(code: string, companyId: string, origin?: string): string {
+  try {
+    const url = new URL(code.trim());
+    if (
+      origin &&
+      url.origin === new URL(origin).origin &&
+      url.pathname === '/ai/inventory-tracking' &&
+      url.searchParams.getAll('companyId').length === 1 &&
+      url.searchParams.get('companyId') === companyId &&
+      url.searchParams.getAll('productId').length === 1 &&
+      url.searchParams.get('productId')
+    )
+      return url.searchParams.get('productId')!;
+  } catch {
+    /* Older printed EVT labels remain supported below. */
+  }
   const parts = code.trim().split(':');
   try {
     if (
@@ -258,7 +297,11 @@ export function trackingFor(product: Product): AssetTracking {
   const stored = specs['_inventoryTracking'] as Partial<AssetTracking> | undefined;
   return {
     code: assetCode(product.companyId || '', product.id || ''),
-    location: aiText(stored?.location, 150),
-    inspections: Array.isArray(stored?.inspections) ? stored!.inspections.slice(-50) : [],
+    location: aiText(stored?.location, 150) || product.location || '',
+    inspections: Array.isArray(stored?.inspections)
+      ? [...stored.inspections].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50)
+      : [],
+    reportUrl: aiText(stored?.reportUrl, 1500),
+    reportLinkedAt: aiText(stored?.reportLinkedAt, 50),
   };
 }

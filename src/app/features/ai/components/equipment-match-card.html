@@ -23,6 +23,17 @@
     </p>
     <p *ngIf="offer.deposit">{{ 'Refundable deposit' | translate }}: {{ offer.deposit | money }}</p>
     <p>{{ 'Delivery' | translate }}: {{ offer.delivery | money }}</p>
+    <details *ngIf="comparison" class="offer-details">
+      <summary>{{ 'Compare offer details' | translate }}</summary>
+      <p>{{ 'Condition' | translate }}: {{ offer.product.condition | translate }}</p>
+      <p>{{ 'Rating' | translate }}: {{ offer.rating ?? ('Not rated' | translate) }}</p>
+      <p *ngIf="offer.product.specifications">
+        {{ 'Specifications' | translate }}: {{ details(offer.product.specifications) }}
+      </p>
+      <p *ngIf="offer.product.offerType === 'rent' && offer.product.rentalTerms">
+        {{ 'Rental terms' | translate }}: {{ details(offer.product.rentalTerms) }}
+      </p>
+    </details>
     <p class="muted" *ngIf="!offer.sufficient">
       {{ 'The requested quantity or dates are not verified as available.' | translate }}
     </p>

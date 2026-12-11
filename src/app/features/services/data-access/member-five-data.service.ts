@@ -304,6 +304,7 @@ export class MemberFiveDataService {
     const savedPackageDetails = (details['packageDetails'] ?? {}) as Record<string, { description?: string; includes?: string[]; minimumGuests?: number }>;
     return {
       id: service.id,
+      createdAt: service.createdAt,
       kind: this.toViewKind(service.type),
       title: service.name,
       subtitle: String(details['subtitle'] ?? service.description),

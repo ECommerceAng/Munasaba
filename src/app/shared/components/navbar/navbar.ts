@@ -87,6 +87,7 @@ export class Navbar {
       ? [
           { key: 'Price requests', path: '/seller/quotes' },
           { key: 'Rental contracts', path: '/seller/contracts' },
+          { key: 'Equipment tracking', path: '/ai/inventory-tracking' },
         ]
       : [{ key: 'Service availability', path: '/seller/service-availability' }];
     return [

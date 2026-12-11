@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -16,7 +17,7 @@ export class ShopSession {
 
   async readList<T>(url: string, params: Record<string, string> = {}): Promise<T[]> {
     try {
-      return await firstValueFrom(this.http.get<T[]>(url, { params }).pipe(timeout(15000)));
+      return newestFirst(await firstValueFrom(this.http.get<T[]>(url, { params }).pipe(timeout(15000))));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         return [];

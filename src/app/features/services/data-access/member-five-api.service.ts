@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import type { AvailabilityBlock } from '../../rentals/data-access/rental-api.models';
 import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -23,7 +24,7 @@ export class MemberFiveApiService {
   listServices(filters: { type?: ApiServiceType; status?: ApiServiceStatus; companyId?: string; categoryId?: string } = {}): Observable<ApiService[]> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
-    return this.http.get<ApiService[]>(`${this.baseUrl}/services`, { params });
+    return this.http.get<ApiService[]>(`${this.baseUrl}/services`, { params }).pipe(map(newestFirst));
   }
 
   getService(id: string): Observable<ApiService> {
@@ -51,7 +52,7 @@ export class MemberFiveApiService {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
     return this.http.get<ApiBooking[]>(`${this.baseUrl}/bookings`, { params }).pipe(
-      map(items => items.filter(i => (!filters.userId || i.userId === filters.userId) && (!filters.companyId || i.companyId === filters.companyId))),
+      map(items => newestFirst(items.filter(i => (!filters.userId || i.userId === filters.userId) && (!filters.companyId || i.companyId === filters.companyId)))),
       catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)));
   }
 

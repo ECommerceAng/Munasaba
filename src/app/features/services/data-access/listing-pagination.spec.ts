@@ -51,14 +51,14 @@ describe('Marketplace listing pagination', () => {
     const titles = () => [...root.querySelectorAll('.service-listing-card h3')].map((e) => e.textContent?.trim());
     const button = (label: string) => [...root.querySelectorAll<HTMLButtonElement>('.service-pagination button')].find((b) => b.textContent?.trim() === label)!;
     expect(titles()).toHaveLength(6);
-    expect(titles()[0]).toBe(`Test ${kind} 1`);
+    expect(titles()[0]).toBe(`Test ${kind} 13`);
     expect(button('← Previous').disabled).toBe(true);
     button('Next →').click();
     await harness.fixture.whenStable();
     expect(titles()[0]).toBe(`Test ${kind} 7`);
     button('3').click();
     await harness.fixture.whenStable();
-    expect(titles()).toEqual([`Test ${kind} 13`]);
+    expect(titles()).toEqual([`Test ${kind} 1`]);
     expect(button('Next →').disabled).toBe(true);
     button('← Previous').click();
     await harness.fixture.whenStable();

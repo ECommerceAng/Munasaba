@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiBooking } from '../../services/data-access/member-five-api.contract';
@@ -29,6 +30,7 @@ export class EventsService {
     return this.http
       .get<T[]>(url, { params })
       .pipe(
+        map(newestFirst),
         catchError((err: HttpErrorResponse) =>
           err.status === 404 ? of([]) : throwError(() => err),
         ),
