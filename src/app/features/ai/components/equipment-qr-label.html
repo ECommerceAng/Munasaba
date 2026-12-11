@@ -2,6 +2,8 @@
   class="sakura-label"
   [class.lilac]="tone() === 'lilac'"
   [class.peach]="tone() === 'peach'"
+  [class.burgundy]="tone() === 'burgundy'"
+  [class.blue]="tone() === 'blue'"
   [class.full-bloom]="bloom()"
   [class.still]="!breeze()"
   [class.code-visible]="showQr()"
@@ -12,7 +14,7 @@
       <path d="M12 9C5-1 0 9 8 12c-10 2-3 12 3 5 2 10 12 3 6-3 10-2 3-12-3-6-1-10-11-4-2 1Z" />
     </svg>
     <span>{{ 'Equipment QR label' | translate }}</span>
-    <span class="sakura-mark" aria-hidden="true">✦</span>
+
   </div>
   <button
     type="button"
@@ -25,35 +27,11 @@
     "
     [attr.aria-pressed]="showQr()"
   >
-    <div class="tree-view" [attr.aria-hidden]="showQr()">
-      <svg viewBox="0 0 420 360" class="sakura-tree" aria-hidden="true">
-        <ellipse cx="214" cy="302" rx="143" ry="41" fill="#b69091" opacity=".12" />
-        <path d="M54 294 210 361 366 294 210 227Z" fill="#ded2ca" />
-        <path d="M54 289 210 356 366 289 210 222Z" fill="#f7eee5" stroke="#e3d4cc" />
-        <g stroke="#d9cbc3" stroke-width=".65" opacity=".9">
-          @for (n of floorLines; track n) {
-            <path [attr.d]="'M' + (210 + (n + 12) * 6) + ' ' + (258 + n * 2.6) + 'l-144 62.4'" />
-            <path [attr.d]="'M' + (210 + (n - 12) * 6) + ' ' + (258 - n * 2.6) + 'l144 62.4'" />
-          }
-        </g>
-        <ellipse cx="207" cy="293" rx="52" ry="14" fill="#8a5c57" opacity=".12" />
-        <g class="tree-crown">
-          @for (voxel of tree.bark; track $index) {
-            <g class="bark">
-              <polygon [attr.points]="voxel.top" class="cube-top" />
-              <polygon [attr.points]="voxel.left" class="cube-left" />
-              <polygon [attr.points]="voxel.right" class="cube-right" />
-            </g>
-          }
-          @for (voxel of tree.flowers; track $index) {
-            <g class="flower" [class.pale]="voxel.shade === 0" [class.deep]="voxel.shade === 3">
-              <polygon [attr.points]="voxel.top" class="cube-top" />
-              <polygon [attr.points]="voxel.left" class="cube-left" />
-              <polygon [attr.points]="voxel.right" class="cube-right" />
-            </g>
-          }
-        </g>
-      </svg>
+    <span class="tree-view" [attr.aria-hidden]="showQr()">
+      <span class="tree-floor" aria-hidden="true">
+        <img *ngIf="qr" [src]="qr" alt="" />
+      </span>
+      <img class="sakura-tree" src="equipment-tracking-blossom.webp" alt="" draggable="false" />
       @for (petal of petals; track $index) {
         <span
           class="falling-petal"
@@ -62,11 +40,18 @@
           [style.animation-duration.s]="petal.duration"
         ></span>
       }
-    </div>
-    <div class="qr-view" [attr.aria-hidden]="!showQr()">
-      <img *ngIf="qr" [src]="qr" [alt]="'Equipment QR label' | translate" class="sakura-qr" />
-    </div>
-    <span class="scene-hint">
+    </span>
+    <span class="qr-view" [attr.aria-hidden]="!showQr()">
+      <span *ngIf="qr" class="qr-paper"><img [src]="qr" [alt]="'Equipment QR label' | translate" class="sakura-qr" /></span>
+    </span>
+    <span class="module-field" aria-hidden="true">
+      @for (cell of modules(); track $index) {
+        <i class="qr-module" [style.left.%]="cell.x" [style.top.%]="cell.y"
+          [style.--dx]="cell.dx + 'cqw'" [style.--dy]="cell.dy + 'cqw'"
+          [style.--delay]="cell.delay + 'ms'"></i>
+      }
+    </span>
+    <span class="scene-hint" aria-hidden="true">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
           d="M9 12V5a2 2 0 0 1 4 0v6l1-1 5 2v5a5 5 0 0 1-5 5h-2c-2 0-3-1-4-3l-4-5a2 2 0 0 1 3-2l2 2M5 5 3 3M16 4l2-2"

@@ -236,6 +236,27 @@ describe('Equipment AI result context', () => {
     );
     expect(p.notice()).toContain('phone camera');
   });
+  it('reveals the supplied QR from the tree and restores the hint without regenerating it', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { fixture, page: p } = await page();
+    p.qr.set('data:image/png;base64,label');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const tree = root.querySelector<HTMLButtonElement>('.sakura-scene')!;
+    const generate = vi.spyOn(p, 'generatePdfQr');
+    expect(tree.querySelector('.sakura-tree')?.getAttribute('src')).toBe('equipment-tracking-blossom.webp');
+    expect(tree.querySelector('.scene-hint')?.textContent).toContain('Tap the tree to see QR code');
+    tree.click();
+    fixture.detectChanges();
+    expect(tree.getAttribute('aria-pressed')).toBe('true');
+    expect(tree.querySelector('.sakura-qr')?.getAttribute('src')).toBe('data:image/png;base64,label');
+    tree.click();
+    fixture.detectChanges();
+    expect(tree.getAttribute('aria-pressed')).toBe('false');
+    expect(tree.querySelector('.scene-hint')?.textContent).toContain('Tap the tree to see QR code');
+    expect(generate).not.toHaveBeenCalled();
+  });
   it('does not generate a QR or claim success when file hosting fails', async () => {
     session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
     TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
