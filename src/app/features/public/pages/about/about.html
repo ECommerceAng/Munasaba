@@ -1,9 +1,88 @@
-<section class="page container">
-  <h1>{{ 'about.title' | t }}</h1>
-  <p>{{ 'about.p1' | t }}</p>
-  <p>{{ 'about.p2' | t }}</p>
-  <div class="card">
-    <h2>{{ 'about.missionTitle' | t }}</h2>
-    <p>{{ 'about.mission' | t }}</p>
+<!-- 1 · Hero -->
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow rise">{{ 'Our story' | translate }}</p>
+    <h1 class="title rise d1">{{ 'about.heroThin' | t }} <b>{{ 'about.heroBold' | t }}</b></h1>
+    <p class="lead rise d2">{{ 'about.p1' | t }}</p>
+    <div class="hero-actions rise d3">
+      <a class="pill" [routerLink]="startPath()">{{ 'Start planning' | translate }} →</a>
+      <a class="pill ghost" routerLink="/contact">{{ 'Contact us' | translate }}</a>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Mission on cherry, like the home manifesto -->
+<section class="mission">
+  <div class="wrap">
+    <p class="eyebrow light">{{ 'about.missionTitle' | t }}</p>
+    <p class="mission-text">
+      {{ 'We believe every occasion deserves' | translate }}
+      <b>{{ 'calm planning' | translate }}</b>, <b>{{ 'honest prices' | translate }}</b>
+      {{ 'and' | translate }} <b>{{ 'people you can trust' | translate }}</b>.
+    </p>
+    <p class="mission-foot">{{ 'about.mission' | t }}</p>
+  </div>
+</section>
+
+<!-- 3 · Who it is for -->
+<section class="wrap block">
+  <header class="head">
+    <h2>{{ 'One platform,' | translate }} <b>{{ 'three communities' | translate }}</b></h2>
+    <p>{{ 'about.p2' | t }}</p>
+  </header>
+  <div class="cards">
+    @for (c of communities; track c.title; let i = $index) {
+      <article class="card c{{ i }}">
+        <span class="card-icon" aria-hidden="true">{{ c.icon }}</span>
+        <h3>{{ c.title | translate }}</h3>
+        <p>{{ c.text | translate }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<!-- 4 · How it works -->
+<section class="steps-band">
+  <div class="wrap">
+    <h2>{{ 'How it' | translate }} <b>{{ 'works' | translate }}</b></h2>
+    <ol class="steps">
+      @for (s of steps; track s.icon) {
+        <li>
+          <span class="step-no">{{ s.icon }}</span>
+          <h3>{{ s.title | translate }}</h3>
+          <p>{{ s.text | translate }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- 5 · What we care about -->
+<section class="wrap block">
+  <header class="head">
+    <h2>{{ 'What we' | translate }} <b>{{ 'care about' | translate }}</b></h2>
+  </header>
+  <div class="values">
+    @for (v of values; track v.title) {
+      <div class="value">
+        <span class="value-icon" aria-hidden="true">{{ v.icon }}</span>
+        <div>
+          <h3>{{ v.title | translate }}</h3>
+          <p>{{ v.text | translate }}</p>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- 6 · Call to action -->
+<section class="wrap cta">
+  <div class="cta-card">
+    <h2>{{ 'Ready to plan' | translate }} <b>{{ 'your occasion?' | translate }}</b></h2>
+    <p>{{ 'Join as a host, or bring your company to Munasaba.' | translate }}</p>
+    <div class="hero-actions">
+      <a class="pill light" [routerLink]="startPath()">{{ 'Start planning' | translate }} →</a>
+      <a class="pill ghost light" routerLink="/account/register">{{ 'Become a supplier' | translate }}</a>
+    </div>
   </div>
 </section>

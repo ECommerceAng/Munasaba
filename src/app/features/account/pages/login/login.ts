@@ -9,7 +9,7 @@ import { WebAuthnService } from '@core/biometric/webauthn.service';
   selector: 'app-login',
   standalone: false,
   templateUrl: './login.html',
-  styleUrl: '../auth-page.scss',
+  styleUrl: '../auth-split.scss',
 })
 export class Login implements OnInit {
   protected readonly auth = inject(AuthService);
