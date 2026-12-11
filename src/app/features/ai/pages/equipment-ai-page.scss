@@ -13,6 +13,56 @@ fieldset {
 .wide {
   grid-column: 1/-1;
 }
+.equipment-need {
+  padding-block: 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+.equipment-need:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.need-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.need-heading h3 {
+  margin: 0;
+}
+.need-offers {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  max-width: 800px;
+}
+.need-offers app-equipment-match-card {
+  min-width: 0;
+}
+.unmatched-need {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+.unmatched-need svg {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.unmatched-need p {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin-block: 6px 10px;
+}
 .selection-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -67,11 +117,10 @@ fieldset {
   justify-content: space-between;
   gap: 24px;
 }
-.qr-label {
-  width: 200px;
-  height: 200px;
-  object-fit: contain;
+.tracking-overview > div {
+  min-width: 0;
 }
+
 code {
   overflow-wrap: anywhere;
 }

@@ -1,9 +1,20 @@
 export type OrderStatus =
   'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled' | 'rejected';
 export interface CartItem {
+  id?: string;
   productId: string;
   quantity: number;
   eventId: string | null;
+  offerType?: 'sale' | 'rent';
+  startDate?: string;
+  endDate?: string;
+}
+
+export function sameCartItem(first: CartItem, second: CartItem): boolean {
+  return first.productId === second.productId
+    && (first.eventId || null) === (second.eventId || null)
+    && (first.offerType || 'sale') === (second.offerType || 'sale')
+    && first.startDate === second.startDate && first.endDate === second.endDate;
 }
 export interface OrderItem extends CartItem {
   productName: string;
@@ -24,6 +35,7 @@ export interface SalesOrder {
   discount: number;
   totalPrice: number;
   createdAt: string;
+  deliveryDate?: string | null;
   inventoryPolicy?: 'reserved-v1';
   deliveryAddress: { city: string; street: string; phone: string; contactName: string };
   payment: { method: 'mock' | 'cash'; status: 'pending' | 'paid' | 'refunded'; isMock: true };

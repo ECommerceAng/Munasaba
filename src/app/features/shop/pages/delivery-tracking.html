@@ -1,0 +1,29 @@
+<main class="page-shell delivery-page">
+  <header class="page-heading"><div><span class="eyebrow">{{ 'My account' | translate }}</span><h1>{{ 'Delivery tracking' | translate }}</h1><p>{{ 'Follow delivery updates for your purchases and rental equipment.' | translate }}</p></div><button type="button" class="button button-light" [disabled]="loading()" (click)="refresh()">{{ 'Refresh' | translate }}</button></header>
+  <nav class="actions" [attr.aria-label]="'My orders' | translate"><a class="button button-light" routerLink="/shop/orders">{{ 'My orders' | translate }}</a><a class="button button-light" routerLink="/rentals/my">{{ 'My rentals' | translate }}</a><a *ngIf="id()" class="button button-light" routerLink="/shop/delivery">{{ 'All deliveries' | translate }}</a></nav>
+  <p *ngIf="loading()" role="status" class="notice">{{ 'Loading deliveries…' | translate }}</p>
+  <ng-container *ngIf="!loading()">
+    <p *ngIf="saleError()" class="notice error" role="alert">{{ saleError() | translate }}</p><p *ngIf="rentalError()" class="notice error" role="alert">{{ rentalError() | translate }}</p>
+    <ng-container *ngIf="id(); else deliveryList">
+      <ng-container *ngIf="selected() as delivery; else notFound">
+        <section class="content-panel">
+          <div class="delivery-heading"><div><span class="badge">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span><h2>{{ delivery.number }}</h2></div><strong class="delivery-status">{{ delivery.status | translate }}</strong></div>
+          <p class="notice" *ngIf="closed(delivery)">{{ 'This request is closed. Delivery will not proceed.' | translate }}</p>
+          <ol class="delivery-steps" *ngIf="!closed(delivery)"><li *ngFor="let step of delivery.steps; let index = index" [class.completed]="index <= stepIndex(delivery)" [attr.aria-current]="index === stepIndex(delivery) ? 'step' : null"><span class="step-dot" aria-hidden="true">{{ index + 1 }}</span><div><strong>{{ step.label | translate }}</strong><time *ngIf="stepDate(delivery, step.status) as date" [attr.datetime]="date">{{ date | date:'medium' }}</time></div></li></ol>
+          <p class="muted">{{ 'Updates appear when the supplier changes the order status. Live driver location is not available.' | translate }}</p>
+        </section>
+        <div class="delivery-columns">
+          <section class="content-panel"><h2>{{ 'Delivery details' | translate }}</h2><p>{{ delivery.address.contactName }}</p><p>{{ delivery.address.city }}<span *ngIf="delivery.address.street"> · {{ delivery.address.street }}</span></p><p>{{ delivery.address.phone }}</p><p *ngIf="validDate(delivery.date) as date; else noDate"><strong>{{ (delivery.kind === 'rental' ? 'Rental start' : 'Scheduled delivery date') | translate }}:</strong> {{ date | date:'mediumDate' }}</p><ng-template #noDate><p class="muted">{{ 'Delivery time has not been provided.' | translate }}</p></ng-template><a [routerLink]="[delivery.kind === 'sale' ? '/shop/orders' : '/rentals/orders', delivery.id]">{{ 'View order details' | translate }} →</a></section>
+          <section class="content-panel"><h2>{{ 'Items' | translate }}</h2><p *ngFor="let item of delivery.items">{{ item.name }} <strong>× {{ item.quantity }}</strong></p></section>
+        </div>
+        <section class="content-panel"><h2>{{ 'Status history' | translate }}</h2><div *ngFor="let entry of delivery.history" class="history-row"><strong>{{ entry.status | translate }}</strong><time *ngIf="validDate(entry.at) as date; else noTimestamp">{{ date | date:'medium' }}</time><ng-template #noTimestamp><span>{{ 'Time not recorded' | translate }}</span></ng-template></div><p *ngIf="!delivery.history.length">{{ 'No status updates recorded yet.' | translate }}</p></section>
+      </ng-container>
+      <ng-template #notFound><p *ngIf="!selectedError()" class="notice">{{ 'Delivery not found or does not belong to your account.' | translate }}</p></ng-template>
+    </ng-container>
+    <ng-template #deliveryList>
+      <div class="delivery-filters"><label>{{ 'Order type' | translate }}<select [ngModel]="filter()" (ngModelChange)="filter.set($event)"><option value="all">{{ 'All deliveries' | translate }}</option><option value="sale">{{ 'Purchases' | translate }}</option><option value="rental">{{ 'Rentals' | translate }}</option></select></label></div>
+      <article *ngFor="let delivery of filtered()" class="content-panel delivery-heading"><div><span class="badge">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span><h2>{{ delivery.number }}</h2><p>{{ delivery.status | translate }} · {{ delivery.address.city }}</p><p>{{ delivery.createdAt | date:'mediumDate' }}</p></div><a class="button" [routerLink]="['/shop/delivery', delivery.id]" [queryParams]="{type: delivery.kind}">{{ 'Track delivery' | translate }}</a></article>
+      <p *ngIf="!filtered().length && !saleError() && !rentalError()" class="notice">{{ 'No deliveries found for this account.' | translate }}</p>
+    </ng-template>
+  </ng-container>
+</main>

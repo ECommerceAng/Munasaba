@@ -208,7 +208,16 @@ export class RentalService {
       return throwError(() => new Error('Draw and confirm the customer signature before submitting the agreement.'));
     }
 
-    return forkJoin({ product: this.loadProduct(draft.productId), bookings: this.loadReservations(),
+    const rentalNumber = draft.checkoutKey ? `RNT-CART-${draft.userId}-${draft.checkoutKey}` : `RNT-${crypto.randomUUID()}`;
+    const previous = draft.checkoutKey ? this.readRentals({ userId: draft.userId }).pipe(map(items => items.find(item => item.rentalNumber === rentalNumber))) : of(undefined);
+    return previous.pipe(switchMap(existing => {
+      if (existing) {
+        if (existing.startDate !== draft.startDate || existing.endDate !== draft.endDate || existing.eventId !== (draft.eventId || null)
+          || existing.items.length !== 1 || existing.items[0].productId !== draft.productId || existing.items[0].quantity !== draft.quantity)
+          return throwError(() => new Error('This cart item already has a rental request. Review My rentals before submitting again.'));
+        return of(existing);
+      }
+      return forkJoin({ product: this.loadProduct(draft.productId), bookings: this.loadReservations(),
       event: draft.eventId ? this.http.get<{userId:string}>(`${environment.api.eventPlanning}/events/${encodeURIComponent(draft.eventId)}`) : of(null),
     }).pipe(
       switchMap(({ product, bookings, event }) => {
@@ -295,7 +304,8 @@ export class RentalService {
           return this.http.post<Rental>(this.rentalsUrl, rental);
         }));
       }),
-    );
+      );
+    }));
   }
 
   signCustomerAgreement(id: string, signatureImage: string, acceptedTermsVersion: string) {

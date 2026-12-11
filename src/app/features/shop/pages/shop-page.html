@@ -1,7 +1,13 @@
 <main class="page-shell cycle-page">
-  <span class="eyebrow">{{ 'Munasaba' | translate }}</span>
+  <ol class="checkout-steps" *ngIf="step() as current" [attr.aria-label]="'Checkout steps' | translate">
+    <li *ngFor="let item of steps; let i = index" [class.done]="i + 1 < current" [class.current]="i + 1 === current" [attr.aria-current]="i + 1 === current ? 'step' : null">
+      <span class="step-dot">{{ i + 1 < current ? '✓' : i + 1 }}</span>{{ item | translate }}
+    </li>
+  </ol>
   <h1>{{ label() | translate }}</h1>
-  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <div *ngIf="loading()" class="cart-skeleton" aria-busy="true" [attr.aria-label]="'Loading…' | translate">
+    <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
+  </div>
   <p *ngIf="error()" class="notice" role="alert">
     {{ error() | translate }}
     <a routerLink="/shop/orders">{{ 'View orders before retrying' | translate }}</a>
@@ -127,178 +133,156 @@
       <p *ngIf="!quotes().length" class="notice">{{ 'No price requests yet.' | translate }}</p>
     } @else if (view === 'cart' || view === 'checkout') {
       @if (!rows().length) {
-        <section class="content-panel">
-          <h2>{{ 'Your cart is empty' | translate }}</h2>
-          <a class="button" routerLink="/marketplace/products">{{
-            'Browse products' | translate
-          }}</a>
-        </section>
+        <div class="empty-state">
+          <strong>{{ 'Your cart is empty' | translate }}</strong>
+          <a class="button" routerLink="/marketplace/products">{{ 'Browse products' | translate }}</a>
+        </div>
       } @else {
-        <section class="content-panel">
-          <article class="cycle-row" *ngFor="let row of rows()">
-            <div>
-              <a [routerLink]="['/marketplace/products', row.productId]"
-                ><strong>{{ row.product?.name || ('Product unavailable' | translate) }}</strong></a
-              >
-              <p *ngIf="row.eventId" class="muted">
-                {{ 'Linked event' | translate }}:
-                <a [routerLink]="['/events', row.eventId]">{{ row.eventId }}</a>
-              </p>
-              <p>{{ row.product?.salePrice || 0 | money }} × {{ row.quantity }}</p>
-            </div>
-            <div class="actions" *ngIf="view === 'cart'">
-              <label
-                >{{ 'Quantity' | translate }}
-                <input
-                  #qty
-                  type="number"
-                  min="1"
-                  step="1"
-                  [value]="row.quantity"
-                  [disabled]="busy()"
-              /></label>
-              <button
-                class="button button-light"
-                (click)="quantity(row.productId, row.eventId, +qty.value)"
-                [disabled]="busy()"
-              >
-                {{ 'Update' | translate }}
-              </button>
-              <button
-                class="button button-light"
-                (click)="remove(row.productId, row.eventId)"
-                [disabled]="busy()"
-              >
-                {{ 'Remove' | translate }}
-              </button>
-            </div>
-            <strong>{{ (row.product?.salePrice || 0) * row.quantity | money }}</strong>
-          </article>
-          <p>
-            {{ 'Subtotal' | translate }}: {{ subtotal() | money }} · {{ 'Delivery' | translate }}:
-            {{ delivery() | money }}
-          </p>
-          <h2>{{ 'Total' | translate }}: {{ subtotal() + delivery() | money }}</h2>
-          <p class="muted">
-            {{
-              'Orders are grouped by company and event. Stock and prices are checked again when you submit.'
-                | translate
-            }}
-          </p>
-          <a *ngIf="view === 'cart'" class="button" routerLink="/shop/checkout">{{
-            'Continue to checkout' | translate
-          }}</a>
-        </section>
-        @if (view === 'checkout') {
-          <form class="content-panel form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
-            <h2 class="wide">{{ 'Delivery details' | translate }}</h2>
-            <label
-              >{{ 'Contact name' | translate
-              }}<input name="contact" [(ngModel)]="address.contactName" required
-            /></label>
-            <label
-              >{{ 'Phone' | translate
-              }}<input name="phone" [(ngModel)]="address.phone" required type="tel"
-            /></label>
-            <label
-              >{{ 'City' | translate }}<input name="city" [(ngModel)]="address.city" required
-            /></label>
-            <label
-              >{{ 'Street address' | translate
-              }}<input name="street" [(ngModel)]="address.street" required
-            /></label>
-            <label class="wide"
-              ><input type="checkbox" name="accept" [(ngModel)]="accepted" required />
-              {{ 'I confirm the items, total and delivery details.' | translate }}</label
-            >
-            <p class="wide muted">
-              {{
-                'This project uses mock payments. No bank card or real money is required.'
-                  | translate
-              }}
-            </p>
-            <button class="button" [disabled]="checkoutForm.invalid || busy()">
-              {{ (busy() ? 'Saving…' : 'Place order') | translate }}
-            </button>
-          </form>
-        }
+        <div class="cart-layout" [class.single]="!saleRows().length">
+          <div class="cart-main">
+            <section class="cart-block" *ngIf="rentalRows().length">
+              <h2>{{ 'Rental items' | translate }} <span class="count">{{ rentalRows().length }}</span></h2>
+              <p *ngIf="rentalError()" class="notice error" role="alert">{{ rentalError() | translate }} <button type="button" class="text-action" (click)="load()">{{ 'Refresh' | translate }}</button></p>
+              <article class="cart-item" *ngFor="let row of rentalRows()">
+                <a class="thumb" [routerLink]="['/marketplace/products', row.productId]" tabindex="-1" aria-hidden="true"><img [src]="image(row.product)" alt="" loading="lazy"></a>
+                <div class="item-info">
+                  <a class="item-name" [routerLink]="['/marketplace/products', row.productId]">{{ row.equipment?.name || row.product?.name || ('Product unavailable' | translate) }}</a>
+                  <p class="item-meta"><span class="date-range">{{ row.startDate }} → {{ row.endDate }}</span><span *ngIf="row.quote">· {{ row.quote.days }} {{ 'days' | translate }}</span></p>
+                  <p class="item-meta" *ngIf="row.quote as quote">{{ 'Deposit' | translate }} {{ quote.deposit | money }} · {{ 'Delivery' | translate }} {{ row.equipment?.deliveryFee | money }}</p>
+                  <p *ngIf="row.eventId" class="item-meta"><a [routerLink]="['/events', row.eventId]">{{ 'Linked event' | translate }}</a></p>
+                  <p *ngIf="row.quote && !row.quote.canRent" class="item-alert" role="alert">{{ 'Not available for these dates' | translate }}</p>
+                  <p *ngIf="!row.quote && !rentalError()" class="item-alert">{{ 'Choose valid dates again' | translate }}</p>
+                </div>
+                <div class="item-side">
+                  <strong class="item-total">{{ (row.quote?.total || 0) | money }}</strong>
+                  <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
+                    <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || cart.busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
+                    <span aria-live="polite">{{ row.quantity }}</span>
+                    <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy() || cart.busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
+                  </div>
+                  <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
+                  <div class="item-actions">
+                    <button type="button" class="text-action" (click)="remove(row)" [disabled]="busy() || cart.busy()">{{ 'Remove' | translate }}</button>
+                    <button type="button" class="button" (click)="checkoutRental(row)" [disabled]="busy() || cart.busy() || !row.quote?.canRent">{{ 'Rental checkout' | translate }}</button>
+                  </div>
+                </div>
+              </article>
+            </section>
+
+            <section class="cart-block" *ngIf="saleRows().length">
+              <h2>{{ 'Items for purchase' | translate }} <span class="count">{{ saleRows().length }}</span></h2>
+              <article class="cart-item" *ngFor="let row of saleRows()">
+                <a class="thumb" [routerLink]="['/marketplace/products', row.productId]" tabindex="-1" aria-hidden="true"><img [src]="image(row.product)" alt="" loading="lazy"></a>
+                <div class="item-info">
+                  <a class="item-name" [routerLink]="['/marketplace/products', row.productId]">{{ row.product?.name || ('Product unavailable' | translate) }}</a>
+                  <p class="item-meta">{{ row.product?.salePrice || 0 | money }} {{ 'each' | translate }}</p>
+                  <p *ngIf="row.eventId" class="item-meta"><a [routerLink]="['/events', row.eventId]">{{ 'Linked event' | translate }}</a></p>
+                </div>
+                <div class="item-side">
+                  <strong class="item-total">{{ (row.product?.salePrice || 0) * row.quantity | money }}</strong>
+                  <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
+                    <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
+                    <span aria-live="polite">{{ row.quantity }}</span>
+                    <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
+                  </div>
+                  <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
+                  <button *ngIf="view === 'cart'" type="button" class="text-action" (click)="remove(row)" [disabled]="busy()">{{ 'Remove' | translate }}</button>
+                </div>
+              </article>
+            </section>
+
+            @if (view === 'checkout' && saleRows().length) {
+              <form id="checkout-form" class="cart-block form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
+                <h2 class="wide">{{ 'Delivery details' | translate }}</h2>
+                <label>{{ 'Contact name' | translate }}<input name="contact" [(ngModel)]="address.contactName" required autocomplete="name" /></label>
+                <label>{{ 'Phone' | translate }}<input name="phone" [(ngModel)]="address.phone" required type="tel" autocomplete="tel" /></label>
+                <label>{{ 'City' | translate }}<input name="city" [(ngModel)]="address.city" required autocomplete="address-level2" /></label>
+                <label>{{ 'Street address' | translate }}<input name="street" [(ngModel)]="address.street" required autocomplete="street-address" /></label>
+                <label class="wide confirm"><input type="checkbox" name="accept" [(ngModel)]="accepted" required /> {{ 'I confirm the items, total and delivery details.' | translate }}</label>
+              </form>
+            }
+          </div>
+
+          <aside class="cart-summary" *ngIf="saleRows().length" [attr.aria-label]="'Order summary' | translate">
+            <h2>{{ 'Order summary' | translate }}</h2>
+            <dl>
+              <div><dt>{{ 'Subtotal' | translate }}</dt><dd>{{ subtotal() | money }}</dd></div>
+              <div><dt>{{ 'Delivery' | translate }}</dt><dd>{{ delivery() | money }}</dd></div>
+              <div class="total"><dt>{{ 'Total' | translate }}</dt><dd>{{ subtotal() + delivery() | money }}</dd></div>
+            </dl>
+            <a *ngIf="view === 'cart'" class="button block" routerLink="/shop/checkout">{{ 'Continue to checkout' | translate }}</a>
+            <button *ngIf="view === 'checkout'" type="submit" form="checkout-form" class="button block" [disabled]="!checkoutReady() || busy()">{{ (busy() ? 'Saving…' : 'Place order') | translate }}</button>
+            <a *ngIf="view === 'checkout'" class="text-action center" routerLink="/shop/cart">{{ 'Back to cart' | translate }}</a>
+            <p class="summary-note">{{ 'Mock payment · no real money' | translate }}</p>
+          </aside>
+        </div>
       }
     } @else if (view === 'detail' || view === 'payment') {
       @if (selected(); as order) {
-        <section class="content-panel">
-          <h2>{{ order.orderNumber }}</h2>
-          <p>
-            {{ order.createdAt | date: 'medium' }} ·
-            <strong>{{ order.orderStatus | translate }}</strong>
-          </p>
-          <p>{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</p>
-          <p>
-            {{ order.deliveryAddress?.contactName }} · {{ order.deliveryAddress?.phone }} ·
-            {{ order.deliveryAddress?.city }} · {{ order.deliveryAddress?.street }}
-          </p>
-          <p *ngIf="order.eventId">
-            <a [routerLink]="['/events', order.eventId]">{{ 'Linked event' | translate }}</a>
-          </p>
-          <article class="cycle-row" *ngFor="let item of order.items">
-            <span>{{ item.productName }} × {{ item.quantity }}</span
-            ><strong>{{ item.total | money }}</strong>
-          </article>
-          <p>{{ 'Delivery' | translate }}: {{ order.deliveryFee | money }}</p>
-          <h2>{{ 'Total' | translate }}: {{ order.totalPrice | money }}</h2>
-          @if (view === 'payment') {
-            <p>
-              {{
-                'This project uses mock payments. No bank card or real money is required.'
-                  | translate
-              }}
-            </p>
-            <label
-              ><input type="checkbox" [(ngModel)]="paymentAccepted" />
-              {{ 'I confirm this simulated payment.' | translate }}</label
-            >
-            <button
-              class="button"
-              (click)="pay(order)"
-              [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'"
-            >
-              {{ 'Pay with mock payment' | translate }}
-            </button>
-          } @else {
-            <div class="actions">
-              <a
-                *ngIf="
-                  !seller &&
-                  order.payment?.status === 'pending' &&
-                  ['pending', 'confirmed'].includes(order.orderStatus)
-                "
-                class="button"
-                [routerLink]="['/shop/payment', order.id]"
-                >{{ 'Pay with mock payment' | translate }}</a
-              >
-              <button
-                *ngFor="let status of statuses(order)"
-                class="button button-light"
-                [disabled]="busy()"
-                (click)="change(order, status)"
-              >
-                {{ status | translate }}
-              </button>
-            </div>
-          }
-          <h3>{{ 'Status history' | translate }}</h3>
-          <p *ngFor="let history of order.statusHistory">
-            {{ history.status | translate }} · {{ history.at | date: 'medium' }}
-          </p>
-        </section>
+        <div class="cart-layout">
+          <div class="cart-main">
+            <section class="cart-block">
+              <div class="order-head">
+                <div>
+                  <h2>{{ order.orderNumber }}</h2>
+                  <p class="item-meta">{{ order.createdAt | date: 'medium' }}</p>
+                </div>
+                <div class="filter-chips">
+                  <span class="status-pill" [ngClass]="statusTone(order.orderStatus)">{{ order.orderStatus | translate }}</span>
+                  <span class="status-pill" [ngClass]="order.payment?.status === 'paid' ? 'success' : 'warning'">{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</span>
+                </div>
+              </div>
+              <article class="cart-item compact" *ngFor="let item of order.items">
+                <div class="item-info"><span class="item-name">{{ item.productName }}</span><span class="item-meta">× {{ item.quantity }}</span></div>
+                <strong class="item-total">{{ item.total | money }}</strong>
+              </article>
+            </section>
+
+            <section class="cart-block">
+              <h2>{{ 'Status history' | translate }}</h2>
+              <ol class="timeline">
+                <li *ngFor="let history of order.statusHistory; let last = last" [class.current]="last">
+                  <strong>{{ history.status | translate }}</strong>
+                  <small>{{ history.at | date: 'medium' }}</small>
+                </li>
+              </ol>
+            </section>
+
+            <section class="cart-block" *ngIf="order.deliveryAddress?.city">
+              <h2>{{ 'Delivery details' | translate }}</h2>
+              <p class="item-meta">{{ order.deliveryAddress?.contactName }} · {{ order.deliveryAddress?.phone }}</p>
+              <p class="item-meta">{{ order.deliveryAddress?.city }} · {{ order.deliveryAddress?.street }}</p>
+              <p *ngIf="order.eventId" class="item-meta"><a [routerLink]="['/events', order.eventId]">{{ 'Linked event' | translate }}</a></p>
+            </section>
+          </div>
+
+          <aside class="cart-summary" [attr.aria-label]="'Order summary' | translate">
+            <h2>{{ 'Order summary' | translate }}</h2>
+            <dl>
+              <div><dt>{{ 'Delivery' | translate }}</dt><dd>{{ order.deliveryFee | money }}</dd></div>
+              <div class="total"><dt>{{ 'Total' | translate }}</dt><dd>{{ order.totalPrice | money }}</dd></div>
+            </dl>
+            @if (view === 'payment') {
+              <label class="confirm"><input type="checkbox" [(ngModel)]="paymentAccepted" /> {{ 'I confirm this simulated payment.' | translate }}</label>
+              <button class="button block" (click)="pay(order)" [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'">{{ 'Pay with mock payment' | translate }}</button>
+              <p class="summary-note">{{ 'Mock payment · no real money' | translate }}</p>
+            } @else {
+              <a *ngIf="!seller && order.payment?.status === 'pending' && ['pending', 'confirmed'].includes(order.orderStatus)" class="button block" [routerLink]="['/shop/payment', order.id]">{{ 'Pay now' | translate }}</a>
+              <a *ngIf="!seller" class="button button-light block" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}">{{ 'Track delivery' | translate }}</a>
+              <button *ngFor="let status of statuses(order)" class="button button-light block" [disabled]="busy()" (click)="change(order, status)">{{ status | translate }}</button>
+            }
+          </aside>
+        </div>
       } @else {
         <p class="notice">
           {{ 'Order not found or does not belong to your account.' | translate }}
         </p>
       }
     } @else {
-      <section class="content-panel" *ngIf="view === 'confirmation'">
+      <section class="confirm-hero" *ngIf="view === 'confirmation'">
+        <span class="confirm-icon" aria-hidden="true">✓</span>
         <h2>{{ 'Your orders have been saved' | translate }}</h2>
-        <p>{{ 'Complete the mock payment, then follow your order status here.' | translate }}</p>
+        <p>{{ 'Pay now to confirm your order.' | translate }}</p>
       </section>
       <section class="cycle-stats" *ngIf="seller">
         <div class="content-panel">
@@ -312,18 +296,23 @@
         </div>
       </section>
       <p class="notice" *ngIf="!visibleOrders().length">{{ 'No orders yet.' | translate }}</p>
-      <article class="content-panel" *ngFor="let order of visibleOrders()">
-        <div class="cycle-row">
+      <article class="content-panel order-card-row" *ngFor="let order of visibleOrders()">
+        <div class="order-head">
           <div>
             <h2>{{ order.orderNumber }}</h2>
-            <p>{{ order.createdAt | date: 'medium' }} · {{ order.orderStatus | translate }}</p>
-            <p>{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</p>
+            <p class="item-meta">{{ order.createdAt | date: 'medium' }}</p>
           </div>
-          <strong>{{ order.totalPrice | money }}</strong>
+          <strong class="item-total">{{ order.totalPrice | money }}</strong>
         </div>
-        <a class="button" [routerLink]="[seller ? '/seller/orders' : '/shop/orders', order.id]">{{
-          'View details' | translate
-        }}</a>
+        <div class="filter-chips">
+          <span class="status-pill" [ngClass]="statusTone(order.orderStatus)">{{ order.orderStatus | translate }}</span>
+          <span class="status-pill" [ngClass]="order.payment?.status === 'paid' ? 'success' : 'warning'">{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</span>
+        </div>
+        <div class="actions">
+          <a *ngIf="!seller && order.payment?.status === 'pending' && ['pending', 'confirmed'].includes(order.orderStatus)" class="button" [routerLink]="['/shop/payment', order.id]">{{ 'Pay now' | translate }}</a>
+          <a class="button button-light" [routerLink]="[seller ? '/seller/orders' : '/shop/orders', order.id]">{{ 'View details' | translate }}</a>
+          <a *ngIf="!seller" class="text-action" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}">{{ 'Track delivery' | translate }}</a>
+        </div>
       </article>
     }
   }

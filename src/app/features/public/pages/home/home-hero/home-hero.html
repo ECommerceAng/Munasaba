@@ -1,0 +1,83 @@
+<section class="slider" [attr.aria-label]="'Munasaba event services' | translate">
+  <div class="stage" aria-hidden="true" (pointerdown)="down($event)" (pointerup)="up($event)" (pointercancel)="cancel()">
+    @for (s of catalog; track s.short; let i = $index) {
+      <div class="slide" [attr.data-service]="s.short" [style]="slideStyles[i]">
+        <div class="frame">
+          <div class="layer word-layer"><div class="word" [style.font-size.px]="wordSizes()[i]">{{ s.word | translate }}</div></div>
+          <div class="layer shadow-layer"><div class="hero-shadow"></div></div>
+          <div class="layer object-layer"><div class="hero-object"><img [src]="path(s.hero)" alt="" draggable="false" /></div></div>
+          <div class="layer props-layer">
+            @for (p of props[i].slice(0, 5); track $index) {
+              <div class="prop" [class.corner]="p.corner" [style]="p.style"><img [src]="p.src" alt="" draggable="false" /></div>
+            }
+          </div>
+          <div class="layer edge-layer">
+            @for (p of props[i].slice(5); track $index) {
+              <div class="prop" [class.corner]="p.corner" [style]="p.style"><img [src]="p.src" alt="" draggable="false" /></div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <section class="captions" aria-live="off">
+    @for (i of [shown()]; track i) {
+      <div class="caption">
+        <h1 class="sr-only">{{ catalog[i].name | translate }}</h1>
+        <p>{{ catalog[i].copy | translate }}</p>
+        <a class="cta" [routerLink]="links[i]">{{ 'Explore' | translate }} <span aria-hidden="true">→</span></a>
+      </div>
+    }
+  </section>
+
+  <footer class="controls" [attr.aria-label]="'Service navigation' | translate">
+    <button class="arrow" type="button" (click)="step(-1)" [attr.aria-label]="'Previous service' | translate">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12H4m6 6-6-6 6-6" /></svg>
+    </button>
+    <div class="control-mid">
+      <nav class="dots" [attr.aria-label]="'Choose a service' | translate">
+        @for (s of catalog; track s.short; let i = $index) {
+          <button type="button" (click)="manual(i)" [attr.aria-current]="shown() === i" [attr.aria-label]="s.name | translate" [title]="s.name | translate"></button>
+        }
+      </nav>
+      <button class="play" type="button" (click)="togglePlay()" [attr.aria-label]="(autoplay() ? 'Pause automatic slides' : 'Play automatic slides') | translate" [title]="(autoplay() ? 'Pause automatic slides' : 'Play automatic slides') | translate">
+        @if (autoplay()) {
+          <svg viewBox="0 0 18 18" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="3" height="12" rx="1" /><rect x="11" y="3" width="3" height="12" rx="1" /></svg>
+        } @else {
+          <svg viewBox="0 0 18 18" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M5 2.8 15 9 5 15.2Z" /></svg>
+        }
+      </button>
+    </div>
+    <button class="arrow" type="button" (click)="step(1)" [attr.aria-label]="'Next service' | translate">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+    </button>
+  </footer>
+  <div class="sr-only" role="status" aria-live="polite">{{ catalog[shown()].name | translate }} · {{ catalog[shown()].copy | translate }}</div>
+</section>
+
+<!-- Delivery: a Munasaba truck drives in, then rolls down into the next section as you scroll -->
+<div class="truck-lane" aria-hidden="true" [class.on]="shown() === 7">
+  <div class="truck-move">
+    <div class="truck">
+      <svg viewBox="0 0 560 300" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="282" cy="282" rx="250" ry="12" fill="#5a0b22" opacity=".16" />
+        <rect x="20" y="40" width="330" height="190" rx="18" fill="#c91845" />
+        <rect x="20" y="40" width="330" height="26" rx="13" fill="#e0315c" opacity=".55" />
+        <text x="185" y="148" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="46" fill="#fff8e9"><tspan font-weight="200">Muna</tspan><tspan font-weight="900">saba</tspan></text>
+        <text x="185" y="182" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" letter-spacing="4" fill="#f8dce5">DELIVERY · SETUP · PICKUP</text>
+        <path d="M350 92h92c14 0 26 7 33 19l38 62c5 8 7 17 7 26v31H350Z" fill="#fff8e9" />
+        <path d="M372 108h66c8 0 15 4 19 11l26 46h-111Z" fill="#bbddf2" />
+        <path d="M372 108h20l-14 57h-6Z" fill="#fff" opacity=".6" />
+        <rect x="350" y="196" width="170" height="34" rx="6" fill="#f8dce5" />
+        <rect x="498" y="200" width="24" height="10" rx="5" fill="#ffd98a" />
+        <rect x="10" y="222" width="520" height="14" rx="7" fill="#8e1032" />
+        <g class="wheel" style="transform-origin:110px 240px"><circle cx="110" cy="240" r="34" fill="#3b0a12" /><circle cx="110" cy="240" r="15" fill="#f8dce5" /><path d="M110 210v60M80 240h60" stroke="#8e1032" stroke-width="5" /></g>
+        <g class="wheel" style="transform-origin:200px 240px"><circle cx="200" cy="240" r="34" fill="#3b0a12" /><circle cx="200" cy="240" r="15" fill="#f8dce5" /><path d="M200 210v60M170 240h60" stroke="#8e1032" stroke-width="5" /></g>
+        <g class="wheel" style="transform-origin:440px 240px"><circle cx="440" cy="240" r="34" fill="#3b0a12" /><circle cx="440" cy="240" r="15" fill="#f8dce5" /><path d="M440 210v60M410 240h60" stroke="#8e1032" stroke-width="5" /></g>
+      </svg>
+      <span class="puff p1"></span><span class="puff p2"></span><span class="puff p3"></span>
+    </div>
+  </div>
+</div>

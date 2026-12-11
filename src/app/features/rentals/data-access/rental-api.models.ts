@@ -109,6 +109,7 @@ export interface RentalFilters {
 }
 
 export interface RentalDraft {
+  checkoutKey?: string;
   productId: string;
   userId: string;
   eventId?: string | null;

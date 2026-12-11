@@ -1,0 +1,122 @@
+<aside
+  class="sakura-label"
+  [class.lilac]="tone() === 'lilac'"
+  [class.peach]="tone() === 'peach'"
+  [class.full-bloom]="bloom()"
+  [class.still]="!breeze()"
+  [class.code-visible]="showQr()"
+  [attr.aria-label]="'Equipment QR label' | translate"
+>
+  <div class="sakura-heading">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 9C5-1 0 9 8 12c-10 2-3 12 3 5 2 10 12 3 6-3 10-2 3-12-3-6-1-10-11-4-2 1Z" />
+    </svg>
+    <span>{{ 'Equipment QR label' | translate }}</span>
+    <span class="sakura-mark" aria-hidden="true">✦</span>
+  </div>
+  <button
+    type="button"
+    class="sakura-scene"
+    (click)="showQr.set(!showQr())"
+    [attr.aria-label]="(showQr() ? 'Show Sakura tree' : 'Show equipment QR code') | translate"
+    [attr.aria-pressed]="showQr()"
+  >
+    <div class="tree-view" [attr.aria-hidden]="showQr()">
+      <svg viewBox="0 0 420 360" class="sakura-tree" aria-hidden="true">
+        <ellipse cx="214" cy="302" rx="143" ry="41" fill="#b69091" opacity=".12" />
+        <path d="M54 294 210 361 366 294 210 227Z" fill="#ded2ca" />
+        <path d="M54 289 210 356 366 289 210 222Z" fill="#f7eee5" stroke="#e3d4cc" />
+        <g stroke="#d9cbc3" stroke-width=".65" opacity=".9">
+          @for (n of floorLines; track n) {
+            <path [attr.d]="'M' + (210 + (n + 12) * 6) + ' ' + (258 + n * 2.6) + 'l-144 62.4'" />
+            <path [attr.d]="'M' + (210 + (n - 12) * 6) + ' ' + (258 - n * 2.6) + 'l144 62.4'" />
+          }
+        </g>
+        <ellipse cx="207" cy="293" rx="52" ry="14" fill="#8a5c57" opacity=".12" />
+        <g class="tree-crown">
+          @for (voxel of tree.bark; track $index) {
+            <g class="bark">
+              <polygon [attr.points]="voxel.top" class="cube-top" />
+              <polygon [attr.points]="voxel.left" class="cube-left" />
+              <polygon [attr.points]="voxel.right" class="cube-right" />
+            </g>
+          }
+          @for (voxel of tree.flowers; track $index) {
+            <g class="flower" [class.pale]="voxel.shade === 0" [class.deep]="voxel.shade === 3">
+              <polygon [attr.points]="voxel.top" class="cube-top" />
+              <polygon [attr.points]="voxel.left" class="cube-left" />
+              <polygon [attr.points]="voxel.right" class="cube-right" />
+            </g>
+          }
+        </g>
+      </svg>
+      @for (petal of petals; track $index) {
+        <span
+          class="falling-petal"
+          [style.left.%]="petal.left"
+          [style.animation-delay.s]="petal.delay"
+          [style.animation-duration.s]="petal.duration"
+        ></span>
+      }
+    </div>
+    <div class="qr-view" [attr.aria-hidden]="!showQr()">
+      <img [src]="qr" [alt]="'Equipment QR label' | translate" class="sakura-qr" />
+    </div>
+    <span class="scene-hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M9 12V5a2 2 0 0 1 4 0v6l1-1 5 2v5a5 5 0 0 1-5 5h-2c-2 0-3-1-4-3l-4-5a2 2 0 0 1 3-2l2 2M5 5 3 3M16 4l2-2"
+        />
+      </svg>
+      {{ (showQr() ? 'Tap to see the tree' : 'Tap the tree to see QR code') | translate }}
+    </span>
+  </button>
+  <div class="sakura-product">
+    <h3>{{ productName }}</h3>
+    <code dir="ltr">{{ code }}</code>
+  </div>
+  <div class="sakura-controls" [attr.aria-label]="'Tree appearance' | translate">
+    <button
+      type="button"
+      [class.active]="!bloom()"
+      [attr.aria-pressed]="!bloom()"
+      (click)="bloom.set(false)"
+    >
+      ✿ {{ 'Spring' | translate }}
+    </button>
+    <button
+      type="button"
+      [class.active]="bloom()"
+      [attr.aria-pressed]="bloom()"
+      (click)="bloom.set(true)"
+    >
+      ❀ {{ 'Bloom' | translate }}
+    </button>
+    <button
+      type="button"
+      [class.active]="breeze()"
+      [attr.aria-pressed]="breeze()"
+      (click)="breeze.set(!breeze())"
+    >
+      ≋ {{ 'Breeze' | translate }}
+    </button>
+  </div>
+  <div class="sakura-swatches" [attr.aria-label]="'Blossom color' | translate">
+    @for (color of colors; track color.value) {
+      <button
+        type="button"
+        [class]="'swatch ' + color.value"
+        [class.selected]="tone() === color.value"
+        [attr.aria-label]="color.label | translate"
+        [attr.aria-pressed]="tone() === color.value"
+        (click)="tone.set(color.value)"
+      ></button>
+    }
+  </div>
+  <a class="sakura-download" [href]="qr" download="equipment-label.png">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5" />
+    </svg>
+    {{ 'Download QR label' | translate }}
+  </a>
+</aside>

@@ -1,5 +1,10 @@
 <section class="container companies">
-  <h1>{{ 'companies.title' | t }}</h1>
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'Discover' | translate }}</span>
+      <h1>{{ 'companies.title' | t }}</h1>
+    </div>
+  </header>
 
   <div class="toolbar">
     <div class="tabs">
@@ -19,9 +24,13 @@
   </div>
 
   @if (state().loading) {
-    <p class="muted">{{ 'common.loading' | t }}</p>
+    <div class="grid" aria-busy="true" [attr.aria-label]="'common.loading' | t">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton-card"><span class="skeleton line short"></span><span class="skeleton line"></span><span class="skeleton line"></span></div>
+      }
+    </div>
   } @else if (state().error) {
-    <p class="error-text">{{ 'common.error' | t }}</p>
+    <p class="notice error" role="alert">{{ 'common.error' | t }}</p>
   } @else {
     <div class="grid">
       @for (c of visible(); track c.id) {
@@ -38,7 +47,7 @@
           </div>
         </a>
       } @empty {
-        <p class="muted">{{ 'companies.empty' | t }}</p>
+        <div class="empty-state"><strong>{{ 'companies.empty' | t }}</strong></div>
       }
     </div>
   }

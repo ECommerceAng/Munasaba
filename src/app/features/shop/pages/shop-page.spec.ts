@@ -10,6 +10,7 @@ import { RfqsApiService } from '@core/api/rfqs-api.service';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { CartService } from '../data-access/cart.service';
 import { ShopPage } from './shop-page';
+import { RentalService } from '../../rentals/data-access/rental.service';
 
 describe('Shop route screens', () => {
   beforeEach(() => {
@@ -43,6 +44,7 @@ describe('Shop route screens', () => {
           },
         },
         { provide: RfqsApiService, useValue: {} },
+        { provide: RentalService, useValue: {} },
         {
           provide: OrdersApiService,
           useValue: {

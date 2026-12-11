@@ -61,6 +61,10 @@ export interface EquipmentOffer {
   available: number | null;
   reason: string;
   sufficient: boolean;
+  verification?: string;
+  period?: { startDate: string; endDate: string };
+  need?: string;
+  withinBudget?: boolean;
 }
 export interface ProductDraftSuggestion {
   name: string;
@@ -83,6 +87,7 @@ export interface EquipmentAiResult {
   warnings: string[];
   offers: EquipmentOffer[];
   needs: EquipmentNeed[];
+  budget?: { limit: number; estimate: number | null; complete: boolean };
   draft?: ProductDraftSuggestion;
   findings?: string[];
   confidence?: number;
@@ -148,7 +153,7 @@ export function parseNeeds(raw: unknown, categoryIds: string[]): EquipmentNeed[]
   const data = aiRecord(raw);
   if (!Array.isArray(data['needs']) || !data['needs'].length)
     throw new Error('The model could not identify equipment. Add more detail and try again.');
-  return data['needs'].slice(0, 12).map((value) => {
+  const needs = data['needs'].slice(0, 8).map((value) => {
     const need = aiRecord(value);
     const name = aiText(need['name'], 100);
     if (!name) throw new Error('The model returned an unnamed equipment item.');
@@ -161,24 +166,70 @@ export function parseNeeds(raw: unknown, categoryIds: string[]): EquipmentNeed[]
       keywords: aiTexts(need['keywords'], 8),
     };
   });
+  const unique = new Map<string, EquipmentNeed>();
+  for (const need of needs) {
+    const key = `${need.categoryId || ''}:${normalizeEquipmentText(need.name)}`;
+    const existing = unique.get(key);
+    if (existing) {
+      existing.quantity = positiveUnits(existing.quantity + need.quantity);
+      existing.keywords = [...new Set([...existing.keywords, ...need.keywords])].slice(0, 8);
+    } else unique.set(key, need);
+  }
+  return [...unique.values()];
+}
+function normalizeEquipmentText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 }
 export function matchEquipment(need: EquipmentNeed, products: Product[]): Product[] {
+  const generic = new Set([
+    'event',
+    'events',
+    'equipment',
+    'product',
+    'products',
+    'for',
+    'and',
+    'the',
+    'party',
+    'معدات',
+    'منتج',
+    'منتجات',
+    'للحفلات',
+    'الحفل',
+    'من',
+    'في',
+  ]);
   const words = [need.name, ...need.keywords]
-    .map((w) => w.toLowerCase())
-    .filter((w) => w.length > 1);
+    .flatMap((w) => normalizeEquipmentText(w).split(' '))
+    .filter((w) => w.length > 1 && !generic.has(w));
+  const matches = (text: string, word: string) =>
+    text.split(' ').some((token) => token === word || token === word + 's' || word === token + 's');
   return products
+    .filter((p) => !need.categoryId || !p.categoryId || p.categoryId === need.categoryId)
     .map((product) => {
-      const title = product.name.toLowerCase();
-      const text =
-        `${product.name} ${product.category} ${product.description} ${JSON.stringify(product.specifications || {})}`.toLowerCase();
+      const title = normalizeEquipmentText(product.name);
+      const text = normalizeEquipmentText(
+        `${product.name} ${product.description} ${JSON.stringify(product.specifications || {})}`,
+      );
+      const relevance = [...new Set(words)].reduce(
+        (sum, w) => sum + (matches(title, w) ? 5 : matches(text, w) ? 1 : 0),
+        0,
+      );
       const score =
-        (need.categoryId && product.categoryId === need.categoryId ? 10 : 0) +
-        words.reduce((sum, w) => sum + (title.includes(w) ? 5 : text.includes(w) ? 1 : 0), 0);
+        relevance > 0
+          ? relevance + (need.categoryId && product.categoryId === need.categoryId ? 3 : 0)
+          : 0;
       return { product, score };
     })
     .filter((m) => m.score > 0)
     .sort((a, b) => b.score - a.score || b.product.quantity - a.product.quantity)
-    .slice(0, 3)
+    .slice(0, 12)
     .map((m) => m.product);
 }
 export function assetCode(companyId: string, productId: string): string {

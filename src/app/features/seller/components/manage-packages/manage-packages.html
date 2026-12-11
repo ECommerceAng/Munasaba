@@ -11,7 +11,7 @@
     <a class="button button-light" routerLink="/packages">View public packages</a>
   </header>
 
-  <p class="notice" *ngIf="loading()">Loading your company catalog and availability…</p>
+  <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Preparing your package builder</strong><p>Your company services and equipment are on the way.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
   <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
 
   @if (context(); as c) {
@@ -227,7 +227,7 @@
 
       <section class="published-list">
       <h2>Your published packages</h2>
-      @for (s of c.services; track s.id) {
+      @for (s of servicesNewest(c.services); track s.id) {
         @if (s.type === 'package' && s.status === 'active') {
           <article class="cycle-row">
             <div>

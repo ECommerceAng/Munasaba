@@ -12,7 +12,7 @@ import { EventItem, EventStatus, newEvent } from '../../events/data-access/event
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { RentalService } from '../../rentals/data-access/rental.service';
-import { Rental } from '../../rentals/data-access/rental-api.models';
+import { Rental, RentalEquipmentCondition, RentalStatusChange } from '../../rentals/data-access/rental-api.models';
 import { SellerProductService } from '../../seller/data-access/seller-product.service';
 import { inventoryCounts } from '../../seller/data-access/inventory.models';
 import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
@@ -84,6 +84,18 @@ const VERBS: Record<string, string> = {
   active: 'Publish',
   draft: 'Unpublish',
   planning: 'Mark planning',
+};
+/** Equipment condition the owner records at delivery and return (required by RentalService). */
+const CONDITIONS: Row[] = [
+  { id: 'good', name: 'Good', detail: 'no issues', status: 'condition', raw: null },
+  { id: 'wear', name: 'Normal wear', detail: 'minor signs of use', status: 'condition', raw: null },
+  { id: 'damage', name: 'Damaged', detail: 'needs repair', status: 'condition', raw: null },
+];
+/** Rental transitions available to equipment owners through the assistant. */
+const RENTAL_NEXT: Record<string, string[]> = {
+  pending: ['rejected'],
+  approved: ['delivered'],
+  delivered: ['returned'],
 };
 /** Same transitions as MemberFiveDataService.updateBookingStatus. */
 const BOOKING_NEXT: Record<string, BookingStatus[]> = {
@@ -314,7 +326,7 @@ export class UserAssistantPage {
         return nextOrderStatuses(row.raw as SalesOrder, !customer);
       case 'rental': {
         const r = row.raw as Rental;
-        if (!customer) return r.rentalStatus === 'pending' ? ['rejected'] : [];
+        if (!customer) return RENTAL_NEXT[r.rentalStatus] ?? [];
         return ['pending', 'approved'].includes(r.rentalStatus) && r.startDate > today()
           ? ['cancelled']
           : [];
@@ -341,9 +353,8 @@ export class UserAssistantPage {
       this.reply.set(`${row.name} is already ${status}.`);
       return;
     }
-    if (entity === 'rental' && this.role() === 'equipmentOwner' &&
-        ['approved', 'delivered', 'returned'].includes(status)) {
-      this.reply.set('Open Rental Management to sign the agreement or record the equipment condition for this request.');
+    if (entity === 'rental' && this.role() === 'equipmentOwner' && status === 'approved') {
+      this.reply.set('Open Rental Management to review and sign the rental agreement.');
       return;
     }
     const next = this.quickActions(entity, row).map((a) => a.status);
@@ -355,11 +366,32 @@ export class UserAssistantPage {
       );
       return;
     }
+    if (entity === 'rental' && (status === 'delivered' || status === 'returned')) {
+      this.choices.set({
+        question: `What is the equipment condition of "${row.name}" at ${status === 'delivered' ? 'delivery' : 'return'}?`,
+        list: CONDITIONS,
+        pick: (c) => {
+          this.choices.set(null);
+          this.confirmStatus(entity, row, status, note, c.id as RentalEquipmentCondition);
+        },
+      });
+      return;
+    }
+    this.confirmStatus(entity, row, status, note);
+  }
+
+  private confirmStatus(
+    entity: UserEntity,
+    row: Row,
+    status: string,
+    note: string,
+    condition?: RentalEquipmentCondition,
+  ) {
     this.pending.set({
       entity,
       danger: status === 'cancelled' || status === 'rejected',
-      title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status} to ${status}${note ? ` with the note "${note}"` : ''}`,
-      run: () => this.statusChange(entity, row, status, note),
+      title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status} to ${status}${condition ? `, condition: ${condition}` : ''}${note ? ` with the note "${note}"` : ''}`,
+      run: () => this.statusChange(entity, row, status, note, condition),
     });
   }
 
@@ -505,7 +537,13 @@ export class UserAssistantPage {
 
   // ----- running the change through the feature services -----
 
-  private async statusChange(entity: UserEntity, row: Row, status: string, note: string) {
+  private async statusChange(
+    entity: UserEntity,
+    row: Row,
+    status: string,
+    note: string,
+    condition?: RentalEquipmentCondition,
+  ) {
     const user = this.auth.requireAccount([this.role()]);
     const seller = this.role() !== 'customer';
     switch (entity) {
@@ -515,9 +553,15 @@ export class UserAssistantPage {
         return this.orders.change(row.id, status as SalesOrder['orderStatus'], seller);
       case 'rental': {
         if (!seller) return firstValueFrom(this.rentals.cancelRental(row.id));
-        if (status !== 'rejected') throw new Error('Open Rental Management to complete this step.');
         const companyId = (row.raw as Rental).companyId;
-        return firstValueFrom(this.rentals.updateRentalStatus(row.id, companyId, { status }));
+        const notes = note || undefined;
+        let change: RentalStatusChange;
+        if (status === 'approved') throw new Error('Open Rental Management to review and sign the rental agreement.');
+        if (status === 'rejected') change = { status };
+        else if (!condition) throw new Error('Record the equipment condition before saving this step.');
+        else if (status === 'delivered') change = { status, condition, notes };
+        else change = { status: 'returned', actualReturnDate: today(), condition, notes };
+        return firstValueFrom(this.rentals.updateRentalStatus(row.id, companyId, change));
       }
       case 'booking': {
         const saved = await this.services.updateBookingStatus(

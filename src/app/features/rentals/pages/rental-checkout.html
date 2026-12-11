@@ -4,23 +4,30 @@
     <app-rental-language-toggle />
   </div>
   @if (submitted(); as saved) {
-    <section role="status">
+    <section role="status" class="success-hero">
+      <span class="success-icon" aria-hidden="true">✓</span>
       <h2>{{ 'Request submitted' | rentalTranslate }}</h2>
-      <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi></p>
-      <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi> · {{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      <div class="actions">
+        <a class="primary action" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
+        <a class="action" routerLink="/marketplace/products">{{ 'Continue shopping' | rentalTranslate }}</a>
+      </div>
+      @if (error()) {
+        <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
+        <button type="button" (click)="finishCartCheckout()">{{ 'Update cart' | rentalTranslate }}</button>
+      }
     </section>
   } @else if (product(); as equipment) {
     @let result = quote();
     <form (ngSubmit)="submit()">
       <div class="rental-columns">
         <section [attr.aria-label]="'Delivery details' | rentalTranslate">
-          <h2>{{ 'Delivery details' | rentalTranslate }}</h2>
+          <h2><span class="step-number">1</span>{{ 'Delivery details' | rentalTranslate }}</h2>
           <fieldset [formGroup]="address" [disabled]="submitting()">
             <label>{{ 'Name' | rentalTranslate }}<input formControlName="contactName" autocomplete="name" required /></label>
             <label>{{ 'City' | rentalTranslate }}<input formControlName="city" autocomplete="address-level2" required /></label>
             <label>{{ 'Delivery address' | rentalTranslate }}<input formControlName="streetAddress" autocomplete="street-address" required /></label>
           </fieldset>
-          <p class="company">{{ 'Demo payment becomes available after company approval.' | rentalTranslate }}</p>
 
         </section>
         <section [attr.aria-label]="'Rental summary' | rentalTranslate">
@@ -28,8 +35,7 @@
           @if (result) {
             <dl>
               <div><dt>{{ 'Quantity' | rentalTranslate }}</dt><dd>{{ selection().quantity }}</dd></div>
-              <div><dt>{{ 'Rental start' | rentalTranslate }}</dt><dd>{{ selection().startDate }}</dd></div>
-              <div><dt>{{ 'Return date' | rentalTranslate }}</dt><dd>{{ selection().endDate }}</dd></div>
+              <div><dt>{{ 'Dates' | rentalTranslate }}</dt><dd class="date-range">{{ selection().startDate }} → {{ selection().endDate }}</dd></div>
               <div><dt>{{ 'Rental fee' | rentalTranslate }}</dt><dd>{{ result.rentalCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
               <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ equipment.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
               <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ result.deposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
@@ -51,14 +57,12 @@
       @if (agreementPreview(); as draft) {
         <app-rental-agreement-document [rental]="draft" [allowDraftPrint]="true" />
       }
-      <div class="actions">
+      <section class="customer-signature-section">
+        <h2><span class="step-number">2</span>{{ 'Customer signature' | rentalTranslate }}</h2>
         <label class="checkbox-option">
           <input #terms type="checkbox" [checked]="acceptedTerms()" [disabled]="submitting()" (change)="acceptedTerms.set(terms.checked)" />
           {{ 'I agree to the demo rental terms' | rentalTranslate }}
         </label>
-      </div>
-      <section class="customer-signature-section">
-        <h2>{{ 'Customer signature' | rentalTranslate }}</h2>
         <p>{{ 'Draw your signature to attach it to this agreement.' | rentalTranslate }}</p>
         <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
         <label class="checkbox-option">
@@ -70,13 +74,14 @@
         <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
       }
       <div class="actions">
-        <button class="primary action" type="submit" [disabled]="!result?.canRent || submitting() || !acceptedTerms() || !customerSignature() || !confirmedSignature()">
+        <button class="primary action block" type="submit" [disabled]="!result?.canRent || submitting() || !acceptedTerms() || !customerSignature() || !confirmedSignature()">
           {{ (submitting() ? 'Submitting request…' : 'Send request to company') | rentalTranslate }}
         </button>
         @if (!submitting()) {
-          <a class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
+          <a *ngIf="!cartItemId()" class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
             {{ 'Change dates or quantity' | rentalTranslate }}
           </a>
+          <a *ngIf="cartItemId()" class="action" routerLink="/shop/cart">{{ 'Back to cart' | rentalTranslate }}</a>
         }
       </div>
     </form>

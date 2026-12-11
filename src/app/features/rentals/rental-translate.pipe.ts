@@ -3,6 +3,12 @@ import { Pipe, PipeTransform, inject } from '@angular/core';
 import { RentalLanguageService } from './rental-language.service';
 
 const arabicText: Record<string, string> = {
+  'Add rental to cart': 'إضافة الإيجار إلى السلة',
+  'Saving…': 'جارٍ الحفظ…',
+  'Back to cart': 'العودة إلى السلة',
+  'Update cart': 'تحديث السلة',
+  'Your rental cart changed. Return to your cart and review it again.': 'تغيّرت سلة الإيجار. عودي إلى السلة وراجعيها مجدداً.',
+  'Your rental request was saved, but the cart could not be updated. Retry updating the cart without sending another request.': 'تم حفظ طلب الإيجار لكن تعذّر تحديث السلة. أعيدي تحديث السلة دون إرسال طلب جديد.',
   'Rental details': 'تفاصيل التأجير',
   'Rental navigation': 'التنقل في التأجير',
   'My rentals': 'تأجيراتي',
@@ -293,6 +299,11 @@ const arabicText: Record<string, string> = {
   'Draw the customer signature before signing.': 'ارسمي توقيع العميل قبل التوقيع.',
   'Accept the displayed version of the rental terms before signing.': 'وافقي على نسخة شروط التأجير المعروضة قبل التوقيع.',
   'The equipment company is not approved.': 'شركة المعدات غير معتمدة.',
+  '✓ Available for your dates': '✓ متاح في تواريخك',
+  '✕ Not available for your dates': '✕ غير متاح في تواريخك',
+  'Continue shopping': 'متابعة التسوق',
+  'Dates': 'التواريخ',
+  'Browse rentals': 'تصفح معدات الإيجار',
 };
 
 @Pipe({ name: 'rentalTranslate', standalone: true, pure: false })

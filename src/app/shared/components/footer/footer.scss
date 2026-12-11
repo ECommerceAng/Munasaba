@@ -56,3 +56,39 @@
     padding-top: 38px;
   }
 }
+
+/* Home page only: footer in the style of the reference reel */
+.footer-wordmark { display: none; }
+:host-context(.home-reel) {
+  .footer { background: #f8dce5; color: #c91845; padding-top: 80px; }
+  .footer-wordmark {
+    display: block; max-width: none; opacity: 1; margin: 0 0 64px; text-align: center; direction: ltr;
+    font-family: 'Fraunces', 'Amiri', Georgia, serif; font-variation-settings: 'SOFT' 100, 'opsz' 144;
+    font-size: clamp(72px, 19.5vw, 310px); line-height: 0.85; letter-spacing: -0.035em; color: #c91845;
+  }
+  .footer-wordmark span { font-weight: 100; }
+  .footer-wordmark b { font-weight: 900; color: inherit; }
+  .footer-grid { grid-template-columns: repeat(4, 1fr); padding-top: 26px; border-top: 1px solid rgba(201, 24, 69, 0.22); }
+  .footer a, .footer h3 { color: #c91845; }
+  .footer h3 { font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; }
+  .footer-brand > a { font-family: 'Fraunces', 'Amiri', Georgia, serif; font-size: 22px; }
+  .footer-bottom { border-top-color: rgba(201, 24, 69, 0.22); }
+}
+@media (max-width: 700px) {
+  :host-context(.home-reel) .footer-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* All pages except home: cherry footer, same red as the navbar and home. */
+:host .footer { background: #c91845; color: #fff8e9; }
+:host .footer a { color: #fff8e9; transition: color 0.25s, opacity 0.25s; }
+:host .footer a:hover { color: #f8dce5; opacity: 0.85; }
+:host .footer h3 { color: #f8dce5; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+:host .footer-brand > a { font-family: 'Fraunces', 'Amiri', Georgia, serif; color: #fff; }
+:host .footer-bottom { border-top-color: rgba(255, 248, 233, 0.3); }
+:host-context(.home-reel) .footer { background: #f8dce5; color: #c91845; }
+:host-context(.home-reel) .footer a, :host-context(.home-reel) .footer h3 { color: #c91845; }
+:host-context(.home-reel) .footer-bottom { border-top-color: rgba(201, 24, 69, 0.22); }
+
+/* Leave room for the floating AI assistant button in the bottom corner. */
+.footer-bottom { padding-inline-end: 190px; }
+@media (max-width: 700px) { .footer-bottom { padding-inline-end: 0; padding-bottom: 64px; } }

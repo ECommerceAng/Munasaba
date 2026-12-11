@@ -37,6 +37,12 @@ export class RentalTracking {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly label = rentalStatusLabel;
+  protected tone(status: string): string {
+    if (['returned', 'completed', 'delivered', 'active'].includes(status)) return 'success';
+    if (['rejected', 'cancelled', 'overdue'].includes(status)) return 'danger';
+    if (['approved', 'signed', 'paid'].includes(status)) return 'info';
+    return '';
+  }
   protected readonly lateFee = lateFeeFor;
   protected readonly paymentSummary = rentalPaymentSummary;
   protected readonly paying = signal(false);

@@ -1,0 +1,58 @@
+<section>
+  <header class="heading"><h1>Reports &amp; Analytics</h1></header>
+  <ng-template #dateFilter>
+  <section class="report-controls" aria-label="Filter reports by date">
+    <strong>Report filters</strong>
+    <div class="filters">
+      @if (reportView === 'platform') {
+        <label>Search by name<input type="search" [(ngModel)]="groupSearch" placeholder="Group or report name"></label>
+        <label>Group<select [(ngModel)]="groupFilter"><option value="">All groups</option>@for (group of groupNames; track group) { <option [value]="group">{{ group }}</option> }</select></label>
+      }
+      <label>From<input type="date" [(ngModel)]="from" [attr.max]="to || null"></label>
+      <label>Through<input type="date" [(ngModel)]="to" [attr.min]="from || null"></label>
+    </div>
+    @if (generatedAt()) { <small>Updated {{ generatedAt() }}</small> }
+    @if (invalidPeriod) { <p class="notice" role="alert">The end date must be on or after the start date.</p> }
+  </section>
+  </ng-template>
+  <div class="report-switch" role="group" aria-label="Report type">
+    <button class="btn btn-outline" type="button" [attr.aria-pressed]="reportView === 'platform'" (click)="reportView = 'platform'">Platform reports</button>
+    <button class="btn btn-outline" type="button" [attr.aria-pressed]="reportView === 'partner'" (click)="reportView = 'partner'">Partner reports</button>
+  </div>
+  @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+  @if (loading()) { <p role="status">Loading platform reports...</p> }
+  @if (!loading() && !data()) { <button type="button" class="btn" (click)="load()">Try again</button> }
+  @if (reportView === 'partner') {
+  <section class="panel partner-report" aria-label="Company and service provider reports">
+    <h2>Company &amp; service provider reports</h2><p class="report-description">Profiles, listings, sales, rentals, bookings, payments, and history for one partner.</p>
+    <ng-container [ngTemplateOutlet]="dateFilter" />
+    <div class="filters"><label>Account type<select [(ngModel)]="partnerKind" (ngModelChange)="partnerId = ''"><option value="company">Company</option><option value="provider">Service provider</option></select></label><label>Partner<select [(ngModel)]="partnerId"><option value="">Select a partner</option>@for (partner of partners; track partner['id']) { <option [value]="partner['id']">{{ partnerName(partner) }} (#{{ partner['id'] }})</option> }</select></label></div>
+    @if (partnerSections.length) {
+      <dl class="metrics">@for (row of partnerSections[0].rows; track row[0]) { <div><dt>{{ row[0] }}</dt><dd>{{ row[1] }}</dd></div> }</dl>
+      <details class="report-notes"><summary>Report notes &amp; data quality</summary>@for (note of partnerSections[0].notes; track $index) { <p>{{ note }}</p> }</details>
+    }
+    <button class="btn" type="button" (click)="exportPartner()" [disabled]="!partnerSections.length || exporting() || loading()">Download partner report (PDF)</button>
+  </section>
+  } @else {
+  <section class="panel platform-controls" aria-labelledby="platform-reports-title">
+  <div class="report-heading">
+    <h2 id="platform-reports-title">Platform reports</h2>
+  </div>
+  <ng-container [ngTemplateOutlet]="dateFilter" />
+  </section>
+  @for (group of visibleReportGroups; track group.title; let index = $index) {
+  <section class="report-group" [attr.aria-labelledby]="'report-group-' + index">
+    <h3 [id]="'report-group-' + index">{{ group.title }}</h3>
+  <div class="reports">@for (section of group.reports; track section.title) {
+    <article class="panel"><header><h2>{{ section.title }}</h2></header>
+    <p class="report-description">{{ section.description }}</p>
+    <dl class="metrics">@for (metric of highlights(section).slice(0, 2); track metric.label) { <div><dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div> }</dl>
+    @if (section.notes.length) { <details class="report-notes"><summary>Report notes &amp; data quality</summary>@for (note of section.notes; track $index) { <p class="note">{{ note }}</p> }</details> }
+    <footer class="report-footer"><button type="button" class="btn btn-outline" (click)="export(section)" [disabled]="exporting() || loading()" [attr.aria-label]="'Download PDF: ' + section.title">Download PDF</button></footer></article>
+  }</div>
+  </section>
+  } @empty {
+    @if (data() && !loading() && !invalidPeriod) { <p class="empty">No report groups match your filters.</p> }
+  }
+  }
+</section>

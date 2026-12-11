@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -10,6 +11,7 @@ import { Product, publicSpecifications } from '../../marketplace/data-access/mar
 import { SellerProductService } from '../../seller/data-access/seller-product.service';
 import { RentalService } from '../../rentals/data-access/rental.service';
 import { EventsService } from '../../events/data-access/events.service';
+import { CartService } from '../../shop/data-access/cart.service';
 import { EquipmentAiService } from './equipment-ai.service';
 import {
   EquipmentAiInput,
@@ -18,6 +20,7 @@ import {
   parseNeeds,
   positiveUnits,
   productFromAssetCode,
+  matchEquipment,
 } from './equipment-ai.models';
 
 const product = (id = 'p1', overrides: Partial<Product> = {}): Product => ({
@@ -41,6 +44,7 @@ const product = (id = 'p1', overrides: Partial<Product> = {}): Product => ({
   rating: 0,
   offerType: 'sale',
   status: 'active',
+  stockVerified: true,
   ...overrides,
 });
 const input = (): EquipmentAiInput => ({
@@ -69,22 +73,33 @@ describe('Equipment AI validates model suggestions against actual records', () =
   let rentals: {
     loadProduct: ReturnType<typeof vi.fn>;
     loadReservations: ReturnType<typeof vi.fn>;
+    loadRentableProducts: ReturnType<typeof vi.fn>;
     listRentals: ReturnType<typeof vi.fn>;
   };
   let api: EquipmentAiService;
+  let catalog: {
+    getProducts: ReturnType<typeof vi.fn>;
+    getCategories: ReturnType<typeof vi.fn>;
+    getReviews: ReturnType<typeof vi.fn>;
+  };
+  let cartItems = signal<any[]>([]);
   beforeEach(() => {
     session = accountSession();
+    cartItems = signal([]);
+    catalog = {
+      getProducts: vi.fn(() => of([product(), product('p2', { salePrice: 45 })])),
+      getCategories: vi.fn(() => of([{ id: 'chairs', name: 'Chairs', type: 'product' }])),
+      getReviews: vi.fn(() => of([])),
+    };
     model = {
-      localJson: vi
-        .fn()
-        .mockResolvedValue({
-          data: {
-            summary: 'Actual equipment',
-            needs: [{ name: 'Chair', quantity: 2, categoryId: 'chairs', keywords: ['chair'] }],
-          },
-          model: 'local-test',
-          processingTimeMs: 1,
-        }),
+      localJson: vi.fn().mockResolvedValue({
+        data: {
+          summary: 'Actual equipment',
+          needs: [{ name: 'Chair', quantity: 2, categoryId: 'chairs', keywords: ['chair'] }],
+        },
+        model: 'local-test',
+        processingTimeMs: 1,
+      }),
     };
     history = { save: vi.fn().mockReturnValue(of({ id: 'saved' })) };
     seller = {
@@ -94,21 +109,19 @@ describe('Equipment AI validates model suggestions against actual records', () =
     };
     rentals = {
       loadProduct: vi.fn(),
+      loadRentableProducts: vi.fn().mockReturnValue(of([])),
       loadReservations: vi.fn().mockReturnValue(of([])),
       listRentals: vi.fn().mockReturnValue(of([])),
     };
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: session.auth },
+        { provide: CartService, useValue: { items: cartItems } },
         { provide: AiService, useValue: model },
         { provide: AiSessionsApiService, useValue: history },
         {
           provide: ProductService,
-          useValue: {
-            getProducts: () => of([product(), product('p2', { salePrice: 45 })]),
-            getCategories: () => of([{ id: 'chairs', name: 'Chairs', type: 'product' }]),
-            getReviews: () => of([]),
-          },
+          useValue: catalog,
         },
         { provide: SellerProductService, useValue: seller },
         { provide: RentalService, useValue: rentals },
@@ -166,11 +179,54 @@ describe('Equipment AI validates model suggestions against actual records', () =
     { ranking: [{ productId: 'invented' }, { productId: 'p2' }] },
     { ranking: [{ productId: 'p1' }, { productId: 'p1' }] },
     { ranking: [{ productId: 'p1' }] },
-  ])('rejects an incomplete or invented comparison ranking %#', async ({ ranking }) => {
-    answer({ summary: 'Comparison', ranking });
-    await expect(api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] })).rejects.toThrow(
-      /unknown|repeated|omitted/,
-    );
+    { ranking: [] },
+    { ranking: null },
+    { ranking: [null, {}, { productId: 'p1', reason: 'Known product' }] },
+  ])(
+    'includes all actual selections when a comparison ranking is incomplete or invalid %#',
+    async ({ ranking }) => {
+      answer({ summary: 'Comparison', ranking });
+      const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+      expect(result.offers.map((offer) => offer.product.id)).toEqual(['p1', 'p2']);
+      expect(result.offers.map((offer) => offer.total)).toEqual([50, 90]);
+      expect(result.warnings.join()).toContain('incomplete');
+      expect(result.offers.some((offer) => offer.reason.includes('No AI explanation'))).toBe(true);
+      expect(result.sessionId).toBe('saved');
+    },
+  );
+  it('labels delivery fees as money and excludes irrelevant rental terms from sale comparison context', async () => {
+    answer({
+      summary: 'Comparison',
+      ranking: [
+        { productId: 'p1', reason: 'One' },
+        { productId: 'p2', reason: 'Two' },
+      ],
+    });
+    await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    const context = JSON.parse(model.localJson.mock.calls[0][1]);
+    expect(context.offers[0]).toHaveProperty('deliveryFeeJod');
+    expect(context.offers[0]).not.toHaveProperty('delivery');
+    expect(context.offers[0].rentalTerms).toBeNull();
+    expect(model.localJson.mock.calls[0][0]).toContain('NEVER delivery days');
+  });
+  it('accepts numeric MockAPI IDs and preserves a complete model ranking', async () => {
+    catalog.getProducts.mockReturnValue(of([product('1'), product('2')]));
+    answer({
+      summary: 'Comparison',
+      ranking: [
+        { productId: 2, reason: 'Second product first' },
+        { productId: 1, reason: 'First product second' },
+      ],
+    });
+    const result = await api.run('compare', { ...input(), selectedIds: ['1', '2'] });
+    expect(result.offers.map((offer) => offer.product.id)).toEqual(['2', '1']);
+    expect(result.warnings.join()).not.toContain('incomplete');
+  });
+  it('uses a factual summary and retains all offers when the model omits summary and ranking', async () => {
+    answer({});
+    const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    expect(result.summary).toContain('verified prices');
+    expect(result.offers).toHaveLength(2);
   });
   it('uses the observed median for a seller draft and never accepts the model price', async () => {
     owner();
@@ -286,6 +342,226 @@ describe('Equipment AI validates model suggestions against actual records', () =
     );
     expect(seller.updateProduct).not.toHaveBeenCalled();
   });
+  it('does not double-count alternatives or merge delivery fees for separate rental checkouts', async () => {
+    catalog.getProducts.mockReturnValue(
+      of([
+        product('chair', { offerType: 'rent' }),
+        product('table', { name: 'Event table', description: 'Dining table', offerType: 'rent' }),
+      ]),
+    );
+    rentals.loadRentableProducts.mockReturnValue(
+      of(
+        ['chair', 'table'].map((id) => ({
+          id,
+          companyId: 'c1',
+          name: id,
+          stock: 10,
+          dailyRate: 2,
+          minimumDays: 1,
+          deliveryFee: 5,
+        })),
+      ),
+    );
+    answer({
+      summary: 'Chair and table',
+      needs: [
+        { name: 'Chair', quantity: 2, categoryId: 'chairs', keywords: ['chair'] },
+        { name: 'Table', quantity: 2, categoryId: 'chairs', keywords: ['table'] },
+      ],
+    });
+    const result = await api.run('recommend', {
+      ...input(),
+      budget: 60,
+      offerType: 'rent',
+      startDate: '2099-12-11',
+      endDate: '2099-12-14',
+    });
+    expect(result.budget).toEqual({ limit: 60, estimate: 40, complete: true });
+  });
+  it('creates an unpriced photo draft when optional public catalog data is unavailable', async () => {
+    owner();
+    catalog.getProducts.mockReturnValue(throwError(() => new Error('Catalog offline')));
+    answer({
+      summary: 'White chair',
+      name: 'White chair',
+      description: 'White chair in the photo',
+      categoryId: 'chairs',
+      condition: 'good',
+    });
+    const result = await api.run('seller', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.draft?.suggestedPrice).toBeNull();
+    expect(result.draft?.name).toBe('White chair');
+    expect(result.warnings.join()).toContain('without a reference price');
+  });
+  it('treats the requested recommendation quantity as a minimum rather than ignoring it', async () => {
+    const result = await api.run('recommend', { ...input(), quantity: 7 });
+    expect(result.needs[0].quantity).toBe(7);
+    expect(result.offers.every((offer) => offer.quantity === 7)).toBe(true);
+  });
+  it('does not recommend products solely because they share a category', async () => {
+    catalog.getProducts.mockReturnValue(
+      of([product('table', { name: 'Dining table', description: 'A table for dining' })]),
+    );
+    const result = await api.run('recommend', input());
+    expect(result.offers).toEqual([]);
+    expect(result.warnings.join()).toContain('No published catalog match');
+  });
+  it('refreshes catalog facts after inference and puts available alternatives first', async () => {
+    catalog.getProducts.mockReturnValueOnce(of([product(), product('p2')]));
+    catalog.getProducts.mockReturnValue(
+      of([product('p1', { quantity: 0 }), product('p2', { salePrice: 30 })]),
+    );
+    const result = await api.run('recommend', input());
+    expect(result.offers[0].product.id).toBe('p2');
+    expect(result.offers[0].total).toBe(60);
+    expect(result.offers.find((o) => o.product.id === 'p1')?.sufficient).toBe(false);
+  });
+  it('subtracts sale quantities already in the account cart and does not assume unverified stock is available', async () => {
+    cartItems.set([{ productId: 'p1', offerType: 'sale', quantity: 9 }]);
+    catalog.getProducts.mockReturnValue(
+      of([product(), product('p2', { stockVerified: undefined })]),
+    );
+    const result = await api.run('recommend', input());
+    expect(result.offers.find((o) => o.product.id === 'p1')).toMatchObject({
+      available: 1,
+      sufficient: false,
+    });
+    expect(result.offers.find((o) => o.product.id === 'p2')).toMatchObject({
+      available: null,
+      sufficient: false,
+    });
+  });
+  it('loads rental availability once per analysis and checks stock across the entire period including cart items', async () => {
+    catalog.getProducts.mockReturnValue(
+      of([product('rent1', { offerType: 'rent' }), product('rent2', { offerType: 'rent' })]),
+    );
+    rentals.loadRentableProducts.mockReturnValue(
+      of(
+        ['rent1', 'rent2'].map((id) => ({
+          id,
+          companyId: 'c1',
+          name: 'Event chair',
+          stock: 10,
+          dailyRate: 2,
+          weeklyRate: 10,
+          minimumDays: 1,
+          deliveryFee: 5,
+        })),
+      ),
+    );
+    rentals.loadReservations.mockReturnValue(
+      of([
+        {
+          productId: 'rent1',
+          companyId: 'c1',
+          kind: 'rental',
+          quantity: 8,
+          startDate: '2099-12-12',
+          endDate: '2099-12-13',
+        },
+      ]),
+    );
+    cartItems.set([
+      {
+        productId: 'rent1',
+        offerType: 'rent',
+        quantity: 1,
+        startDate: '2099-12-12',
+        endDate: '2099-12-13',
+      },
+    ]);
+    const result = await api.run('recommend', {
+      ...input(),
+      offerType: 'rent',
+      startDate: '2099-12-11',
+      endDate: '2099-12-14',
+    });
+    expect(rentals.loadReservations).toHaveBeenCalledTimes(1);
+    expect(rentals.loadRentableProducts).toHaveBeenCalledTimes(1);
+    expect(result.offers[0]).toMatchObject({
+      product: { id: 'rent2' },
+      total: 20,
+      deposit: 3,
+      sufficient: true,
+    });
+    expect(result.offers.find((o) => o.product.id === 'rent1')).toMatchObject({
+      available: 1,
+      sufficient: false,
+    });
+  });
+  it('fails closed on rental API failure without guessing availability', async () => {
+    catalog.getProducts.mockReturnValue(of([product('rent1', { offerType: 'rent' })]));
+    rentals.loadReservations.mockReturnValue(throwError(() => new Error('Offline')));
+    const result = await api.run('recommend', {
+      ...input(),
+      offerType: 'rent',
+      startDate: '2099-12-11',
+      endDate: '2099-12-14',
+    });
+    expect(result.offers[0]).toMatchObject({ available: null, sufficient: false, total: 0 });
+  });
+  it('calculates a one-option plan rather than adding prices of alternatives', async () => {
+    const result = await api.run('recommend', { ...input(), budget: 60 });
+    expect(result.budget).toEqual({ limit: 60, estimate: 50, complete: true });
+    expect(result.warnings.join()).not.toContain('exceeds your budget');
+  });
+  it('prevents booking a model-ranked unavailable winner and rejects duplicate selections', async () => {
+    answer({
+      summary: 'Compare',
+      ranking: [
+        { productId: 'p1', reason: 'Model favorite' },
+        { productId: 'p2', reason: 'Alternative' },
+      ],
+    });
+    catalog.getProducts.mockReturnValue(of([product('p1', { quantity: 0 }), product('p2')]));
+    const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    expect(result.offers[0].product.id).toBe('p2');
+    await expect(api.run('compare', { ...input(), selectedIds: ['p1', 'p1'] })).rejects.toThrow(
+      'two to four',
+    );
+  });
+  it('uses the requested quantity for visual matches instead of counting the scene as stock', async () => {
+    answer({
+      summary: 'Chairs visible',
+      needs: [{ name: 'Chair', quantity: 300, categoryId: 'chairs', keywords: ['chair'] }],
+    });
+    const result = await api.run('visual', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.needs[0].quantity).toBe(2);
+    expect(result.offers[0].quantity).toBe(2);
+  });
+  it('keeps condition checks independent of marketplace or review endpoint failures', async () => {
+    owner();
+    catalog.getProducts.mockReturnValue(throwError(() => new Error('Catalog offline')));
+    answer({ summary: 'Wear visible', condition: 'unknown', confidence: 0.95 });
+    const result = await api.run('condition', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.confidence).toBe(0);
+    expect(catalog.getProducts).not.toHaveBeenCalled();
+  });
+  it('validates partial and impossible rental dates before calling the model', async () => {
+    await expect(
+      api.run('recommend', { ...input(), startDate: '2099-02-30', endDate: '2099-03-02' }),
+    ).rejects.toThrow('rental start');
+    await expect(api.run('recommend', { ...input(), offerType: 'rent' })).rejects.toThrow(
+      'Choose rental dates',
+    );
+    expect(model.localJson).not.toHaveBeenCalled();
+  });
+  it('does not convert weekly discounts into a new daily rental price', async () => {
+    owner();
+    seller.getProduct.mockReturnValue(of(product('p1', { offerType: 'rent' })));
+    catalog.getProducts.mockReturnValue(
+      of([product('p2', { offerType: 'rent', dailyRentalPrice: 7, weeklyRentalPrice: 14 })]),
+    );
+    answer({ summary: 'Daily reference' });
+    const result = await api.run('pricing', {
+      ...input(),
+      productId: 'p1',
+      startDate: '2099-12-11',
+      endDate: '2099-12-18',
+    });
+    expect(result.pricing?.suggested).toBe(7);
+    expect(result.pricing?.scope).toBe('daily rental');
+  });
   it('rejects fractional requested quantities before model inference', async () => {
     await expect(api.run('recommend', { ...input(), quantity: 0.75 })).rejects.toThrow(
       'whole numbers',
@@ -307,6 +583,15 @@ describe('Equipment quantities, references and company labels', () => {
       parseNeeds({ needs: [{ name: 'Chair', quantity: 1, categoryId: 'fake' }] }, ['chairs'])[0]
         .categoryId,
     ).toBeNull());
+  it('matches bilingual keywords without treating chair as part of armchair incorrectly or matching a category alone', () => {
+    const need = { name: 'كرسي', keywords: ['chair'], categoryId: 'chairs', quantity: 1 };
+    expect(
+      matchEquipment(need, [
+        product('1', { name: 'Event chairs' }),
+        product('2', { name: 'Table', description: 'Dining table' }),
+      ]).map((p) => p.id),
+    ).toEqual(['1']);
+  });
   it('decodes labels only for the current company, including encoded identifiers', () => {
     expect(productFromAssetCode(assetCode('c:1', 'p/2'), 'c:1')).toBe('p/2');
     expect(() => productFromAssetCode(assetCode('other', 'p1'), 'c1')).toThrow('does not belong');

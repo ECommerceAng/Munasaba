@@ -75,7 +75,7 @@ export class PackagesPage implements OnInit {
           product.salePrice <= 0
         )
           throw new Error('An item is no longer available in the requested quantity.');
-        const existing = cart.find((i) => i.productId === product.id && !i.eventId);
+        const existing = cart.find((i) => i.offerType !== 'rent' && i.productId === product.id && !i.eventId);
         if (existing) existing.quantity += item.quantity;
         else cart.push({ productId: product.id!, quantity: item.quantity, eventId: null });
       }
