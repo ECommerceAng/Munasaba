@@ -64,7 +64,6 @@
         <label class="checkbox-option">
           <input #signatureConfirm type="checkbox" [checked]="confirmedSignature()" [disabled]="submitting()" (change)="confirmedSignature.set(signatureConfirm.checked)" />
           {{ 'I reviewed this agreement and confirm this is my electronic signature.' | rentalTranslate }}
-          <a href="#rental-agreement-launcher-preview">{{ 'Open agreement sheet' | rentalTranslate }}</a>
         </label>
       </section>
       @if (error()) {

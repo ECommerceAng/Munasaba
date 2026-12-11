@@ -85,12 +85,6 @@ const VERBS: Record<string, string> = {
   draft: 'Unpublish',
   planning: 'Mark planning',
 };
-/** Same transitions as RentalService (equipment owner side). */
-const RENTAL_NEXT: Record<string, string[]> = {
-  pending: ['approved', 'rejected'],
-  approved: ['delivered'],
-  delivered: ['returned'],
-};
 /** Same transitions as MemberFiveDataService.updateBookingStatus. */
 const BOOKING_NEXT: Record<string, BookingStatus[]> = {
   pending: ['confirmed', 'rejected', 'cancelled'],
@@ -320,7 +314,7 @@ export class UserAssistantPage {
         return nextOrderStatuses(row.raw as SalesOrder, !customer);
       case 'rental': {
         const r = row.raw as Rental;
-        if (!customer) return RENTAL_NEXT[r.rentalStatus] ?? [];
+        if (!customer) return r.rentalStatus === 'pending' ? ['rejected'] : [];
         return ['pending', 'approved'].includes(r.rentalStatus) && r.startDate > today()
           ? ['cancelled']
           : [];
@@ -345,6 +339,11 @@ export class UserAssistantPage {
   private proposeStatus(entity: UserEntity, row: Row, status: string, note: string) {
     if (row.status === status) {
       this.reply.set(`${row.name} is already ${status}.`);
+      return;
+    }
+    if (entity === 'rental' && this.role() === 'equipmentOwner' &&
+        ['approved', 'delivered', 'returned'].includes(status)) {
+      this.reply.set('Open Rental Management to sign the agreement or record the equipment condition for this request.');
       return;
     }
     const next = this.quickActions(entity, row).map((a) => a.status);
@@ -516,12 +515,9 @@ export class UserAssistantPage {
         return this.orders.change(row.id, status as SalesOrder['orderStatus'], seller);
       case 'rental': {
         if (!seller) return firstValueFrom(this.rentals.cancelRental(row.id));
+        if (status !== 'rejected') throw new Error('Open Rental Management to complete this step.');
         const companyId = (row.raw as Rental).companyId;
-        const change =
-          status === 'returned'
-            ? { status: 'returned' as const, actualReturnDate: today() }
-            : { status: status as 'approved' | 'rejected' | 'delivered' };
-        return firstValueFrom(this.rentals.updateRentalStatus(row.id, companyId, change));
+        return firstValueFrom(this.rentals.updateRentalStatus(row.id, companyId, { status }));
       }
       case 'booking': {
         const saved = await this.services.updateBookingStatus(

@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SharedModule } from '@shared/shared-module';
 import { AuthService } from '@core/auth/auth.service';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { catchError, EMPTY, exhaustMap, firstValueFrom, forkJoin, interval, Subject, takeUntil } from 'rxjs';
 
-import { Rental, RentalEquipmentCondition, RentalStatusChange } from '../data-access/rental-api.models';
+import { newestRentalsFirst, Rental, RentalEquipmentCondition, RentalStatusChange } from '../data-access/rental-api.models';
 import { calendarDay, getDailyStock, nextCalendarDate, RentalProduct, StockReservation } from '../data-access/rental-quote';
 import { RentalService } from '../data-access/rental.service';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
@@ -15,6 +16,8 @@ import { RentalLanguageToggle } from '../rental-language-toggle';
 import { RentalTranslatePipe } from '../rental-translate.pipe';
 import { RentalAgreementDocument } from '../components/rental-agreement-document';
 import { RentalSignaturePad } from '../components/rental-signature-pad';
+
+const ORDER_REFRESH_INTERVAL_MS = 5_000;
 
 @Component({
   selector: 'app-rental-management',
@@ -28,6 +31,7 @@ export class RentalManagement {
   private readonly auth = inject(AuthService);
   protected readonly locale = inject(RentalLanguageService);
   private readonly companyId = signal('');
+  private readonly cancelOrderPoll = new Subject<void>();
   private readonly reservations = signal<StockReservation[]>([]);
   protected readonly isDemo = false;
   protected readonly isCalendar = this.route.snapshot.data['calendar'] === true;
@@ -59,12 +63,34 @@ export class RentalManagement {
   protected readonly lateFee = lateFeeFor;
   protected readonly paymentSummary = rentalPaymentSummary;
 
+  protected paymentStatusLabel(rental: Rental, payment: ReturnType<typeof rentalPaymentSummary>): string {
+    if (rental.payment.status === 'refunded') return 'Payment refunded';
+    if (rental.rentalStatus === 'cancelled' || rental.rentalStatus === 'rejected') return 'No payment due';
+    if (payment.initialPaid) return payment.outstanding > 0 ? 'Balance outstanding' : 'Paid in full';
+    if (rental.rentalStatus === 'pending') return 'Awaiting approval before payment';
+    return 'Unpaid';
+  }
+
   constructor() {
     void this.refresh();
+    if (this.isCalendar) return;
+
+    interval(ORDER_REFRESH_INTERVAL_MS).pipe(
+      exhaustMap(() => {
+        const companyId = this.companyId();
+        if (!companyId || this.loading() || this.error() || this.busy()) return EMPTY;
+        return this.rentals.listRentals({ companyId }).pipe(
+          takeUntil(this.cancelOrderPoll),
+          catchError(() => EMPTY),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe(orders => this.orders.set(newestRentalsFirst(orders)));
   }
 
   protected async refresh(): Promise<void> {
     this.loading.set(true);
+    this.cancelOrderPoll.next();
     this.error.set('');
     try {
       await this.auth.ready;
@@ -90,7 +116,8 @@ export class RentalManagement {
           this.selectedProduct.set(products[0]?.id ?? '');
         }
       } else {
-        this.orders.set(await firstValueFrom(this.rentals.listRentals({ companyId })));
+        const orders = await firstValueFrom(this.rentals.listRentals({ companyId }));
+        this.orders.set(newestRentalsFirst(orders));
       }
     } catch {
       this.error.set('Could not load company data.');
@@ -102,6 +129,7 @@ export class RentalManagement {
   protected async changeStatus(order: Rental, change: RentalStatusChange): Promise<void> {
     if (this.busy() || !this.companyId()) return;
     this.busy.set(order.id);
+    this.cancelOrderPoll.next();
     this.actionError.set('');
     try {
       const saved = await firstValueFrom(this.rentals.updateRentalStatus(order.id, this.companyId(), change));

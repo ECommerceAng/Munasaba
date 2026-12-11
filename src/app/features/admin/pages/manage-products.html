@@ -25,7 +25,7 @@
         <p class="description">{{ product.description || 'No description provided.' }}</p>
         <dl><div><dt>Company / category</dt><dd>#{{ product.companyId }} / #{{ product.categoryId }}</dd></div><div><dt>Status</dt><dd>{{ product.status | titlecase }}</dd></div><div><dt>Condition</dt><dd>{{ product.condition || 'Not provided' }}</dd></div><div><dt>Location</dt><dd>{{ details(product.location) }}</dd></div><div><dt>Total / sold quantity</dt><dd>{{ product.totalQuantity }} / {{ product.soldQuantity }}</dd></div>
         @if (product.offerType !== 'rent') { <div><dt>Sale price</dt><dd>{{ product.salePrice | number:'1.0-2' }}</dd></div> }
-        @if (product.offerType !== 'sale') { <div><dt>Daily / weekly rental price</dt><dd>{{ product.dailyRentalPrice | number:'1.0-2' }} / {{ product.weeklyRentalPrice | number:'1.0-2' }}</dd></div><div><dt>Rental terms</dt><dd>{{ details(product.rentalTerms) }}</dd></div><div><dt>Security deposit</dt><dd>{{ product.securityDeposit | number:'1.0-2' }}</dd></div> }
+        @if (product.offerType !== 'sale') { <div><dt>Daily / weekly rental price</dt><dd>{{ product.dailyRentalPrice | number:'1.0-2' }} / {{ product.weeklyRentalPrice | number:'1.0-2' }}</dd></div><div><dt>Rental terms</dt><dd>{{ details(product.rentalTerms) }}</dd></div><div><dt>Security deposit</dt><dd>{{ rentalDepositRate | percent }} of the rental fee</dd></div> }
         <div><dt>Delivery fee</dt><dd>{{ product.deliveryFee | number:'1.0-2' }}</dd></div><div><dt>Specifications</dt><dd>{{ details(product.specifications) }}</dd></div></dl>
       }
       @if (mode() === 'edit') {

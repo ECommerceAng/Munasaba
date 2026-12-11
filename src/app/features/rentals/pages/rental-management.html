@@ -51,6 +51,20 @@
         <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental.rentalNumber }}</bdi></h2>
         <p role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</p>
         <p>{{ rental.startDate }} {{ 'to' | rentalTranslate }} {{ rental.endDate }}</p>
+        <dl class="rental-payment-summary">
+          <div>
+            <dt>{{ 'Payment status' | rentalTranslate }}</dt>
+            <dd role="status">{{ paymentStatusLabel(rental, payment) | rentalTranslate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Paid in demo' | rentalTranslate }}</dt>
+            <dd>{{ (rental.payment.status === 'refunded' ? rental.payment.paidAmount ?? 0 : payment.paid) | number }} {{ 'JOD' | rentalTranslate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Balance due' | rentalTranslate }}</dt>
+            <dd>{{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</dd>
+          </div>
+        </dl>
         <app-rental-agreement-document [rental]="rental" />
         <ul>
           @for (item of rental.items; track $index) { <li>{{ item.productName }} × {{ item.quantity }}</li> }
@@ -78,7 +92,6 @@
           }
           @case ('approved') {
             @if (payment.initialPaid) {
-              <p>{{ 'Demo payment is complete.' | rentalTranslate }}</p>
               <label>{{ 'Condition at delivery' | rentalTranslate }}
                 <select #delivery [value]="deliveryConditions()[rental.id] ?? ''" [disabled]="busy() !== null" (change)="setCondition('delivery', rental.id, delivery.value)">
                   <option value="">{{ 'Select a condition' | rentalTranslate }}</option>
@@ -118,7 +131,6 @@
               @if (payment.depositRefunded > 0) {
                 <p>{{ 'Deposit refunded (demo)' | rentalTranslate }} {{ payment.depositRefunded | number }} {{ 'JOD' | rentalTranslate }}</p>
               }
-              <p>{{ 'Balance due' | rentalTranslate }} {{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</p>
             }
           }
         }

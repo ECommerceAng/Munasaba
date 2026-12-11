@@ -74,11 +74,15 @@ describe('RentalService', () => {
       companyId: '1',
       rentalStatus: 'pending',
       rentalDays: 3,
-      securityDeposit: 50,
-      totalPrice: 360,
+      securityDeposit: 75,
+      totalPrice: 385,
       eventId: null,
       actualReturnDate: null,
-      contract: { accepted: true, termsVersion: RENTAL_TERMS_VERSION },
+      contract: {
+        accepted: true,
+        termsVersion: RENTAL_TERMS_VERSION,
+        snapshot: { rentalCost: 300, deliveryFee: 10, securityDeposit: 75, totalPrice: 385 },
+      },
     });
     create.flush({ id: '8', ...payload });
     await expect(result).resolves.toMatchObject({ id: '8', rentalStatus: 'pending' });
@@ -101,7 +105,7 @@ describe('RentalService', () => {
   });
 
   it('requires a new checkout review if the live catalog price changes', async () => {
-    const attempted = firstValueFrom(service.createRental({ ...draft, expectedTotal: 360 }));
+    const attempted = firstValueFrom(service.createRental({ ...draft, expectedTotal: 385 }));
     const result = expect(attempted).rejects.toThrow('price changed');
     http.expectOne(`${productsUrl}/1`).flush({ ...product, dailyRentalPrice: 3 });
     http.expectOne(`${baseUrl}/rentals`).flush([]);

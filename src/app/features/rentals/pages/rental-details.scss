@@ -375,6 +375,34 @@ dd {
   white-space: nowrap;
 }
 
+.rental-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px 24px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.rental-payment-summary > div {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.rental-payment-summary dt {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.rental-payment-summary dd {
+  font-weight: 600;
+  white-space: normal;
+}
+
 .total {
   border-top: 1px solid var(--color-surface);
   padding-top: 8px;

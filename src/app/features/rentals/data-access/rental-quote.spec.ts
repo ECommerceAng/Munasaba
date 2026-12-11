@@ -10,7 +10,7 @@ import {
 describe('suggestMultiCompanyRental', () => {
   const chairs: RentalProduct = {
     id: '1', companyId: '1', name: 'Chairs', categoryId: 'chair',
-    stock: 20, dailyRate: 2, salePrice: 25, deliveryFee: 10, depositPerItem: 1, minimumDays: 1,
+    stock: 20, dailyRate: 2, salePrice: 25, deliveryFee: 10, minimumDays: 1,
   };
   const period = { startDate: '2026-12-18', endDate: '2026-12-21', quantity: 15 };
   const reservations: StockReservation[] = [
@@ -24,7 +24,7 @@ describe('suggestMultiCompanyRental', () => {
     };
     const vendorThree = {
       ...chairs, id: '3', companyId: '3', name: 'Banquet chairs', stock: 6,
-      dailyRate: 2, deliveryFee: 6, depositPerItem: 0.5,
+      dailyRate: 2, deliveryFee: 6,
     };
     const sameCompany = { ...chairs, id: '4', stock: 50 };
     const differentCategory = { ...vendorThree, id: '5', companyId: '4', categoryId: 'table' };
@@ -34,11 +34,11 @@ describe('suggestMultiCompanyRental', () => {
         requestedQuantity: 15,
         availableQuantity: 15,
         complete: true,
-        total: 120,
+        total: 125.5,
         offers: [
-          { product: { companyId: '1' }, quantity: 5, total: 45 },
-          { product: { companyId: '2' }, quantity: 8, total: 56 },
-          { product: { companyId: '3' }, quantity: 2, total: 19 },
+          { product: { companyId: '1' }, quantity: 5, deposit: 7.5, total: 47.5 },
+          { product: { companyId: '2' }, quantity: 8, deposit: 9, total: 57 },
+          { product: { companyId: '3' }, quantity: 2, deposit: 3, total: 21 },
         ],
       });
   });
@@ -52,7 +52,7 @@ describe('suggestMultiCompanyRental', () => {
 describe('suggestRentalAlternatives', () => {
   const chairs: RentalProduct = {
     id: '1', companyId: '1', name: 'Chairs',
-    stock: 20, dailyRate: 2, salePrice: 25, deliveryFee: 10, depositPerItem: 1, minimumDays: 1,
+    stock: 20, dailyRate: 2, salePrice: 25, deliveryFee: 10, minimumDays: 1,
   };
   const reservations: StockReservation[] = [
     { productId: '1', companyId: '1', startDate: '2026-12-18', endDate: '2026-12-21', quantity: 12, kind: 'rental' },
@@ -90,9 +90,9 @@ describe('suggestRentalAlternatives', () => {
 
   it('compares purchase and rental with delivery and excludes the refundable deposit', () => {
     const quote = calculateRentalQuote(chairs, [], period, 5);
-    expect(quote?.total).toBe(45);
+    expect(quote?.total).toBe(47.5);
     expect(quote && comparePurchaseAndRental(chairs, quote, 5)).toEqual({
-      purchase: 135, rental: 40, rentalPayable: 45, refundableDeposit: 5,
+      purchase: 135, rental: 40, rentalPayable: 47.5, refundableDeposit: 7.5,
       difference: 95, cheaper: 'rental', purchaseCheaperFromDay: 13,
     });
     expect(quote && comparePurchaseAndRental({ ...chairs, salePrice: null }, quote, 5)).toBeNull();
@@ -104,5 +104,18 @@ describe('suggestRentalAlternatives', () => {
     expect(quote && comparePurchaseAndRental(tied, quote, 5)).toMatchObject({
       cheaper: 'equal', difference: 0, purchaseCheaperFromDay: 4,
     });
+  });
+});
+
+describe('calculateRentalQuote', () => {
+  it('rounds the deposit to the nearest fils after calculating it on the rental subtotal', () => {
+    const product: RentalProduct = {
+      id: '1', companyId: '1', name: 'Chairs', stock: 20,
+      dailyRate: 0.01, deliveryFee: 0.05, salePrice: null, minimumDays: 1,
+    };
+    const period = { startDate: '2026-12-18', endDate: '2026-12-19' };
+
+    expect(calculateRentalQuote(product, [], period, 3))
+      .toMatchObject({ rentalCost: 0.03, deposit: 0.008, total: 0.088 });
   });
 });

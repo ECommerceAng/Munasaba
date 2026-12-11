@@ -36,7 +36,7 @@ export class SellerProductService {
     const company = await this.ownedCompany();
     if (!hasProductName(product) || !hasWholeProductQuantities(product)) throw new Error('Use a product name and whole quantities.');
     if (!['sale','rent'].includes(product.offerType) || !product.categoryId || !product.description?.trim()) throw new Error('Complete product details.');
-    if (!['active','draft'].includes(product.status || '') || [product.deliveryFee,product.securityDeposit,product.weeklyRentalPrice].some(v => !Number.isFinite(Number(v || 0)) || Number(v || 0) < 0)) throw new Error('Check publication status and prices.');
+    if (!['active','draft'].includes(product.status || '') || [product.deliveryFee,product.weeklyRentalPrice].some(v => !Number.isFinite(Number(v || 0)) || Number(v || 0) < 0)) throw new Error('Check publication status and prices.');
     const price = product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice;
     if (!Number.isFinite(Number(price)) || Number(price) <= 0) throw new Error('The selling or daily rental price must be greater than zero.');
     if (id) {

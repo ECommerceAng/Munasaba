@@ -7,7 +7,7 @@ import { SharedModule } from '@shared/shared-module';
 import { AuthService } from '@core/auth/auth.service';
 import { combineLatest, firstValueFrom, from, startWith, Subject, switchMap } from 'rxjs';
 
-import { Rental, RentalPaymentPhase, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
+import { newestRentalsFirst, Rental, RentalPaymentPhase, RENTAL_TERMS_VERSION } from '../data-access/rental-api.models';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
 import { RentalService } from '../data-access/rental.service';
 import { rentalStatusLabel } from './rental-status';
@@ -61,7 +61,7 @@ export class RentalTracking {
       takeUntilDestroyed(),
     ).subscribe(result => {
       this.order.set(result.order ?? null);
-      this.orders.set(result.orders ?? []);
+      this.orders.set(newestRentalsFirst(result.orders ?? []));
       this.error.set(result.error ?? '');
       this.loading.set(false);
     });

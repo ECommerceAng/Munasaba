@@ -22,7 +22,7 @@
         <label>{{ 'Available quantity' | translate }}<input name="quantity" [(ngModel)]="form.quantity" type="number" min="0" step="1" required></label>
         <label>{{ 'Publication' | translate }}<select name="status" required [(ngModel)]="form.status"><option value="draft">{{ 'Draft' | translate }}</option><option value="active">{{ 'Published' | translate }}</option></select></label>
         <label>{{ 'Delivery fee (JOD)' | translate }}<input type="number" min="0" step="0.01" name="deliveryFee" [(ngModel)]="form.deliveryFee" required></label>
-        <label *ngIf="form.offerType === 'rent'">{{ 'Deposit per unit (JOD)' | translate }}<input type="number" min="0" step="0.01" name="deposit" [(ngModel)]="form.securityDeposit" required></label>
+        <p *ngIf="form.offerType === 'rent'">{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }}</p>
         <label>{{ 'Photo URL'  | translate }}<input name="imageUrl" [(ngModel)]="form.imageUrl" type="url" placeholder="https://example.com/product.jpg"></label>
         <label class="wide">{{ 'Additional photo URLs (one per line)' | translate }}<textarea name="photos" [(ngModel)]="additionalPhotos" rows="3"></textarea></label>
         <label class="wide">{{ 'Specifications' | translate }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea></label>
