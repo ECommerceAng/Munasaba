@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { OrdersApiService } from './orders-api.service';
@@ -14,8 +14,24 @@ export interface AccountActivity {
   path: string;
   read: boolean;
 }
+type ActivityHistoryEntry = { at?: unknown; changedAt?: unknown };
+function latestActivityDate(createdAt: string, history?: readonly ActivityHistoryEntry[]): string {
+  let latest = createdAt;
+  let latestTime = Date.parse(createdAt) || 0;
+  for (const entry of history ?? []) {
+    const candidate = String(entry.changedAt ?? entry.at ?? '');
+    const candidateTime = Date.parse(candidate);
+    if (candidate && Number.isFinite(candidateTime) && candidateTime > latestTime) {
+      latest = candidate;
+      latestTime = candidateTime;
+    }
+  }
+  return latest;
+}
 @Injectable({ providedIn: 'root' })
 export class AccountActivityService {
+  readonly activities = signal<AccountActivity[]>([]);
+  readonly unreadCount = computed(() => this.activities().filter((activity) => !activity.read).length);
   private auth = inject(AuthService);
   private orders = inject(OrdersApiService);
   private rentals = inject(RentalService);
@@ -41,14 +57,14 @@ export class AccountActivityService {
           id: 'order-' + o.id + '-' + o.orderStatus + '-' + o.payment?.status,
           title: o.orderNumber,
           status: o.orderStatus,
-          date: o.createdAt,
+          date: latestActivityDate(o.createdAt, o.statusHistory),
           path: '/shop/orders/' + o.id,
         })),
         ...rentals.map((r) => ({
           id: 'rental-' + r.id + '-' + r.rentalStatus + '-' + r.payment?.status,
           title: r.rentalNumber,
           status: r.rentalStatus,
-          date: r.createdAt,
+          date: latestActivityDate(r.createdAt, r.statusHistory),
           path: '/rentals/orders/' + r.id,
         })),
         ...bookings
@@ -57,7 +73,7 @@ export class AccountActivityService {
             id: 'booking-' + b.id + '-' + b.status + '-' + b.payment?.status,
             title: b.bookingNumber,
             status: b.status,
-            date: b.createdAt,
+            date: latestActivityDate(b.createdAt, b.statusHistory),
             path: '/services/my-bookings',
           })),
         ...quotes.map((q) => ({
@@ -75,21 +91,21 @@ export class AccountActivityService {
           id: 'order-' + o.id + '-' + o.orderStatus,
           title: o.orderNumber,
           status: o.orderStatus,
-          date: o.createdAt,
+          date: latestActivityDate(o.createdAt, o.statusHistory),
           path: '/seller/orders/' + o.id,
         })),
         ...d.rentals.map((r) => ({
           id: 'rental-' + r.id + '-' + r.rentalStatus,
           title: r.rentalNumber,
           status: r.rentalStatus,
-          date: r.createdAt,
+          date: latestActivityDate(r.createdAt, r.statusHistory),
           path: '/seller/rentals',
         })),
         ...d.bookings.map((b) => ({
           id: 'booking-' + b.id + '-' + b.status,
           title: b.bookingNumber,
           status: b.status,
-          date: b.createdAt,
+          date: latestActivityDate(b.createdAt, b.statusHistory),
           path: '/seller/manage-bookings',
         })),
         ...d.products
@@ -114,6 +130,12 @@ export class AccountActivityService {
       .slice(0, 60)
       .map((row) => ({ ...row, read: read.includes(row.id) }));
   }
+  async refresh(): Promise<AccountActivity[]> {
+    const rows = await this.list();
+    this.activities.set(rows);
+    return rows;
+  }
+  clear(): void { this.activities.set([]); }
   markRead(ids: string[]) {
     this.auth.requireAccount(['customer', 'equipmentOwner', 'serviceProvider']);
     try {
@@ -123,5 +145,7 @@ export class AccountActivityService {
         JSON.stringify([...new Set([...before, ...ids])].slice(-500)),
       );
     } catch {}
+    const readIds = new Set(ids);
+    this.activities.update((rows) => rows.map((row) => readIds.has(row.id) ? { ...row, read: true } : row));
   }
 }

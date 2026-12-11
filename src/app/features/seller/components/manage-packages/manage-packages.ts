@@ -5,6 +5,7 @@ import {
   PackageBuilderProposal,
 } from '../../data-access/package-builder.service';
 import { readEquipmentPhoto } from '../../../ai/data-access/equipment-photo';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 interface PackageDraftSummary {
   serviceId: string;
   id: string;
@@ -17,6 +18,7 @@ interface PackageDraftSummary {
   eventType: string;
   guests: number;
   components: string[];
+  createdAt: string;
 }
 @Component({
   selector: 'app-manage-packages',
@@ -27,6 +29,7 @@ interface PackageDraftSummary {
 export class ManagePackages implements OnInit {
   private api = inject(PackagesApiService);
   private builder = inject(PackageBuilderService);
+  private confirmation = inject(ConfirmationService);
   context = signal<Awaited<ReturnType<PackagesApiService['owned']>> | null>(null);
   readonly error = signal('');
   readonly loading = signal(true);
@@ -193,6 +196,7 @@ export class ManagePackages implements OnInit {
       eventType: string;
       guests: number;
       components: string[];
+      createdAt: string;
     }>((service) => {
       if (
         service.type === 'package' &&
@@ -212,6 +216,7 @@ export class ManagePackages implements OnInit {
             eventType: String(service.serviceDetails?.['packageEventType'] || 'Event'),
             guests: Number(service.serviceDetails?.['packageGuests'] || 0),
             components: this.packageComponents(service.id),
+            createdAt: String(service.createdAt || ''),
           },
         ];
       const values = Array.isArray(service.serviceDetails?.['packageBuilderDrafts'])
@@ -229,8 +234,16 @@ export class ManagePackages implements OnInit {
         eventType: String(draft['eventType'] || 'Event'),
         guests: Number(draft['guests'] || 0),
         components: [],
+        createdAt: String(draft['createdAt'] || service.createdAt || ''),
       }));
-    });
+    }).sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
+  }
+  servicesNewest<T extends { createdAt?: string }>(services: T[]): T[] {
+    return [...services].sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
+  }
+  private timestamp(value?: string): number {
+    const time = Date.parse(value || '');
+    return Number.isFinite(time) ? time : 0;
   }
   publishedPackagesCount(context = this.context()): number {
     return (context?.services ?? []).reduce((count, service) =>
@@ -244,7 +257,7 @@ export class ManagePackages implements OnInit {
   get activePackageComponents() {
     return (this.context()?.services ?? []).filter(
       (service) => service.status === 'active' && ['service', 'venue', 'catering'].includes(service.type),
-    );
+    ).sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
   }
   get venueCapacityInsight(): { status: 'match' | 'missing' | 'none'; title: string; detail: string } {
     const venues = (this.context()?.services ?? []).filter(service => service.type === 'venue' && service.status === 'active');
@@ -333,6 +346,9 @@ export class ManagePackages implements OnInit {
   }
   get packageImagesForSave(): string[] {
     return this.imageSelectionCustomized ? [...this.packageImages] : this.coverOptions.slice(0, 1).map(option => option.url);
+  }
+  get availableCoverOptions(): { id: string; name: string; source: string; url: string }[] {
+    return this.coverOptions.filter(option => !this.isPackageImageSelected(option.url));
   }
   async chooseCover(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -482,7 +498,12 @@ export class ManagePackages implements OnInit {
     }
   }
   async discardDraft(draft: { serviceId: string; id: string; equipment: boolean }) {
-    if (this.busy() || !window.confirm('Remove this unpublished package draft?')) return;
+    if (this.busy() || !(await this.confirmation.confirm({
+      title: 'Delete this package draft?',
+      message: 'This unpublished draft will be permanently removed.',
+      confirmLabel: 'Delete draft',
+      tone: 'danger',
+    }))) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -497,6 +518,20 @@ export class ManagePackages implements OnInit {
   }
   async remove(serviceId: string, packageId: string | null) {
     if (this.busy()) return;
+    const confirmed = await this.confirmation.confirm(packageId
+      ? {
+          title: 'Remove this package option?',
+          message: 'This option will be removed from the package. Existing bookings remain unchanged.',
+          confirmLabel: 'Remove option',
+          tone: 'danger',
+        }
+      : {
+          title: 'Archive this published package?',
+          message: 'Customers will no longer see this package. You can publish it again later.',
+          confirmLabel: 'Archive package',
+          tone: 'warning',
+        });
+    if (!confirmed) return;
     this.busy.set(true);
     try {
       await this.api.remove(serviceId, packageId);

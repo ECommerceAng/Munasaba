@@ -6,14 +6,39 @@ export function bookingConflict(
   request: Pick<ApiBooking, 'serviceId' | 'bookingDate' | 'startTime' | 'endTime'>,
   excludeId = '',
 ): boolean {
+  const toMinutes = (time: string): number | null => {
+    const match = /^(\d{2}):(\d{2})$/.exec(time ?? '');
+    if (!match) return null;
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+  };
+  const requestedStart = toMinutes(request.startTime);
+  const requestedEnd = toMinutes(request.endTime);
+
   return bookings.some(
-    (b) =>
-      b.id !== excludeId &&
-      b.serviceId === request.serviceId &&
-      b.bookingDate === request.bookingDate &&
-      ['pending', 'confirmed', 'in-progress', 'completed'].includes(b.status) &&
-      b.startTime < request.endTime &&
-      request.startTime < b.endTime,
+    (booking) => {
+      if (
+        booking.id === excludeId ||
+        booking.serviceId !== request.serviceId ||
+        booking.bookingDate !== request.bookingDate ||
+        !['pending', 'confirmed', 'in-progress', 'completed'].includes(booking.status)
+      ) {
+        return false;
+      }
+
+      const existingStart = toMinutes(booking.startTime);
+      const existingEnd = toMinutes(booking.endTime);
+      // Older bookings without valid times are treated as all-day reservations.
+      if (
+        requestedStart === null || requestedEnd === null ||
+        existingStart === null || existingEnd === null
+      ) {
+        return true;
+      }
+
+      return requestedStart < existingEnd && requestedEnd > existingStart;
+    },
   );
 }
 

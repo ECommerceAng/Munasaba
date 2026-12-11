@@ -10,6 +10,7 @@ import { hasProductName, MarketplaceCompany, Product, ProductCategory } from '..
 import { ProductService } from '../../../marketplace/data-access/product.service';
 import { inventoryCounts } from '../../data-access/inventory.models';
 import { SellerProductService } from '../../data-access/seller-product.service';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), status: 'active', deliveryFee: 0, securityDeposit: 0, rentalTerms: {minimumDays: 1}, name: '', company: '', companyId: '', categoryId: '', category: '', location: '', description: '', imageUrl: '', salePrice: 0, dailyRentalPrice: 0, weeklyRentalPrice: 0, quantity: 0, totalQuantity: 0, soldQuantity: 0, rentedQuantity: 0, condition: '', rating: 0, offerType: 'sale' });
 
@@ -145,8 +146,9 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
       this.message.set('AI suggestions copied for review. Nothing has been published or saved yet.');
     } catch(e) {this.error.set(e instanceof Error?e.message:'Could not apply this AI suggestion.');}
   }
-  remove(product: Product): void {
+  async remove(product: Product): Promise<void> {
     if (!product.id || this.deletingId()) return;
+    if (!(await this.confirmation.confirm({ title: `Archive “${product.name}”?`, message: 'The product will be hidden from customers. Historical transactions will be preserved.', confirmLabel: 'Archive', tone: 'warning' }))) return;
     this.deletingId.set(product.id);
     this.requests.add(this.sellerProductService.deleteProduct(product.id).subscribe({
       next: () => { this.products.update((products) => products.filter((item) => item.id !== product.id)); this.deletingId.set(''); if (this.editingId === product.id) this.cancel(); this.message.set('Product archived. Historical transactions are preserved.'); },

@@ -36,6 +36,7 @@ describe('Venue booking submission feedback', () => {
           getActiveCategories: async () => [],
           getSignedInUser: async () => ({ user: { id: '25' }, serviceCompany: null }),
           getUserEvents: async () => [], createBooking,
+          getUnavailableBookingDates: async () => [],
         } },
         { provide: ServiceReviewsService, useValue: {} },
         { provide: ServiceWishlistService, useValue: { ids: () => [] } },

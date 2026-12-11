@@ -10,8 +10,9 @@ import { TranslatePipe, KeyTranslatePipe } from './pipes/translate.pipe';
 import { AiChat } from './components/ai-chat';
 import { MoneyPipe } from './pipes/money.pipe';
 import { RentalAvailability } from './components/rental-availability';
+import { ConfirmationDialog } from './components/confirmation-dialog/confirmation-dialog';
 
-const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, RentalAvailability, AiChat];
+const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, RentalAvailability, AiChat, ConfirmationDialog];
 
 @NgModule({
   declarations: SHARED,

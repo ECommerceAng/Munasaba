@@ -1,6 +1,7 @@
-import { Component, ElementRef, HostListener, computed, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
+import { AccountActivityService } from '@core/api/account-activity.service';
 import { Currency } from '@core/i18n/currency.service';
 import { PreferencesService } from '@core/preferences/preferences.service';
 
@@ -29,16 +30,8 @@ export type NavMode =
  * The links change by user type, so each layout only writes <app-navbar />.
  * To add a page for a user type, add one line to NAV_LINKS below.
  */
-const MARKETPLACE: NavItem = {
-  key: 'nav.marketplace',
-  children: [
-    { key: 'All equipment', path: '/marketplace/products' },
-    { key: 'For sale', path: '/marketplace/products', query: { offerType: 'sale' } },
-    { key: 'For rent', path: '/marketplace/products', query: { offerType: 'rent' } },
-    { key: 'Compare products', path: '/marketplace/compare' },
-    { key: 'Advanced search', path: '/marketplace/search' },
-  ],
-};
+// Marketplace is one link; its pages are switched from the tabs at the top of each marketplace page.
+const MARKETPLACE: NavItem = { key: 'nav.marketplace', path: '/marketplace' };
 
 const DISCOVER: NavItem = {
   key: 'Discover',
@@ -148,12 +141,35 @@ const ACCOUNT_COMMON: NavItem[] = [
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
 })
-export class Navbar {
+export class Navbar implements OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly prefs = inject(PreferencesService);
+  private readonly accountActivity = inject(AccountActivityService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected menuOpen = false;
+  protected readonly unreadNotificationCount = computed(() =>
+    this.auth.accountActive() && this.mode() !== 'admin' ? this.accountActivity.unreadCount() : 0,
+  );
+  private notificationAccountId = '';
+  private readonly notificationAccountEffect = effect(() => {
+    const accountId = this.auth.accountActive() && this.auth.role() !== 'admin'
+      ? this.auth.profile()?.id ?? ''
+      : '';
+    if (accountId === this.notificationAccountId) return;
+    this.notificationAccountId = accountId;
+    this.accountActivity.clear();
+    if (accountId) void this.accountActivity.refresh().catch(() => undefined);
+  });
+  private readonly notificationRefreshTimer = setInterval(() => {
+    if (
+      this.auth.accountActive() &&
+      this.auth.role() !== 'admin' &&
+      !this.router.url.startsWith('/account/notifications')
+    ) void this.accountActivity.refresh().catch(() => undefined);
+  }, 60_000);
+
+  ngOnDestroy(): void { clearInterval(this.notificationRefreshTimer); }
 
   /** Which user type is signed in. */
   protected readonly mode = computed<NavMode>(() => {
@@ -213,18 +229,15 @@ export class Navbar {
           ...ACCOUNT_COMMON,
         ];
       default:
+        // Short list; everything else lives on the /account hub page.
         return [
-          ...ACCOUNT_COMMON,
-          { key: 'nav.addresses', path: '/account/addresses' },
-          { key: 'nav.myEvents', path: '/events' },
+          { key: 'My account', path: '/account' },
           { key: 'nav.myOrders', path: '/shop/orders' },
           { key: 'nav.myBookings', path: '/services/my-bookings' },
           { key: 'nav.myRentals', path: '/rentals/my' },
-          { key: 'Product quotes', path: '/shop/quotes' },
-          { key: 'RFQs & bidding', path: '/shop/rfqs' },
-          { key: 'Rental contracts', path: '/account/contracts' },
-          { key: 'AI equipment tools', path: '/ai/equipment' },
-          { key: 'nav.myReviews', path: '/account/my-reviews' },
+          { key: 'nav.myEvents', path: '/events' },
+          { key: 'nav.addresses', path: '/account/addresses' },
+          ...ACCOUNT_COMMON,
         ];
     }
   });

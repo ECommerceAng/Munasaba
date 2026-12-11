@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { SharedModule } from '@shared/shared-module';
 import { Booking, BookingStatus } from '../data-access/booking.model';
 import { MemberFiveDataService } from '../data-access/member-five-data.service';
@@ -19,6 +20,7 @@ export class MyBookingsPage implements OnInit, OnDestroy {
 
   private readonly auth = inject(AuthService);
   private readonly data = inject(MemberFiveDataService);
+  private readonly confirmation = inject(ConfirmationService);
   private userId: string | null = null;
   private toastTimer?: ReturnType<typeof setTimeout>;
 
@@ -35,8 +37,12 @@ export class MyBookingsPage implements OnInit, OnDestroy {
     { id: 'confirmed', label: 'Confirmed' },
     { id: 'in-progress', label: 'In Progress' },
     { id: 'completed', label: 'Completed' },
-    { id: 'cancelled', label: 'Cancelled' },
+    { id: 'cancelled', label: 'Cancelled / Rejected' },
   ];
+
+  get visibleBookingTabs(): readonly { id: BookingFilter; label: string }[] {
+    return this.customerBookingTabs.filter((tab) => tab.id === 'all' || this.bookingStatusCount(tab.id) > 0);
+  }
 
   ngOnInit(): void { void this.refresh(); }
 
@@ -45,11 +51,14 @@ export class MyBookingsPage implements OnInit, OnDestroy {
   }
 
   get visibleBookings(): Booking[] {
-    if (this.bookingStatusFilter === 'all') return this.bookings();
-    if (this.bookingStatusFilter === 'cancelled') {
-      return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    let result: Booking[];
+    if (this.bookingStatusFilter === 'all') result = this.bookings();
+    else if (this.bookingStatusFilter === 'cancelled') {
+      result = this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    } else {
+      result = this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
     }
-    return this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
+    return [...result].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
   bookingStatusCount(filter: BookingFilter): number {
@@ -102,6 +111,13 @@ export class MyBookingsPage implements OnInit, OnDestroy {
       this.showToast('Updating bookings requires your customer account profile.');
       return;
     }
+    const confirmed = await this.confirmation.confirm({
+      title: 'Cancel this booking?',
+      message: 'The booking request will be cancelled. This action cannot be undone.',
+      confirmLabel: 'Cancel booking',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     this.working.set(true);
     try {

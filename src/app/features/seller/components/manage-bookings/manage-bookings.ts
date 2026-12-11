@@ -5,6 +5,8 @@ import { AuthService } from '@core/auth/auth.service';
 import { Booking, BookingStatus } from '../../../services/data-access/booking.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
 import { TeamUser } from '../../../services/data-access/team-api.model';
+import { SharedModule } from '../../../../shared/shared-module';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 type BookingFilter = 'all' | BookingStatus;
 
@@ -19,6 +21,7 @@ export class ManageBookings implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly data = inject(MemberFiveDataService);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly filters: { id: BookingFilter; label: string }[] = [
     { id: 'all', label: 'All Bookings' }, { id: 'pending', label: 'Pending' },
@@ -68,7 +71,8 @@ export class ManageBookings implements OnInit, OnDestroy {
   }
 
   get visibleBookings(): Booking[] {
-    return this.selectedFilter === 'all' ? this.bookings() : this.bookings().filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
+    const visible = this.selectedFilter === 'all' ? this.bookings() : this.bookings().filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
+    return [...visible].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
   get pendingCount(): number { return this.bookings().filter((booking) => booking.status === 'pending').length; }
   get confirmedUpcomingCount(): number {
@@ -120,7 +124,7 @@ export class ManageBookings implements OnInit, OnDestroy {
 
   async updateStatus(booking: Booking, status: BookingStatus): Promise<void> {
     if (this.busyId()) return;
-
+    if (status === 'rejected' && !(await this.confirmation.confirm({ title: 'Reject this booking request?', message: `Reject the request for “${booking.offeringTitle}”?`, confirmLabel: 'Reject', tone: 'danger' }))) return;
     this.busyId.set(booking.id);
     try {
       const updated = await this.data.updateBookingStatus(booking.id, { status }, this.profileUserId());
