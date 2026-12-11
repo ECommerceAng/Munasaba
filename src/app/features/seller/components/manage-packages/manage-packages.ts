@@ -17,6 +17,7 @@ interface PackageDraftSummary {
   eventType: string;
   guests: number;
   components: string[];
+  createdAt: string;
 }
 @Component({
   selector: 'app-manage-packages',
@@ -188,6 +189,7 @@ export class ManagePackages implements OnInit {
       eventType: string;
       guests: number;
       components: string[];
+      createdAt: string;
     }>((service) => {
       if (
         service.type === 'package' &&
@@ -207,6 +209,7 @@ export class ManagePackages implements OnInit {
             eventType: String(service.serviceDetails?.['packageEventType'] || 'Event'),
             guests: Number(service.serviceDetails?.['packageGuests'] || 0),
             components: this.packageComponents(service.id),
+            createdAt: String(service.createdAt || ''),
           },
         ];
       const values = Array.isArray(service.serviceDetails?.['packageBuilderDrafts'])
@@ -224,8 +227,16 @@ export class ManagePackages implements OnInit {
         eventType: String(draft['eventType'] || 'Event'),
         guests: Number(draft['guests'] || 0),
         components: [],
+        createdAt: String(draft['createdAt'] || service.createdAt || ''),
       }));
-    });
+    }).sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
+  }
+  servicesNewest<T extends { createdAt?: string }>(services: T[]): T[] {
+    return [...services].sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
+  }
+  private timestamp(value?: string): number {
+    const time = Date.parse(value || '');
+    return Number.isFinite(time) ? time : 0;
   }
   publishedPackagesCount(context = this.context()): number {
     return (context?.services ?? []).reduce((count, service) =>
@@ -239,7 +250,7 @@ export class ManagePackages implements OnInit {
   get activePackageComponents() {
     return (this.context()?.services ?? []).filter(
       (service) => service.status === 'active' && ['service', 'venue', 'catering'].includes(service.type),
-    );
+    ).sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
   }
   get venueCapacityInsight(): { status: 'match' | 'missing' | 'none'; title: string; detail: string } {
     const venues = (this.context()?.services ?? []).filter(service => service.type === 'venue' && service.status === 'active');

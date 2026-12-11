@@ -66,7 +66,8 @@ export class ManageBookings implements OnInit, OnDestroy {
   }
 
   get visibleBookings(): Booking[] {
-    return this.selectedFilter === 'all' ? this.bookings() : this.bookings().filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
+    const visible = this.selectedFilter === 'all' ? this.bookings() : this.bookings().filter((booking) => this.selectedFilter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === this.selectedFilter);
+    return [...visible].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
   get pendingCount(): number { return this.bookings().filter((booking) => booking.status === 'pending').length; }
   get confirmedUpcomingCount(): number {

@@ -17,7 +17,7 @@
   <section class="filter-panel" *ngIf="!selectedId">
     <label>{{ 'Search packages' | translate }}<input [(ngModel)]="query" /></label>
   </section>
-  <p class="notice" *ngIf="loading()">{{ 'Loading…' | translate }}</p>
+  <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>{{ 'Finding event packages' | translate }}</strong><p>{{ 'We’re getting the latest packages ready for you.' | translate }}</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
   <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
   <p class="notice success" *ngIf="success()" role="status">{{ success() }}</p>
   <div class="product-grid">

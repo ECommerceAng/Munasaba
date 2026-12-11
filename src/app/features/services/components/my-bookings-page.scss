@@ -68,3 +68,14 @@
   .customer-booking-actions { grid-column:1/-1; grid-template-columns:1fr 1fr; }
   .customer-booking-ref { font-size:10px; }
 }
+
+/* Semantic booking-state colors and readable dashboard text. */
+.booking-filter-tabs i.pending { background:#b7791f; }
+.booking-filter-tabs i.in-progress { background:#4263a8; }
+.customer-booking-status { font-size:12px; }
+.customer-booking-status.pending { color:#805500; background:#fff2d5; }
+.customer-booking-status.confirmed { color:#16734a; background:#e4f5ec; }
+.customer-booking-status.in-progress { color:#3457a6; background:#e8efff; }
+.customer-booking-status.completed { color:#16734a; background:#e4f5ec; }
+.customer-booking-status.cancelled,.customer-booking-status.rejected { color:#b4233c; background:#fde9ed; }
+.customer-booking-kind,.customer-booking-note { font-size:12px; }
