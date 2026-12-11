@@ -27,12 +27,12 @@
         <span><i class="insufficient" aria-hidden="true"></i>{{ 'Not enough units' | translate }}</span>
         <span><i class="unavailable" aria-hidden="true"></i>{{ 'Day unavailable' | translate }}</span>
       </div>
-      <p>{{ 'Minimum rental duration' | translate }}: {{ minimumDays() }} {{ 'days' | translate }}</p>
+      <p>{{ 'Minimum rental duration' | translate }}: {{ minimumDays() }} {{ (minimumDays() === 1 ? 'day' : 'days') | translate }}</p>
       <p>{{ 'When choosing a return date, colors and units apply to the entire period from your start date.' | translate }}</p>
       <div class="selected-period" role="status">
-        <p>{{ 'Start date' | translate }}: <strong>{{ selectedDate() || '—' }}</strong><br>{{ 'Return date' | translate }}: <strong>{{ selectedEndDate() || '—' }}</strong></p>
+        <p>{{ 'Start date' | translate }}: <strong><bdi>{{ selectedDate() || '—' }}</bdi></strong><br>{{ 'Return date' | translate }}: <strong><bdi>{{ selectedEndDate() || '—' }}</bdi></strong></p>
         <ng-container *ngIf="selectedEndDate()">
-          <p>{{ 'Rental duration' | translate }}: {{ days() }} {{ 'days' | translate }}</p>
+          <p>{{ 'Rental duration' | translate }}: {{ days() }} {{ (days() === 1 ? 'day' : 'days') | translate }}</p>
           <p *ngIf="selectionQuote() as quote">{{ 'Available units' | translate }}: {{ quote.available }}</p>
           <strong>{{ (selectionAvailable() ? 'Available' : 'The requested rental dates or quantity are not available.') | translate }}</strong>
         </ng-container>

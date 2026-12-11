@@ -10,9 +10,8 @@ import { newestRentalsFirst, Rental, RentalEquipmentCondition, RentalStatusChang
 import { calendarDay, getDailyStock, nextCalendarDate, RentalProduct, StockReservation } from '../data-access/rental-quote';
 import { RentalService } from '../data-access/rental.service';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
-import { rentalStatusLabel } from './rental-status';
+import { rentalStatusLabel, rentalStatusTone } from './rental-status';
 import { RentalLanguageService } from '../rental-language.service';
-import { RentalLanguageToggle } from '../rental-language-toggle';
 import { RentalTranslatePipe } from '../rental-translate.pipe';
 import { RentalAgreementDocument } from '../components/rental-agreement-document';
 import { RentalSignaturePad } from '../components/rental-signature-pad';
@@ -21,7 +20,7 @@ const ORDER_REFRESH_INTERVAL_MS = 5_000;
 
 @Component({
   selector: 'app-rental-management',
-  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe, RentalAgreementDocument, RentalSignaturePad],
+  imports: [SharedModule, RouterLink, RentalTranslatePipe, RentalAgreementDocument, RentalSignaturePad],
   templateUrl: './rental-management.html',
   styleUrl: './rental-details.scss',
 })
@@ -60,6 +59,7 @@ export class RentalManagement {
     );
   });
   protected readonly label = rentalStatusLabel;
+  protected readonly tone = rentalStatusTone;
   protected readonly lateFee = lateFeeFor;
   protected readonly paymentSummary = rentalPaymentSummary;
 

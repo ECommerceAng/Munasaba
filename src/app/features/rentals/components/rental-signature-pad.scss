@@ -11,7 +11,7 @@ canvas {
   height: 160px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-bg);
   touch-action: none;
   cursor: crosshair;
 }
@@ -25,12 +25,8 @@ canvas {
   color: var(--color-muted);
 }
 
-button {
-  min-height: 40px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
+@media (max-width: 560px) {
+  .actions .button {
+    inline-size: 100%;
+  }
 }

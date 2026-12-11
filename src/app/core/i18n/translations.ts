@@ -80,6 +80,8 @@ export const arabicTranslations: Record<string, string> = {
   "Select return date": "اختَر تاريخ الإرجاع",
   "Clear dates": "مسح التواريخ",
   "Minimum rental duration": "أقل مدة للإيجار",
+  "day": "يوم",
+  "days": "أيام",
   "When choosing a return date, colors and units apply to the entire period from your start date.": "عند اختيار تاريخ الإرجاع، الألوان والكميات تشمل كامل الفترة من تاريخ البداية.",
   "Like comment": "أعجبني التعليق",
   "Choose a pink day to fill your rental dates. Colors reflect the requested quantity for the whole rental duration.": "اختَر يوماً زهرياً لتعبئة تواريخ الإيجار. الألوان حسب الكمية المطلوبة طوال مدة الإيجار.",
