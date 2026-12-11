@@ -33,7 +33,7 @@ interface HeroProp {
 
 const CATALOG: HeroService[] = [
   { name: 'Catering', short: 'Catering', word: 'Catering', label: 'Food & hospitality', copy: 'Event menus, desserts and drinks.', hero: 'catering-hd', width: 394, props: [1, 2, 2, 1, 2, 2, 1], bg: '#f8dce5', glow: '#fff8e9', wash: '#f2c9d6', letter: '#c91845' },
-  { name: 'Equipment Rentals', short: 'Equipment', word: 'Equipment', label: 'Furniture & equipment', copy: 'Chairs, tableware and equipment for your venue.', hero: 'chair-hd', width: 380, props: [4, 5, 3, 14, 4, 4, 5], bg: '#fff8e9', glow: '#ffffff', wash: '#f8dce5', letter: '#c91845' },
+  { name: 'Equipment Rentals', short: 'Equipment', word: 'Equipment', label: 'Furniture & equipment', copy: 'Chairs, tableware and equipment for your venue.', hero: 'equipment-table.png', width: 460, props: [4, 5, 'equipment-cart.png', 14, 4, 4, 5], bg: '#fff8e9', glow: '#ffffff', wash: '#f8dce5', letter: '#c91845' },
   { name: 'Venue Booking', short: 'Venues', word: 'Venues', label: 'Venue & space booking', copy: 'Find a space that fits your occasion and guest list.', hero: 'venue-hd', width: 504, props: [8, 10, 15, 8, 10, 8, 15], bg: '#bbddf2', glow: '#e6f3fb', wash: '#a9d2ee', letter: '#c91845' },
   { name: 'Event Planning', short: 'Planning', word: 'Planning', label: 'Event organization', copy: 'Bring timelines, suppliers and on-the-day details together.', hero: 7, width: 415, props: [8, 10, 15, 8, 15, 8, 10], bg: '#f8dce5', glow: '#fff8e9', wash: '#f2c9d6', letter: '#c91845' },
   { name: 'Décor & Design', short: 'Décor', word: 'Décor', label: 'Styling & design', copy: 'Floral arrangements, fabric and finishing touches for your event.', hero: 10, width: 465, props: ['rose-stems', 'silk-bow', 'gold-candle', 'glass-votive', 'napkin-ring', 'satin', 'crystal-ornament'], bg: '#fff8e9', glow: '#ffffff', wash: '#f8dce5', letter: '#c91845' },
@@ -91,6 +91,7 @@ export class HomeHero implements AfterViewInit, OnDestroy {
   private reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   path(n: string | number): string {
+    if (typeof n === 'string' && n.endsWith('.png')) return '/home-hero/' + n;
     return '/home-hero/' + (typeof n === 'number' ? 'p' + String(n).padStart(2, '0') : n) + '.webp';
   }
 
