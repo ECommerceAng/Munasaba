@@ -17,6 +17,7 @@ const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), sta
 @Component({ selector: 'app-manage-products', standalone: false, templateUrl: './manage-products.html', styleUrls: ['./manage-products.scss'] })
 export class ManageProductsComponent implements OnInit, OnDestroy {
   private readonly equipmentAi = inject(EquipmentAiService);
+  private readonly confirmation = inject(ConfirmationService);
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);

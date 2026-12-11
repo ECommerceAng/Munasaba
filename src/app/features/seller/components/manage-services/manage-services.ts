@@ -1,11 +1,9 @@
 import { SharedModule } from '@shared/shared-module';
-import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { CreateOfferingInput, Offering, OfferingKind } from '../../../services/data-access/offering.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
 import { TeamCategory } from '../../../services/data-access/team-api.model';
-import { SharedModule } from '../../../../shared/shared-module';
-import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 type ListingFilter = 'all' | 'service' | 'venue' | 'catering' | 'drafts';
 type ListingStatus = 'active' | 'draft' | 'suspended';
@@ -45,7 +43,6 @@ export class ManageServices implements OnInit {
   private readonly auth = inject(AuthService);
   @ViewChild('listingDialog') private listingDialog?: ElementRef<HTMLDialogElement>;
   private readonly data = inject(MemberFiveDataService);
-  private readonly confirmation = inject(ConfirmationService);
 
   readonly tabs: { id: ListingFilter; label: string }[] = [
     { id: 'all', label: 'All Listings' },
@@ -225,13 +222,11 @@ export class ManageServices implements OnInit {
     try { await this.data.removeOffering(item.id); await this.reload(); this.notify('Listing deleted.'); }
     catch (error) { this.notify(error instanceof Error ? error.message : 'Could not delete the listing.'); }
   }
-  showAvailability(): void { this.availabilityInfoOpen = true; }
-  closeAvailabilityInfo(): void { this.availabilityInfoOpen = false; }
   @HostListener('document:click', ['$event']) closeCategoryMenuOnOutsideClick(event: MouseEvent): void {
     const target = event.target;
     if (target instanceof Element && !target.closest('.category-select')) this.categoryMenuOpen = false;
   }
-  @HostListener('document:keydown.escape') closeOverlaysOnEscape(): void { this.categoryMenuOpen = false; this.closeAvailabilityInfo(); }
+  @HostListener('document:keydown.escape') closeOverlaysOnEscape(): void { this.categoryMenuOpen = false; }
   async reload(): Promise<void> {
     this.loading.set(true);
     try { this.offerings.set(await this.data.getManageableOfferings(this.companyId())); this.error.set(''); }
