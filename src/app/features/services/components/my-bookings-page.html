@@ -8,14 +8,13 @@
   </header>
 
   <nav class="booking-filter-tabs" [attr.aria-label]="'Filter bookings' | translate">
-    <button type="button" *ngFor="let tab of customerBookingTabs"
+    <button type="button" *ngFor="let tab of visibleBookingTabs"
       [class.active]="bookingStatusFilter === tab.id"
       [attr.aria-pressed]="bookingStatusFilter === tab.id"
       (click)="bookingStatusFilter = tab.id">
       <i [ngClass]="tab.id"></i>{{ tab.label | translate }} <span>({{ bookingStatusCount(tab.id) }})</span>
     </button>
   </nav>
-
   <div class="customer-booking-list" *ngIf="!loading() && !loadError()">
     <article class="customer-booking-card" *ngFor="let booking of visibleBookings">
       <img class="customer-booking-thumb" [src]="bookingThumbnail(booking)" [alt]="booking.offeringTitle" loading="lazy">
@@ -70,9 +69,7 @@
     </div>
   </div>
 
-  <div class="empty-state booking-loading" *ngIf="loading()" role="status">
-    <span class="loading-indicator"></span><h3>{{ 'Loading your bookings' | translate }}</h3>
-  </div>
+  <div class="munasaba-loading booking-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>{{ 'Loading your bookings' | translate }}</strong><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
   <div class="empty-state error-state" *ngIf="!loading() && loadError()">
     <span>!</span><h3>{{ 'We couldn’t load your bookings' | translate }}</h3><p>{{ loadError() | translate }}</p>
     <button type="button" (click)="refresh()">{{ 'Try again' | translate }}</button>

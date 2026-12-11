@@ -35,8 +35,12 @@ export class MyBookingsPage implements OnInit, OnDestroy {
     { id: 'confirmed', label: 'Confirmed' },
     { id: 'in-progress', label: 'In Progress' },
     { id: 'completed', label: 'Completed' },
-    { id: 'cancelled', label: 'Cancelled' },
+    { id: 'cancelled', label: 'Cancelled / Rejected' },
   ];
+
+  get visibleBookingTabs(): readonly { id: BookingFilter; label: string }[] {
+    return this.customerBookingTabs.filter((tab) => tab.id === 'all' || this.bookingStatusCount(tab.id) > 0);
+  }
 
   ngOnInit(): void { void this.refresh(); }
 
@@ -45,11 +49,14 @@ export class MyBookingsPage implements OnInit, OnDestroy {
   }
 
   get visibleBookings(): Booking[] {
-    if (this.bookingStatusFilter === 'all') return this.bookings();
-    if (this.bookingStatusFilter === 'cancelled') {
-      return this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    let result: Booking[];
+    if (this.bookingStatusFilter === 'all') result = this.bookings();
+    else if (this.bookingStatusFilter === 'cancelled') {
+      result = this.bookings().filter((booking) => booking.status === 'cancelled' || booking.status === 'rejected');
+    } else {
+      result = this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
     }
-    return this.bookings().filter((booking) => booking.status === this.bookingStatusFilter);
+    return [...result].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
   bookingStatusCount(filter: BookingFilter): number {

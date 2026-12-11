@@ -15,7 +15,7 @@
         <div class="table-filters"><label class="table-search"><span>⌕</span><input type="search" name="listingSearch" [(ngModel)]="search" (ngModelChange)="changeFilter()" placeholder="Search listings..." aria-label="Search listings"></label><label class="category-select"><span class="sr-only">Category</span><select name="listingCategory" [(ngModel)]="categoryFilter" (ngModelChange)="changeFilter()"><option value="">All categories</option><option *ngFor="let category of listingCategories" [value]="category">{{ category }}</option></select></label></div>
       </div>
 
-      <div class="loading-state" *ngIf="loading()"><span class="spinner"></span><p>Loading your company listings from the Services API…</p></div>
+      <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Getting your listings ready</strong><p>Your services, venues, and catering offers will appear here shortly.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
       <div class="error-state" *ngIf="!loading() && error()"><p>{{ error() }}</p><button type="button" (click)="reload()">Try again</button></div>
 
       <div class="table-scroll" *ngIf="!loading() && !error()">

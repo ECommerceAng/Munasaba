@@ -1075,6 +1075,7 @@ export const arabicTranslations: Record<string, string> = {
   "In Progress": "قيد التنفيذ",
   "Completed": "مكتمل",
   "Cancelled": "ملغي",
+  "Cancelled / Rejected": "ملغي / مرفوض",
   "Pending Approval": "بانتظار الموافقة",
   "Declined": "مرفوض",
   "Venue": "قاعة",
