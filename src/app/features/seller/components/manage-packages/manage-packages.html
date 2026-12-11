@@ -2,13 +2,10 @@
   <header class="page-heading">
     <div>
       <span class="eyebrow">{{ 'AI Package Builder' | translate }}</span>
-      <h1>Build an event package</h1>
-      <p>
-        Start with your company’s active services and available equipment. Review every suggestion
-        before publishing.
-      </p>
+      <h1>{{ 'Build an event package' | translate }}</h1>
+      <p>{{ 'Start with your company’s active services and available equipment. Review every suggestion before publishing.' | translate }}</p>
     </div>
-    <a class="button button-light" routerLink="/packages">View public packages</a>
+    <a class="button button-light" routerLink="/packages">{{ 'View public packages' | translate }}</a>
   </header>
 
   <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Preparing your package builder</strong><p>Your company services and equipment are on the way.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
@@ -18,52 +15,50 @@
     <section class="builder-panel">
       <div class="section-heading">
         <div>
-          <span class="builder-icon">✦</span>
+          <span class="builder-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.6 5 3 7.4 8 8-5 .6-7.4 3-8 8-.6-5-3-7.4-8-8 5-.6 7.4-3 8-8Z"/><path d="M19 16.5c.2 1.8 1.1 2.7 3 3-1.9.2-2.8 1.1-3 3-.2-1.9-1.1-2.8-3-3 1.9-.3 2.8-1.2 3-3Z"/></svg></span>
           <div>
-            <h2>Describe the package you need</h2>
-            <p>
-              Suggestions use your approved company listings, catalog categories, stock, and
-              calendar blocks.
-            </p>
+            <h2>{{ 'Describe the package you need' | translate }}</h2>
+            <p>{{ 'Suggestions use your approved company listings, catalog categories, stock, and calendar blocks.' | translate }}</p>
           </div>
         </div>
         <span class="source-pill">{{ c.company.name }}</span>
       </div>
       <form class="builder-grid" (ngSubmit)="buildPackage()">
         <label class="request-field"
-          >Event style or package idea
+          >{{ 'Event style or package idea' | translate }}
           <textarea
             name="aiRequest"
             [(ngModel)]="aiRequest"
             required
             minlength="8"
             maxlength="1000"
-            placeholder="For example: a simple outdoor wedding setup with seating, lighting, and a floral arch"
+            [placeholder]="'For example: a simple outdoor wedding setup with seating, lighting, and a floral arch' | translate"
           ></textarea>
         </label>
         <div class="event-context-grid">
-          <label>Event type<select name="aiEventType" [(ngModel)]="aiEventType" required><option>Wedding / Reception</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Graduation</option><option>Other</option></select></label>
-          <label>Event date<input name="aiDate" type="date" [min]="today" [(ngModel)]="aiDate" required /></label>
-          <label>Expected guests<input name="aiGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="aiGuests" required /></label>
-          <label>Optional budget (JOD)<input name="aiBudget" type="number" min="0" step="0.001" [(ngModel)]="aiBudget" placeholder="Any budget" /></label>
+          <label>{{ 'Event type' | translate }}<select name="aiEventType" [(ngModel)]="aiEventType" required><option>{{ 'Wedding / Reception' | translate }}</option><option>{{ 'Engagement' | translate }}</option><option>{{ 'Birthday' | translate }}</option><option>{{ 'Corporate event' | translate }}</option><option>{{ 'Graduation' | translate }}</option><option>{{ 'Other' | translate }}</option></select></label>
+          <label>{{ 'Event date' | translate }}<input name="aiDate" type="date" [min]="today" [(ngModel)]="aiDate" required /></label>
+          <label>{{ 'Expected guests' | translate }}<input name="aiGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="aiGuests" required /></label>
+          <label>{{ 'Optional budget (JOD)' | translate }}<input name="aiBudget" type="number" min="0" step="0.001" [(ngModel)]="aiBudget" [placeholder]="'Any budget' | translate" /></label>
         </div>
         <div class="venue-capacity-insight" [class.has-match]="venueCapacityInsight.status === 'match'" [class.no-match]="venueCapacityInsight.status !== 'match'" role="status" aria-live="polite">
           <span class="capacity-insight-icon" aria-hidden="true">{{ venueCapacityInsight.status === 'match' ? '✓' : 'i' }}</span>
           <div><strong>{{ venueCapacityInsight.title }}</strong><small>{{ venueCapacityInsight.detail }}</small></div>
         </div>
         <div class="builder-actions">
-          <button class="button" type="submit" [disabled]="generating() || loading()">
-            {{ generating() ? 'Building suggestion…' : 'Build package with AI' }}</button><small
-            >AI can suggest options; you approve the details and price.</small
+          <button class="button ai-build-button" type="submit" [disabled]="generating() || loading()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 5 3 7.4 8 8-5 .6-7.4 3-8 8-.6-5-3-7.4-8-8 5-.6 7.4-3 8-8Z"/><path d="M19 16.5c.2 1.8 1.1 2.7 3 3-1.9.2-2.8 1.1-3 3-.2-1.9-1.1-2.8-3-3 1.9-.3 2.8-1.2 3-3Z"/></svg>
+            <span>{{ (generating() ? 'Building suggestion…' : 'Build package with AI') | translate }}</span></button><small
+            >{{ 'AI can suggest options; you approve the details and price.' | translate }}</small
           >
-          <button class="text-button manual-start" type="button" (click)="startManual()">Create package manually</button>
+          <button class="text-button manual-start" type="button" (click)="startManual()">{{ 'Create package manually' | translate }}</button>
         </div>
       </form>
       <p class="builder-error" *ngIf="aiError()" role="alert">{{ aiError() | translate }}</p>
     </section>
 
     @if (proposal(); as suggestion) {
-      <div class="suggestion-note" role="status"><strong>AI suggestion is ready to edit</strong><span>{{ suggestion.services.length }} services · {{ suggestion.items.length }} equipment items · {{ aiEventType }} · {{ aiGuests }} guests · {{ aiDate }}</span><button class="text-button" type="button" (click)="clearProposal()">Dismiss</button><small *ngIf="suggestion.historyWarning">{{ suggestion.historyWarning }}</small></div>
+      <div class="suggestion-note" role="status"><strong>{{ 'AI suggestion is ready to edit' | translate }}</strong><span>{{ suggestion.services.length }} services · {{ suggestion.items.length }} equipment items · {{ aiEventType }} · {{ aiGuests }} guests · {{ aiDate }}</span><button class="text-button" type="button" (click)="clearProposal()">{{ 'Dismiss' | translate }}</button><small *ngIf="suggestion.historyWarning">{{ suggestion.historyWarning }}</small></div>
     }
 
     @if (proposal() || manualMode() || editDraftId) {
@@ -108,21 +103,13 @@
           </article>
         </div>
         <ng-template #noCoverImage><div class="cover-empty">No package photos yet. Upload photos or add one from the selected listings below.</div></ng-template>
-        <div class="cover-options" *ngIf="coverOptions.length">
+        <div class="cover-options" *ngIf="availableCoverOptions.length">
           <p class="photo-source-label">Available photos from included listings</p>
           <div class="cover-option-grid">
-            <button
-              *ngFor="let option of coverOptions"
-              class="cover-option"
-              [class.selected]="isPackageImageSelected(option.url)"
-              type="button"
-              [attr.aria-pressed]="isPackageImageSelected(option.url)"
-              [disabled]="isPackageImageSelected(option.url)"
-              (click)="addCatalogImage(option.url)"
-            >
+            <button *ngFor="let option of availableCoverOptions" class="cover-option" type="button" (click)="addCatalogImage(option.url)">
               <img [src]="option.url" [alt]="option.name" />
               <span class="cover-option-copy"><strong>{{ option.name }}</strong><small>{{ option.source | titlecase }}</small></span>
-              <span class="add-photo-label">{{ isPackageImageSelected(option.url) ? 'Added' : '+ Add' }}</span>
+              <span class="add-photo-label">+ Add</span>
             </button>
           </div>
         </div>
@@ -198,7 +185,7 @@
                 <span *ngIf="draft.images.length > 4">+{{ draft.images.length - 4 }}</span>
               </div>
             </div>
-            <ng-template #draftNoImage><div class="draft-image-placeholder">✦<small>No photos</small></div></ng-template>
+            <ng-template #draftNoImage><div class="draft-image-placeholder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><small>No photos</small></div></ng-template>
             <div class="draft-card-info">
               <div class="draft-title-line"><div><span class="draft-eyebrow">PACKAGE DRAFT</span><h3>{{ draft.name }}</h3></div><span class="draft-pill">Needs review</span></div>
               <p class="draft-description">{{ draft.description }}</p>
@@ -265,8 +252,8 @@
     </details>
 
     @if (reviewingDraft(); as review) {
-      <div class="package-review-backdrop" (click)="closeReview()">
-        <section class="package-review-dialog" role="dialog" aria-modal="true" aria-labelledby="package-review-title" (click)="$event.stopPropagation()">
+      <div class="package-review-backdrop munasaba-modal-backdrop" (click)="closeReview()">
+        <section class="package-review-dialog munasaba-modal-surface" role="dialog" aria-modal="true" aria-labelledby="package-review-title" (click)="$event.stopPropagation()">
           <header class="package-review-header">
             <div><span class="eyebrow">FINAL PACKAGE REVIEW</span><h2 id="package-review-title">{{ review.name }}</h2><p>Check the photos, event details, included items, and price before publishing.</p></div>
             <button class="review-close" type="button" aria-label="Close review" (click)="closeReview()">×</button>

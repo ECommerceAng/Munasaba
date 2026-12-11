@@ -139,7 +139,8 @@ export class EventsService {
 
   /** Active services, venues and catering whose name contains the text. */
   searchServices(text: string): Observable<ServiceSummary[]> {
-    return this.list<ServiceSummary>(`${environment.api.services}/services`, { name: text }).pipe(
+    const params: Record<string, string> = text.trim() ? { name: text.trim() } : {};
+    return this.list<ServiceSummary>(`${environment.api.services}/services`, params).pipe(
       map((list) => list.filter((x) => x.status === 'active')),
     );
   }
