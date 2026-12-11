@@ -34,6 +34,10 @@ export class AdminIntelligence {
       [text(event['name']), id(event['id']), status(event['status'])].join(' ').toLowerCase().includes(query));
   });
   readonly filteredAlerts = computed(() => [...this.monitoring.alerts()].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0)));
+  readonly eventSummary = computed(() => ({
+    ready: this.analyses().filter(analysis => analysis.eligible).length,
+    flagged: this.analyses().filter(analysis => analysis.issues.length > 0).length,
+  }));
   readonly total = computed(() => this.view === 'alerts' ? this.filteredAlerts().length : this.view === 'quality' ? this.filteredScores().length : this.filteredEvents().length);
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / 12)));
   readonly currentPage = computed(() => Math.min(this.page(), this.pageCount()));
@@ -51,6 +55,14 @@ export class AdminIntelligence {
   close(): void { this.dialog?.nativeElement.close?.(); this.selectedId.set(''); this.exportError.set(''); }
   score(value: number | null | undefined): string { return value === null || value === undefined ? 'Unavailable' : `${value.toFixed(1)}%`; }
   money(value: number | null): string { return value === null ? 'Unavailable' : value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  eventDate(value: unknown): string {
+    const date = text(value).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Date unavailable';
+    const parsed = new Date(`${date}T12:00:00Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
+      ? parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      : 'Date unavailable';
+  }
   async download(): Promise<void> {
     if (this.exporting()) return;
     const supplier = this.selectedScore(), event = this.selectedEvent();

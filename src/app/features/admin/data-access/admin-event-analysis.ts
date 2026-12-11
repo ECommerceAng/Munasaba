@@ -13,6 +13,21 @@ export function analyzeEvent(data: IntelligenceData, event: ReportRecord, scores
   const plan = Object.values(record(event['budgetPlan']));
   const planned = plan.length ? (plan.every(value => amount(value) !== null) ? plan.reduce<number>((sum, value) => sum + amount(value)!, 0) : null) : amount(event['budget']);
   const transactions = [...orders.map(row => ({ row, state: row['orderStatus'], rental: false })), ...rentals.map(row => ({ row, state: row['rentalStatus'], rental: true })), ...bookings.map(row => ({ row, state: row['status'], rental: false }))];
+  const transactionDetails = (row: ReportRecord): string => {
+    const kind = 'orderStatus' in row ? 'Order' : 'rentalStatus' in row ? 'Rental' : 'Booking';
+    const reference = text(row[kind === 'Order' ? 'orderNumber' : kind === 'Rental' ? 'rentalNumber' : 'bookingNumber'], id(row['id']) ? `#${id(row['id'])}` : 'reference unavailable');
+    const items = rows(row['items']).filter(item => !id(item['eventId']) || id(item['eventId']) === eventId).map(item => {
+      const product = data.products.data.find(product => id(product['id']) === id(item['productId']));
+      const name = text(item['productName'], '') || text(item['name'], '') || text(product?.['name'], '') || (id(item['productId']) ? `Product #${id(item['productId'])}` : 'Item name unavailable');
+      const quantity = amount(item['quantity']);
+      return quantity !== null && quantity > 0 ? `${name} × ${quantity}` : name;
+    });
+    if (!items.length && id(row['serviceId'])) {
+      const listing = data.services.data.find(service => id(service['id']) === id(row['serviceId']));
+      items.push(text(row['serviceName'], '') || text(listing?.['name'], '') || `Service #${id(row['serviceId'])}`);
+    }
+    return `${kind} ${reference}\nItems: ${items.length ? items.join('; ') : 'Item details unavailable in the recorded transaction.'}`;
+  };
   let invalidCosts = 0;
   const cost = (row: ReportRecord, rental: boolean): number | null => {
     const itemEvents = new Set(rows(row['items']).map(item => id(item['eventId'])).filter(Boolean));
@@ -29,12 +44,20 @@ export function analyzeEvent(data: IntelligenceData, event: ReportRecord, scores
   const actual = costsFailed || finalized.some(item => item.cost === null) ? null : finalized.reduce((sum, item) => sum + item.cost!, 0);
   if (invalidCosts) issues.push(`${invalidCosts} transaction costs could not be verified or span multiple events; no fees or deposits were guessed.`);
   if (planned === null) issues.push('Planned budget is missing or invalid.');
-  const cancelled = transactions.filter(item => excluded(item.state)).length;
-  if (cancelled) issues.push(`${cancelled} cancelled, rejected or refunded transactions.`);
-  const late = rentals.filter(row => Number.isFinite(time(row['actualReturnDate'])) && Number.isFinite(time(row['endDate'])) && time(row['actualReturnDate']) > time(row['endDate']) + (String(row['endDate']).length === 10 ? 86400000 - 1 : 0)).length;
-  if (late) issues.push(`${late} equipment returns after the recorded deadline.`);
+  const exceptions = transactions.filter(item => excluded(item.state) || status(record(item.row['payment'])['status']) === 'refunded');
+  const cancelled = exceptions.length;
+  for (const { row, state } of exceptions) {
+    const payment = status(record(row['payment'])['status']);
+    const reason = text(row['cancellationReason'], '') || text(row['rejectionReason'], '') || text(row['refundReason'], 'No reason recorded.');
+    issues.push(`${transactionDetails(row)}\nStatus: ${text(state)}${payment ? ` · Payment: ${payment}` : ''}\nRecorded reason: ${reason}`);
+  }
+  const lateRentals = rentals.filter(row => Number.isFinite(time(row['actualReturnDate'])) && Number.isFinite(time(row['endDate'])) && time(row['actualReturnDate']) > time(row['endDate']) + (String(row['endDate']).length === 10 ? 86400000 - 1 : 0));
+  const late = lateRentals.length;
+  for (const row of lateRentals)
+    issues.push(`${transactionDetails(row)}\nLate return · Status: ${text(row['rentalStatus'])}\nReturn deadline: ${text(row['endDate'])}\nActual return: ${text(row['actualReturnDate'])}`);
   const unresolved = rows(event['tasks']).filter(task => task['done'] !== true && status(task['status']) !== 'completed');
-  if (unresolved.length) issues.push(`${unresolved.length} event tasks have not been marked complete.`);
+  for (const task of unresolved)
+    issues.push(`Unfinished task: ${text(task['title'], '') || text(task['name'], '') || (id(task['id']) ? `#${id(task['id'])}` : 'Task title unavailable')}\nStatus: ${text(task['status'], 'Not marked complete')}${task['dueDate'] ? `\nDue date: ${text(task['dueDate'])}` : ''}`);
   const targetIds: Record<string, Set<string>> = { order: new Set(orders.map(row => id(row['id']))), rental: new Set(rentals.map(row => id(row['id']))), booking: new Set(bookings.map(row => id(row['id']))) };
   const reviews = visibleReviews(data).filter(review => !!eventId && (id(review['eventId']) === eventId || targetIds[status(review['targetType'])]?.has(id(review['targetId']))));
   const companyIds = new Set(transactions.map(item => companyFor(data, item.row)).filter(Boolean));

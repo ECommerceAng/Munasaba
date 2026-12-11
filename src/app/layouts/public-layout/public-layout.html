@@ -1,4 +1,8 @@
-<div class="public-layout site-shell" [class.home-reel]="isHome()">
+<div
+  class="public-layout site-shell"
+  [class.home-reel]="isHome()"
+  [class.equipment-shell]="isEquipmentWorkspace() && auth.profile()?.role === 'equipmentOwner'"
+>
   <app-navbar />
   <main class="content">
     <router-outlet />

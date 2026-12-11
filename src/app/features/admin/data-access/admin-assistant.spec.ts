@@ -1,6 +1,16 @@
 import { matchRecords, parseAssistant, slugify } from './admin-assistant';
 
 describe('parseAssistant', () => {
+  it('does not reinterpret a product as a user because a role was supplied', () => {
+    expect(parseAssistant({ action: 'find', entity: 'products', role: 'customer' })).toMatchObject({ kind: 'find', entity: 'product', role: '' });
+    expect(parseAssistant({ action: 'find', entity: 'companies' })).toMatchObject({ kind: 'find', entity: 'company' });
+  });
+  it('rejects silently replacing a requested provider with a customer', () => {
+    expect(parseAssistant({ action: 'create-user', user: { fullName: 'Provider', email: 'provider@example.test', role: 'serviceProvider' } }).kind).toBe('none');
+  });
+  it('does not silently discard an invalid customer phone', () => {
+    expect(parseAssistant({ action: 'create-user', user: { fullName: 'Customer', email: 'customer@example.test', phone: 'invalid' } }).kind).toBe('none');
+  });
   it('accepts a status change only with an allowed status and a target', () => {
     expect(
       parseAssistant({
@@ -72,13 +82,13 @@ describe('matchRecords', () => {
 });
 
 describe('parseAssistant create, update and delete', () => {
-  it('needs a Firebase UID to create a customer and never accepts a made-up email', () => {
+  it('accepts a customer without a UID and rejects an invalid email', () => {
     expect(
       parseAssistant({
         action: 'create-user',
         user: { fullName: 'Mohammad', email: 'abuomar@gmail.com' },
       }),
-    ).toMatchObject({ kind: 'none' });
+    ).toMatchObject({ kind: 'create-user' });
     expect(
       parseAssistant({
         action: 'create-user',
@@ -92,7 +102,7 @@ describe('parseAssistant create, update and delete', () => {
       }),
     ).toEqual({
       kind: 'create-user',
-      user: { fullName: 'Mohammad', email: 'abuomar@gmail.com', phone: '', firebaseUid: 'u1' },
+      user: { fullName: 'Mohammad', email: 'abuomar@gmail.com', phone: '' },
     });
   });
 
@@ -165,6 +175,6 @@ describe('parseAssistant account kinds', () => {
         target: 'Ahmad',
         status: 'approved',
       }),
-    ).toEqual({ kind: 'set-status', entity: 'user', target: 'Ahmad', status: 'approved' });
+    ).toEqual({ kind: 'set-status', entity: 'user', target: 'Ahmad', status: 'approved', role: 'service provider' });
   });
 });

@@ -13,11 +13,11 @@
   <dialog #createDialog class="customer-dialog" aria-labelledby="create-customer-title" (cancel)="$event.preventDefault(); close()">
     <section class="editor" [attr.aria-busy]="saving()">
       <header class="heading"><div><p class="eyebrow">NEW CUSTOMER</p><h2 id="create-customer-title">Create customer profile</h2></div><button class="btn btn-outline modal-close" type="button" (click)="close()" [disabled]="saving()" aria-label="Close dialog" title="Close"><span aria-hidden="true">×</span></button></header>
-      <p class="muted">Link an existing Firebase sign-in account using its UID. This creates the platform profile only.</p>
+      <p class="muted">A sign-in account is created automatically and the password is sent to the customer by email.</p>
       <form (ngSubmit)="create()">
         <fieldset [disabled]="saving()"><div class="edit-fields" [formGroup]="form"><label>Full name<input formControlName="fullName" maxlength="100" autofocus /></label><label>Phone<input type="tel" formControlName="phone" maxlength="30" /></label></div>
-          <div class="edit-fields" [formGroup]="identityForm"><label>Email<input type="email" formControlName="email" /></label><label>Firebase UID<input formControlName="firebaseUid" /></label></div>
-          @if ((form.touched && form.invalid) || (identityForm.touched && identityForm.invalid)) { <p class="error-text" role="alert">Enter a name, valid email, Firebase UID, and valid phone number if provided.</p> }
+          <div class="edit-fields" [formGroup]="identityForm"><label>Email<input type="email" formControlName="email" /></label></div>
+          @if ((form.touched && form.invalid) || (identityForm.touched && identityForm.invalid)) { <p class="error-text" role="alert">Enter a name, valid email, and valid phone number if provided.</p> }
           @if (saveError()) { <p class="error-text" role="alert">{{ saveError() }}</p> }
           <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create customer' }}</button>
         </fieldset>

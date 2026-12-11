@@ -2,299 +2,680 @@
   <header class="page-heading">
     <div>
       <span class="eyebrow">{{ 'AI Package Builder' | translate }}</span>
-      <h1>Build an event package</h1>
+      <h1>{{ 'Build an event package' | translate }}</h1>
       <p>
-        Start with your company’s active services and available equipment. Review every suggestion
-        before publishing.
+        {{ 'Create a package from your available listings.' | translate }}
       </p>
     </div>
-    <a class="button button-light" routerLink="/packages">View public packages</a>
+    <a class="button button-light" routerLink="/packages">
+      {{ 'View public packages' | translate }}
+    </a>
   </header>
 
-  <p class="notice" *ngIf="loading()">Loading your company catalog and availability…</p>
+  <div
+    class="workspace-loading"
+    role="status"
+    *ngIf="loading()"
+    [attr.aria-label]="'Loading…' | translate"
+  >
+    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+  </div>
   <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
 
+  <ol class="equipment-steps" [attr.aria-label]="'Package progress' | translate">
+    <li [attr.aria-current]="!proposal() && !manualMode() && !editDraftId ? 'step' : null">
+      {{ 'Create' | translate }}
+    </li>
+    <li
+      [attr.aria-current]="
+        (proposal() || manualMode() || editDraftId) && !reviewingDraft() ? 'step' : null
+      "
+    >
+      {{ 'Review' | translate }}
+    </li>
+    <li [attr.aria-current]="reviewingDraft() ? 'step' : null">{{ 'Publish' | translate }}</li>
+  </ol>
   @if (context(); as c) {
     <section class="builder-panel">
       <div class="section-heading">
         <div>
           <span class="builder-icon">✦</span>
           <div>
-            <h2>Describe the package you need</h2>
+            <h2>{{ 'Describe the package you need' | translate }}</h2>
             <p>
-              Suggestions use your approved company listings, catalog categories, stock, and
-              calendar blocks.
+              {{ 'Use your listings and current availability.' | translate }}
             </p>
           </div>
         </div>
-        <span class="source-pill">{{ c.company.name }}</span>
+        <span class="source-pill">{{ c.company.name | translate }}</span>
       </div>
-      <form class="builder-grid" (ngSubmit)="buildPackage()">
-        <label class="request-field"
-          >Event style or package idea
+      <form (ngSubmit)="buildPackage()" #builderForm="ngForm">
+      <fieldset class="builder-grid" style="border:0;padding:0;margin:0;min-width:0" [disabled]="generating() || busy()">
+        <label class="request-field">
+          {{ 'Event style or package idea' | translate }}
           <textarea
             name="aiRequest"
             [(ngModel)]="aiRequest"
             required
             minlength="8"
             maxlength="1000"
-            placeholder="For example: a simple outdoor wedding setup with seating, lighting, and a floral arch"
+            [placeholder]="
+              'For example: a simple outdoor wedding setup with seating, lighting, and a floral arch'
+                | translate
+            "
           ></textarea>
         </label>
         <div class="event-context-grid">
-          <label>Event type<select name="aiEventType" [(ngModel)]="aiEventType" required><option>Wedding / Reception</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Graduation</option><option>Other</option></select></label>
-          <label>Event date<input name="aiDate" type="date" [min]="today" [(ngModel)]="aiDate" required /></label>
-          <label>Expected guests<input name="aiGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="aiGuests" required /></label>
-          <label>Optional budget (JOD)<input name="aiBudget" type="number" min="0" step="0.001" [(ngModel)]="aiBudget" placeholder="Any budget" /></label>
+          <label>
+            {{ 'Event type' | translate }}
+            <select name="aiEventType" [(ngModel)]="aiEventType" required>
+              <option value="Wedding / Reception">{{ 'Wedding / Reception' | translate }}</option>
+              <option value="Engagement">{{ 'Engagement' | translate }}</option>
+              <option value="Birthday">{{ 'Birthday' | translate }}</option>
+              <option value="Corporate event">{{ 'Corporate event' | translate }}</option>
+              <option value="Graduation">{{ 'Graduation' | translate }}</option>
+              <option value="Other">{{ 'Other' | translate }}</option>
+            </select></label
+          >
+          <label>
+            {{ 'Event date' | translate }}
+            <input name="aiDate" type="date" [min]="today" [(ngModel)]="aiDate" required
+          /></label>
+          <label>
+            {{ 'Expected guests' | translate }}
+            <input
+              name="aiGuests"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              [(ngModel)]="aiGuests"
+              required
+          /></label>
+          <label>
+            {{ 'Optional budget (JOD)' | translate }}
+            <input
+              name="aiBudget"
+              type="number"
+              min="0"
+              step="0.001"
+              [(ngModel)]="aiBudget"
+              [placeholder]="'Any budget' | translate"
+          /></label>
         </div>
-        <div class="venue-capacity-insight" [class.has-match]="venueCapacityInsight.status === 'match'" [class.no-match]="venueCapacityInsight.status !== 'match'" role="status" aria-live="polite">
-          <span class="capacity-insight-icon" aria-hidden="true">{{ venueCapacityInsight.status === 'match' ? '✓' : 'i' }}</span>
-          <div><strong>{{ venueCapacityInsight.title }}</strong><small>{{ venueCapacityInsight.detail }}</small></div>
+        <div
+          *ngIf="c.actor.role === 'serviceProvider'"
+          class="venue-capacity-insight"
+          [class.has-match]="venueCapacityInsight.status === 'match'"
+          [class.no-match]="venueCapacityInsight.status !== 'match'"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="capacity-insight-icon" aria-hidden="true">{{
+            (venueCapacityInsight.status === 'match' ? '✓' : 'i') | translate
+          }}</span>
+          <div>
+            <strong>{{ venueCapacityInsight.title | translate }}</strong
+            ><small>{{ venueCapacityInsight.detail | translate }}</small>
+          </div>
         </div>
         <div class="builder-actions">
-          <button class="button" type="submit" [disabled]="generating() || loading()">
-            {{ generating() ? 'Building suggestion…' : 'Build package with AI' }}</button><small
-            >AI can suggest options; you approve the details and price.</small
-          >
-          <button class="text-button manual-start" type="button" (click)="startManual()">Create package manually</button>
+          <button class="button" type="submit" [disabled]="generating() || loading() || busy() || builderForm.invalid">
+            {{
+              (generating() ? 'Building suggestion…' : 'Build package with AI') | translate
+            }}</button><small>
+            {{ 'AI can suggest options; you approve the details and price.' | translate }}
+          </small>
+          <button class="text-button manual-start" type="button" (click)="startManual()">
+            {{ 'Create package manually' | translate }}
+          </button>
         </div>
+      </fieldset>
       </form>
       <p class="builder-error" *ngIf="aiError()" role="alert">{{ aiError() | translate }}</p>
     </section>
 
     @if (proposal(); as suggestion) {
-      <div class="suggestion-note" role="status"><strong>AI suggestion is ready to edit</strong><span>{{ suggestion.services.length }} services · {{ suggestion.items.length }} equipment items · {{ aiEventType }} · {{ aiGuests }} guests · {{ aiDate }}</span><button class="text-button" type="button" (click)="clearProposal()">Dismiss</button><small *ngIf="suggestion.historyWarning">{{ suggestion.historyWarning }}</small></div>
+      <div class="suggestion-note" role="status">
+        <strong> {{ 'AI suggestion is ready to edit' | translate }} </strong
+        ><span
+          >{{ suggestion.services.length | translate }} {{ 'Services' | translate }} ·
+          {{ suggestion.items.length | translate }} {{ 'equipment items' | translate }} ·
+          {{ aiEventType | translate }} · {{ aiGuests | translate }} {{ 'guests' | translate }} ·
+          {{ aiDate | translate }}</span
+        ><button class="text-button" type="button" (click)="clearProposal()">
+          {{ 'Dismiss' | translate }}</button
+        ><small *ngIf="suggestion.historyWarning">{{
+          suggestion.historyWarning | translate
+        }}</small>
+      </div>
+      <p *ngIf="suggestion.rationale">{{ suggestion.rationale }}</p>
+      <ul><li *ngFor="let assumption of suggestion.assumptions">{{ assumption | translate }}</li></ul>
     }
 
     @if (proposal() || manualMode() || editDraftId) {
-    <form
-      class="content-panel form-grid package-edit-form"
-      #packageForm="ngForm"
-      (ngSubmit)="save()"
-    >
-      <div class="form-title wide">
-        <div>
-          <span class="eyebrow">{{ proposal() ? 'SUPPLIER REVIEW' : 'MANUAL PACKAGE' }}</span>
-          <h2>{{ editDraftId ? 'Edit saved draft' : proposal() ? 'Edit the suggestion' : 'Create a package draft' }}</h2>
-        </div>
-        <span class="draft-pill">{{ editDraftId ? 'Editing draft' : 'Unpublished' }}</span>
-      </div>
-      <label>Package name<input name="name" [(ngModel)]="name" required maxlength="120" /></label>
-      <label class="wide"
-        >Description<textarea
-          name="description"
-          [(ngModel)]="description"
-          required
-          maxlength="1800"
-        ></textarea>
-      </label>
-      <div class="wide inventory-list">
-        <div class="cover-picker-heading">
+      <form
+        class="content-panel form-grid package-edit-form"
+        #packageForm="ngForm"
+        (ngSubmit)="save()"
+      >
+        <div class="form-title wide">
           <div>
-            <h3>Package photos <span class="photo-count">{{ packageImagesForSave.length }}/6</span></h3>
-            <p class="muted">Add photos from included listings or upload several. The first photo is the cover; select another photo to move it first.</p>
+            <span class="eyebrow">{{
+              (proposal() ? 'SUPPLIER REVIEW' : 'MANUAL PACKAGE') | translate
+            }}</span>
+            <h2>
+              {{
+                (editDraftId
+                  ? 'Edit saved draft'
+                  : proposal()
+                    ? 'Edit the suggestion'
+                    : 'Create a package draft'
+                ) | translate
+              }}
+            </h2>
           </div>
-          <label class="button button-light cover-upload-button">
-            Upload photos
-            <input #coverFile name="coverFile" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="chooseCover($event)" />
-          </label>
+          <span class="draft-pill">{{
+            (editDraftId ? 'Editing draft' : 'Unpublished') | translate
+          }}</span>
         </div>
-        <div class="package-image-gallery" *ngIf="packageImagesForSave.length; else noCoverImage">
-          <article class="package-image-tile" *ngFor="let image of packageImagesForSave; let i = index">
-            <img [src]="image" [alt]="i === 0 ? 'Package cover photo' : 'Package photo ' + (i + 1)" />
-            <span class="cover-badge" *ngIf="i === 0">Cover</span>
-            <button class="remove-image-button" type="button" [attr.aria-label]="'Remove photo ' + (i + 1)" title="Remove photo" (click)="removePackageImage(i)">×</button>
-            <button class="make-cover-button" *ngIf="i > 0" type="button" (click)="setPackageCover(i)">Make cover</button>
-          </article>
-        </div>
-        <ng-template #noCoverImage><div class="cover-empty">No package photos yet. Upload photos or add one from the selected listings below.</div></ng-template>
-        <div class="cover-options" *ngIf="coverOptions.length">
-          <p class="photo-source-label">Available photos from included listings</p>
-          <div class="cover-option-grid">
-            <button
-              *ngFor="let option of coverOptions"
-              class="cover-option"
-              [class.selected]="isPackageImageSelected(option.url)"
-              type="button"
-              [attr.aria-pressed]="isPackageImageSelected(option.url)"
-              [disabled]="isPackageImageSelected(option.url)"
-              (click)="addCatalogImage(option.url)"
+        <label>
+          {{ 'Package name' | translate }}
+          <input name="name" [(ngModel)]="name" required maxlength="120"
+        /></label>
+        <label class="wide">
+          {{ 'Description' | translate }}
+          <textarea
+            name="description"
+            [(ngModel)]="description"
+            required
+            maxlength="1800"
+          ></textarea>
+        </label>
+        <div class="wide inventory-list">
+          <div class="cover-picker-heading">
+            <div>
+              <h3>
+                {{ 'Package photos' | translate }}
+                <span class="photo-count">{{ packageImagesForSave.length | translate }}/6</span>
+              </h3>
+              <p class="muted">
+                {{
+                  'Add photos from included listings or upload several. The first photo is the cover; select another photo to move it first.'
+                    | translate
+                }}
+              </p>
+            </div>
+            <label class="button button-light cover-upload-button">
+              {{ 'Upload photos' | translate }}
+              <input
+                #coverFile
+                name="coverFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                (change)="chooseCover($event)"
+              />
+            </label>
+          </div>
+          <div class="package-image-gallery" *ngIf="packageImagesForSave.length; else noCoverImage">
+            <article
+              class="package-image-tile"
+              *ngFor="let image of packageImagesForSave; let i = index"
             >
-              <img [src]="option.url" [alt]="option.name" />
-              <span class="cover-option-copy"><strong>{{ option.name }}</strong><small>{{ option.source | titlecase }}</small></span>
-              <span class="add-photo-label">{{ isPackageImageSelected(option.url) ? 'Added' : '+ Add' }}</span>
-            </button>
+              <img [src]="image" [alt]="('Package photo' | translate) + ' ' + (i + 1)" />
+              <span class="cover-badge" *ngIf="i === 0"> {{ 'Cover' | translate }} </span>
+              <button
+                class="remove-image-button"
+                type="button"
+                [attr.aria-label]="('Remove photo' | translate) + ' ' + (i + 1)"
+                [title]="'Remove photo' | translate"
+                (click)="removePackageImage(i)"
+              >
+                ×
+              </button>
+              <button
+                class="make-cover-button"
+                *ngIf="i > 0"
+                type="button"
+                (click)="setPackageCover(i)"
+              >
+                {{ 'Make cover' | translate }}
+              </button>
+            </article>
+          </div>
+          <ng-template #noCoverImage
+            ><div class="cover-empty">
+              {{
+                'No package photos yet. Upload photos or add one from the selected listings below.'
+                  | translate
+              }}
+            </div></ng-template
+          >
+          <div class="cover-options" *ngIf="coverOptions.length">
+            <p class="photo-source-label">
+              {{ 'Available photos from included listings' | translate }}
+            </p>
+            <div class="cover-option-grid">
+              <button
+                *ngFor="let option of coverOptions"
+                class="cover-option"
+                [class.selected]="isPackageImageSelected(option.url)"
+                type="button"
+                [attr.aria-pressed]="isPackageImageSelected(option.url)"
+                [disabled]="isPackageImageSelected(option.url)"
+                (click)="addCatalogImage(option.url)"
+              >
+                <img [src]="option.url" [alt]="option.name" />
+                <span class="cover-option-copy"
+                  ><strong>{{ option.name | translate }}</strong
+                  ><small>{{ option.source | translate }}</small></span
+                >
+                <span class="add-photo-label">{{
+                  (isPackageImageSelected(option.url) ? 'Added' : '+ Add') | translate
+                }}</span>
+              </button>
+            </div>
+          </div>
+          <p class="cover-error" *ngIf="coverError()" role="alert">
+            {{ coverError() | translate }}
+          </p>
+        </div>
+        <div class="wide inventory-list" *ngIf="activePackageComponents.length">
+          <h3>{{ 'Choose the services to include' | translate }}</h3>
+          <p class="muted">
+            {{
+              'A package can combine any number of your active services, venues, and catering listings.'
+                | translate
+            }}
+          </p>
+          <div class="inventory-row" *ngFor="let s of activePackageComponents">
+            <span
+              ><strong>{{ s.name | translate }}</strong
+              ><small
+                >{{ s.type | translate }} · {{ s.location?.city | translate }} ·
+                {{ 'listing price' | translate }} {{ s.price | money }}
+                {{ pricingUnitLabel(s.pricingType) | translate
+                }}<ng-container *ngIf="s.type === 'venue' && s.capacity">
+                  · {{ 'Capacity up to' | translate }} {{ s.capacity | translate }}
+                  {{ 'guests' | translate }}</ng-container
+                ><ng-container *ngIf="s.type === 'catering' && s.minimumGuests">
+                  · {{ 'Minimum' | translate }} {{ s.minimumGuests | translate }}
+                  {{ 'guests' | translate }}</ng-container
+                ></small
+              ></span
+            >
+            <div class="inventory-edit">
+              <label class="include-check"
+                ><input
+                  type="checkbox"
+                  [name]="'svc' + s.id"
+                  [(ngModel)]="serviceSelections[s.id]"
+                />
+                {{ 'Include' | translate }}
+              </label>
+              <label
+                >{{
+                  (s.pricingType === 'perPerson' ? 'Price per guest' : 'Package price') | translate
+                }}
+                <input
+                  [name]="'svcprice' + s.id"
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  [(ngModel)]="servicePrices[s.id]"
+                  [disabled]="!serviceSelections[s.id]"
+                /><small *ngIf="serviceSelections[s.id] && s.pricingType === 'perPerson'"
+                  >{{ servicePrices[s.id] || 0 }} × {{ aiGuests | translate }}
+                  {{ 'guests' | translate }} = {{ serviceEstimate(s) | money }}</small
+                ></label
+              >
+            </div>
           </div>
         </div>
-        <p class="cover-error" *ngIf="coverError()" role="alert">{{ coverError() }}</p>
-      </div>
-      <div class="wide inventory-list">
-        <h3>Choose the services to include</h3>
-        <p class="muted">
-          A package can combine any number of your active services, venues, and catering listings.
+        <div class="wide inventory-list" *ngIf="c.products.length">
+          <h3>{{ 'Company equipment and products' | translate }}</h3>
+          <p class="muted">
+            {{
+              'Add quantities and adjust unit prices for the package. Availability is checked again before publication.'
+                | translate
+            }}
+          </p>
+          <div class="inventory-row" *ngFor="let p of c.products">
+            <span
+              ><strong>{{ p.name | translate }}</strong
+              ><small
+                >{{ p.category | translate }} · {{ p.quantity | translate }}
+                {{ 'available' | translate }} ·
+                {{ (p.offerType === 'rent' ? 'rental / day' : 'sale item') | translate }}</small
+              ></span
+            >
+            <span class="inventory-edit"
+              ><label>
+                {{ 'Qty' | translate }}
+                <input
+                  [name]="'qty' + p.id"
+                  type="number"
+                  min="0"
+                  [max]="p.quantity"
+                  step="1"
+                  [(ngModel)]="quantities[p.id!]"
+              /></label>
+              <label>
+                {{ 'Unit price' | translate }}
+                <input
+                  [name]="'unitprice' + p.id"
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  [(ngModel)]="productPrices[p.id!]" /></label
+            ></span>
+          </div>
+        </div>
+        <div class="price-preview wide">
+          <span> {{ 'Initial package total' | translate }} </span
+          ><strong>{{ estimatedTotal | money }}</strong
+          ><small>
+            {{
+              'Calculated from the selected services, equipment quantities, and editable prices.'
+                | translate
+            }}
+          </small>
+        </div>
+        <p class="muted wide">
+          {{ 'Save a draft, review it, then publish.' | translate }}
         </p>
-        <div class="inventory-row" *ngFor="let s of activePackageComponents">
-          <span><strong>{{ s.name }}</strong><small>{{ s.type | titlecase }} · {{ s.location?.city }} · listing price {{ (s.packages?.[0]?.price || s.price) | money }} {{ pricingUnitLabel(s.pricingType) }}<ng-container *ngIf="s.type === 'venue' && s.capacity"> · Capacity up to {{ s.capacity }} guests</ng-container><ng-container *ngIf="s.type === 'catering' && s.minimumGuests"> · Minimum {{ s.minimumGuests }} guests</ng-container></small></span>
-          <div class="inventory-edit"><label class="include-check"><input type="checkbox" [name]="'svc' + s.id" [(ngModel)]="serviceSelections[s.id]" /> Include</label>
-            <label>{{ s.pricingType === 'perPerson' ? 'Price per guest' : 'Package price' }} <input [name]="'svcprice' + s.id" type="number" min="0.001" step="0.001" [(ngModel)]="servicePrices[s.id]" [disabled]="!serviceSelections[s.id]" /><small *ngIf="serviceSelections[s.id] && s.pricingType === 'perPerson'">{{ servicePrices[s.id] || 0 }} × {{ aiGuests }} guests = {{ serviceEstimate(s) | money }}</small></label></div>
+        <div class="form-actions wide">
+          <button
+            class="button"
+            [disabled]="busy() || packageForm.invalid || !selectedItemCount || estimatedTotal <= 0"
+          >
+            {{
+              (busy() ? 'Saving…' : editDraftId ? 'Update package draft' : 'Save package draft')
+                | translate
+            }}</button><button
+            *ngIf="proposal()"
+            type="button"
+            class="button button-danger"
+            (click)="clearProposal()"
+          >
+            {{ 'Cancel review' | translate }}
+          </button>
+          <button
+            *ngIf="editDraftId"
+            type="button"
+            class="button button-danger"
+            (click)="cancelEdit()"
+          >
+            {{ 'Cancel editing' | translate }}
+          </button>
         </div>
-      </div>
-      <div class="wide inventory-list" *ngIf="c.products.length">
-        <h3>Company equipment and products</h3>
-        <p class="muted">Add quantities and adjust unit prices for the package. Availability is checked again before publication.</p>
-        <div class="inventory-row" *ngFor="let p of c.products">
-          <span><strong>{{ p.name }}</strong><small>{{ p.category }} · {{ p.quantity }} available · {{ p.offerType === 'rent' ? 'rental / day' : 'sale item' }}</small></span>
-          <span class="inventory-edit"><label>Qty <input [name]="'qty' + p.id" type="number" min="0" [max]="p.quantity" step="1" [(ngModel)]="quantities[p.id!]" /></label>
-            <label>Unit price <input [name]="'unitprice' + p.id" type="number" min="0.001" step="0.001" [(ngModel)]="productPrices[p.id!]" /></label></span>
-        </div>
-      </div>
-      <div class="price-preview wide"><span>Initial package total</span><strong>{{ estimatedTotal | money }}</strong><small>Calculated from the selected services, equipment quantities, and editable prices.</small></div>
-      <p class="muted wide">
-        Category records come from Member 7. Service and product references stay attached to their
-        existing company records. Save as a draft, review it in the list below, then publish.
-      </p>
-      <div class="form-actions wide">
-        <button
-          class="button"
-          [disabled]="
-            busy() ||
-            packageForm.invalid ||
-            !selectedItemCount || estimatedTotal <= 0
-          "
-        >
-          {{ busy() ? 'Saving…' : editDraftId ? 'Update package draft' : 'Save package draft' }}</button><button
-          *ngIf="proposal()"
-          type="button"
-          class="button button-light"
-          (click)="clearProposal()"
-        >
-          Cancel review
-        </button>
-        <button *ngIf="editDraftId" type="button" class="button button-light" (click)="cancelEdit()">Cancel editing</button>
-      </div>
-    </form>
+      </form>
     }
 
     <details class="content-panel package-archive">
-      <summary><strong>Saved package drafts & published packages</strong><span>{{ drafts.length }} drafts · {{ publishedPackagesCount(c) }} published</span></summary>
+      <summary>
+        <strong> {{ 'Saved package drafts & published packages' | translate }} </strong
+        ><span
+          >{{ drafts.length | translate }} {{ 'drafts' | translate }} ·
+          {{ publishedPackagesCount(c) | translate }} {{ 'published' | translate }}</span
+        >
+      </summary>
       <section class="package-list">
-      <div class="section-heading">
-        <div>
-          <h2>Package drafts</h2>
-          <p>Only the provider can publish a reviewed draft.</p>
+        <div class="section-heading">
+          <div>
+            <h2>{{ 'Package drafts' | translate }}</h2>
+            <p>{{ 'Only the provider can publish a reviewed draft.' | translate }}</p>
+          </div>
+          <span class="draft-pill"
+            >{{ drafts.length | translate }} {{ 'pending review' | translate }}</span
+          >
         </div>
-        <span class="draft-pill">{{ drafts.length }} pending review</span>
-      </div>
-      <p class="empty-state" *ngIf="!drafts.length">
-        No package drafts yet. Build a suggestion or create one above.
-      </p>
-      @for (draft of drafts; track draft.id) {
-        <article class="draft-card">
-          <div class="draft-card-top">
-            <div class="draft-image-strip" *ngIf="draft.images.length; else draftNoImage">
-              <img class="draft-cover-image" [src]="draft.images[0]" [alt]="draft.name + ' cover'" />
-              <div class="draft-image-thumbs" *ngIf="draft.images.length > 1">
-                <img *ngFor="let image of draft.images.slice(1, 4)" [src]="image" alt="Package photo" />
-                <span *ngIf="draft.images.length > 4">+{{ draft.images.length - 4 }}</span>
+        <p class="empty-state" *ngIf="!drafts.length">
+          {{ 'No package drafts yet. Build a suggestion or create one above.' | translate }}
+        </p>
+        @for (draft of drafts; track draft.id) {
+          <article class="draft-card">
+            <div class="draft-card-top">
+              <div class="draft-image-strip" *ngIf="draft.images.length; else draftNoImage">
+                <img class="draft-cover-image" [src]="draft.images[0]" [alt]="draft.name" />
+                <div class="draft-image-thumbs" *ngIf="draft.images.length > 1">
+                  <img
+                    *ngFor="let image of draft.images.slice(1, 4)"
+                    [src]="image"
+                    [alt]="'Package photo' | translate"
+                  />
+                  <span *ngIf="draft.images.length > 4"
+                    >+{{ draft.images.length - 4 | translate }}</span
+                  >
+                </div>
+              </div>
+              <ng-template #draftNoImage
+                ><div class="draft-image-placeholder">
+                  ✦<small> {{ 'No photos' | translate }} </small>
+                </div></ng-template
+              >
+              <div class="draft-card-info">
+                <div class="draft-title-line">
+                  <div>
+                    <span class="draft-eyebrow"> {{ 'PACKAGE DRAFT' | translate }} </span>
+                    <h3>{{ draft.name | translate }}</h3>
+                  </div>
+                  <span class="draft-pill"> {{ 'Needs review' | translate }} </span>
+                </div>
+                <p class="draft-description">{{ draft.description | translate }}</p>
+                <div class="draft-facts">
+                  <span
+                    ><small> {{ 'EVENT' | translate }} </small
+                    >{{ draft.eventType | translate }}</span
+                  >
+                  <span
+                    ><small> {{ 'GUESTS' | translate }} </small>{{ draft.guests || '—' }}</span
+                  >
+                  <span
+                    ><small> {{ 'DATE' | translate }} </small
+                    >{{ draft.eventDate || 'Not set' | translate }}</span
+                  >
+                </div>
               </div>
             </div>
-            <ng-template #draftNoImage><div class="draft-image-placeholder">✦<small>No photos</small></div></ng-template>
-            <div class="draft-card-info">
-              <div class="draft-title-line"><div><span class="draft-eyebrow">PACKAGE DRAFT</span><h3>{{ draft.name }}</h3></div><span class="draft-pill">Needs review</span></div>
-              <p class="draft-description">{{ draft.description }}</p>
-              <div class="draft-facts">
-                <span><small>EVENT</small>{{ draft.eventType }}</span>
-                <span><small>GUESTS</small>{{ draft.guests || '—' }}</span>
-                <span><small>DATE</small>{{ draft.eventDate || 'Not set' }}</span>
+            <div class="draft-components" *ngIf="draft.components.length">
+              <strong>
+                {{ 'Included in this package' | translate }}
+                <span
+                  >{{ draft.components.length | translate }} {{ 'items' | translate }}</span
+                ></strong
+              >
+              <div>
+                <span *ngFor="let component of draft.components">{{ component | translate }}</span>
               </div>
             </div>
-          </div>
-          <div class="draft-components" *ngIf="draft.components.length">
-            <strong>Included in this package <span>{{ draft.components.length }} items</span></strong>
-            <div><span *ngFor="let component of draft.components">{{ component }}</span></div>
-          </div>
-          <div class="draft-card-footer">
-            <div class="draft-total"><small>ESTIMATED TOTAL</small><strong>{{ draft.price | money }}</strong></div>
-            <div class="draft-actions">
-              <button *ngIf="draft.equipment" class="button button-light" type="button" [disabled]="busy()" (click)="editDraft(draft)">Edit details</button>
-              <button class="button" type="button" [disabled]="busy()" (click)="openReview(draft)">Review package</button>
-              <button class="text-button draft-delete" type="button" [disabled]="busy()" (click)="discardDraft(draft)">Delete draft</button>
+            <div class="draft-card-footer">
+              <div class="draft-total">
+                <small> {{ 'ESTIMATED TOTAL' | translate }} </small
+                ><strong>{{ draft.price | money }}</strong>
+              </div>
+              <div class="draft-actions">
+                <button
+                  *ngIf="draft.equipment"
+                  class="button button-light"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="editDraft(draft)"
+                >
+                  {{ 'Edit details' | translate }}
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openReview(draft)"
+                >
+                  {{ 'Review package' | translate }}
+                </button>
+                <button
+                  class="text-button draft-delete"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="discardDraft(draft)"
+                >
+                  {{ 'Delete draft' | translate }}
+                </button>
+              </div>
             </div>
-          </div>
-        </article>
-      }
+          </article>
+        }
       </section>
 
       <section class="published-list">
-      <h2>Your published packages</h2>
-      @for (s of c.services; track s.id) {
-        @if (s.type === 'package' && s.status === 'active') {
-          <article class="cycle-row">
-            <div>
-              <strong>{{ s.name }}</strong><span class="active-pill">Published</span>
-              <p class="muted">{{ s.description }}</p>
-            </div>
-            <button
-              class="button button-light"
-              type="button"
-              (click)="remove(s.id, null)"
-              [disabled]="busy()"
-            >
-              Archive
-            </button>
-          </article>
+        <h2>{{ 'Your published packages' | translate }}</h2>
+        @for (s of c.services; track s.id) {
+          @if (s.type === 'package' && s.status === 'active') {
+            <article class="cycle-row">
+              <div>
+                <strong>{{ s.name | translate }}</strong><span class="active-pill">
+                  {{ 'Published' | translate }}
+                </span>
+                <p class="muted">{{ s.description | translate }}</p>
+              </div>
+              <button
+                class="button button-danger"
+                type="button"
+                (click)="remove(s.id, null)"
+                [disabled]="busy()"
+              >
+                {{ 'Archive' | translate }}
+              </button>
+            </article>
+          }
+          @for (p of s.packages; track p.id) {
+            <article class="cycle-row">
+              <div>
+                <strong>{{ p.name | translate }}</strong><span class="active-pill">
+                  {{ 'Published' | translate }}
+                </span>
+                <p class="muted">{{ s.name | translate }} · {{ p.price | money }}</p>
+              </div>
+              <button
+                class="button button-danger"
+                type="button"
+                (click)="remove(s.id, p.id)"
+                [disabled]="busy()"
+              >
+                {{ 'Remove' | translate }}
+              </button>
+            </article>
+          }
         }
-        @for (p of s.packages; track p.id) {
-          <article class="cycle-row">
-            <div>
-              <strong>{{ p.name }}</strong><span class="active-pill">Published</span>
-              <p class="muted">{{ s.name }} · {{ p.price | money }}</p>
-            </div>
-            <button
-              class="button button-light"
-              type="button"
-              (click)="remove(s.id, p.id)"
-              [disabled]="busy()"
-            >
-              Remove
-            </button>
-          </article>
-        }
-      }
       </section>
     </details>
 
     @if (reviewingDraft(); as review) {
       <div class="package-review-backdrop" (click)="closeReview()">
-        <section class="package-review-dialog" role="dialog" aria-modal="true" aria-labelledby="package-review-title" (click)="$event.stopPropagation()">
+        <section
+          class="package-review-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="package-review-title"
+          (click)="$event.stopPropagation()"
+        >
           <header class="package-review-header">
-            <div><span class="eyebrow">FINAL PACKAGE REVIEW</span><h2 id="package-review-title">{{ review.name }}</h2><p>Check the photos, event details, included items, and price before publishing.</p></div>
-            <button class="review-close" type="button" aria-label="Close review" (click)="closeReview()">×</button>
+            <div>
+              <span class="eyebrow"> {{ 'FINAL PACKAGE REVIEW' | translate }} </span>
+              <h2 id="package-review-title">{{ review.name | translate }}</h2>
+              <p>
+                {{
+                  'Check the photos, event details, included items, and price before publishing.'
+                    | translate
+                }}
+              </p>
+            </div>
+            <button
+              class="review-close"
+              type="button"
+              [attr.aria-label]="'Close review' | translate"
+              (click)="closeReview()"
+            >
+              ×
+            </button>
           </header>
           <div class="package-review-body">
             <div class="review-gallery" *ngIf="review.images.length; else reviewNoImage">
-              <img class="review-cover" [src]="review.images[0]" [alt]="review.name + ' cover'" />
-              <div class="review-thumbnails" *ngIf="review.images.length > 1"><img *ngFor="let image of review.images.slice(1, 5)" [src]="image" alt="Package photo" /></div>
+              <img class="review-cover" [src]="review.images[0]" [alt]="review.name" />
+              <div class="review-thumbnails" *ngIf="review.images.length > 1">
+                <img
+                  *ngFor="let image of review.images.slice(1, 5)"
+                  [src]="image"
+                  [alt]="'Package photo' | translate"
+                />
+              </div>
             </div>
-            <ng-template #reviewNoImage><div class="review-no-image">No photos selected for this package</div></ng-template>
-            <p class="review-description">{{ review.description }}</p>
+            <ng-template #reviewNoImage
+              ><div class="review-no-image">
+                {{ 'No photos selected for this package' | translate }}
+              </div></ng-template
+            >
+            <p class="review-description">{{ review.description | translate }}</p>
             <div class="review-facts">
-              <div><small>EVENT TYPE</small><strong>{{ review.eventType }}</strong></div>
-              <div><small>EVENT DATE</small><strong>{{ review.eventDate || 'Not set' }}</strong></div>
-              <div><small>GUEST COUNT</small><strong>{{ review.guests || '—' }}</strong></div>
+              <div>
+                <small> {{ 'EVENT TYPE' | translate }} </small
+                ><strong>{{ review.eventType | translate }}</strong>
+              </div>
+              <div>
+                <small> {{ 'EVENT DATE' | translate }} </small
+                ><strong>{{ review.eventDate || 'Not set' | translate }}</strong>
+              </div>
+              <div>
+                <small> {{ 'GUEST COUNT' | translate }} </small
+                ><strong>{{ review.guests || '—' }}</strong>
+              </div>
             </div>
-            <section class="review-items"><h3>Included items <span>{{ review.components.length }}</span></h3>
-              <ul *ngIf="review.components.length; else reviewNoItems"><li *ngFor="let component of review.components">{{ component }}</li></ul>
-              <ng-template #reviewNoItems><p>No services or equipment are listed in this package.</p></ng-template>
+            <section class="review-items">
+              <h3>
+                {{ 'Included items' | translate }}
+                <span>{{ review.components.length | translate }}</span>
+              </h3>
+              <ul *ngIf="review.components.length; else reviewNoItems">
+                <li *ngFor="let component of review.components">{{ component | translate }}</li>
+              </ul>
+              <ng-template #reviewNoItems
+                ><p>
+                  {{ 'No services or equipment are listed in this package.' | translate }}
+                </p></ng-template
+              >
             </section>
-            <div class="review-price"><span>Estimated package total</span><strong>{{ review.price | money }}</strong></div>
-            <p class="review-publish-note">Publishing makes this package visible to customers on the public packages page. You can archive it later from this dashboard.</p>
+            <div class="review-price">
+              <span> {{ 'Estimated package total' | translate }} </span
+              ><strong>{{ review.price | money }}</strong>
+            </div>
+            <p class="review-publish-note">
+              {{
+                'Publishing makes this package visible to customers on the public packages page. You can archive it later from this dashboard.'
+                  | translate
+              }}
+            </p>
             <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
           </div>
           <footer class="package-review-actions">
-            <button *ngIf="review.equipment" class="button button-light" type="button" (click)="closeReview(); editDraft(review)">Edit package</button>
-            <button class="button button-light" type="button" [disabled]="busy()" (click)="closeReview()">Back to drafts</button>
-            <button class="button" type="button" [disabled]="busy()" (click)="publishDraft(review)">{{ busy() ? 'Publishing…' : 'Publish package' }}</button>
+            <button
+              *ngIf="review.equipment"
+              class="button button-light"
+              type="button"
+              (click)="closeReview(); editDraft(review)"
+            >
+              {{ 'Edit package' | translate }}
+            </button>
+            <button
+              class="button button-light"
+              type="button"
+              [disabled]="busy()"
+              (click)="closeReview()"
+            >
+              {{ 'Back to drafts' | translate }}
+            </button>
+            <button class="button" type="button" [disabled]="busy()" (click)="publishDraft(review)">
+              {{ (busy() ? 'Publishing…' : 'Publish package') | translate }}
+            </button>
           </footer>
         </section>
       </div>

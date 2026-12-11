@@ -139,6 +139,33 @@ describe('Equipment AI validates model suggestions against actual records', () =
   const answer = (data: object) =>
     model.localJson.mockResolvedValue({ data, model: 'local-test', processingTimeMs: 1 });
   const owner = () => session.user.update((u) => ({ ...u!, role: 'equipmentOwner' }));
+  it('does not infer product newness even if the model claims it is new', async () => {
+    owner();
+    answer({ summary: 'Chair', name: 'Chair', description: 'Visible chair', categoryId: 'chairs', condition: 'new' });
+    expect((await api.run('seller', input(), 'data:image/jpeg;base64,AAAA')).draft?.condition).toBeNull();
+  });
+  it('keeps only localized condition observations and rejects inferred newness', async () => {
+    owner();
+    answer({ summary: 'Chair', condition: 'new', confidence: 1,
+      observations: [{ observation: 'Visible scratch', location: 'Front-left leg' }, { observation: 'Unknown', location: '' }] });
+    const result = await api.run('condition', input(), 'data:image/jpeg;base64,AAAA');
+    expect(result.findings?.[0]).toBe('unknown');
+    expect(result.confidence).toBe(0);
+    expect(result.observations).toEqual([{ observation: 'Visible scratch', location: 'Front-left leg' }]);
+  });
+  it('transfers a photo once for the same owner, session and product without saving pixels in history', () => {
+    owner();
+    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
+    expect(api.takePhoto('session-1', 'p1')).toBe('data:image/jpeg;base64,AAAA');
+    expect(api.takePhoto('session-1', 'p1')).toBe('');
+    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
+    expect(api.takePhoto('other-session', 'p1')).toBe('');
+    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
+    session.user.update(user => ({ ...user!, id: 'other', firebaseUid: 'uid-other' }));
+    session.firebase.set({ uid: 'uid-other', emailVerified: true });
+    expect(api.takePhoto('session-1', 'p1')).toBe('');
+    expect(history.save).not.toHaveBeenCalled();
+  });
   it('uses catalog prices and quantities rather than model-invented offers', async () => {
     answer({
       summary: 'Chairs',
@@ -329,8 +356,31 @@ describe('Equipment AI validates model suggestions against actual records', () =
       sampleCount: 1,
       confirmedUnits: 0,
       reservedUnits: 0,
+      range: { low: 45, high: 45 },
     });
+    expect(result.warnings.join()).toContain('Fewer than three');
     expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when the model returns no explanation', async () => {
+    owner(); answer({ findings: [] });
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.warnings.join()).toContain('AI explanation is unavailable');
+    expect(history.save.mock.calls[0][0].processingMethod).toBe('local-algorithm');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when model transport fails', async () => {
+    owner(); model.localJson.mockRejectedValue(new Error('Model offline'));
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.findings).toEqual([]);
+  });
+  it('does not invent a price when there are no comparable listings and no model explanation', async () => {
+    owner(); catalog.getProducts.mockReturnValue(of([product()])); answer({});
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: null, sampleCount: 0, explanationAvailable: false });
+    expect(result.pricing?.range).toBeUndefined();
+    expect(result.summary).toContain('not enough');
   });
   it('cannot inspect a foreign product even with a forged product ID', async () => {
     owner();

@@ -455,3 +455,24 @@
 .site-shell .workspace .catering-listing-page {
   padding-top: 0;
 }
+
+/* Dedicated supplier workspaces share the public brand palette. */
+.site-shell.equipment-shell,
+.site-shell.provider-shell {
+  --color-primary: #c91845;
+  --color-primary-hover: #8e1032;
+  --color-on-primary: #fff8e9;
+  --color-bg: #fff8e9;
+  --color-surface: #fcefd6;
+  --color-text: #5a0b22;
+  --color-muted: #8c5a68;
+  --color-border: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --color-secondary: #f8dce5;
+  --color-accent: #bbddf2;
+  --color-danger: var(--color-primary);
+  --color-success: var(--color-primary-hover);
+  --font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-heading: 'Fraunces', 'Amiri', Georgia, serif;
+  --shadow: 0 8px 28px color-mix(in srgb, var(--color-text) 4%, transparent);
+  --radius: 22px;
+}

@@ -1,7 +1,7 @@
 <aside
   class="sakura-label"
-  [class.lilac]="tone() === 'lilac'"
-  [class.peach]="tone() === 'peach'"
+  [class.sky]="tone() === 'sky'"
+  [class.cherry]="tone() === 'cherry'"
   [class.full-bloom]="bloom()"
   [class.still]="!breeze()"
   [class.code-visible]="showQr()"
@@ -23,16 +23,20 @@
   >
     <div class="tree-view" [attr.aria-hidden]="showQr()">
       <svg viewBox="0 0 420 360" class="sakura-tree" aria-hidden="true">
-        <ellipse cx="214" cy="302" rx="143" ry="41" fill="#b69091" opacity=".12" />
-        <path d="M54 294 210 361 366 294 210 227Z" fill="#ded2ca" />
-        <path d="M54 289 210 356 366 289 210 222Z" fill="#f7eee5" stroke="#e3d4cc" />
-        <g stroke="#d9cbc3" stroke-width=".65" opacity=".9">
+        <ellipse cx="214" cy="302" rx="143" ry="41" fill="var(--color-primary)" opacity=".12" />
+        <path d="M54 294 210 361 366 294 210 227Z" fill="var(--color-secondary)" />
+        <path
+          d="M54 289 210 356 366 289 210 222Z"
+          fill="var(--color-bg)"
+          stroke="var(--color-border)"
+        />
+        <g stroke="var(--color-border)" stroke-width=".65" opacity=".9">
           @for (n of floorLines; track n) {
             <path [attr.d]="'M' + (210 + (n + 12) * 6) + ' ' + (258 + n * 2.6) + 'l-144 62.4'" />
             <path [attr.d]="'M' + (210 + (n - 12) * 6) + ' ' + (258 - n * 2.6) + 'l144 62.4'" />
           }
         </g>
-        <ellipse cx="207" cy="293" rx="52" ry="14" fill="#8a5c57" opacity=".12" />
+        <ellipse cx="207" cy="293" rx="52" ry="14" fill="var(--color-text)" opacity=".12" />
         <g class="tree-crown">
           @for (voxel of tree.bark; track $index) {
             <g class="bark">

@@ -77,6 +77,29 @@ describe('Equipment AI result context', () => {
       ],
     });
   });
+  it('distinguishes a missing model from an unreachable service', async () => {
+    const { page: p } = await page();
+    api.models.mockReturnValue(of({ models: [{ name: 'another-model' }] }));
+    await p.checkModel();
+    expect(p.modelState()).toBe('missing');
+    api.models.mockReturnValue(of({ models: [{ name: p.requiredModel }] }));
+    await p.checkModel();
+    expect(p.modelState()).toBe('ready');
+    api.models.mockImplementation(() => { throw new Error('offline'); });
+    await p.checkModel();
+    expect(p.modelState()).toBe('offline');
+  });
+  it('explains invalid inspection quantities before allowing a save', async () => {
+    const { page: p } = await page();
+    p.products.set([{ ...product, totalQuantity: 5 }]); p.input.productId = '1';
+    p.inspectionLocation = 'Warehouse';
+    p.inspectionQuantity = 6;
+    expect(p.inspectionValidation).toContain('cannot exceed');
+    p.inspectionQuantity = 1.5;
+    expect(p.inspectionValidation).toContain('whole');
+    p.inspectionQuantity = 1;
+    expect(p.inspectionValidation).toBe('');
+  });
   async function page() {
     const fixture = TestBed.createComponent(EquipmentAiPage);
     const page = fixture.componentInstance;

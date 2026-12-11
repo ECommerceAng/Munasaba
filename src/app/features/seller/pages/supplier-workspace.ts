@@ -41,6 +41,7 @@ export class SupplierWorkspace implements OnInit {
       this.loading.set(false);
     }
   }
+  serviceName(id: string): string { return this.data()?.services.find(service => service.id === id)?.name || 'Service unavailable'; }
   get filtered(): SupplierSnapshot | null {
     const d = this.data();
     if (!d) return null;

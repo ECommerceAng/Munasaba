@@ -1,5 +1,7 @@
 import { AuthService } from '@core/auth/auth.service';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { Component, inject, effect } from '@angular/core';
 
 @Component({
@@ -11,6 +13,17 @@ import { Component, inject, effect } from '@angular/core';
 export class SellerLayout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly isProviderPage = toSignal(
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      map(() => this.onProviderPage()),
+      startWith(this.onProviderPage()),
+    ), { initialValue: false },
+  );
+  private onProviderPage(): boolean {
+    return ['/seller/services', '/seller/manage-bookings', '/seller/service-availability']
+      .includes(this.router.url.split(/[?#]/)[0].replace(/\/$/, ''));
+  }
   constructor() {
     let previous = '';
     effect(() => {

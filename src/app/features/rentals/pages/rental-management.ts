@@ -11,14 +11,12 @@ import { RentalService } from '../data-access/rental.service';
 import { lateFeeFor, rentalPaymentSummary } from '../data-access/rental-payment';
 import { rentalStatusLabel } from './rental-status';
 import { RentalLanguageService } from '../rental-language.service';
-import { RentalLanguageToggle } from '../rental-language-toggle';
-import { RentalTranslatePipe } from '../rental-translate.pipe';
 import { RentalAgreementDocument } from '../components/rental-agreement-document';
 import { RentalSignaturePad } from '../components/rental-signature-pad';
 
 @Component({
   selector: 'app-rental-management',
-  imports: [SharedModule, RouterLink, RentalLanguageToggle, RentalTranslatePipe, RentalAgreementDocument, RentalSignaturePad],
+  imports: [SharedModule, RouterLink, RentalAgreementDocument, RentalSignaturePad],
   templateUrl: './rental-management.html',
   styleUrl: './rental-details.scss',
 })

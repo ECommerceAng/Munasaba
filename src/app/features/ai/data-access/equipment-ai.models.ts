@@ -91,6 +91,7 @@ export interface EquipmentAiResult {
   draft?: ProductDraftSuggestion;
   findings?: string[];
   confidence?: number;
+  observations?: { observation: string; location: string }[];
   photo?: PhotoAdjustments;
   pricing?: {
     suggested: number | null;
@@ -99,6 +100,8 @@ export interface EquipmentAiResult {
     confirmedUnits: number;
     reservedUnits: number;
     scope: string;
+    range?: { low: number; high: number };
+    explanationAvailable?: boolean;
   };
   sessionId?: string;
   model?: string;

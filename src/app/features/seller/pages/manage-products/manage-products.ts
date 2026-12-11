@@ -1,8 +1,9 @@
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
+import { EquipmentAiService } from '../../../ai/data-access/equipment-ai.service';
 import { aiRecord, aiText, aiTexts } from '../../../ai/data-access/equipment-ai.models';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import { hasProductName, MarketplaceCompany, Product, ProductCategory } from '../../../marketplace/data-access/marketplace.models';
@@ -10,10 +11,11 @@ import { ProductService } from '../../../marketplace/data-access/product.service
 import { inventoryCounts } from '../../data-access/inventory.models';
 import { SellerProductService } from '../../data-access/seller-product.service';
 
-const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), status: 'active', deliveryFee: 0, securityDeposit: 0, rentalTerms: {minimumDays: 1}, name: '', company: '', companyId: '', categoryId: '', category: '', location: '', description: '', imageUrl: '', salePrice: 0, dailyRentalPrice: 0, weeklyRentalPrice: 0, quantity: 0, totalQuantity: 0, soldQuantity: 0, rentedQuantity: 0, condition: 'new', rating: 0, offerType: 'sale' });
+const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), status: 'active', deliveryFee: 0, securityDeposit: 0, rentalTerms: {minimumDays: 1}, name: '', company: '', companyId: '', categoryId: '', category: '', location: '', description: '', imageUrl: '', salePrice: 0, dailyRentalPrice: 0, weeklyRentalPrice: 0, quantity: 0, totalQuantity: 0, soldQuantity: 0, rentedQuantity: 0, condition: '', rating: 0, offerType: 'sale' });
 
 @Component({ selector: 'app-manage-products', standalone: false, templateUrl: './manage-products.html', styleUrls: ['./manage-products.scss'] })
 export class ManageProductsComponent implements OnInit, OnDestroy {
+  private readonly equipmentAi = inject(EquipmentAiService);
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);
@@ -70,6 +72,9 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   save(productForm?: NgForm): void {
     if (this.saving()) return;
     this.error.set('');
+    if (this.form.status === 'active' && !this.form.condition.trim()) {
+      this.error.set('Confirm the actual equipment condition before publishing.'); return;
+    }
     const company = this.companies().find((item) => item.id === this.form.companyId);
     const category = this.categories().find((item) => item.id === this.form.categoryId);
     const quantity = Number(this.form.quantity);
@@ -107,7 +112,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   private async applyAiSession(id: string): Promise<void> {
     try {
       const session = await firstValueFrom(this.aiHistory.getMine(id));
-      if (!['seller-assistant','condition-check','dynamic-pricing'].includes(session.featureType)) throw new Error('This analysis cannot be applied to a product form.');
+      if (!['seller-assistant','condition-check','dynamic-pricing','image-enhancer'].includes(session.featureType)) throw new Error('This analysis cannot be applied to a product form.');
       const source = aiRecord(session.input); const output = aiRecord(session.output);
       const productId = this.route.snapshot.queryParamMap.get('productId') || '';
       if (String(source['productId'] || '') !== productId) throw new Error('This analysis belongs to a different product.');
@@ -121,17 +126,22 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
         if (draft['offerType']==='sale' || draft['offerType']==='rent') this.form.offerType=draft['offerType'];
         if (draft['specifications'] && typeof draft['specifications']==='object') this.specificationsText=Object.entries(draft['specifications']).filter(([k,v])=>!k.startsWith('_')&&typeof v==='string').map(([k,v])=>`${k}: ${v}`).join('\n');
         const words=aiTexts(draft['keywords']);if(words.length)this.specificationsText+='\nKeywords: '+words.join(', ');
-        if (['new','good','used','worn'].includes(String(draft['condition']))) this.form.condition=String(draft['condition']);
+        // A visual draft cannot establish newness or actual condition. Preserve confirmed existing data only.
+        if (!productId) this.form.condition = '';
         const price=Number(draft['suggestedPrice']);if(draft['suggestedPrice']!==null && Number.isFinite(price) && price>0){if(this.form.offerType==='sale')this.form.salePrice=price;else this.form.dailyRentalPrice=price;}
       } else if (session.featureType === 'condition-check') {
         const condition = Array.isArray(output['findings']) ? output['findings'][0] : null;
-        if(!['new','good','used','worn'].includes(String(condition)) || Number(output['confidence'])<.5)throw new Error('Condition is uncertain. Inspect the equipment and enter it manually.');
+        if(!['good','used','worn'].includes(String(condition)) || Number(output['confidence'])<.5)throw new Error('Condition is uncertain. Inspect the equipment and enter it manually.');
         this.form.condition=String(condition);
-      } else {
+      } else if (session.featureType === 'dynamic-pricing') {
         const pricing=aiRecord(output['pricing']);const price=Number(pricing['suggested']);
         if(pricing['suggested']===null || !Number.isFinite(price) || price<=0)throw new Error('There is not enough comparable price data for an estimate.');
         if(this.form.offerType==='sale')this.form.salePrice=price;else this.form.dailyRentalPrice=price;
       }
+      const photo = this.equipmentAi.takePhoto(id, productId);
+      if (photo) this.form.imageUrl = photo;
+      if (session.featureType === 'image-enhancer' && !photo)
+        throw new Error('The temporary photo is no longer available. Return to the photo enhancer and attach it again.');
       this.message.set('AI suggestions copied for review. Nothing has been published or saved yet.');
     } catch(e) {this.error.set(e instanceof Error?e.message:'Could not apply this AI suggestion.');}
   }
