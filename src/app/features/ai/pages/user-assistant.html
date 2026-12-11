@@ -1,0 +1,196 @@
+<section aria-labelledby="assistant-title" [class.compact]="compact">
+  @if (compact) {
+    <ol class="chat" aria-live="polite">
+      @for (m of chat(); track $index) {
+        <li [class]="m.from">{{ m.text }}</li>
+      } @empty {
+        <li class="ai">
+          Hi! Tell me what to do. I will show each change and wait for your Confirm.
+        </li>
+      }
+    </ol>
+  }
+  @if (!compact) {
+    <header class="heading">
+      <div>
+        <p class="eyebrow">{{ roleTitle() | uppercase }} · AI</p>
+        <h1 id="assistant-title">AI assistant</h1>
+        <p class="muted">
+          Tell the AI what to do in your own words. It proposes one change, and nothing changes
+          until you click Confirm. It works only on your own records. It can {{ abilities() }}.
+        </p>
+        <p class="muted">Payments and checkout stay on their own pages.</p>
+      </div>
+    </header>
+  }
+
+  <form class="panel ask" (ngSubmit)="ask()">
+    <label for="assistant-request">What should the AI do?</label>
+    <textarea
+      id="assistant-request"
+      name="request"
+      rows="3"
+      maxlength="1000"
+      [(ngModel)]="request"
+      (keydown.enter)="enter($event)"
+      [disabled]="busy()"
+      placeholder="Show my pending orders"
+    ></textarea>
+    <div class="buttons">
+      <button class="btn" type="submit" [disabled]="busy() || !request.trim()">
+        {{ busy() && !pending() ? 'Working…' : 'Ask AI' }}
+      </button>
+      @for (x of compact && chat().length ? [] : examples(); track x) {
+        <button
+          class="btn btn-outline example"
+          type="button"
+          [disabled]="busy()"
+          (click)="request = x"
+        >
+          {{ x }}
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (error()) {
+    <p class="notice error-text" role="alert">{{ error() }}</p>
+  }
+  @if (message()) {
+    <p class="notice" role="status">✓ {{ message() }}</p>
+  }
+  @if (reply()) {
+    <p class="notice" role="status">{{ reply() }}</p>
+  }
+
+  @if (pending(); as p) {
+    <div class="panel confirm" role="alertdialog" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Confirm this change</h2>
+      <p>{{ p.title }}</p>
+      <p class="muted">
+        The AI can misunderstand. Check the record and the new value before you confirm.
+      </p>
+      <div class="buttons">
+        <button
+          class="btn"
+          [class.danger-solid]="p.danger"
+          type="button"
+          [disabled]="busy()"
+          (click)="confirm()"
+        >
+          Confirm
+        </button>
+        <button class="btn btn-outline" type="button" [disabled]="busy()" (click)="cancel()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (choices(); as c) {
+    <div class="panel">
+      <h2>{{ c.question }}</h2>
+      <ul class="choices">
+        @for (r of c.list; track r.id) {
+          <li>
+            <button class="btn btn-outline" type="button" (click)="c.pick(r)">
+              {{ r.name }}
+              <small class="muted">#{{ r.id }} · {{ r.detail }} · {{ r.status }}</small>
+            </button>
+          </li>
+        }
+      </ul>
+      <button class="btn btn-outline" type="button" (click)="cancel()">Cancel</button>
+    </div>
+  }
+
+  @if (rows(); as r) {
+    <div class="panel">
+      <h2>{{ r.title }}</h2>
+      @if (r.list.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Details</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (x of r.list.slice(0, 50); track x.id) {
+                <tr>
+                  <td>
+                    <strong>{{ x.name }}</strong><small class="muted email">#{{ x.id }}</small>
+                  </td>
+                  <td>{{ x.detail }}</td>
+                  <td>
+                    <span class="badge" [class.suspended]="isRed(x.status)">{{ x.status }}</span>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      @for (a of quickActions(r.entity, x); track a.status) {
+                        <button
+                          class="btn btn-outline"
+                          type="button"
+                          [class.danger]="isRed(a.status)"
+                          [disabled]="busy()"
+                          (click)="quick(r.entity, x, a.status)"
+                        >
+                          {{ a.label }}
+                        </button>
+                      }
+                      @if (canDelete(r.entity, x)) {
+                        <button
+                          class="btn btn-outline danger"
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="quick(r.entity, x, null)"
+                        >
+                          {{ r.entity === 'event' ? 'Delete' : 'Archive' }}
+                        </button>
+                      }
+                      <button
+                        class="btn btn-outline"
+                        type="button"
+                        [attr.aria-expanded]="expanded() === x.id"
+                        (click)="expanded.set(expanded() === x.id ? null : x.id)"
+                      >
+                        {{ expanded() === x.id ? 'Hide details' : 'Details' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                @if (expanded() === x.id) {
+                  <tr class="details">
+                    <td colspan="4">
+                      <dl>
+                        @for (d of details(x); track d[0]) {
+                          <div>
+                            <dt class="muted">{{ d[0] }}</dt>
+                            <dd>{{ d[1] }}</dd>
+                          </div>
+                        }
+                      </dl>
+                      @if (page(r.entity); as link) {
+                        <a class="btn btn-outline" [routerLink]="link"
+                          >Open {{ labels[r.entity] }} page</a
+                        >
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (r.list.length > 50) {
+          <p class="muted">Showing the first 50. Ask with a name or status to narrow the list.</p>
+        }
+      } @else {
+        <p class="empty">Nothing matches.</p>
+      }
+    </div>
+  }
+</section>

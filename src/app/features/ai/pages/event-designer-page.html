@@ -1,0 +1,177 @@
+<main class="page-shell equipment-ai">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'EVENT PLANNING · AI' | translate }}</span>
+      <h1>{{ 'AI Event Designer' | translate }}</h1>
+      <p>
+        {{ 'Get a layout for your venue and the equipment on Munasaba to build it.' | translate }}
+      </p>
+    </div>
+    <a class="button button-light" routerLink="/events">{{ 'My events' | translate }}</a>
+  </header>
+
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
+  <p *ngIf="notice()" class="notice" role="status">{{ notice() | translate }}</p>
+
+  @if (!loading() && !events().length) {
+    <section class="content-panel">
+      <p>{{ 'Create an event first. The design is saved to your event.' | translate }}</p>
+      <a class="button" routerLink="/events/new">{{ 'Create event' | translate }}</a>
+    </section>
+  } @else if (!loading()) {
+    <section class="content-panel">
+      <form (ngSubmit)="run()">
+        <fieldset class="form-grid" [disabled]="busy()">
+          <label class="wide"
+            >{{ 'Event' | translate }}
+            <select
+              name="eventId"
+              [(ngModel)]="input.eventId"
+              (ngModelChange)="useEvent()"
+              required
+            >
+              <option *ngFor="let e of events()" [ngValue]="e.id">{{ e.name }}</option>
+            </select>
+          </label>
+          <label
+            >{{ 'Event type' | translate }}
+            <select name="eventType" [(ngModel)]="input.eventType" required>
+              <option *ngFor="let t of types" [value]="t">{{ t | titlecase | translate }}</option>
+            </select>
+          </label>
+          <label
+            >{{ 'Number of attendees' | translate }}
+            <input
+              name="guests"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              [(ngModel)]="input.guests"
+              required
+            />
+          </label>
+          <label
+            >{{ 'Venue length (m)' | translate }}
+            <input name="lengthM" type="number" min="2" [(ngModel)]="input.lengthM" />
+          </label>
+          <label
+            >{{ 'Venue width (m)' | translate }}
+            <input name="widthM" type="number" min="2" [(ngModel)]="input.widthM" />
+          </label>
+          <label class="wide"
+            >{{ 'Venue photo (optional if you entered the size)' | translate }}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="choosePhoto($event)"
+            />
+          </label>
+          <img *ngIf="image()" class="source-preview wide" [src]="image()" alt="Venue photo" />
+          <label
+            >{{ 'Preferred style' | translate }}
+            <select name="style" [(ngModel)]="input.style">
+              <option *ngFor="let s of styles" [value]="s">{{ s | titlecase | translate }}</option>
+            </select>
+          </label>
+          <label
+            >{{ 'Budget (JOD)' | translate }}
+            <input name="budget" type="number" min="0" [(ngModel)]="input.budget" required />
+          </label>
+          <label
+            >{{ 'Start date' | translate }}
+            <input name="startDate" type="date" [min]="today" [(ngModel)]="input.startDate" />
+          </label>
+          <label
+            >{{ 'End date' | translate }}
+            <input
+              name="endDate"
+              type="date"
+              [min]="input.startDate || today"
+              [(ngModel)]="input.endDate"
+            />
+          </label>
+          <p class="muted wide">
+            {{ 'Dates are used to check rental availability and prices.' | translate }}
+          </p>
+          <div class="actions wide">
+            <button class="button" type="submit">
+              {{
+                (busy() && !design() ? 'Designing… (up to 30 s)' : 'Design my event') | translate
+              }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    @if (design(); as d) {
+      <section class="content-panel">
+        <h2>{{ 'Suggested layout' | translate }}</h2>
+        <p *ngIf="d.seating">
+          <strong>{{ 'Seating' | translate }}:</strong> {{ d.seating }}
+        </p>
+        <p *ngIf="d.summary">{{ d.summary }}</p>
+        @if (d.zones.length) {
+          <h3>{{ 'Zones' | translate }}</h3>
+          <ul>
+            <li *ngFor="let z of d.zones">
+              <strong>{{ z.name }}</strong> — {{ z.placement }}
+            </li>
+          </ul>
+        }
+        @if (d.tips.length) {
+          <h3>{{ 'Tips' | translate }}</h3>
+          <ul>
+            <li *ngFor="let t of d.tips">{{ t }}</li>
+          </ul>
+        }
+        <p class="muted">
+          {{ 'AI suggestions can be wrong. Check sizes and quantities at the venue.' | translate }}
+        </p>
+        <div class="actions">
+          <button class="button" type="button" [disabled]="busy() || saved()" (click)="save()">
+            {{ (saved() ? 'Saved' : 'Save design to event') | translate }}
+          </button>
+          <a
+            *ngIf="saved()"
+            class="button button-light"
+            [routerLink]="['/events', input.eventId]"
+            >{{ 'View event' | translate }}</a
+          >
+        </div>
+      </section>
+
+      <section class="content-panel">
+        <h2>{{ 'Equipment on Munasaba' | translate }}</h2>
+        <p class="muted">
+          {{ 'Prices, stock and companies come from the platform, not from the AI.' | translate }}
+        </p>
+      </section>
+      @for (row of rows(); track $index) {
+        <section class="content-panel">
+          <h3>
+            {{ row.item.name }} × {{ row.item.quantity }}
+            <span class="tag">{{ row.item.area | titlecase | translate }}</span>
+          </h3>
+          <p *ngIf="row.item.placement" class="muted">{{ row.item.placement }}</p>
+          <div class="product-grid" *ngIf="row.offers.length; else none">
+            <app-equipment-match-card
+              *ngFor="let offer of row.offers"
+              [offer]="offer"
+              [busy]="busy()"
+              [eventId]="input.eventId"
+              [dates]="input"
+              (add)="add($event)"
+              (requirement)="requirement($event)"
+            ></app-equipment-match-card>
+          </div>
+          <ng-template #none>
+            <p class="muted">{{ 'No matching product on the platform yet.' | translate }}</p>
+          </ng-template>
+        </section>
+      }
+    }
+  }
+</main>

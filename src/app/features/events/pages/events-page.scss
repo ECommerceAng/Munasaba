@@ -240,3 +240,15 @@ table {
   border-radius: var(--radius);
   background: var(--color-surface);
 }
+
+.budget-needs {
+  display: grid;
+  gap: 4px;
+  margin-block: 10px;
+}
+
+.status-filter {
+  display: inline-grid;
+  gap: 4px;
+  margin-block: 12px;
+}

@@ -54,7 +54,7 @@ export class AdminServicesService {
     }));
   }
 
-  update(id: string, changes: ServiceListingChanges): Observable<AdminServiceListing> {
+  update(id: string, changes: Partial<ServiceListingChanges>): Observable<AdminServiceListing> {
     return this.http.put<AdminServiceListing>(`${this.url}/${encodeURIComponent(id)}`, changes).pipe(timeout(20000));
   }
 

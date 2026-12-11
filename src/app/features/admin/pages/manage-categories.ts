@@ -13,7 +13,7 @@ export class ManageCategories implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly categories = signal<AdminCategory[]>([]);
   readonly selected = signal<AdminCategory | null>(null);
-  readonly mode = signal<'create' | 'edit' | 'delete'>('create');
+  readonly mode = signal<'create' | 'view' | 'edit' | 'delete'>('create');
   readonly loading = signal(false);
   readonly loaded = signal(false);
   readonly saving = signal(false);
@@ -25,13 +25,14 @@ export class ManageCategories implements OnInit {
   readonly active = signal('');
   readonly page = signal(1);
   readonly pageSize = 10;
-  readonly managed = computed(() => this.categories().filter((category) => ['product', 'service'].includes(category.type)));
+  readonly categoryTypes = ['product', 'service', 'venue', 'catering'];
+  readonly managed = computed(() => this.categories());
   readonly filtered = computed(() => {
     const query = this.query().trim().toLowerCase();
-    return [...this.managed()].filter((category) => (!this.type() || category.type === this.type()) &&
+    return [...this.managed()].filter((category) => (!this.type() || (this.type() === '__unknown__' ? !this.categoryTypes.includes(category.type) : category.type === this.type())) &&
       (!this.active() || category.isActive === (this.active() === 'active')) &&
       (!query || [category.name, category.nameAr, category.slug, category.id].some((value) => String(value ?? '').toLowerCase().includes(query))))
-      .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder) || a.name.localeCompare(b.name));
+      .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) || String(a.name ?? '').localeCompare(String(b.name ?? '')));
   });
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize)));
   readonly currentPage = computed(() => Math.min(this.page(), this.pageCount()));
@@ -47,7 +48,7 @@ export class ManageCategories implements OnInit {
     nameAr: ['', Validators.maxLength(100)],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), Validators.maxLength(120)]],
     description: ['', Validators.maxLength(2000)],
-    type: ['product', [Validators.required, Validators.pattern(/^(product|service)$/)]],
+    type: ['product', [Validators.required]],
     isActive: [true], sortOrder: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
   });
 
@@ -62,8 +63,8 @@ export class ManageCategories implements OnInit {
   filterType(value: string): void { this.type.set(value); this.page.set(1); }
   filterActive(value: string): void { this.active.set(value); this.page.set(1); }
 
-  open(mode: 'create' | 'edit' | 'delete', category?: AdminCategory): void {
-    if (this.saving() || this.loading() || !this.loaded() || (mode !== 'create' && (!category || !['product', 'service'].includes(category.type)))) return;
+  open(mode: 'create' | 'view' | 'edit' | 'delete', category?: AdminCategory): void {
+    if (this.saving() || this.loading() || !this.loaded() || (mode !== 'create' && !category)) return;
     this.mode.set(mode); this.selected.set(category ?? null); this.message.set(''); this.actionError.set('');
     this.form.reset({ name: category?.name ?? '', nameAr: category?.nameAr ?? '', slug: category?.slug ?? '',
       description: category?.description ?? '', type: category?.type ?? 'product', isActive: category?.isActive ?? true, sortOrder: category?.sortOrder ?? 0,
@@ -75,7 +76,7 @@ export class ManageCategories implements OnInit {
     this.dialog?.nativeElement.close?.(); this.selected.set(null); this.actionError.set('');
   }
   save(): void {
-    if (this.saving() || this.mode() === 'delete') return;
+    if (this.saving() || this.mode() === 'delete' || this.mode() === 'view') return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const category = this.selected();
     if (this.mode() === 'edit' && !category) return;
@@ -84,8 +85,11 @@ export class ManageCategories implements OnInit {
       this.actionError.set('This slug is already used by another category. Choose a unique slug.'); return;
     }
     const changes = { ...values, name: values.name.trim(), nameAr: values.nameAr.trim(), description: values.description.trim(),
-      type: category?.type ?? values.type,
+      type: values.type,
     };
+    if (!this.categoryTypes.includes(changes.type) && changes.type !== category?.type) {
+      this.actionError.set('Choose Product, Service, Venue, or Catering.'); return;
+    }
     this.saving.set(true); this.actionError.set('');
     const request = category ? this.api.update(category.id, changes) : this.api.create(changes);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

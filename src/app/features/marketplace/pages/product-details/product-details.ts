@@ -8,7 +8,7 @@ import { ProductDetailsService } from '../../data-access/product-details.service
 import { AuthService } from '@core/auth/auth.service';
 import { CartService } from '../../../shop/data-access/cart.service';
 import { RentalService } from '../../../rentals/data-access/rental.service';
-import { calculateRentalQuote, rentalUnitCost } from '../../../rentals/data-access/rental-quote';
+import { RentalPeriod, rentalUnitCost } from '../../../rentals/data-access/rental-quote';
 import { firstValueFrom } from 'rxjs';
 
 @Component({ selector: 'app-product-details', standalone: false, templateUrl: './product-details.html', styleUrls: ['./product-details.scss'] })
@@ -203,6 +203,12 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     return Math.max(0, days);
   }
 
+  chooseRentalPeriod(period: RentalPeriod): void {
+    this.rentalStart = period.startDate;
+    this.rentalEnd = period.endDate;
+    this.invalidateAvailability();
+  }
+
   get rentalTotal(): number {
     const product = this.product();
     if (!product) return 0;
@@ -214,18 +220,13 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   async checkRental(): Promise<void> {
     const product = this.product();
     if (!product?.id || !this.canRent || this.checking() || !this.signedIn()) return;
+    if (this.rentalDays < this.minimumDays) { this.availabilityMessage.set('Return date must be after the start date and respect the minimum rental duration.'); return; }
     if (this.rentalStart < this.today) { this.availabilityMessage.set('Choose a current or future date.'); return; }
     this.checking.set(true);
     try {
-      const [latest, reservations] = await Promise.all([
-        firstValueFrom(this.rentals.loadProduct(product.id)), firstValueFrom(this.rentals.loadReservations()),
-      ]);
-      const quote = latest && calculateRentalQuote(latest, reservations, {startDate: this.rentalStart, endDate: this.rentalEnd}, this.quantity);
-      if (!quote?.canRent) { this.availabilityMessage.set('The requested dates or quantity are not available for rental.'); return; }
-      await this.router.navigate(['/rentals', product.id, 'checkout'], { queryParams: {
-        startDate: this.rentalStart, endDate: this.rentalEnd, quantity: this.quantity, eventId: this.eventId,
-      }});
-    } catch { this.availabilityMessage.set('Could not check availability. Please try again.'); }
+      await this.cart.addRental(product.id, this.quantity, { startDate: this.rentalStart, endDate: this.rentalEnd }, this.eventId);
+      await this.router.navigate(['/shop/cart']);
+    } catch (error) { this.availabilityMessage.set(error instanceof Error ? error.message : 'Could not save your rental cart. Please try again.'); }
     finally { this.checking.set(false); }
   }
 

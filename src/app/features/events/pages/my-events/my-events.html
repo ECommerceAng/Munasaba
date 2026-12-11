@@ -16,8 +16,26 @@
       <a class="btn" routerLink="/events/new">Create your first event</a>
     </div>
   } @else {
+    @if (totals(); as t) {
+      <div class="stats">
+        <div class="card"><span class="muted">{{ 'Events' | translate }}</span><strong>{{ t.events }}</strong><small class="muted">{{ t.owned }} {{ 'owned' | translate }}</small></div>
+        <div class="card"><span class="muted">{{ 'Upcoming or in progress' | translate }}</span><strong>{{ t.upcoming }}</strong></div>
+        <div class="card"><span class="muted">{{ 'Total budget (owned)' | translate }}</span><strong>{{ t.budget | number }} JOD</strong></div>
+        <div class="card"><span class="muted">{{ 'Open tasks' | translate }}</span><strong>{{ t.openTasks }}</strong></div>
+      </div>
+    }
+    <label class="status-filter"
+      >{{ 'Status' | translate }}
+      <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="">{{ 'All' | translate }}</option>
+        <option *ngFor="let s of statuses" [value]="s">{{ s | titlecase | translate }}</option>
+      </select>
+    </label>
+    @if (!shown().length) {
+      <p class="muted">{{ 'No events with this status.' | translate }}</p>
+    }
     <ul class="grid">
-      @for (e of events(); track e.id) {
+      @for (e of shown(); track e.id) {
         <li class="card">
           <div class="row">
             <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
@@ -34,6 +52,15 @@
             · {{ e.location.city }}
           </p>
           <p>{{ e.guestsCount }} guests · {{ e.budget | number }} JOD</p>
+          @if (summary(e); as s) {
+            <p class="muted">
+              {{ role(e) | titlecase | translate }} · {{ 'Tasks' | translate }} {{ s.tasks }} ·
+              {{ 'Schedule' | translate }} {{ s.schedule }} · {{ 'Team' | translate }} {{ s.team }}
+            </p>
+            <small [class.error-text]="s.overPlan" class="muted"
+              >{{ 'Budget plan' | translate }}: {{ s.planned | number }} / {{ e.budget | number }} JOD</small
+            >
+          }
 
           <div class="progress" [attr.aria-label]="'Requirements ' + progress(e) + '% done'">
             <div [style.width.%]="progress(e)"></div>

@@ -12,6 +12,7 @@ export interface RentalSelection extends RentalPeriod {
 export interface RentalProduct {
   id: string;
   companyId: string;
+  companyName?: string;
   name: string;
   categoryId?: string;
   stock: number;
@@ -32,6 +33,100 @@ export interface SplitRentalOffer {
   deliveryFee: number;
   deposit: number;
   total: number;
+}
+
+export interface PurchaseOfferForComparison {
+  id: string;
+  companyId: string;
+  companyName: string;
+  name: string;
+  categoryId?: string;
+  salePrice: number;
+  availableQuantity: number;
+  deliveryFee: number;
+}
+
+export interface RentalOfferForComparison extends RentalProduct {
+  companyName: string;
+}
+
+export interface EquipmentCostOffer {
+  id: string;
+  offerType: 'purchase' | 'rental';
+  equipmentName: string;
+  companyName: string;
+  quantity: number;
+  itemCost: number;
+  deliveryFee: number;
+  refundableDeposit: number;
+  totalCost: number;
+  amountDue: number;
+  recommended: boolean;
+}
+
+/** Compares active, same-equipment purchase and rental offers for one quantity and period. */
+export function compareAvailableEquipmentOffers(
+  equipment: Pick<RentalProduct, 'name' | 'categoryId'>,
+  purchaseOffers: readonly PurchaseOfferForComparison[],
+  rentalOffers: readonly RentalOfferForComparison[],
+  reservations: readonly StockReservation[],
+  selection: RentalSelection,
+): EquipmentCostOffer[] {
+  const quantity = selection.quantity;
+  if (quantity === null || !Number.isInteger(quantity) || quantity < 1) return [];
+
+  const normalize = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+  const sameEquipment = (candidate: { name: string; categoryId?: string }) =>
+    normalize(candidate.name) === normalize(equipment.name) &&
+    (!equipment.categoryId || !candidate.categoryId || equipment.categoryId === candidate.categoryId);
+
+  const purchases: EquipmentCostOffer[] = purchaseOffers
+    .filter(offer => sameEquipment(offer) && offer.availableQuantity >= quantity &&
+      Number.isFinite(offer.salePrice) && offer.salePrice >= 0 &&
+      Number.isFinite(offer.deliveryFee) && offer.deliveryFee >= 0)
+    .map(offer => {
+      const itemCost = Math.round(offer.salePrice * quantity * 1000) / 1000;
+      const totalCost = Math.round((itemCost + offer.deliveryFee) * 1000) / 1000;
+      return {
+        id: offer.id,
+        offerType: 'purchase' as const,
+        equipmentName: offer.name,
+        companyName: offer.companyName,
+        quantity,
+        itemCost,
+        deliveryFee: offer.deliveryFee,
+        refundableDeposit: 0,
+        totalCost,
+        amountDue: totalCost,
+        recommended: false,
+      };
+    });
+
+  const rentals: EquipmentCostOffer[] = rentalOffers
+    .filter(sameEquipment)
+    .flatMap(offer => {
+      const quote = calculateRentalQuote(offer, reservations, selection, quantity);
+      if (!quote?.canRent) return [];
+      return [{
+        id: offer.id,
+        offerType: 'rental' as const,
+        equipmentName: offer.name,
+        companyName: offer.companyName,
+        quantity,
+        itemCost: quote.rentalCost,
+        deliveryFee: offer.deliveryFee,
+        refundableDeposit: quote.deposit,
+        // A refundable deposit affects cash due now, but is not a permanent equipment cost.
+        totalCost: Math.round((quote.rentalCost + offer.deliveryFee) * 1000) / 1000,
+        amountDue: quote.total,
+        recommended: false,
+      }];
+    });
+
+  const offers = [...purchases, ...rentals].sort((first, second) =>
+    first.totalCost - second.totalCost || first.companyName.localeCompare(second.companyName));
+  const lowestCost = offers[0]?.totalCost;
+  return offers.map(offer => ({ ...offer, recommended: offer.totalCost === lowestCost }));
 }
 
 /** Suggests a quantity split across separate equipment companies for the same dates. */

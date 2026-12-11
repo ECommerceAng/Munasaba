@@ -1,5 +1,14 @@
 export const RENTAL_TERMS_VERSION = 'v2';
 
+export const RENTAL_TERMS = [
+  'The request waits for equipment company approval. Demo payment is available after approval and before delivery.',
+  'Return the equipment by the date shown in the rental summary. Each late day is charged at the daily rate saved with the request.',
+  'Early return does not reduce the agreed rental fee. The deposit is settled separately.',
+  'The deposit is included in the total due. On return, late fees are deducted from it and the remainder is refunded in the demo. Any fee beyond the deposit remains due.',
+] as const;
+
+export type RentalEquipmentCondition = 'good' | 'wear' | 'damage';
+
 export interface RentalItem {
   productId: string;
   productName: string;
@@ -34,12 +43,54 @@ export interface Rental {
     depositRefunded?: number;
   };
   depositStatus: 'pending' | 'held' | 'refunded' | 'forfeited';
-  contract: { accepted: boolean; termsVersion: string };
+  contract: RentalContract;
   deliveryAddress: { city: string; [key: string]: unknown };
-  conditionBefore: Record<string, unknown>;
-  conditionAfter: Record<string, unknown>;
+  conditionBefore: RentalConditionReport;
+  conditionAfter: RentalConditionReport;
   statusHistory: Record<string, unknown>[];
   createdAt: string;
+}
+
+export interface RentalContractSignature {
+  signerId: string;
+  signerName: string;
+  signedAt: string;
+  signatureImage: string;
+  confirmed: boolean;
+}
+
+export interface RentalContractSnapshot {
+  rentalNumber: string;
+  customer: { id: string; name: string; email?: string; phone?: string };
+  company: { id: string; name: string; email?: string; phone?: string };
+  items: RentalItem[];
+  startDate: string;
+  endDate: string;
+  rentalDays: number;
+  rentalCost: number;
+  deliveryFee: number;
+  securityDeposit: number;
+  totalPrice: number;
+  deliveryAddress: { city: string; address: string };
+  terms: string[];
+}
+
+export interface RentalContract {
+  accepted: boolean;
+  termsVersion: string;
+  status?: 'awaiting-company-signature' | 'signed' | 'rejected';
+  createdAt?: string;
+  completedAt?: string | null;
+  snapshot?: RentalContractSnapshot;
+  customerSignature?: RentalContractSignature | null;
+  companySignature?: RentalContractSignature | null;
+}
+
+export interface RentalConditionReport {
+  condition?: RentalEquipmentCondition;
+  notes?: string;
+  recordedAt?: string;
+  recordedBy?: string;
 }
 
 export interface RentalFilters {
@@ -49,6 +100,7 @@ export interface RentalFilters {
 }
 
 export interface RentalDraft {
+  checkoutKey?: string;
   productId: string;
   userId: string;
   eventId?: string | null;
@@ -57,12 +109,16 @@ export interface RentalDraft {
   quantity: number;
   deliveryAddress: Rental['deliveryAddress'];
   acceptedTermsVersion: string | null;
+  customerName?: string;
+  customerSignatureImage?: string;
   expectedTotal?: number;
 }
 
 export type RentalStatusChange =
-  | { status: 'approved' | 'rejected' | 'delivered' }
-  | { status: 'returned'; actualReturnDate: string };
+  | { status: 'approved'; companySignatureImage?: string }
+  | { status: 'rejected' }
+  | { status: 'delivered'; condition: RentalEquipmentCondition; notes?: string }
+  | { status: 'returned'; actualReturnDate: string; condition: RentalEquipmentCondition; notes?: string };
 
 export type RentalPaymentPhase = 'initial' | 'late';
 

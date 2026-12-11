@@ -1,0 +1,406 @@
+<main class="page-shell equipment-ai">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'EVENT PLANNING · AI' | translate }}</span>
+      <h1>{{ tool.title | translate }}</h1>
+      <p>{{ tool.intro | translate }}</p>
+    </div>
+    <a *ngIf="eventId" class="button button-light" [routerLink]="['/events', eventId]">{{
+      'Open event' | translate
+    }}</a>
+  </header>
+  <nav class="feature-nav">
+    <a
+      *ngFor="let t of tools"
+      [routerLink]="'/ai/' + t.path"
+      [queryParams]="{ eventId: eventId }"
+      routerLinkActive="active"
+      >{{ t.title | translate }}</a
+    >
+  </nav>
+
+  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
+  <p *ngIf="notice()" class="notice" role="status">{{ notice() | translate }}</p>
+
+  @if (!loading() && !events().length) {
+    <section class="content-panel">
+      <p>{{ 'Create an event first. The AI tools work on your event.' | translate }}</p>
+      <a class="button" routerLink="/events/new">{{ 'Create event' | translate }}</a>
+    </section>
+  } @else if (!loading()) {
+    <section class="content-panel">
+      <form (ngSubmit)="run()">
+        <fieldset class="form-grid" [disabled]="busy()">
+          <label class="wide"
+            >{{ 'Event' | translate }}
+            <select name="eventId" [(ngModel)]="eventId" (ngModelChange)="useEvent()" required>
+              <option *ngFor="let e of events()" [ngValue]="e.id">
+                {{ e.name }} · {{ e.startDate }}
+              </option>
+            </select>
+          </label>
+
+          @switch (mode) {
+            @case ('schedule') {
+              <label
+                >{{ 'Start time' | translate }}
+                <input name="st" type="time" [(ngModel)]="scheduleIn.startTime" required />
+              </label>
+              <label
+                >{{ 'End time' | translate }}
+                <input name="et" type="time" [(ngModel)]="scheduleIn.endTime" required />
+              </label>
+              <label
+                >{{ 'Number of sessions' | translate }}
+                <input name="ss" type="number" min="1" max="20" [(ngModel)]="scheduleIn.sessions" />
+              </label>
+              <label
+                >{{ 'Number of breaks' | translate }}
+                <input name="br" type="number" min="0" max="6" [(ngModel)]="scheduleIn.breaks" />
+              </label>
+              <label class="wide"
+                >{{ 'Speakers (comma separated)' | translate }}
+                <input
+                  name="sp"
+                  maxlength="1000"
+                  [(ngModel)]="scheduleIn.speakers"
+                  placeholder="Dr Lina Haddad, Omar Saleh"
+                />
+              </label>
+              <label class="wide"
+                >{{ 'Notes (optional)' | translate }}
+                <textarea
+                  name="nt"
+                  rows="2"
+                  maxlength="500"
+                  [(ngModel)]="scheduleIn.notes"
+                ></textarea>
+              </label>
+            }
+            @case ('layout') {
+              <label
+                >{{ 'Room length (m)' | translate }}
+                <input name="l" type="number" min="3" max="300" [(ngModel)]="layoutIn.lengthM" />
+              </label>
+              <label
+                >{{ 'Room width (m)' | translate }}
+                <input name="w" type="number" min="3" max="300" [(ngModel)]="layoutIn.widthM" />
+              </label>
+              <label
+                >{{ 'Capacity (guests)' | translate }}
+                <input name="g" type="number" min="1" [(ngModel)]="layoutIn.guests" />
+              </label>
+              <label
+                >{{ 'Seating style' | translate }}
+                <select name="s" [(ngModel)]="layoutIn.seating">
+                  <option *ngFor="let s of seatingStyles" [value]="s">
+                    {{ s | titlecase | translate }}
+                  </option>
+                </select>
+              </label>
+              <fieldset class="wide checks">
+                <legend>{{ 'The room needs' | translate }}</legend>
+                <label *ngFor="let n of needsList"
+                  ><input
+                    type="checkbox"
+                    [checked]="layoutIn.needs.includes(n)"
+                    (change)="toggleNeed(n, $any($event.target).checked)"
+                  />
+                  {{ n | titlecase | translate }}</label
+                >
+                <label
+                  ><input type="checkbox" name="acc" [(ngModel)]="layoutIn.accessible" />
+                  {{ 'Wheelchair access' | translate }}</label
+                >
+              </fieldset>
+            }
+            @default {
+              <p class="muted wide">
+                {{
+                  'The AI uses this event, its requirements and its orders, rentals and bookings.'
+                    | translate
+                }}
+              </p>
+            }
+          }
+          <div class="actions wide">
+            <button class="button" type="submit">
+              {{ (busy() && !hasResult() ? 'Working… (up to 30 s)' : 'Run AI') | translate }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    @if (hasResult()) {
+      <section class="content-panel">
+        @switch (mode) {
+          @case ('schedule') {
+            <h2>{{ 'Proposed schedule' | translate }}</h2>
+            <p class="muted">{{ 'Edit any row before saving.' | translate }}</p>
+            <table class="schedule">
+              <thead>
+                <tr>
+                  <th>{{ 'Start' | translate }}</th>
+                  <th>{{ 'End' | translate }}</th>
+                  <th>{{ 'Title' | translate }}</th>
+                  <th>{{ 'Speaker' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of schedule()!.slots; track $index; let i = $index) {
+                  <tr [class.break]="s.type === 'break'">
+                    <td>
+                      <input
+                        type="time"
+                        [value]="s.startTime"
+                        (change)="editSlot(i, 'startTime', $any($event.target).value)"
+                        [attr.aria-label]="'Start of row ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="time"
+                        [value]="s.endTime"
+                        (change)="editSlot(i, 'endTime', $any($event.target).value)"
+                        [attr.aria-label]="'End of row ' + (i + 1)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        [value]="s.title"
+                        maxlength="150"
+                        (change)="editSlot(i, 'title', $any($event.target).value)"
+                        [attr.aria-label]="'Title of row ' + (i + 1)"
+                      />
+                    </td>
+                    <td>{{ s.speaker }}</td>
+                    <td>
+                      <button class="button button-light" type="button" (click)="removeSlot(i)">
+                        {{ 'Remove' | translate }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <ul *ngIf="schedule()!.tips.length">
+              <li *ngFor="let t of schedule()!.tips">{{ t }}</li>
+            </ul>
+          }
+
+          @case ('feasibility') {
+            @if (feasibility(); as f) {
+              <h2>{{ 'Feasibility' | translate }}</h2>
+              <div class="score" [attr.data-verdict]="f.verdict">
+                <strong>{{ f.score }}/100</strong>
+                <span>{{ f.verdict | titlecase | translate }}</span>
+              </div>
+              <p>{{ f.summary }}</p>
+              @if (f.challenges.length) {
+                <h3>{{ 'Challenges' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let x of f.challenges">{{ x }}</li>
+                </ul>
+              }
+              @if (f.budgetIssues.length) {
+                <h3>{{ 'Budget limits' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let x of f.budgetIssues">{{ x }}</li>
+                </ul>
+              }
+              @if (f.resourceGaps.length) {
+                <h3>{{ 'Resource gaps' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let g of f.resourceGaps">
+                    <strong>{{ g.item }}</strong>: {{ g.problem }}
+                    <em *ngIf="g.suggestion"> → {{ g.suggestion }}</em>
+                  </li>
+                </ul>
+              }
+              @if (f.nextSteps.length) {
+                <h3>{{ 'Next steps' | translate }}</h3>
+                <ol>
+                  <li *ngFor="let x of f.nextSteps">{{ x }}</li>
+                </ol>
+              }
+            }
+          }
+
+          @case ('layout') {
+            @if (layout(); as l) {
+              <h2>{{ 'Optimised floor plan' | translate }}</h2>
+              <p>{{ l.summary }}</p>
+              <div class="stats-row">
+                <span
+                  >{{ 'Seats placed' | translate }}: <strong>{{ l.seatsPlaced }}</strong> /
+                  {{ layoutIn.guests }}</span
+                >
+                <span
+                  >{{ 'Floor used' | translate }}: <strong>{{ l.usedPercent }}%</strong></span
+                >
+                <span>{{ planRoom.lengthM }} m × {{ planRoom.widthM }} m</span>
+              </div>
+              <p *ngIf="l.seatsPlaced < layoutIn.guests" class="notice error">
+                {{ 'The plan seats fewer guests than the capacity you asked for.' | translate }}
+              </p>
+              <p *ngIf="l.overlaps.length" class="notice error">
+                {{ 'These zones overlap; move them or run the AI again' | translate }}:
+                {{ l.overlaps.join(', ') }}
+              </p>
+              <svg
+                class="plan"
+                [attr.viewBox]="'0 0 ' + planRoom.lengthM + ' ' + planRoom.widthM"
+                role="img"
+                [attr.aria-label]="'Floor plan with ' + l.items.length + ' zones'"
+              >
+                <rect
+                  [attr.width]="planRoom.lengthM"
+                  [attr.height]="planRoom.widthM"
+                  fill="#fff"
+                  stroke="#334155"
+                  stroke-width="0.15"
+                />
+                @for (p of drawOrder(l.items); track $index) {
+                  <g>
+                    <title>{{ p.label }} ({{ p.w }} × {{ p.h }} m)</title>
+                    <rect
+                      [attr.x]="p.x"
+                      [attr.y]="p.y"
+                      [attr.width]="p.w"
+                      [attr.height]="p.h"
+                      [attr.fill]="colors[p.kind]"
+                      [attr.fill-opacity]="overlay(p) ? 0.35 : 0.85"
+                      [attr.stroke-dasharray]="overlay(p) ? '0.2 0.15' : null"
+                      stroke="#1f2937"
+                      stroke-width="0.05"
+                    />
+                    <text
+                      *ngIf="labelFits(p)"
+                      [attr.x]="p.x + p.w / 2"
+                      [attr.y]="p.y + p.h / 2"
+                      [attr.font-size]="fontSize()"
+                      text-anchor="middle"
+                      dominant-baseline="middle"
+                    >
+                      {{ p.label }}
+                    </text>
+                  </g>
+                }
+              </svg>
+              <p class="muted">
+                {{
+                  'The bottom of the plan is the far wall; the top edge is the entrance wall.'
+                    | translate
+                }}
+              </p>
+              <ul class="legend">
+                <li *ngFor="let p of l.items">
+                  <span class="swatch" [style.background]="colors[p.kind]"></span>{{ p.label }} ·
+                  {{ p.w }} × {{ p.h }} m
+                </li>
+              </ul>
+              @if (l.accessibility.length) {
+                <h3>{{ 'Accessibility' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let x of l.accessibility">{{ x }}</li>
+                </ul>
+              }
+              @if (l.safety.length) {
+                <h3>{{ 'Safety' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let x of l.safety">{{ x }}</li>
+                </ul>
+              }
+              @if (l.tips.length) {
+                <h3>{{ 'Tips' | translate }}</h3>
+                <ul>
+                  <li *ngFor="let x of l.tips">{{ x }}</li>
+                </ul>
+              }
+            }
+          }
+
+          @case ('risks') {
+            @if (risks(); as r) {
+              <h2>{{ 'Risks and backup plans' | translate }}</h2>
+              <p>{{ r.summary }}</p>
+              @for (x of r.risks; track x.id) {
+                <article
+                  class="risk"
+                  [attr.data-level]="
+                    riskScore(x) >= 6 ? 'high' : riskScore(x) >= 3 ? 'medium' : 'low'
+                  "
+                >
+                  <h3>
+                    {{ x.title }} <span class="tag">{{ x.category | translate }}</span>
+                  </h3>
+                  <p class="muted">
+                    {{ 'Likelihood' | translate }}: {{ x.likelihood | translate }} ·
+                    {{ 'Impact' | translate }}: {{ x.impact | translate }}
+                  </p>
+                  <p *ngIf="x.mitigation">
+                    <strong>{{ 'Prevent' | translate }}:</strong> {{ x.mitigation }}
+                  </p>
+                  <p *ngIf="x.backup">
+                    <strong>{{ 'Backup plan' | translate }}:</strong> {{ x.backup }}
+                  </p>
+                </article>
+              }
+            }
+          }
+
+          @case ('sustainability') {
+            @if (green(); as g) {
+              <h2>{{ 'Sustainability plan' | translate }}</h2>
+              <p>{{ g.summary }}</p>
+              @for (a of g.actions; track $index) {
+                <article
+                  class="risk"
+                  [attr.data-level]="
+                    a.cost === 'saves' ? 'low' : a.cost === 'neutral' ? 'medium' : 'high'
+                  "
+                >
+                  <h3>
+                    {{ a.action }} <span class="tag">{{ a.area | translate }}</span>
+                  </h3>
+                  <p class="muted">
+                    {{ 'Impact' | translate }}: {{ a.impact | translate }} ·
+                    {{
+                      (a.cost === 'saves'
+                        ? 'Saves money'
+                        : a.cost === 'neutral'
+                          ? 'Same cost'
+                          : 'Costs more'
+                      ) | translate
+                    }}
+                  </p>
+                </article>
+              }
+              <a class="button button-light" routerLink="/rentals">{{
+                'Rent instead of buying' | translate
+              }}</a>
+            }
+          }
+        }
+
+        <p class="muted">
+          {{ 'AI suggestions can be wrong. Review them before you act.' | translate }}
+        </p>
+        <div class="actions">
+          <button class="button" type="button" [disabled]="busy() || saved()" (click)="save()">
+            {{
+              (saved() ? 'Saved' : mode === 'feasibility' ? 'Save analysis' : 'Save to event')
+                | translate
+            }}
+          </button>
+          <a *ngIf="saved()" class="button button-light" [routerLink]="['/events', eventId]">{{
+            'View event' | translate
+          }}</a>
+        </div>
+      </section>
+    }
+  }
+</main>

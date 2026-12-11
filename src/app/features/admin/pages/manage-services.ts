@@ -1,3 +1,4 @@
+import { formatAdminDetail } from '../components/admin-detail-format';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -119,11 +120,20 @@ export class ManageServices implements OnInit {
       },
     });
   }
-
-  details(value: unknown): string {
-    if (value === null || value === undefined || value === '') return 'Not provided';
-    if (Array.isArray(value)) return value.length ? value.map((item) => this.details(item)).join(' · ') : 'None listed';
-    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  toggleListingStatus(listing: AdminServiceListing): void {
+    if (!['service', 'venue'].includes(listing.type) || this.saving() || this.loading()) return;
+    this.saving.set(true); this.error.set(''); this.message.set('');
+    this.api.update(listing.id, { status: listing.status === 'suspended' ? 'active' : 'suspended' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        const updated = { ...listing, ...saved, status: listing.status === 'suspended' ? 'active' : 'suspended' };
+        this.listings.update(rows => rows.map(row => row.id === listing.id ? updated : row));
+        if (this.selected()?.id === listing.id) this.selected.set(updated);
+        this.saving.set(false); this.message.set(listing.status === 'suspended' ? 'Listing activated successfully.' : 'Listing suspended successfully.');
+      },
+      error: () => { this.saving.set(false); this.error.set('Status change could not be confirmed. Reload listings to check the current status.'); },
+    });
   }
+
+  details(value: unknown): string { return formatAdminDetail(value); }
   pricingLabel(value: string): string { return ({ fixed: 'Fixed price', perPerson: 'Per person' } as Record<string, string>)[value] ?? value; }
 }

@@ -1,3 +1,4 @@
+import { formatAdminDetail } from '../components/admin-detail-format';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -114,8 +115,5 @@ export class ManageProducts implements OnInit {
   }
 
   offerLabel(value: string): string { return ({ sale: 'Sale', rent: 'Rent', both: 'Sale & rent' } as Record<string, string>)[value] ?? 'Unknown'; }
-  details(value: unknown): string {
-    if (value === null || value === undefined || value === '') return 'Not provided';
-    return typeof value === 'object' ? JSON.stringify(value) : String(value);
-  }
+  details(value: unknown): string { return formatAdminDetail(value); }
 }

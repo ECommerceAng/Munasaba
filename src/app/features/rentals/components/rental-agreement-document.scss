@@ -1,0 +1,175 @@
+.agreement-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.agreement-launcher h3,
+.agreement-launcher p { margin: 0; }
+.agreement-launcher p { margin-top: 5px; color: var(--color-muted); }
+
+.agreement-launcher button,
+.agreement-dialog-toolbar button {
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.agreement-launcher button.primary {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #fff;
+}
+
+.agreement-dialog {
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 24px));
+  max-width: 1000px;
+  height: min(92dvh, 1100px);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.agreement-dialog::backdrop { background: rgb(15 23 42 / 66%); }
+
+.agreement-dialog-toolbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 12px;
+  background: var(--color-surface);
+}
+
+.agreement-dialog-toolbar h2 { margin: 0; font-size: 1.1rem; }
+
+.agreement-document {
+  margin-block: 0 14px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.agreement-header,
+.agreement-parties,
+.signature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.agreement-header {
+  align-items: start;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 14px;
+}
+
+.agreement-header h2,
+.agreement-header p,
+.agreement-parties h3,
+.agreement-parties p,
+.agreement-section h3,
+.signature-grid h3,
+.signature-grid p {
+  margin: 0 0 6px;
+}
+
+.eyebrow,
+small,
+.agreement-notice {
+  color: var(--color-muted);
+}
+
+.agreement-state {
+  justify-self: end;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.agreement-state.complete {
+  background: color-mix(in srgb, var(--color-success) 14%, white);
+  color: var(--color-success);
+}
+
+.agreement-parties {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.agreement-section {
+  margin-top: 16px;
+  break-inside: avoid;
+}
+
+.agreement-items {
+  padding-inline-start: 22px;
+}
+
+.agreement-items li {
+  padding-block: 5px;
+}
+
+.agreement-items span {
+  margin-inline-start: 8px;
+  font-weight: 600;
+}
+
+dl {
+  margin: 8px 0 0;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+dd { margin: 0; text-align: end; }
+
+.agreement-total { font-weight: 700; }
+
+ol { padding-inline-start: 24px; }
+ol li + li { margin-top: 7px; }
+
+.signature-grid { margin-top: 18px; break-inside: avoid; }
+.signature-grid article { min-width: 0; border-top: 1px solid var(--color-border); padding-top: 12px; }
+.signature-image { display: block; width: min(100%, 260px); height: 88px; object-fit: contain; object-position: left center; background: #fff; border-bottom: 1px solid var(--color-muted); }
+.agreement-notice { margin-block: 18px 0; font-size: .9rem; }
+.agreement-actions { margin-top: 12px; }
+.agreement-actions button { min-height: 44px; padding: 7px 14px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-success); color: #fff; font: inherit; }
+
+@media (max-width: 560px) {
+  .agreement-dialog { width: calc(100vw - 12px); max-height: 96dvh; height: 96dvh; padding: 10px; }
+  .agreement-launcher { align-items: stretch; }
+  .agreement-launcher button { width: 100%; justify-content: center; }
+  .agreement-header,
+  .agreement-parties,
+  .signature-grid { grid-template-columns: 1fr; }
+  .agreement-state { justify-self: start; }
+}

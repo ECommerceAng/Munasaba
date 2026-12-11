@@ -1,0 +1,51 @@
+.ai-chat {
+  position: fixed;
+  inset-block-end: 1.25rem;
+  inset-inline-start: 1.25rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.toggle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.panel {
+  width: min(420px, calc(100vw - 2.5rem));
+  height: min(600px, 75vh);
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+  padding: var(--space);
+}
+
+.panel-head {
+  position: sticky;
+  top: calc(-1 * var(--space));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: calc(-1 * var(--space)) calc(-1 * var(--space)) 0.75rem;
+  padding: 0.75rem var(--space);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.close {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.gone {
+  display: none !important;
+}

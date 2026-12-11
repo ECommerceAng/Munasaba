@@ -27,6 +27,8 @@ describe('RentalService', () => {
     quantity: 50,
     deliveryAddress: { city: 'Amman' },
     acceptedTermsVersion: RENTAL_TERMS_VERSION,
+    customerName: 'Test Customer',
+    customerSignatureImage: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/k0cAAAAASUVORK5CYII=',
   };
   let profileId = '1';
   let service: RentalService;
@@ -46,6 +48,27 @@ describe('RentalService', () => {
   });
 
   afterEach(() => { http.verify(); vi.useRealTimers(); });
+
+  it('recovers a saved cart rental on retry without posting a duplicate request', async () => {
+    const saved = { id: '88', rentalNumber: 'RNT-CART-1-cart-line', userId: '1', companyId: '1',
+      startDate: draft.startDate, endDate: draft.endDate, eventId: null,
+      items: [{ productId: '1', quantity: draft.quantity }] };
+    const result = firstValueFrom(service.createRental({ ...draft, checkoutKey: 'cart-line' }));
+    http.expectOne(`${baseUrl}/rentals?userId=1`).flush([saved]);
+    await expect(result).resolves.toMatchObject({ id: '88' });
+    http.expectNone((request) => request.method === 'POST');
+    http.expectNone(`${productsUrl}/1`);
+  });
+
+  it('does not reuse a saved cart request for a different quantity', async () => {
+    const result = firstValueFrom(service.createRental({ ...draft, checkoutKey: 'cart-line' }));
+    const denied = expect(result).rejects.toThrow('already has a rental request');
+    http.expectOne(`${baseUrl}/rentals?userId=1`).flush([{ rentalNumber: 'RNT-CART-1-cart-line', userId: '1',
+      startDate: draft.startDate, endDate: draft.endDate, eventId: null,
+      items: [{ productId: '1', quantity: 1 }] }]);
+    await denied;
+    http.expectNone((request) => request.method === 'POST');
+  });
 
   it('resolves an approved equipment company from the signed-in profile ID', async () => {
     profileId = '2';
@@ -109,12 +132,16 @@ describe('RentalService', () => {
   });
 
   it('rechecks stock when approving and skips the update if another rental claimed it', async () => {
-    const attempted = firstValueFrom(service.updateRentalStatus('8', '1', { status: 'approved' }));
+    const attempted = firstValueFrom(service.updateRentalStatus('8', '1', {
+      status: 'approved',
+      companySignatureImage: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/k0cAAAAASUVORK5CYII=',
+    }));
     const result = expect(attempted).rejects.toThrow('no longer available');
     const pending = {
       id: '8',
       companyId: '1',
       rentalStatus: 'pending',
+      contract: { accepted: true, customerSignature: {}, snapshot: {} },
       startDate: draft.startDate,
       endDate: draft.endDate,
       items: [{ productId: '1', quantity: 50 }],
@@ -153,7 +180,7 @@ describe('RentalService', () => {
       ],
       statusHistory: [],
     };
-    const change = { status: 'returned', actualReturnDate } as const;
+    const change = { status: 'returned', actualReturnDate, condition: 'good' } as const;
     const result = firstValueFrom(service.updateRentalStatus('8', '1', change));
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(delivered);
     const returned = http.expectOne({ method: 'PUT', url: `${baseUrl}/rentals/8` });
@@ -163,6 +190,7 @@ describe('RentalService', () => {
       rentalDays: 3 + lateDays,
       rentalCost: 60 + lateFee,
       totalPrice: 85 + lateFee,
+      conditionAfter: { condition: 'good', notes: '' },
       statusHistory: [{ status: 'returned', lateDays, lateFee }],
     });
     expect(returned.request.body).not.toHaveProperty('endDate');
@@ -194,7 +222,7 @@ describe('RentalService', () => {
   });
 
   it('blocks delivery while waiting on initial payment', async () => {
-    const attempted = firstValueFrom(service.updateRentalStatus('8', '1', { status: 'delivered' }));
+    const attempted = firstValueFrom(service.updateRentalStatus('8', '1', { status: 'delivered', condition: 'good' }));
     const result = expect(attempted).rejects.toThrow('demo payment');
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush({
       companyId: '1', rentalStatus: 'approved', payment: { status: 'pending', isMock: true },
@@ -241,12 +269,13 @@ describe('RentalService', () => {
       items: [{ productId: '1', quantity: 5, unitDailyPrice: 2 }], statusHistory: [],
       payment: { status: 'paid', isMock: true, paidAmount: 55 }, depositStatus: 'held',
     };
-    const returned = firstValueFrom(service.updateRentalStatus('8', '1', { status: 'returned', actualReturnDate }));
+    const returned = firstValueFrom(service.updateRentalStatus('8', '1', { status: 'returned', actualReturnDate, condition: 'good' }));
     http.expectOne({ method: 'GET', url: `${baseUrl}/rentals/8` }).flush(rental);
     const settlement = http.expectOne({ method: 'PUT', url: `${baseUrl}/rentals/8` });
     expect(settlement.request.body).toMatchObject({
       depositStatus: depositRefunded > 0 ? 'refunded' : 'forfeited',
       payment: { paidAmount: 55, depositApplied, depositRefunded },
+      conditionAfter: { condition: 'good', notes: '' },
     });
     if (actualReturnDate < rental.endDate) {
       expect(settlement.request.body).toMatchObject({ rentalDays: 3, rentalCost: 30, totalPrice: 55 });

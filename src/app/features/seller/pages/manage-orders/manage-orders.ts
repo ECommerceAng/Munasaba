@@ -55,7 +55,7 @@ export class ManageOrders implements OnInit {
   }
   nextStatuses(order: Order): string[] {
     if (order.orderStatus === 'confirmed') {
-      return ['confirmed', 'shipped'];
+      return order.payment.status === 'paid' ? ['confirmed', 'shipped'] : ['confirmed'];
     }
     if (order.orderStatus === 'shipped') {
       return ['shipped', 'delivered'];

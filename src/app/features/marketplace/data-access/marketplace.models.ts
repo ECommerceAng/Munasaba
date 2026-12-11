@@ -65,7 +65,7 @@ export interface WishlistItem {
   customerId: string;
 }
 
-export interface MarketplaceService { id?: string; type?: 'service'|'venue'|'catering'|'package'; name: string; company: string; category: string; location: string; description: string; price: number; }
+export interface MarketplaceService { id?: string; companyId?: string; categoryId?: string; pricingType?: 'fixed'|'perPerson'|'perHour'|'perDay'; type?: 'service'|'venue'|'catering'|'package'; name: string; company: string; category: string; location: string; description: string; price: number; }
 export interface MarketplaceCompany { id?: string; name: string; category: string; location: string; description: string; }
 export interface ProductCategory { id?: string; name: string; nameAr?: string; type?: string; isActive?: boolean; }
 

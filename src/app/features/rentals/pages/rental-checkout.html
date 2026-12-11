@@ -7,7 +7,11 @@
     <section role="status">
       <h2>{{ 'Request submitted' | rentalTranslate }}</h2>
       <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi></p>
-      <p>{{ 'Waiting for company approval.' | rentalTranslate }}</p>
+      <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      @if (error()) {
+        <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
+        <button type="button" (click)="finishCartCheckout()">{{ 'Update cart' | rentalTranslate }}</button>
+      }
     </section>
   } @else if (product(); as equipment) {
     @let result = quote();
@@ -48,38 +52,37 @@
           }
         </section>
       </div>
+      @if (agreementPreview(); as draft) {
+        <app-rental-agreement-document [rental]="draft" [allowDraftPrint]="true" />
+      }
       <div class="actions">
         <label class="checkbox-option">
           <input #terms type="checkbox" [checked]="acceptedTerms()" [disabled]="submitting()" (change)="acceptedTerms.set(terms.checked)" />
           {{ 'I agree to the demo rental terms' | rentalTranslate }}
         </label>
-        <button type="button" aria-haspopup="dialog" (click)="termsDialog.showModal()">{{ 'View terms' | rentalTranslate }}</button>
       </div>
-      <dialog #termsDialog class="terms-dialog" aria-labelledby="rental-terms-heading">
-        <h2 id="rental-terms-heading">{{ 'Demo rental agreement' | rentalTranslate }}</h2>
-        <p class="company">{{ 'Terms version' | rentalTranslate }} <bdi>{{ termsVersion }}</bdi></p>
-        <ul>
-          <li>{{ 'The request waits for equipment company approval. Demo payment is available after approval and before delivery.' | rentalTranslate }}</li>
-          <li>{{ 'Return the equipment by the date shown in the rental summary. Each late day is charged at the daily rate saved with the request.' | rentalTranslate }}</li>
-          <li>{{ 'Early return does not reduce the agreed rental fee. The deposit is settled separately.' | rentalTranslate }}</li>
-          <li>{{ 'The deposit is included in the total due. On return, late fees are deducted from it and the remainder is refunded in the demo. Any fee beyond the deposit remains due.' | rentalTranslate }}</li>
-        </ul>
-        <div class="actions">
-          <button type="button" (click)="termsDialog.close()">{{ 'Close' | rentalTranslate }}</button>
-          <button class="primary" type="button" [disabled]="submitting()" (click)="acceptedTerms.set(true); termsDialog.close()">{{ 'Agree to terms' | rentalTranslate }}</button>
-        </div>
-      </dialog>
+      <section class="customer-signature-section">
+        <h2>{{ 'Customer signature' | rentalTranslate }}</h2>
+        <p>{{ 'Draw your signature to attach it to this agreement.' | rentalTranslate }}</p>
+        <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
+        <label class="checkbox-option">
+          <input #signatureConfirm type="checkbox" [checked]="confirmedSignature()" [disabled]="submitting()" (change)="confirmedSignature.set(signatureConfirm.checked)" />
+          {{ 'I reviewed this agreement and confirm this is my electronic signature.' | rentalTranslate }}
+          <a href="#rental-agreement-launcher-preview">{{ 'Open agreement sheet' | rentalTranslate }}</a>
+        </label>
+      </section>
       @if (error()) {
         <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
       }
       <div class="actions">
-        <button class="primary action" type="submit" [disabled]="!result?.canRent || submitting()">
+        <button class="primary action" type="submit" [disabled]="!result?.canRent || submitting() || !acceptedTerms() || !customerSignature() || !confirmedSignature()">
           {{ (submitting() ? 'Submitting request…' : 'Send request to company') | rentalTranslate }}
         </button>
         @if (!submitting()) {
-          <a class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
+          <a *ngIf="!cartItemId()" class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
             {{ 'Change dates or quantity' | rentalTranslate }}
           </a>
+          <a *ngIf="cartItemId()" class="action" routerLink="/shop/cart">{{ 'Back to cart' | rentalTranslate }}</a>
         }
       </div>
     </form>

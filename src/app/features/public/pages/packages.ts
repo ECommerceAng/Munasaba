@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
-import { MarketplacePackage, PackagesApiService } from '@core/api/packages-api.service';
+import { BundleBookingRequest, MarketplacePackage, PackagesApiService } from '@core/api/packages-api.service';
 import { CartService } from '../../shop/data-access/cart.service';
 import { ProductService } from '../../marketplace/data-access/product.service';
 @Component({
@@ -22,6 +22,10 @@ export class PackagesPage implements OnInit {
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
+  readonly selectedBundle = signal<MarketplacePackage | null>(null);
+  readonly success = signal('');
+  readonly today = new Date().toLocaleDateString('en-CA');
+  request: BundleBookingRequest = { eventType: '', bookingDate: '', startTime: '16:00', endTime: '23:00', guestsCount: 100, location: '', notes: '' };
   query = '';
   async ngOnInit() {
     try {
@@ -71,7 +75,7 @@ export class PackagesPage implements OnInit {
           product.salePrice <= 0
         )
           throw new Error('An item is no longer available in the requested quantity.');
-        const existing = cart.find((i) => i.productId === product.id && !i.eventId);
+        const existing = cart.find((i) => i.offerType !== 'rent' && i.productId === product.id && !i.eventId);
         if (existing) existing.quantity += item.quantity;
         else cart.push({ productId: product.id!, quantity: item.quantity, eventId: null });
       }
@@ -79,6 +83,33 @@ export class PackagesPage implements OnInit {
       await this.router.navigate(['/shop/cart']);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not add the collection.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async requestBundle(p: MarketplacePackage) {
+    this.error.set('');
+    this.success.set('');
+    if (!this.auth.canUseCustomerFeatures()) {
+      await this.router.navigate(['/account/login'], { queryParams: { returnUrl: '/packages/' + p.id } });
+      return;
+    }
+    this.request = { ...this.request, eventType: this.request.eventType || 'Wedding / Reception' };
+    this.selectedBundle.set(p);
+    setTimeout(() => document.getElementById('bundle-request-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+  async submitBundle() {
+    const bundle = this.selectedBundle();
+    if (!bundle || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.success.set('');
+    try {
+      const result = await this.api.requestBundle(bundle.id, this.request);
+      this.success.set(`Booking request ${result.bookingNumber} was sent to ${bundle.company}. It includes every service and equipment item in this package.`);
+      this.selectedBundle.set(null);
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'Could not send this package request.');
     } finally {
       this.busy.set(false);
     }

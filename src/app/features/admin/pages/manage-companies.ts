@@ -12,7 +12,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 })
 export class ManageCompanies implements OnInit {
   @ViewChild('companyDialog') private companyDialog?: ElementRef<HTMLDialogElement>;
-  @ViewChild('companyDetails') private companyDetails?: ElementRef<HTMLElement>;
+  @ViewChild('companyDetails') private companyDetails?: ElementRef<HTMLDialogElement>;
   private readonly injector = inject(Injector);
   private readonly api = inject(CompaniesApiService);
   private readonly usersApi = inject(UsersApiService);
@@ -91,15 +91,13 @@ export class ManageCompanies implements OnInit {
     this.companyDialog?.nativeElement.close?.();
     if (mode === 'edit') this.edit();
     if (mode === 'delete') this.deleting.set(true);
-    if (mode !== 'edit') afterNextRender(() => {
-      this.companyDetails?.nativeElement.focus({ preventScroll: true });
-      this.companyDetails?.nativeElement.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-    }, { injector: this.injector });
+    if (mode !== 'edit') this.showReviewDialog();
   }
 
   close(): void {
     if (!this.saving()) {
       this.companyDialog?.nativeElement.close?.();
+      this.companyDetails?.nativeElement.close?.();
       this.selected.set(null); this.creating.set(false); this.editing.set(false);
       this.deleting.set(false); this.actionError.set('');
     }
@@ -114,12 +112,13 @@ export class ManageCompanies implements OnInit {
   cancelEditor(): void {
     if (this.saving()) return;
     if (this.creating()) this.close();
-    else { this.companyDialog?.nativeElement.close?.(); this.editing.set(false); this.actionError.set(''); }
+    else { this.companyDialog?.nativeElement.close?.(); this.editing.set(false); this.actionError.set(''); this.showReviewDialog(); }
   }
 
   edit(): void {
     const company = this.selected();
     if (!company || this.saving()) return;
+    this.companyDetails?.nativeElement.close?.();
     this.form.reset({ name: company.name ?? '', ownerId: company.ownerId ?? '',
       businessType: company.businessType ?? '', email: company.email ?? '', phone: company.phone ?? '',
       description: company.description ?? '', city: String(company.location?.['city'] ?? ''), address: String(company.location?.['address'] ?? ''),
@@ -153,6 +152,7 @@ export class ManageCompanies implements OnInit {
         this.companies.update((companies) => this.creating() ? [updated, ...companies] : companies.map((item) => item.id === updated.id ? updated : item));
         this.saving.set(false); this.creating.set(false); this.editing.set(false); this.selected.set(updated);
         this.companyDialog?.nativeElement.close?.();
+        this.showReviewDialog();
         this.search(''); this.filterStatus(''); this.message.set('Company saved successfully.');
       },
       error: (error) => { this.saving.set(false); this.actionError.set(error.message === 'invalid-owner' || error.status === 404
@@ -182,7 +182,7 @@ export class ManageCompanies implements OnInit {
     this.message.set('');
     this.api.setStatus(company.id, status).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (saved) => {
-        const updated = { ...company, ...saved, status };
+        const updated: Company = { ...company, ...saved, status };
         this.companies.update((companies) => companies.map((item) => item.id === company.id ? updated : item));
         this.selected.set(updated);
         this.saving.set(false);
@@ -194,10 +194,29 @@ export class ManageCompanies implements OnInit {
       },
     });
   }
+  toggleCompanyStatus(company: Company): void {
+    if (this.saving() || this.loading()) return;
+    const status = company.status === 'suspended' ? 'approved' : 'suspended';
+    this.saving.set(true); this.error.set(''); this.message.set('');
+    this.api.setStatus(company.id, status).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: saved => {
+        const updated: Company = { ...company, ...saved, status };
+        this.companies.update(rows => rows.map(row => row.id === company.id ? updated : row));
+        if (this.selected()?.id === company.id) this.selected.set(updated);
+        this.saving.set(false); this.message.set(status === 'approved' ? 'Company activated successfully.' : 'Company suspended successfully.');
+      },
+      error: () => { this.saving.set(false); this.error.set('Status change could not be confirmed. Reload companies to check the current status.'); },
+    });
+  }
 
   joined(value: string): string {
     const date = new Date(value);
     return Number.isFinite(date.getTime()) ? date.toLocaleDateString('en-GB') : 'Unavailable';
+  }
+  private showReviewDialog(): void {
+    afterNextRender(() => {
+      if (this.selected() && !this.editing() && !this.companyDetails?.nativeElement.open) this.companyDetails?.nativeElement.showModal?.();
+    }, { injector: this.injector });
   }
 
   entries(value: unknown): { label: string; value: string }[] {
