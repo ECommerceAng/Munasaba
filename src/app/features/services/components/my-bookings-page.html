@@ -1,84 +1,83 @@
 <section class="my-bookings-page">
   <div class="my-bookings-breadcrumb">
-    <a routerLink="/">Home</a><span>/</span><a routerLink="/account">Customer Dashboard</a><span>/</span><b>My Bookings</b>
+    <a routerLink="/home">{{ 'Home' | translate }}</a><span>/</span><a routerLink="/account/profile">{{ 'My account' | translate }}</a><span>/</span><b>{{ 'My Bookings' | translate }}</b>
   </div>
 
   <header class="my-bookings-heading">
-    <span class="section-kicker">CUSTOMER DASHBOARD</span>
-    <h1>My Bookings</h1>
-    <p>Manage and track your venue, catering, and service reservations.</p>
+    <h1>{{ 'My Bookings' | translate }}</h1>
   </header>
 
-  <nav class="booking-filter-tabs" aria-label="Filter bookings">
+  <nav class="booking-filter-tabs" [attr.aria-label]="'Filter bookings' | translate">
     <button type="button" *ngFor="let tab of customerBookingTabs"
       [class.active]="bookingStatusFilter === tab.id"
+      [attr.aria-pressed]="bookingStatusFilter === tab.id"
       (click)="bookingStatusFilter = tab.id">
-      <i [ngClass]="tab.id"></i>{{ tab.label }} <span>({{ bookingStatusCount(tab.id) }})</span>
+      <i [ngClass]="tab.id"></i>{{ tab.label | translate }} <span>({{ bookingStatusCount(tab.id) }})</span>
     </button>
   </nav>
 
   <div class="customer-booking-list" *ngIf="!loading() && !loadError()">
     <article class="customer-booking-card" *ngFor="let booking of visibleBookings">
-      <img class="customer-booking-thumb" [src]="bookingThumbnail(booking)" [alt]="booking.offeringTitle">
+      <img class="customer-booking-thumb" [src]="bookingThumbnail(booking)" [alt]="booking.offeringTitle" loading="lazy">
 
       <div class="customer-booking-main">
         <div class="customer-booking-ref">
-          <b>Booking #{{ booking.id }}</b><span>·</span>
-          <span>{{ booking.bookingDate | date:'mediumDate' }} · {{ booking.startTime }}–{{ booking.endTime }}</span>
+          <b>#{{ booking.id }}</b><span>·</span>
+          <span>{{ booking.bookingDate | date:'mediumDate' }} · <bdi>{{ booking.startTime }}–{{ booking.endTime }}</bdi></span>
         </div>
-        <h2>{{ booking.offeringTitle }} <span class="customer-booking-kind">{{ kindLabel(booking.bookingType) }}</span></h2>
+        <h2>{{ booking.offeringTitle }} <span class="customer-booking-kind">{{ kindLabel(booking.bookingType) | translate }}</span></h2>
         <p class="customer-booking-provider">{{ booking.companyName }}</p>
         <div class="customer-booking-facts">
-          <span>⌖ {{ booking.location }}</span><span>◉ {{ booking.guestsCount }} guests</span>
+          <span>⌖ {{ booking.location }}</span><span>◉ {{ booking.guestsCount }} {{ 'guests' | translate }}</span>
           <span *ngIf="booking.packageName">▤ {{ booking.packageName }}</span>
         </div>
-        <small *ngIf="booking.packageComponents?.length">Included: {{ booking.packageComponents?.join(' · ') }}</small>
-        <small class="customer-booking-note" *ngIf="booking.specialRequirements">{{ booking.specialRequirements }}</small>
       </div>
 
       <div class="customer-booking-price-status">
-        <span class="customer-booking-status" [ngClass]="booking.status">{{ statusLabel(booking.status) }}</span>
-        <b>Total: {{ booking.totalPrice | number }} JOD</b>
-        <p>{{ 'Payment' | translate }}: {{ (booking.payment?.status || 'unpaid') | translate }}</p>
+        <span class="customer-booking-status" [ngClass]="booking.status">{{ statusLabel(booking.status) | translate }}</span>
+        <b>{{ booking.totalPrice | number }} {{ 'JOD' | translate }}</b>
+        <small [class.paid]="booking.payment?.status === 'paid'">{{ (booking.payment?.status === 'paid' ? 'Paid' : 'Not paid yet') | translate }}</small>
       </div>
 
       <div class="customer-booking-actions">
-        <a class="customer-booking-primary"
-          [routerLink]="booking.bookingType === 'package' ? ['/packages', booking.serviceId] : ['/', booking.bookingType === 'venue' ? 'venues' : booking.bookingType === 'catering' ? 'catering' : 'services', booking.serviceId]">
-          {{ booking.bookingType === 'package' ? 'View Package' : 'View Details' }}
-        </a>
         <button type="button" *ngIf="booking.status === 'confirmed' && booking.payment?.status !== 'paid'"
           class="customer-booking-primary" [disabled]="working()" (click)="payBooking(booking)">
-          {{ 'Pay with mock payment' | translate }}
+          {{ 'Pay now' | translate }}
         </button>
-        <button type="button" *ngIf="booking.status === 'pending' || booking.status === 'confirmed'"
-          class="customer-booking-cancel" [disabled]="working()" (click)="cancelBooking(booking)">
-          Cancel Request
-        </button>
-        <a *ngIf="booking.eventId" class="customer-booking-link" [routerLink]="['/events', booking.eventId]">Link to Event</a>
-        <a *ngIf="booking.status === 'completed' && booking.bookingType !== 'package'" class="customer-booking-link"
+        <a *ngIf="booking.status === 'completed' && booking.bookingType !== 'package'" class="customer-booking-primary"
           [routerLink]="['/', booking.bookingType === 'venue' ? 'venues' : booking.bookingType === 'catering' ? 'catering' : 'services', booking.serviceId]"
           fragment="reviews">{{ 'Rate & Review' | translate }}</a>
+        <a class="customer-booking-link"
+          [routerLink]="booking.bookingType === 'package' ? ['/packages', booking.serviceId] : ['/', booking.bookingType === 'venue' ? 'venues' : booking.bookingType === 'catering' ? 'catering' : 'services', booking.serviceId]">
+          {{ 'View details' | translate }}
+        </a>
+        <a *ngIf="booking.eventId" class="customer-booking-link" [routerLink]="['/events', booking.eventId]">{{ 'Linked event' | translate }}</a>
+        <button type="button" *ngIf="booking.status === 'pending' || booking.status === 'confirmed'"
+          class="customer-booking-cancel" [disabled]="working()" (click)="cancelBooking(booking)">
+          {{ 'Cancel booking' | translate }}
+        </button>
       </div>
     </article>
 
     <div class="empty-state" *ngIf="visibleBookings.length === 0">
       <span>▤</span>
-      <h3>{{ bookingStatusFilter === 'all' ? 'No bookings yet' : 'No ' + bookingFilterLabel(bookingStatusFilter) + ' bookings' }}</h3>
-      <p>Bookings you make for services, venues, and catering will show up here.</p>
-      <a routerLink="/venues" class="secondary-button">Explore event spaces</a>
+      <h3>{{ 'No bookings here yet' | translate }}</h3>
+      <div class="empty-actions">
+        <a routerLink="/venues" class="secondary-button">{{ 'nav.venues' | translate }}</a>
+        <a routerLink="/services" class="secondary-button">{{ 'nav.services' | translate }}</a>
+        <a routerLink="/catering" class="secondary-button">{{ 'nav.catering' | translate }}</a>
+      </div>
     </div>
   </div>
 
   <div class="empty-state booking-loading" *ngIf="loading()" role="status">
-    <span class="loading-indicator"></span><h3>Loading your bookings</h3>
-    <p>Getting your latest reservations from the booking API…</p>
+    <span class="loading-indicator"></span><h3>{{ 'Loading your bookings' | translate }}</h3>
   </div>
   <div class="empty-state error-state" *ngIf="!loading() && loadError()">
-    <span>!</span><h3>We couldn’t load your bookings</h3><p>{{ loadError() }}</p>
-    <button type="button" (click)="refresh()">Try again</button>
+    <span>!</span><h3>{{ 'We couldn’t load your bookings' | translate }}</h3><p>{{ loadError() | translate }}</p>
+    <button type="button" (click)="refresh()">{{ 'Try again' | translate }}</button>
   </div>
 
-  <div class="toast" *ngIf="toast()" role="status">✓ {{ toast() }}</div>
+  <div class="toast" *ngIf="toast()" role="status">✓ {{ toast() | translate }}</div>
   <app-sandbox-payment-dialog />
 </section>

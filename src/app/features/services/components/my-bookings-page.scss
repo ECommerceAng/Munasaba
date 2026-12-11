@@ -68,3 +68,9 @@
   .customer-booking-actions { grid-column:1/-1; grid-template-columns:1fr 1fr; }
   .customer-booking-ref { font-size:10px; }
 }
+
+/* Phase 3: lighter action hierarchy */
+.customer-booking-price-status small { color: var(--color-warning, #8a5a00); font-weight: 600; }
+.customer-booking-price-status small.paid { color: var(--color-success); }
+.customer-booking-actions .customer-booking-cancel { background: none; border-color: transparent; color: var(--color-danger); text-decoration: underline; text-underline-offset: 3px; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

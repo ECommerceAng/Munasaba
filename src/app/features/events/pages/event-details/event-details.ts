@@ -33,6 +33,21 @@ export class EventDetails {
   private readonly auth = inject(AuthService);
 
   protected readonly event = signal<EventItem | null>(null);
+  /** The details page shows one section at a time to keep it short. */
+  protected readonly tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'budget', label: 'Budget' },
+    { id: 'bookings', label: 'Orders & bookings' },
+    { id: 'team', label: 'Team & schedule' },
+    { id: 'report', label: 'Report' },
+  ] as const;
+  protected readonly tab = signal<'overview' | 'budget' | 'bookings' | 'team' | 'report'>('overview');
+  protected statusTone(status: string): string {
+    if (['confirmed', 'completed'].includes(status)) return 'success';
+    if (status === 'cancelled') return 'danger';
+    if (status === 'planning') return 'info';
+    return 'warning';
+  }
   protected readonly error = signal('');
   protected readonly orders = signal<OrderSummary[] | null>(null);
   protected readonly rentals = signal<RentalSummary[] | null>(null);

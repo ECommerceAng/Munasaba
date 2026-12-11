@@ -11,6 +11,7 @@ import { Profile } from './pages/profile/profile';
 import { VerifyEmail } from './pages/verify-email/verify-email';
 import { Biometrics } from './pages/biometrics/biometrics';
 import { Addresses } from './pages/addresses/addresses';
+import { AccountHome } from './pages/account-home';
 
 const routes: Routes = [
   {path:'support-inbox',component:AccountActivityPage,canActivate:[roleGuard(['admin'])],data:{view:'support'}},
@@ -25,7 +26,7 @@ const routes: Routes = [
   { path: 'profile', component: Profile, canActivate: [authGuard] },
   { path: 'addresses', component: Addresses, canActivate: [customerGuard] },
   { path: 'biometrics', component: Biometrics, canActivate: [authGuard] },
-  { path: '', pathMatch: 'full', redirectTo: 'profile' },
+  { path: '', pathMatch: 'full', component: AccountHome, canActivate: [authGuard] },
 ];
 
 @NgModule({
