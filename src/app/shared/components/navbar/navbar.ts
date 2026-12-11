@@ -123,6 +123,7 @@ export class Navbar {
       { key: 'nav.myEvents', path: '/events' },
       { key: 'nav.cart', path: '/shop/cart' },
       { key: 'nav.myOrders', path: '/shop/orders' },
+      { key: 'Delivery tracking', path: '/shop/delivery' },
       { key: 'Product quotes', path: '/shop/quotes' },
       {key:'RFQs & bidding',path:'/shop/rfqs'},
       {key:'Rental contracts',path:'/account/contracts'},

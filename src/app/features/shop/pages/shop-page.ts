@@ -7,10 +7,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { combineLatest, firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { OrdersApiService } from '@core/api/orders-api.service';
-import { SalesOrder, OrderStatus, nextOrderStatuses } from '@core/models/order.model';
+import { CartItem, SalesOrder, OrderStatus, nextOrderStatuses, sameCartItem } from '@core/models/order.model';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { CartService } from '../data-access/cart.service';
+import { RentalService } from '../../rentals/data-access/rental.service';
+import { calculateRentalQuote, RentalProduct, StockReservation } from '../../rentals/data-access/rental-quote';
 
 @Component({ selector: 'app-shop-page', standalone: false, templateUrl: './shop-page.html' })
 export class ShopPage implements OnInit {
@@ -28,6 +30,10 @@ export class ShopPage implements OnInit {
     return inject(ActivatedRoute).snapshot.queryParamMap.get('productId') || '';
   }
   private productsApi = inject(ProductService);
+  private rentalsApi = inject(RentalService);
+  private rentalProducts = signal<RentalProduct[]>([]);
+  private reservations = signal<StockReservation[]>([]);
+  readonly rentalError = signal('');
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -60,12 +66,25 @@ export class ShopPage implements OnInit {
       .items()
       .map((i) => ({ ...i, product: this.products().find((p) => p.id === i.productId) })),
   );
+  isRental(item: CartItem): boolean {
+    return item.offerType === 'rent' || this.products().find((p) => p.id === item.productId)?.offerType === 'rent';
+  }
+  readonly saleRows = computed(() => this.rows().filter((item) => !this.isRental(item)));
+  readonly rentalRows = computed(() => this.rows().filter((item) => this.isRental(item)).map((item) => {
+    const equipment = this.rentalProducts().find((p) => p.id === item.productId);
+    const otherCartReservations: StockReservation[] = this.rows()
+      .filter((other) => this.isRental(other) && other.productId === item.productId && !sameCartItem(other, item) && other.startDate && other.endDate)
+      .map((other) => ({ productId: item.productId, companyId: equipment?.companyId || '', startDate: other.startDate!, endDate: other.endDate!, quantity: other.quantity, kind: 'rental' }));
+    const quote = equipment && !this.rentalError() && item.startDate && item.endDate
+      ? calculateRentalQuote(equipment, [...this.reservations(), ...otherCartReservations], { startDate: item.startDate, endDate: item.endDate }, item.quantity) : null;
+    return { ...item, equipment, quote };
+  }));
   readonly subtotal = computed(() =>
-    this.rows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
+    this.saleRows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
   );
   readonly delivery = computed(() => {
     const fees = new Map<string, number>();
-    this.rows().forEach((i) => {
+    this.saleRows().forEach((i) => {
       const key = `${i.product?.companyId}:${i.eventId}`;
       fees.set(key, Math.max(fees.get(key) || 0, Number(i.product?.deliveryFee) || 0));
     });
@@ -115,9 +134,21 @@ export class ShopPage implements OnInit {
               note: '',
             }),
         );
-      } else if (['cart', 'checkout'].includes(this.view))
+      } else if (['cart', 'checkout'].includes(this.view)) {
         this.products.set(await firstValueFrom(this.productsApi.getProducts()));
-      else this.orders.set(await this.api.mine(this.seller));
+        this.rentalError.set('');
+        this.rentalProducts.set([]);
+        if (this.cart.items().some((item) => this.isRental(item))) {
+          try {
+            const [products, reservations] = await Promise.all([
+              firstValueFrom(this.rentalsApi.loadRentableProducts()),
+              firstValueFrom(this.rentalsApi.loadReservations()),
+            ]);
+            this.reservations.set(reservations);
+            this.rentalProducts.set(products);
+          } catch { this.rentalError.set('Could not load rental availability. Please refresh your cart.'); }
+        }
+      } else this.orders.set(await this.api.mine(this.seller));
     } catch (e) {
       this.fail(e);
     } finally {
@@ -141,37 +172,49 @@ export class ShopPage implements OnInit {
   statuses(order: SalesOrder) {
     return nextOrderStatuses(order, this.seller);
   }
-  async quantity(productId: string, eventId: string | null, quantity: number) {
+  async quantity(target: CartItem, quantity: number) {
     await this.action(async () => {
+      if (this.isRental(target)) { await this.cart.updateRental(target, Number(quantity)); return; }
       await this.cart.save(
         this.cart
           .items()
           .map((i) =>
-            i.productId === productId && i.eventId === eventId
+            sameCartItem(i, target)
               ? { ...i, quantity: Number(quantity) }
               : i,
           ),
       );
     });
   }
-  async remove(productId: string, eventId: string | null) {
-    await this.action(() =>
-      this.cart.save(
-        this.cart.items().filter((i) => i.productId !== productId || i.eventId !== eventId),
-      ),
-    );
+  async remove(target: CartItem) {
+    await this.action(() => this.cart.remove(target));
+  }
+  async checkoutRental(item: CartItem) {
+    await this.action(async () => {
+      if (!item.id) {
+        item = { ...item, id: crypto.randomUUID(), offerType: 'rent' };
+        const updated = item;
+        await this.cart.save(this.cart.items().map((current) => sameCartItem(current, updated) ? updated : current));
+      }
+      await this.router.navigate(['/rentals', item.productId, 'checkout'], { queryParams: {
+        startDate: item.startDate, endDate: item.endDate, quantity: item.quantity,
+        eventId: item.eventId, cartItemId: item.id,
+      } });
+    });
   }
   async checkout() {
     if (!this.accepted) return;
     await this.action(async () => {
       const token = this.cart.token();
+      const items = this.saleRows().map(({ product, ...item }) => item);
+      if (!items.length) throw new Error('Choose a rental checkout from your cart.');
       await this.api.checkout(
-        this.cart.items(),
+        items,
         this.address,
         token,
         this.subtotal() + this.delivery(),
       );
-      await this.cart.save([]);
+      await this.cart.save(this.cart.items().filter((item) => !items.some((purchased) => sameCartItem(item, purchased))));
       await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
     });
   }

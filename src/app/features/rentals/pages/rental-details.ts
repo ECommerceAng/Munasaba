@@ -2,8 +2,9 @@ import { AuthService } from '@core/auth/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
+import { CartService } from '../../shop/data-access/cart.service';
 
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { RentalAiContext, RentalAiService, RentalAvailabilityAiContext } from '../data-access/rental-ai.service';
@@ -42,6 +43,10 @@ export class RentalDetails {
   protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly rentalService = inject(RentalService);
+  private readonly cart = inject(CartService);
+  private readonly router = inject(Router);
+  protected readonly adding = signal(false);
+  protected readonly cartError = signal('');
   private readonly productService = inject(ProductService);
   protected readonly locale = inject(RentalLanguageService);
   private readonly rentalAi = inject(RentalAiService);
@@ -83,11 +88,11 @@ export class RentalDetails {
     { initialValue: this.loadingState },
   );
   protected readonly form = new FormGroup({
-    startDate: new FormControl(this.route.snapshot.queryParamMap.get('startDate') ?? '2026-12-18', {
+    startDate: new FormControl(this.route.snapshot.queryParamMap.get('startDate') ?? '', {
       nonNullable: true,
       validators: Validators.required,
     }),
-    endDate: new FormControl(this.route.snapshot.queryParamMap.get('endDate') ?? '2026-12-21', {
+    endDate: new FormControl(this.route.snapshot.queryParamMap.get('endDate') ?? '', {
       nonNullable: true,
       validators: Validators.required,
     }),
@@ -252,6 +257,20 @@ export class RentalDetails {
 
   protected reloadReservations(): void {
     this.retryReservations.next();
+  }
+
+  protected async addToCart(): Promise<void> {
+    const product = this.product();
+    const selection = this.selection();
+    if (!product || !this.quote()?.canRent || this.adding() || selection.quantity === null) return;
+    this.adding.set(true);
+    this.cartError.set('');
+    try {
+      await this.cart.addRental(product.id, selection.quantity, selection, this.route.snapshot.queryParamMap.get('eventId'));
+      await this.router.navigate(['/shop/cart']);
+    } catch (error) {
+      this.cartError.set(error instanceof Error ? error.message : 'Could not save your rental cart. Please try again.');
+    } finally { this.adding.set(false); }
   }
 
   protected openBuyAdvisorChat(): void {
