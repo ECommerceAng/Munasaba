@@ -122,6 +122,41 @@ describe('Equipment AI result context', () => {
     await fixture.whenStable();
     return { fixture, page };
   }
+  it('summarizes verified comparison availability and keeps the full explanation optional', async () => {
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'compare';
+    const { fixture, page: p } = await page();
+    const answer = analysis();
+    answer.sessionId = 'saved';
+    answer.summary = 'ID 1 has available stock.';
+    answer.warnings = ['ID 2 has zero available quantity.'];
+    answer.offers.unshift({ ...answer.offers[0], product: { ...product, id: '2', name: 'Out-of-stock table' }, sufficient: false, available: 0 });
+    p.result.set(answer);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect([...root.querySelectorAll('.comparison-stats strong')].map((e) => e.textContent)).toEqual(['2', '1', '1']);
+    expect(root.querySelector('.comparison-next h3')?.textContent).toBe('Chair');
+    expect(root.querySelector('.comparison-unavailable')?.textContent).toContain('Out-of-stock table');
+    const explanation = root.querySelector('details.comparison-explanation')!;
+    expect(explanation.hasAttribute('open')).toBe(false);
+    expect(explanation.textContent).toContain('Chair has available stock.');
+    expect(explanation.textContent).toContain('Out-of-stock table has zero available quantity.');
+    expect(explanation.textContent).not.toContain('ID 2');
+  });
+  it('does not highlight unavailable or over-budget offers as ready to choose', async () => {
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'compare';
+    const { fixture, page: p } = await page();
+    const answer = analysis();
+    answer.offers[0].withinBudget = false;
+    p.result.set(answer);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.comparison-next')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No offer meets all availability and budget checks.');
+    answer.offers[0] = { ...answer.offers[0], sufficient: false, withinBudget: true };
+    p.result.set({ ...answer });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.comparison-next')).toBeNull();
+    expect(p.comparisonOverview().available).toBe(0);
+  });
   it.each(['enhance', 'pricing', 'condition'])(
     'shows only relevant inputs for %s',
     async (mode) => {

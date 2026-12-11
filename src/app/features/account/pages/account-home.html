@@ -1,0 +1,29 @@
+<main class="page-shell account-home">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'My account' | translate }}</span>
+      <h1>{{ 'Hello' | translate }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    </div>
+    <a class="button" routerLink="/marketplace/products">{{ 'Browse products' | translate }}</a>
+  </header>
+
+  <nav class="hub-main" [attr.aria-label]="'My account' | translate">
+    @for (tile of main; track tile.path) {
+      <a class="hub-tile big" [routerLink]="tile.path">
+        <span class="hub-icon" aria-hidden="true">{{ tile.icon }}</span>
+        <strong>{{ tile.key | translate }}</strong>
+        <small>{{ tile.hint | translate }}</small>
+      </a>
+    }
+  </nav>
+
+  <h2 class="hub-title">{{ 'More' | translate }}</h2>
+  <nav class="hub-more" [attr.aria-label]="'More' | translate">
+    @for (tile of more; track tile.path) {
+      <a class="hub-tile" [routerLink]="tile.path">
+        <span class="hub-icon" aria-hidden="true">{{ tile.icon }}</span>
+        <span><strong>{{ tile.key | translate }}</strong><small>{{ tile.hint | translate }}</small></span>
+      </a>
+    }
+  </nav>
+</main>

@@ -11,8 +11,9 @@
 .product-ai {
   padding: 20px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--color-bg);
+  box-shadow: var(--shadow);
 }
 .ai-heading {
   display: flex;
@@ -43,8 +44,9 @@
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: white;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: var(--shadow);
 }
 .ai-card header {
   display: flex;
@@ -60,7 +62,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--color-secondary);
   color: var(--color-primary);
   font-size: 0.75rem;
@@ -70,14 +72,14 @@
   color: var(--color-muted);
   font-size: 0.82rem;
   line-height: 1.6;
-  min-height: 40px;
+  min-height: 44px;
 }
 .ai-card label {
   font-size: 0.8rem;
 }
 .ai-card select,
 .ai-card input {
-  min-height: 40px;
+  min-height: 44px;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -88,7 +90,7 @@
 .ai-card .button {
   padding: 10px 14px;
   font-size: 0.8rem;
-  min-height: 40px;
+  min-height: 44px;
 }
 .ai-hint {
   color: var(--color-primary);

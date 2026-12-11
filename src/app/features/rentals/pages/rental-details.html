@@ -19,13 +19,8 @@
           } @else if (reservations().status === 'error') {
             {{ 'Could not load reservations. Please try again.' | rentalTranslate }}
           } @else if (result) {
-            @if (result.canRent) {
-              {{ 'The requested quantity is available for the full period.' | rentalTranslate }}
-            } @else {
-              {{ 'The requested quantity is not available for the full period.' | rentalTranslate }}
-            }
-            {{ 'Peak quantity reserved on a day in this period: {quantity}.' | rentalTranslate:{quantity: result.peakBooked} }}
-            {{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result.available} }}
+            <span>{{ (result.canRent ? '✓ Available for your dates' : '✕ Not available for your dates') | rentalTranslate }}</span>
+            <small>{{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result.available} }}</small>
           } @else {
             {{ 'Choose a rental period of at least {days} day(s) and enter a positive whole-number quantity.' | rentalTranslate:{days: equipment.minimumDays} }}
           }
@@ -33,12 +28,6 @@
         @if (reservations().status === 'error') {
           <button type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
-        @if (result?.canRent) {
-          <button *ngIf="auth.canUseCustomerFeatures()" type="button" class="primary action" (click)="addToCart()" [disabled]="adding() || !rentalCalendar.selectionAvailable()">
-            {{ (adding() ? 'Saving…' : 'Add rental to cart') | rentalTranslate }}
-          </button>
-        }
-        <p *ngIf="cartError()" role="alert" class="unavailable">{{ cartError() | rentalTranslate }}</p>
         <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" (periodSelected)="useAlternativesPeriod($event)">
           <div availability-controls [formGroup]="form"><label>{{ 'Quantity' | rentalTranslate }}<input type="number" formControlName="quantity" min="1" step="1" required /></label></div>
         </app-rental-availability>
@@ -129,6 +118,12 @@
             <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ result.deposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
             <div class="total"><dt>{{ 'Total' | rentalTranslate }}</dt><dd>{{ result.total | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
           </dl>
+          @if (result.canRent && auth.canUseCustomerFeatures()) {
+            <button type="button" class="primary action block" (click)="addToCart()" [disabled]="adding() || !rentalCalendar.selectionAvailable()">
+              {{ (adding() ? 'Saving…' : 'Add rental to cart') | rentalTranslate }}
+            </button>
+          }
+          <p *ngIf="cartError()" role="alert" class="unavailable">{{ cartError() | rentalTranslate }}</p>
         } @else if (reservations().status === 'ready') {
           <p class="company">{{ 'The price appears after you select dates and quantity.' | rentalTranslate }}</p>
         } @else {
@@ -138,7 +133,6 @@
     </div>
     <section class="order-card ai-advisor" aria-labelledby="should-i-buy-title">
       <h2 id="should-i-buy-title">{{ 'Should I buy it?' | rentalTranslate }}</h2>
-      <p>{{ 'Get an AI recommendation comparing available purchase and rental offers for your selected dates and quantity.' | rentalTranslate }}</p>
       <p class="selection-summary">{{ '{quantity} item(s) · {days} day(s)' | rentalTranslate:{quantity: selection().quantity, days: result?.days} }}</p>
       @if (marketplaceProductsState() === 'error' || catalogState() === 'error' || reservations().status === 'error') {
         <p class="unavailable" role="alert">{{ 'Could not load purchase and rental offers.' | rentalTranslate }}</p>

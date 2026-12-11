@@ -21,7 +21,7 @@
       >{{ (tool.seller ? 'Manage products' : 'Browse products') | translate }}</a
     >
   </header>
-  <nav class="feature-nav" *ngIf="mode !== 'tracking'">
+  <nav class="feature-nav section-tabs" *ngIf="mode !== 'tracking'">
     <a *ngFor="let entry of tools" [routerLink]="path(entry.mode)" routerLinkActive="active">{{
       entry.title | translate
     }}</a>
@@ -275,7 +275,48 @@
         </div>
       </section>
       @if (result(); as answer) {
-        <section class="content-panel" aria-live="polite">
+        <section *ngIf="mode === 'compare'; else standardAnalysis" class="content-panel comparison-summary" aria-live="polite" aria-labelledby="comparison-summary-title">
+          <header class="comparison-summary-heading">
+            <span class="summary-icon" aria-hidden="true">✦</span>
+            <div>
+              <span class="eyebrow">{{ 'COMPARISON SUMMARY' | translate }}</span>
+              <h2 id="comparison-summary-title">{{ 'Your options at a glance' | translate }}</h2>
+              <p>{{ 'Check availability first, then review the price and details of each offer below.' | translate }}</p>
+            </div>
+          </header>
+          <div class="comparison-stats">
+            <div><strong>{{ comparisonOverview().total }}</strong><span>{{ 'Offers compared' | translate }}</span></div>
+            <div><strong>{{ comparisonOverview().available }}</strong><span>{{ 'Available for your request' | translate }}</span></div>
+            <div><strong>{{ comparisonOverview().unavailable.length }}</strong><span>{{ 'Cannot fulfil this request' | translate }}</span></div>
+          </div>
+          <p *ngIf="!comparisonOverview().hasPriorities" class="comparison-hint">
+            {{ 'You have not added priorities. Availability is shown first; add your needs above for a more personal comparison.' | translate }}
+          </p>
+          <div class="comparison-next" *ngIf="comparisonOverview().first as offer; else noReadyOffer">
+            <img [src]="productImage(offer.product)" [alt]="offer.product.name" loading="lazy" />
+            <div>
+              <span class="summary-label">{{ 'First available option to review' | translate }}</span>
+              <h3>{{ offer.product.name }}</h3>
+              <p>{{ 'Quantity' | translate }}: {{ offer.quantity }} · {{ 'Total payable' | translate }}: <strong>{{ offer.total | money }}</strong></p>
+              <small>{{ 'This is an option to review, not an automatic purchase.' | translate }}</small>
+            </div>
+            <a class="button button-light" [routerLink]="['/marketplace/products', offer.product.id]" [queryParams]="{quantity: offer.quantity, startDate: offer.period?.startDate, endDate: offer.period?.endDate, eventId: analysisInput()?.eventId}">{{ 'View details' | translate }} →</a>
+          </div>
+          <ng-template #noReadyOffer><p class="comparison-hint">{{ 'No offer meets all availability and budget checks. Review the notes below or adjust your request.' | translate }}</p></ng-template>
+          <div *ngIf="comparisonOverview().unavailable.length" class="comparison-unavailable">
+            <strong>{{ 'Before you choose' | translate }}</strong>
+            <p *ngFor="let offer of comparisonOverview().unavailable"><span aria-hidden="true">!</span><span><strong>{{ offer.product.name }}</strong> — {{ 'Not available for the requested quantity or dates.' | translate }}</span></p>
+          </div>
+          <p *ngIf="comparisonOverview().partial" class="comparison-hint">{{ 'Some AI explanations are missing. All selected offers are still shown with their verified price and availability.' | translate }}</p>
+          <details class="comparison-explanation">
+            <summary>{{ 'Read full analysis and notes' | translate }} <span *ngIf="answer.warnings.length">({{ answer.warnings.length }})</span></summary>
+            <p>{{ analysisText(answer.summary) }}</p>
+            <ul *ngIf="answer.warnings.length"><li *ngFor="let warning of answer.warnings">{{ analysisText(warning) | translate }}</li></ul>
+          </details>
+          <footer class="comparison-footer"><span aria-hidden="true">↻</span>{{ 'Catalog prices and availability can change. Checkout verifies them again.' | translate }}</footer>
+          <button *ngIf="!answer.sessionId" class="button button-light" (click)="saveHistory()" [disabled]="busy()">{{ 'Retry saving analysis' | translate }}</button>
+        </section>
+        <ng-template #standardAnalysis><section class="content-panel" aria-live="polite">
           <h2>{{ 'Analysis' | translate }}</h2>
           <p>{{ answer.summary }}</p>
           <ul>
@@ -295,7 +336,7 @@
           >
             {{ 'Retry saving analysis' | translate }}
           </button>
-        </section>
+        </section></ng-template>
         <section *ngIf="answer.needs.length" class="content-panel suggested-equipment">
           <h2>{{ 'Suggested equipment list' | translate }}</h2>
           <p class="muted">

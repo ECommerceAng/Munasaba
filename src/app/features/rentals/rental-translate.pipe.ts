@@ -292,6 +292,11 @@ const arabicText: Record<string, string> = {
   'Draw the customer signature before signing.': 'ارسمي توقيع العميل قبل التوقيع.',
   'Accept the displayed version of the rental terms before signing.': 'وافقي على نسخة شروط التأجير المعروضة قبل التوقيع.',
   'The equipment company is not approved.': 'شركة المعدات غير معتمدة.',
+  '✓ Available for your dates': '✓ متاح في تواريخك',
+  '✕ Not available for your dates': '✕ غير متاح في تواريخك',
+  'Continue shopping': 'متابعة التسوق',
+  'Dates': 'التواريخ',
+  'Browse rentals': 'تصفح معدات الإيجار',
 };
 
 @Pipe({ name: 'rentalTranslate', standalone: true, pure: false })

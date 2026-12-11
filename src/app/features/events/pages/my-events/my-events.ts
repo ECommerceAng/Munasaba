@@ -68,6 +68,12 @@ export class MyEvents {
     }
   }
 
+  protected statusTone(status: string): string {
+    if (['confirmed', 'completed'].includes(status)) return 'success';
+    if (status === 'cancelled') return 'danger';
+    if (status === 'planning') return 'info';
+    return 'warning';
+  }
   protected role(e: EventItem) {
     return eventAccess(e, this.auth.profile()?.id || '') ?? 'invited';
   }

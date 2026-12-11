@@ -1,16 +1,8 @@
 <main class="page-shell advanced-search">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">{{ 'PAGE 10' | translate }}</span>
-      <h1>{{ 'Advanced search' | translate }}</h1>
-      <p>{{ 'Find products, services, and companies with detailed filters.' | translate }}</p>
-    </div>
-    <a
-      *ngIf="auth.canUseCustomerFeatures()"
-      class="button button-light"
-      routerLink="/ai/visual-search"
-      >{{ 'Search by photo' | translate }}</a
-    >
+  <app-marketplace-tabs>
+    <a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/visual-search">{{ 'Search by photo' | translate }}</a>
+  </app-marketplace-tabs>
+  <header class="page-heading"><div><span class="eyebrow">{{ 'Marketplace' | translate }}</span><h1>{{ 'Advanced search' | translate }}</h1><p>{{ 'Find products, services, and companies with detailed filters.' | translate }}</p></div>
   </header>
 
   <div class="search-tabs" role="tablist" [attr.aria-label]="'Search results' | translate">

@@ -1,72 +1,128 @@
-<section class="auth-page">
-  <div class="card">
-    <h1>Create account</h1>
+<section class="auth register">
+  <div class="panel">
+    <!-- Progress: one bar per screen -->
+    <div class="progress" aria-hidden="true">
+      @for (s of steps; track s; let i = $index) {
+        <i [class.done]="i <= index()"></i>
+      }
+    </div>
+    <p class="step-count"><span class="no">No. {{ (index() + 1).toString().padStart(2, '0') }}</span> {{ 'of' | translate }} {{ steps.length.toString().padStart(2, '0') }} · {{ 'Create account' | translate }}</p>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="form-field">
-        <span>Account type</span>
-        <div class="account-types">
-          @for (r of roles; track r.value) {
-            <label [class.selected]="form.controls.role.value === r.value">
-              <input type="radio" formControlName="role" [value]="r.value" />
-              {{ r.label }}
-            </label>
-          }
-        </div>
-      </div>
+    <form [formGroup]="form" (ngSubmit)="onEnter()" novalidate>
+      @switch (step()) {
+        @case ('role') {
+          <div class="step">
+            <h1><span>{{ 'Who are' | translate }}</span> <b>{{ 'you?' | translate }}</b></h1>
+            <p class="lead">{{ 'Pick your account type. You can register with Google after choosing.' | translate }}</p>
+            <div class="account-types">
+              @for (r of roles; track r.value) {
+                <label [class.selected]="form.controls.role.value === r.value">
+                  <input type="radio" formControlName="role" [value]="r.value" />
+                  <span class="ico">{{ r.icon }}</span>
+                  <span class="txt">
+                    <strong>{{ r.label | translate }}</strong>
+                    <small>{{ r.desc | translate }}</small>
+                  </span>
+                </label>
+              }
+            </div>
+            @if (form.controls.role.value !== 'customer') {
+              <p class="hint">{{ 'Supplier accounts are reviewed by the admin before you can use the dashboard.' | translate }}</p>
+            }
+          </div>
+        }
 
-      @if (form.controls.role.value !== 'customer') {
-        <p class="hint">Supplier accounts are reviewed by the admin before you can use the dashboard.</p>
+        @case ('fullName') {
+          <div class="step">
+            <h1><span>{{ 'What’s your' | translate }}</span> <b>{{ 'name?' | translate }}</b></h1>
+            <p class="lead">{{ 'Your full name, as you’d like suppliers to see it.' | translate }}</p>
+            <div class="form-field big">
+              <label for="fullName">{{ 'Full name' | translate }}</label>
+              <input id="fullName" type="text" formControlName="fullName" autocomplete="name" />
+              @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+                <span class="error-text">{{ 'Full name is required.' | translate }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('phone') {
+          <div class="step">
+            <h1><span>{{ 'Your mobile' | translate }}</span> <b>{{ 'number' | translate }}</b></h1>
+            <p class="lead">{{ 'So suppliers can reach you about your bookings.' | translate }}</p>
+            <div class="form-field big">
+              <label for="phone">{{ 'Phone' | translate }}</label>
+              <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" />
+              @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                <span class="error-text">{{ 'Enter a valid Jordanian mobile number (e.g. 0791234567).' | translate }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('email') {
+          <div class="step">
+            <h1><span>{{ 'Your' | translate }}</span> <b>{{ 'email' | translate }}</b></h1>
+            <p class="lead">{{ 'We’ll send a confirmation link to this email.' | translate }}</p>
+            <div class="form-field big">
+              <label for="email">{{ 'Email' | translate }}</label>
+              <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="name&#64;gmail.com" />
+              @if (form.controls.email.touched && form.controls.email.hasError('disposableEmail')) {
+                <span class="error-text">{{ 'Temporary email addresses aren’t allowed. Use your real email.' | translate }}</span>
+              } @else if (form.controls.email.touched && form.controls.email.invalid) {
+                <span class="error-text">Enter a valid email (e.g. name&#64;gmail.com).</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('password') {
+          <div class="step">
+            <h1><span>{{ 'Create a' | translate }}</span> <b>{{ 'password' | translate }}</b></h1>
+            <p class="lead">{{ 'Make it strong, the checklist turns green as you type.' | translate }}</p>
+            <div class="form-field big">
+              <label for="password">{{ 'Password' | translate }}</label>
+              <input id="password" type="password" formControlName="password" autocomplete="new-password" />
+              <app-password-strength [value]="form.controls.password.value" />
+              @if (form.controls.password.touched && form.controls.password.invalid) {
+                <span class="error-text">{{ 'Password must meet all the rules above.' | translate }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('confirmPassword') {
+          <div class="step">
+            <h1><span>{{ 'Type it' | translate }}</span> <b>{{ 'again' | translate }}</b></h1>
+            <p class="lead">{{ 'Just to make sure there are no typos.' | translate }}</p>
+            <div class="form-field big">
+              <label for="confirmPassword">{{ 'Confirm password' | translate }}</label>
+              <input id="confirmPassword" type="password" formControlName="confirmPassword" autocomplete="new-password" />
+              @if (form.controls.confirmPassword.touched && (form.controls.confirmPassword.invalid || form.hasError('mismatch'))) {
+                <span class="error-text">{{ 'Passwords don’t match.' | translate }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('captcha') {
+          <div class="step">
+            <h1><span>{{ 'Last' | translate }}</span> <b>{{ 'step!' | translate }}</b></h1>
+            <p class="lead">{{ 'Check your details and confirm you’re not a robot.' | translate }}</p>
+            <div class="summary">
+              {{ 'Name' | translate }}: <b>{{ form.controls.fullName.value }}</b><br />
+              {{ 'Phone' | translate }}: <b>{{ form.controls.phone.value }}</b><br />
+              {{ 'Email' | translate }}: <b>{{ form.controls.email.value }}</b>
+            </div>
+          </div>
+        }
       }
 
-      <div class="form-field">
-        <label for="fullName">Full name</label>
-        <input id="fullName" type="text" formControlName="fullName" autocomplete="name" />
-        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-          <span class="error-text">Full name is required.</span>
-        }
-      </div>
-
-      <div class="form-field">
-        <label for="phone">Phone</label>
-        <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" />
-        @if (form.controls.phone.touched && form.controls.phone.invalid) {
-          <span class="error-text">Enter a valid Jordanian mobile number (e.g. 0791234567).</span>
-        }
-      </div>
-
-      <div class="form-field">
-        <label for="email">Email</label>
-        <input id="email" type="email" formControlName="email" autocomplete="email" />
-        @if (form.controls.email.touched && form.controls.email.hasError('disposableEmail')) {
-          <span class="error-text">Temporary email addresses aren't allowed. Use your real email.</span>
-        } @else if (form.controls.email.touched && form.controls.email.invalid) {
-          <span class="error-text">Enter a valid email (e.g. name&#64;gmail.com).</span>
-        }
-        <span class="hint">We'll send a confirmation link to this email.</span>
-      </div>
-
-      <div class="form-field">
-        <label for="password">Password</label>
-        <input id="password" type="password" formControlName="password" autocomplete="new-password" />
-        <app-password-strength [value]="form.controls.password.value" />
-        @if (form.controls.password.touched && form.controls.password.invalid) {
-          <span class="error-text">Password must meet all the rules above.</span>
-        }
-      </div>
-
-      <div class="form-field">
-        <label for="confirmPassword">Confirm password</label>
-        <input id="confirmPassword" type="password" formControlName="confirmPassword" autocomplete="new-password" />
-        @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
-          <span class="error-text">Passwords don't match.</span>
-        }
-      </div>
-
-      <div class="form-field">
+      <!-- reCAPTCHA stays loaded the whole time, it only shows on the last screen -->
+      <div class="form-field" [hidden]="!isLast()">
         <app-recaptcha #captcha (solved)="captchaToken.set($event)" />
         @if (submitted() && !captchaToken()) {
-          <span class="error-text">Please confirm you're not a robot.</span>
+          <span class="error-text">{{ 'Please confirm you’re not a robot.' | translate }}</span>
         }
       </div>
 
@@ -74,14 +130,59 @@
         <p class="error-text">{{ error() }}</p>
       }
 
-      <button class="btn" type="submit" [disabled]="loading()">
-        {{ loading() ? 'Creating account…' : 'Register' }}
-      </button>
+      <div class="nav-buttons">
+        @if (index() > 0) {
+          <button class="btn btn-ghost" type="button" (click)="back()">← {{ 'Back' | translate }}</button>
+        }
+        <button class="btn" type="submit" [disabled]="loading()">
+          @if (isLast()) {
+            {{ (loading() ? 'Creating account…' : 'Create account') | translate }}
+          } @else {
+            {{ 'Next' | translate }} →
+          }
+        </button>
+      </div>
     </form>
 
-    <div class="links">
-      <span>Already have an account?</span>
-      <a routerLink="/account/login">Login</a>
+    @if (step() === 'role') {
+      <div class="divider"><span>{{ 'or' | translate }}</span></div>
+      <button class="btn btn-google" type="button" (click)="registerWithGoogle()" [disabled]="loading()">
+      <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+      </svg>
+        {{ 'Sign up with Google' | translate }}
+      </button>
+    }
+
+    <div class="links center">
+      <span>{{ 'Already have an account?' | translate }}</span>
+      <a routerLink="/account/login">{{ 'Login' | translate }}</a>
     </div>
   </div>
+
+  <aside class="invite-side" aria-hidden="true">
+    <!-- cherry ribbons crossing the gingham -->
+    <span class="ribbon v"></span>
+    <span class="ribbon h"></span>
+
+    <div class="invite">
+      <svg class="bow" viewBox="0 0 120 70">
+        <path d="M60 35 C40 10 12 6 10 22 C8 38 36 42 60 35Z" />
+        <path d="M60 35 C80 10 108 6 110 22 C112 38 84 42 60 35Z" />
+        <path class="tail" d="M56 38 L44 66 L52 62 L57 68 L61 40Z" />
+        <path class="tail" d="M64 38 L76 66 L68 62 L63 68 L59 40Z" />
+        <circle cx="60" cy="35" r="7" />
+      </svg>
+
+      <div class="invite-inner">
+        <span class="kicker">{{ 'You’re invited' | translate }}</span>
+        <p class="script">{{ 'Let’s celebrate together' | translate }}</p>
+        <span class="rule"><i>✦</i></span>
+        <span class="step-note">{{ art().small | translate }} {{ art().big | translate }}</span>
+      </div>
+    </div>
+  </aside>
 </section>

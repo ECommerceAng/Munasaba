@@ -13,6 +13,43 @@ fieldset {
 .wide {
   grid-column: 1/-1;
 }
+.comparison-summary { overflow-wrap: anywhere; }
+.comparison-summary-heading { display: flex; align-items: flex-start; gap: 16px; }
+.summary-icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 16px; background: var(--color-secondary); color: var(--color-primary); font-size: 24px; }
+.comparison-summary-heading h2 { margin: 8px 0; }
+.comparison-summary-heading p { margin: 0; color: var(--color-muted); font-size: .9rem; }
+.comparison-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 24px; }
+.comparison-stats > div { display: grid; gap: 6px; padding: 16px 20px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+.comparison-stats strong { font-size: 1.7rem; line-height: 1.2; color: var(--color-wine); }
+.comparison-stats span { color: var(--color-muted); font-size: .82rem; }
+.comparison-hint { font-size: .85rem; color: var(--color-muted); line-height: 1.7; }
+.comparison-next { display: flex; align-items: center; gap: 18px; padding: 18px; margin-block: 18px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-accent); }
+.comparison-next img { width: 88px; height: 88px; object-fit: contain; flex-shrink: 0; border-radius: var(--radius-sm); background: white; }
+.comparison-next > div { flex: 1; min-width: 0; }
+.summary-label { color: var(--color-primary); font-weight: 600; font-size: .78rem; }
+.comparison-next h3 { margin: 5px 0; font-size: 1.15rem; }
+.comparison-next p { margin: 0 0 5px; font-size: .88rem; }
+.comparison-next small { color: var(--color-muted); font-size: .78rem; }
+.comparison-next .button { flex-shrink: 0; }
+.comparison-unavailable { margin-block: 20px; font-size: .88rem; }
+.comparison-unavailable > strong { display: block; margin-bottom: 10px; }
+.comparison-unavailable p { display: flex; align-items: baseline; gap: 10px; margin: 8px 0; }
+.comparison-unavailable p > span:first-child { display: inline-grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--color-secondary); color: var(--color-wine); font-weight: 700; }
+.comparison-explanation { padding-block: 16px; border-block: 1px solid var(--color-border); font-size: .88rem; line-height: 1.8; }
+.comparison-explanation summary { cursor: pointer; font-weight: 600; color: var(--color-wine); }
+.comparison-explanation li { margin-block: 8px; }
+.comparison-footer { display: flex; gap: 8px; margin-top: 16px; color: var(--color-muted); font-size: .78rem; }
+.comparison-footer + .button { margin-top: 12px; }
+@media (max-width: 650px) {
+  .comparison-summary-heading { gap: 10px; }
+  .summary-icon { width: 36px; height: 36px; border-radius: 12px; font-size: 20px; }
+  .comparison-stats { gap: 8px; }
+  .comparison-stats > div { padding: 12px 10px; }
+  .comparison-stats span { font-size: .75rem; }
+  .comparison-next { flex-wrap: wrap; gap: 12px; padding: 14px; }
+  .comparison-next img { width: 64px; height: 64px; }
+  .comparison-next .button { width: 100%; }
+}
 .equipment-need {
   padding-block: 22px;
   border-bottom: 1px solid var(--color-border);
@@ -45,7 +82,7 @@ fieldset {
   gap: 16px;
   padding: 20px;
   border: 1px dashed var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
 }
 .unmatched-need svg {
@@ -260,7 +297,7 @@ code {
   object-fit: contain;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 .asset-heading h2 {
   margin: 6px 0;
@@ -278,7 +315,7 @@ code {
   flex: 1 1 100px;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
 }
 .stock-summary span {
@@ -322,7 +359,7 @@ code {
   gap: 7px;
   text-align: center;
   padding: 12px 6px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--color-secondary);
   color: var(--color-primary);
 }
@@ -339,7 +376,7 @@ code {
 }
 .asset-rental-card {
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 18px;
   margin-top: 14px;
 }

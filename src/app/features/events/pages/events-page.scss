@@ -75,12 +75,14 @@
   height: 8px;
   margin-top: 0.75rem;
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--color-secondary);
   overflow: hidden;
 
   div {
     height: 100%;
+    border-radius: inherit;
     background: var(--color-primary);
+    transition: width 0.4s ease;
   }
 }
 
@@ -252,3 +254,51 @@ table {
   gap: 4px;
   margin-block: 12px;
 }
+
+/* ---------- Phase 4: customer event pages ---------- */
+.small { font-size: 0.85rem; }
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--color-muted); font-weight: 600; }
+.back-link::before { content: '‹ '; }
+.text-danger { padding: 0; border: 0; background: none; color: var(--color-danger); font: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-block: 18px; }
+.kpi { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-bg); }
+.kpi span { color: var(--color-muted); font-size: 0.8rem; font-weight: 600; }
+.kpi strong { font-family: var(--font-display, inherit); font-size: 1.7rem; font-weight: 500; color: var(--color-wine, var(--color-text)); line-height: 1.1; }
+.kpi strong small { font-family: var(--font-family); font-size: 0.8rem; color: var(--color-muted); }
+.kpi .progress { margin-top: 6px; height: 6px; }
+
+.filter-chips { margin-bottom: 18px; }
+
+.event-grid { gap: 18px; }
+.event-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 22px; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.event-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover, var(--shadow)); }
+.event-card h2 { font-size: 1.4rem; }
+.event-card .actions { margin-top: auto; padding-top: 12px; align-items: center; }
+.progress-label { display: flex; justify-content: space-between; margin-top: 8px; color: var(--color-muted); }
+.progress-label b { color: var(--color-wine, var(--color-text)); }
+.event-card .progress { margin-top: 4px; }
+
+/* Event details hero */
+.event-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; min-height: 220px; padding: 28px; border-radius: 26px; background: var(--color-secondary) center / cover no-repeat; }
+.event-hero.has-image { min-height: 300px; }
+.event-hero.has-image::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(90, 11, 34, 0.82), rgba(90, 11, 34, 0.1)); }
+.event-hero-body { position: relative; display: grid; gap: 10px; justify-items: start; }
+.event-hero h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.2rem); }
+.hero-meta { margin: 0; color: var(--color-muted); }
+.event-hero.has-image h1, .event-hero.has-image .hero-meta { color: #fff; }
+.event-hero .actions { margin-top: 6px; }
+
+.ai-menu { position: relative; }
+.ai-menu summary { list-style: none; }
+.ai-menu summary::-webkit-details-marker { display: none; }
+.ai-menu-list { position: absolute; z-index: 5; inset-inline-start: 0; top: calc(100% + 6px); display: grid; min-width: 220px; padding: 8px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); box-shadow: var(--shadow-hover, var(--shadow)); }
+.ai-menu-list a { padding: 9px 12px; border-radius: 10px; color: var(--color-text); font-size: 0.9rem; }
+.ai-menu-list a:hover { background: var(--color-accent, var(--color-secondary)); color: var(--color-primary); }
+
+.event-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding: 6px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-bg); }
+.event-tabs button { flex: 0 0 auto; padding: 9px 18px; border: 0; border-radius: 999px; background: none; color: var(--color-muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.event-tabs button:hover { color: var(--color-primary); }
+.event-tabs button.active { background: var(--color-wine, var(--color-primary)); color: #fff; }
+
+.card.section { padding: 22px 24px; border-radius: 22px; }

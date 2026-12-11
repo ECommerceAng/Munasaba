@@ -1,63 +1,117 @@
 <main class="page-shell">
+  <app-marketplace-tabs>
+    <a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/equipment">{{ 'Equipment recommendations' | translate }}</a>
+    <a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/visual-search">{{ 'Search by photo' | translate }}</a>
+  </app-marketplace-tabs>
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'MARKETPLACE · PAGE 06' | translate }}</span>
+      <span class="eyebrow">{{ 'Marketplace' | translate }}</span>
       <h1>{{ 'Event products and equipment' | translate }}</h1>
       <p>{{ 'Browse products for sale or rent from event suppliers.' | translate }}</p>
     </div>
-    <a class="button button-light" routerLink="/marketplace/search">{{ 'Advanced search' | translate }}</a>
   </header>
 
-  <div class="actions" style="margin-bottom:20px"><a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/equipment">{{ 'Equipment recommendations' | translate }}</a><a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/ai/visual-search">{{ 'Search by photo' | translate }}</a></div>
-
-
-  <section class="filter-panel" [attr.aria-label]="'Filter products' | translate">
-    <label>{{ 'Search products' | translate }}<input [(ngModel)]="search" [placeholder]="'Name or description' | translate"></label>
-    <label>{{ 'Sort by' | translate }}<select [(ngModel)]="sort"><option value="newest">{{ 'Newest first' | translate }}</option><option value="price">{{ 'Price: low to high' | translate }}</option><option value="rating">{{ 'Rating: high to low' | translate }}</option></select></label>
-    <label>{{ 'Company' | translate }}<select [(ngModel)]="companyId"><option value="">{{ 'All companies' | translate }}</option><option *ngFor="let company of companies()" [value]="company.id">{{ company.name }}</option></select></label>
-    <label>{{ 'Category' | translate }}
-      <select [(ngModel)]="category">
-        <option value="">{{ 'All categories' | translate }}</option>
-        <option *ngFor="let item of categoryRows()" [value]="item.id">{{ item.name }}</option>
+  <div class="listing-toolbar">
+    <label class="search-input">
+      <span class="sr-only">{{ 'Search products' | translate }}</span>
+      <input type="search" [(ngModel)]="search" [placeholder]="'Search by name, company or category' | translate" [attr.aria-label]="'Search products' | translate">
+    </label>
+    <div class="filter-chips" role="group" [attr.aria-label]="'Offer type' | translate">
+      <button type="button" class="filter-chip" [attr.aria-pressed]="offerType === ''" (click)="offerType = ''">{{ 'All offers' | translate }}</button>
+      <button type="button" class="filter-chip" [attr.aria-pressed]="offerType === 'sale'" (click)="offerType = 'sale'">{{ 'For sale' | translate }}</button>
+      <button type="button" class="filter-chip" [attr.aria-pressed]="offerType === 'rent'" (click)="offerType = 'rent'">{{ 'For rent' | translate }}</button>
+    </div>
+    <label class="sort-select">
+      <span class="sr-only">{{ 'Sort by' | translate }}</span>
+      <select [(ngModel)]="sort" [attr.aria-label]="'Sort by' | translate">
+        <option value="newest">{{ 'Newest first' | translate }}</option>
+        <option value="price">{{ 'Price: low to high' | translate }}</option>
+        <option value="rating">{{ 'Rating: high to low' | translate }}</option>
       </select>
     </label>
-    <label>{{ 'Offer type' | translate }}
-      <select [(ngModel)]="offerType">
-        <option value="">{{ 'All offers' | translate }}</option>
-        <option value="sale">{{ 'For sale' | translate }}</option>
-        <option value="rent">{{ 'For rent' | translate }}</option>
-      </select>
-    </label>
-    <label>{{ 'Location' | translate }}<input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate"></label>
-    <label>{{ 'Maximum price' | translate }}<input type="number" min="0" [(ngModel)]="maxPrice" [placeholder]="'JOD' | translate"></label>
-    <label>{{ 'Minimum rating' | translate }}
-      <select [(ngModel)]="minRating">
-        <option [ngValue]="null">{{ 'Any rating' | translate }}</option>
-        <option [ngValue]="3">{{ '3 stars' | translate }}</option>
-        <option [ngValue]="4">{{ '4 stars' | translate }}</option>
-        <option [ngValue]="4.5">{{ '4.5 stars' | translate }}</option>
-      </select>
-    </label>
-    <label>{{ 'Available on' | translate }}<input type="date" [(ngModel)]="availableOn"></label>
-    <button class="button button-light" type="button" (click)="resetFilters()">{{ 'Clear filters' | translate }}</button>
-  </section>
+    <button type="button" class="button button-light filter-toggle" (click)="filtersOpen = !filtersOpen" [attr.aria-expanded]="filtersOpen">
+      {{ 'Filters' | translate }}<span *ngIf="activeFilterCount"> ({{ activeFilterCount }})</span>
+    </button>
+  </div>
 
-  <p class="notice" *ngIf="loading()">{{ 'Loading products…' | translate }}</p>
-  <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
+  <div class="listing-layout">
+    <aside class="filter-panel" [class.open]="filtersOpen" [attr.aria-label]="'Filter products' | translate">
+      <h2>{{ 'Filters' | translate }}</h2>
+      <label>{{ 'Category' | translate }}
+        <select [(ngModel)]="category">
+          <option value="">{{ 'All categories' | translate }}</option>
+          <option *ngFor="let item of categoryRows()" [value]="item.id">{{ item.name }}</option>
+        </select>
+      </label>
+      <label>{{ 'Company' | translate }}
+        <select [(ngModel)]="companyId">
+          <option value="">{{ 'All companies' | translate }}</option>
+          <option *ngFor="let company of companies()" [value]="company.id">{{ company.name }}</option>
+        </select>
+      </label>
+      <label>{{ 'Location' | translate }}<input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate"></label>
+      <label>{{ 'Maximum price' | translate }}<input type="number" min="0" [(ngModel)]="maxPrice" [placeholder]="'JOD' | translate"></label>
+      <label>{{ 'Minimum rating' | translate }}
+        <select [(ngModel)]="minRating">
+          <option [ngValue]="null">{{ 'Any rating' | translate }}</option>
+          <option [ngValue]="3">{{ '3 stars' | translate }}</option>
+          <option [ngValue]="4">{{ '4 stars' | translate }}</option>
+          <option [ngValue]="4.5">{{ '4.5 stars' | translate }}</option>
+        </select>
+      </label>
+      <label>{{ 'Available on' | translate }}<input type="date" [(ngModel)]="availableOn"></label>
+      <button class="button button-light" type="button" (click)="resetFilters()" [disabled]="!activeFilterCount">{{ 'Clear filters' | translate }}</button>
+      <a class="advanced-link" routerLink="/marketplace/search">{{ 'Advanced search' | translate }}</a>
+    </aside>
 
-  <section class="product-grid" *ngIf="!loading() && !error()">
-    <article class="product-card" *ngFor="let product of filteredProducts">
-      <img [src]="getImage(product)" [alt]="product.name">
-      <div class="product-body">
-        <span class="tag">{{ product.offerType === 'rent' ? ('For rent' | translate) : ('For sale' | translate) }}</span>
-        <h2>{{ product.name }}</h2>
-        <p class="muted">{{ product.company || product.companyId || ('Eventora supplier' | translate) }} · {{ product.location }}</p>
-        <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | currency:'JOD':'code' }}</p>
-        <p class="price" *ngIf="product.offerType === 'rent'">{{ 'Daily' | translate }} {{ product.dailyRentalPrice | currency:'JOD':'code' }} <span class="muted">{{ '· Weekly' | translate }} {{ product.weeklyRentalPrice | currency:'JOD':'code' }}</span></p>
-        <p>★ {{ getRating(product) ?? ('Not rated' | translate) }} <span class="muted">{{ product.stockVerified === false ? ('Stock temporarily unavailable' | translate) : ('· Available:' | translate) }} {{ product.stockVerified === false ? '' : (product.quantity ?? product.totalQuantity) }}</span></p>
-        <a class="button" [routerLink]="['/marketplace/products', product.id]">{{ 'View details' | translate }}</a>
+    <section>
+      <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
+
+      <div class="product-grid" *ngIf="loading()" aria-busy="true" [attr.aria-label]="'Loading products…' | translate">
+        <div class="skeleton-card" *ngFor="let i of skeletons">
+          <span class="skeleton media"></span>
+          <span class="skeleton line"></span>
+          <span class="skeleton line short"></span>
+        </div>
       </div>
-    </article>
-    <p class="empty-state" *ngIf="filteredProducts.length === 0">{{ 'No products match the selected filters.' | translate }}</p>
-  </section>
+
+      <ng-container *ngIf="!loading() && !error()">
+        <p class="result-count" aria-live="polite">{{ (filteredProducts.length + ' products found') | translate }}</p>
+        <div class="product-grid">
+          <article class="product-card" *ngFor="let product of filteredProducts; trackBy: trackById">
+            <div class="media">
+              <a [routerLink]="['/marketplace/products', product.id]" tabindex="-1" aria-hidden="true"><img [src]="getImage(product)" [alt]="product.name" loading="lazy"></a>
+              <span class="tag">{{ product.offerType === 'rent' ? ('For rent' | translate) : ('For sale' | translate) }}</span>
+              <button *ngIf="auth.canUseCustomerFeatures()" type="button" class="heart-button" [class.saved]="isSaved(product)" [disabled]="savingId() === product.id" (click)="toggleWishlist(product)" [attr.aria-pressed]="isSaved(product)" [attr.aria-label]="(isSaved(product) ? 'Remove from wishlist' : 'Add to wishlist') | translate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.5 4.8a5.5 5.5 0 0 0-8.5 1 5.5 5.5 0 0 0-8.5 7L12 21l8.5-8.2a5.5 5.5 0 0 0 0-8Z" /></svg>
+              </button>
+            </div>
+            <div class="product-body">
+              <h2><a [routerLink]="['/marketplace/products', product.id]">{{ product.name }}</a></h2>
+              <p class="card-meta">
+                <span>{{ product.company || ('Eventora supplier' | translate) }}</span>
+                <span *ngIf="product.location">· {{ product.location }}</span>
+              </p>
+              <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | currency:'JOD':'code' }}</p>
+              <p class="price" *ngIf="product.offerType === 'rent'">{{ product.dailyRentalPrice | currency:'JOD':'code' }} <small class="muted">/ {{ 'Daily' | translate }}</small></p>
+              <p class="card-meta">
+                <span class="rating">★ {{ getRating(product) ?? ('Not rated' | translate) }}</span>
+                <span *ngIf="product.stockVerified === false">{{ 'Stock temporarily unavailable' | translate }}</span>
+                <span *ngIf="product.stockVerified !== false">{{ '· Available:' | translate }} {{ product.quantity ?? product.totalQuantity }}</span>
+              </p>
+              <div class="card-actions">
+                <a class="button" [routerLink]="['/marketplace/products', product.id]">{{ 'View details' | translate }}</a>
+              </div>
+            </div>
+          </article>
+          <div class="empty-state" *ngIf="filteredProducts.length === 0">
+            <strong>{{ 'No products match the selected filters.' | translate }}</strong>
+            <span>{{ 'Try another word or clear some filters.' | translate }}</span>
+            <button type="button" class="button button-light" (click)="resetFilters()">{{ 'Clear filters' | translate }}</button>
+          </div>
+        </div>
+        <p class="notice" *ngIf="wishlistMessage()" role="status">{{ wishlistMessage() | translate }}</p>
+      </ng-container>
+    </section>
+  </div>
 </main>

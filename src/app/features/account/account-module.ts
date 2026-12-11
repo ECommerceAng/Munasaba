@@ -14,9 +14,10 @@ import { PasswordStrength } from './components/password-strength/password-streng
 import { FaceScanner } from './components/face-scanner/face-scanner';
 import { Biometrics } from './pages/biometrics/biometrics';
 import { Addresses } from './pages/addresses/addresses';
+import { AccountHome } from './pages/account-home';
 
 @NgModule({
-  declarations: [AccountActivityPage, MyReviewsComponent, Login, Register, ForgotPassword, AccountStatus, Profile, Addresses, VerifyEmail, Recaptcha, PasswordStrength, FaceScanner, Biometrics],
+  declarations: [AccountHome, AccountActivityPage, MyReviewsComponent, Login, Register, ForgotPassword, AccountStatus, Profile, Addresses, VerifyEmail, Recaptcha, PasswordStrength, FaceScanner, Biometrics],
   imports: [SharedModule, AccountRoutingModule],
 })
 export class AccountModule {}

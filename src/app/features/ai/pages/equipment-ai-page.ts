@@ -95,6 +95,23 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     }));
   });
   readonly analysisInput = signal<EquipmentAiInput | null>(null);
+  readonly comparisonOverview = computed(() => {
+    const answer = this.result();
+    const offers = answer?.offers || [];
+    return {
+      total: offers.length,
+      available: offers.filter((offer) => offer.sufficient).length,
+      unavailable: offers.filter((offer) => !offer.sufficient),
+      first: offers.find((offer) => offer.sufficient && offer.withinBudget !== false),
+      hasPriorities: Boolean(this.analysisInput()?.request.trim()),
+      partial: Boolean(answer?.warnings.some((note) => note.includes('The AI response was incomplete.'))),
+    };
+  });
+  analysisText(text: string): string {
+    return text.replace(/\bID\s*[:#]?\s*([\w-]+)/gi, (label, id: string) =>
+      this.result()?.offers.find((offer) => offer.product.id === id)?.product.name || label,
+    );
+  }
   private actorId = '';
   private alive = true;
   private photoVersion = 0;

@@ -9,12 +9,12 @@ import { AuthService } from '@core/auth/auth.service';
 import { OrdersApiService } from '@core/api/orders-api.service';
 import { CartItem, SalesOrder, OrderStatus, nextOrderStatuses, sameCartItem } from '@core/models/order.model';
 import { ProductService } from '../../marketplace/data-access/product.service';
-import { Product } from '../../marketplace/data-access/marketplace.models';
+import { getProductImage, Product } from '../../marketplace/data-access/marketplace.models';
 import { CartService } from '../data-access/cart.service';
 import { RentalService } from '../../rentals/data-access/rental.service';
 import { calculateRentalQuote, RentalProduct, StockReservation } from '../../rentals/data-access/rental-quote';
 
-@Component({ selector: 'app-shop-page', standalone: false, templateUrl: './shop-page.html' })
+@Component({ selector: 'app-shop-page', standalone: false, templateUrl: './shop-page.html', styleUrls: ['./shop-page.scss'] })
 export class ShopPage implements OnInit {
   @ViewChild(SandboxPaymentDialog) paymentDialog!: SandboxPaymentDialog;
   readonly auth = inject(AuthService);
@@ -154,6 +154,25 @@ export class ShopPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+  readonly steps = ['Cart', 'Delivery', 'Payment', 'Done'];
+  /** Checkout progress shown above the customer cart flow; 0 hides the stepper. */
+  step(): number {
+    if (this.seller) return 0;
+    return ({ cart: 1, checkout: 2, payment: 3, confirmation: 4 } as Record<string, number>)[this.view] || 0;
+  }
+  image(product?: Product): string {
+    return product ? getProductImage(product) : 'https://placehold.co/160x160?text=Munasaba';
+  }
+  checkoutReady(): boolean {
+    const a = this.address;
+    return this.accepted && [a.contactName, a.phone, a.city, a.street].every((value) => !!String(value || '').trim());
+  }
+  statusTone(status: string): string {
+    if (['delivered', 'completed', 'paid'].includes(status)) return 'success';
+    if (['cancelled', 'rejected'].includes(status)) return 'danger';
+    if (['shipped', 'confirmed', 'processing'].includes(status)) return 'info';
+    return 'warning';
   }
   label() {
     return (

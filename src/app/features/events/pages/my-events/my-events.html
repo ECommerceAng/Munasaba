@@ -1,76 +1,70 @@
 <section class="container page">
   <div class="page-head">
-    <h1>My Events</h1>
-    <a class="btn" routerLink="/events/new">+ Create Event</a>
+    <h1>{{ 'My events' | translate }}</h1>
+    <a class="button" routerLink="/events/new">+ {{ 'Create event' | translate }}</a>
   </div>
 
   @if (error()) {
-    <p class="error-text">{{ error() }}</p>
+    <p class="notice error" role="alert">{{ error() | translate }}</p>
   }
 
   @if (loading()) {
-    <p class="muted">Loading…</p>
+    <div class="grid" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton-card"><span class="skeleton line short"></span><span class="skeleton line"></span><span class="skeleton line"></span></div>
+      }
+    </div>
   } @else if (!events().length && !error()) {
-    <div class="card empty">
-      <p>You have no events yet.</p>
-      <a class="btn" routerLink="/events/new">Create your first event</a>
+    <div class="empty-state">
+      <strong>{{ 'You have no events yet.' | translate }}</strong>
+      <a class="button" routerLink="/events/new">{{ 'Create your first event' | translate }}</a>
     </div>
   } @else {
     @if (totals(); as t) {
-      <div class="stats">
-        <div class="card"><span class="muted">{{ 'Events' | translate }}</span><strong>{{ t.events }}</strong><small class="muted">{{ t.owned }} {{ 'owned' | translate }}</small></div>
-        <div class="card"><span class="muted">{{ 'Upcoming or in progress' | translate }}</span><strong>{{ t.upcoming }}</strong></div>
-        <div class="card"><span class="muted">{{ 'Total budget (owned)' | translate }}</span><strong>{{ t.budget | number }} JOD</strong></div>
-        <div class="card"><span class="muted">{{ 'Open tasks' | translate }}</span><strong>{{ t.openTasks }}</strong></div>
+      <div class="kpi-row">
+        <div class="kpi"><span>{{ 'Events' | translate }}</span><strong>{{ t.events }}</strong></div>
+        <div class="kpi"><span>{{ 'Upcoming' | translate }}</span><strong>{{ t.upcoming }}</strong></div>
+        <div class="kpi"><span>{{ 'Open tasks' | translate }}</span><strong>{{ t.openTasks }}</strong></div>
+        <div class="kpi"><span>{{ 'Total budget' | translate }}</span><strong>{{ t.budget | number }} <small>{{ 'JOD' | translate }}</small></strong></div>
       </div>
     }
-    <label class="status-filter"
-      >{{ 'Status' | translate }}
-      <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-        <option value="">{{ 'All' | translate }}</option>
-        <option *ngFor="let s of statuses" [value]="s">{{ s | titlecase | translate }}</option>
-      </select>
-    </label>
-    @if (!shown().length) {
-      <p class="muted">{{ 'No events with this status.' | translate }}</p>
-    }
-    <ul class="grid">
-      @for (e of shown(); track e.id) {
-        <li class="card">
-          <div class="row">
-            <span class="badge" [attr.data-status]="e.status">{{ e.status }}</span>
-            <span class="muted">{{ e.eventType }}</span>
-          </div>
-          <h2>
-            <a [routerLink]="['/events', e.id]">{{ e.name }}</a>
-          </h2>
-          <p class="muted">
-            {{ e.startDate | date: 'mediumDate' }}
-            @if (e.endDate && e.endDate !== e.startDate) {
-              – {{ e.endDate | date: 'mediumDate' }}
-            }
-            · {{ e.location.city }}
-          </p>
-          <p>{{ e.guestsCount }} guests · {{ e.budget | number }} JOD</p>
-          @if (summary(e); as s) {
-            <p class="muted">
-              {{ role(e) | titlecase | translate }} · {{ 'Tasks' | translate }} {{ s.tasks }} ·
-              {{ 'Schedule' | translate }} {{ s.schedule }} · {{ 'Team' | translate }} {{ s.team }}
-            </p>
-            <small [class.error-text]="s.overPlan" class="muted"
-              >{{ 'Budget plan' | translate }}: {{ s.planned | number }} / {{ e.budget | number }} JOD</small
-            >
-          }
 
-          <div class="progress" [attr.aria-label]="'Requirements ' + progress(e) + '% done'">
+    <div class="filter-chips" role="group" [attr.aria-label]="'Status' | translate">
+      <button type="button" class="filter-chip" [attr.aria-pressed]="statusFilter() === ''" (click)="statusFilter.set('')">{{ 'All' | translate }}</button>
+      @for (s of statuses; track s) {
+        <button type="button" class="filter-chip" [attr.aria-pressed]="statusFilter() === s" (click)="statusFilter.set(s)">{{ s | titlecase | translate }}</button>
+      }
+    </div>
+
+    @if (!shown().length) {
+      <div class="empty-state"><strong>{{ 'No events with this status.' | translate }}</strong></div>
+    }
+    <ul class="grid event-grid">
+      @for (e of shown(); track e.id) {
+        <li class="card event-card">
+          <div class="row">
+            <span [class]="'status-pill ' + statusTone(e.status)">{{ e.status | titlecase | translate }}</span>
+            <span class="muted small">{{ e.eventType | titlecase | translate }}</span>
+          </div>
+          <h2><a [routerLink]="['/events', e.id]">{{ e.name }}</a></h2>
+          <p class="muted small">
+            {{ e.startDate | date: 'mediumDate' }}@if (e.endDate && e.endDate !== e.startDate) { – {{ e.endDate | date: 'mediumDate' }}} · {{ e.location.city }}
+          </p>
+          <p class="small">{{ e.guestsCount }} {{ 'guests' | translate }} · {{ e.budget | number }} {{ 'JOD' | translate }}</p>
+
+          <div class="progress-label small"><span>{{ 'Requirements' | translate }}</span><b>{{ progress(e) }}%</b></div>
+          <div class="progress" role="progressbar" [attr.aria-valuenow]="progress(e)" aria-valuemin="0" aria-valuemax="100">
             <div [style.width.%]="progress(e)"></div>
           </div>
-          <small class="muted">{{ progress(e) }}% of requirements done</small>
+          @if (summary(e); as s) {
+            <small class="error-text" *ngIf="s.overPlan">⚠ {{ 'Budget plan is over budget' | translate }}</small>
+          }
 
           <div class="actions">
-            <button *ngIf="invited(e)" class="btn" (click)="accept(e)">{{ 'Accept event invitation' | translate }}</button><a *ngIf="!invited(e)" class="btn btn-outline" [routerLink]="['/events', e.id]">Open</a>
-            <a *ngIf="e.userId===auth.profile()?.id" class="btn btn-outline" [routerLink]="['/events', e.id, 'edit']">Edit</a>
-            <button *ngIf="e.userId===auth.profile()?.id" class="btn btn-danger" type="button" (click)="remove(e)">Delete</button>
+            <button *ngIf="invited(e)" class="button" type="button" (click)="accept(e)">{{ 'Accept event invitation' | translate }}</button>
+            <a *ngIf="!invited(e)" class="button" [routerLink]="['/events', e.id]">{{ 'Open' | translate }}</a>
+            <a *ngIf="e.userId === auth.profile()?.id" class="button button-light" [routerLink]="['/events', e.id, 'edit']">{{ 'Edit' | translate }}</a>
+            <button *ngIf="e.userId === auth.profile()?.id" class="text-danger" type="button" (click)="remove(e)">{{ 'Delete' | translate }}</button>
           </div>
         </li>
       }

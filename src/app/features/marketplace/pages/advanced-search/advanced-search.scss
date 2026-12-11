@@ -13,7 +13,7 @@
   align-items: center;
   gap: 0.7rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 999px;
   padding: 0.85rem 1.3rem;
   background: var(--color-surface, white);
   color: var(--color-text);
@@ -22,9 +22,9 @@
   font-weight: 600;
 }
 .search-tabs button.active {
-  background: var(--color-primary);
+  background: var(--color-wine, var(--color-primary));
   color: var(--color-on-primary, white);
-  border-color: var(--color-primary);
+  border-color: var(--color-wine, var(--color-primary));
 }
 .search-tabs button span {
   background: rgb(127 127 127 / 12%);
@@ -39,7 +39,7 @@
 }
 .search-filters {
   padding: 18px 22px;
-  border-radius: 18px;
+  border-radius: var(--radius);
 }
 .primary-filters {
   display: grid;
@@ -204,20 +204,24 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: inherit;
   text-decoration: none;
-  background: var(--color-surface, white);
+  background: var(--color-bg);
+  box-shadow: var(--shadow);
   transition: box-shadow 0.15s;
 }
 .search-card:hover {
-  box-shadow: 0 5px 20px rgb(80 20 40 / 10%);
+  box-shadow: var(--shadow-hover);
 }
 .search-card img {
-  width: 100%;
-  height: 175px;
+  width: calc(100% - 24px);
+  aspect-ratio: 4 / 3;
+  max-height: 230px;
+  margin: 12px 12px 0;
+  border-radius: calc(var(--radius) - 6px);
   object-fit: cover;
-  background: #f6f2f4;
+  background: var(--color-secondary);
 }
 .card-body {
   display: flex;
