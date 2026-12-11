@@ -29,6 +29,7 @@ export class ProductsListingComponent implements OnInit {
   ngOnInit(): void {
     this.offerType = this.route.snapshot.queryParamMap.get('offerType') || '';
     this.companyId = this.route.snapshot.queryParamMap.get('companyId') || '';
+    this.category = this.route.snapshot.queryParamMap.get('category') || '';
     this.productService.getCategories().subscribe({next: items => this.categoryRows.set(items.filter(c => !c.type || c.type === 'product')), error: () => this.categoryRows.set([])});
     this.productService.getCompanies().subscribe({next: items => this.companies.set(items), error: () => this.companies.set([])});
     this.productService.getProducts().subscribe({

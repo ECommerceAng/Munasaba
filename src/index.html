@@ -5,9 +5,62 @@
     <title>Munasaba</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Pinyon+Script&display=swap" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- Intro loader: Munasaba logo, then a curtain lifts onto the site. Shown once per visit. -->
+    <style>
+      #intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fff8e9;color:#c91845;font-family:'Fraunces',Georgia,serif;overflow:hidden}
+      #intro .logo{position:relative;z-index:2;display:flex;font-size:clamp(48px,9vw,120px);letter-spacing:-.03em;line-height:1;direction:ltr}
+      #intro .logo span{display:inline-block;opacity:0;transform:translateY(60%);animation:intro-up .7s cubic-bezier(.2,.8,.2,1) forwards}
+      #intro .thin{font-weight:200}#intro .bold{font-weight:900}
+      #intro .line{position:absolute;z-index:2;left:50%;top:calc(50% + clamp(40px,6vw,80px));width:min(220px,40vw);height:2px;translate:-50% 0;background:#f8dce5;overflow:hidden;border-radius:2px}
+      #intro .line::after{content:'';position:absolute;inset:0;background:#c91845;transform:scaleX(0);transform-origin:left;animation:intro-bar 1.3s .35s cubic-bezier(.6,0,.3,1) forwards}
+      #intro .spark{position:absolute;z-index:2;font-size:clamp(14px,2vw,22px);translate:clamp(110px,22vw,290px) calc(-1 * clamp(34px,5vw,64px));opacity:0;animation:intro-spark 1s .9s ease forwards}
+      #intro .curtain{position:absolute;inset:0;transform:translateY(100%)}
+      #intro .c1{background:#f8dce5}#intro .c2{background:#c91845}
+      #intro.out .c1{animation:intro-curtain 1s cubic-bezier(.7,0,.2,1) forwards}
+      #intro.out .c2{animation:intro-curtain 1s .12s cubic-bezier(.7,0,.2,1) forwards}
+      #intro.out .logo,#intro.out .line,#intro.out .spark{animation:intro-fade .35s forwards}
+      #intro.gone{transform:translateY(-100%);transition:transform .8s cubic-bezier(.7,0,.2,1)}
+      @keyframes intro-up{to{opacity:1;transform:none}}
+      @keyframes intro-bar{to{transform:scaleX(1)}}
+      @keyframes intro-spark{0%{opacity:0;transform:scale(.2) rotate(-90deg)}60%{opacity:1;transform:scale(1.3)}100%{opacity:1;transform:none}}
+      @keyframes intro-curtain{0%{transform:translateY(100%)}100%{transform:translateY(0)}}
+      @keyframes intro-fade{to{opacity:0;transform:translateY(-12px)}}
+      @media (prefers-reduced-motion:reduce){#intro *{animation:none!important;opacity:1!important;transform:none!important}#intro .curtain{display:none}#intro.gone{transition:opacity .3s;transform:none;opacity:0}}
+    </style>
   </head>
   <body>
+    <div id="intro" aria-hidden="true">
+      <div class="logo"><span class="thin" style="animation-delay:.05s">M</span><span class="thin" style="animation-delay:.1s">u</span><span class="thin" style="animation-delay:.15s">n</span><span class="thin" style="animation-delay:.2s">a</span><span class="bold" style="animation-delay:.3s">s</span><span class="bold" style="animation-delay:.35s">a</span><span class="bold" style="animation-delay:.4s">b</span><span class="bold" style="animation-delay:.45s">a</span></div>
+      <span class="spark">✦</span>
+      <span class="line"></span>
+      <span class="curtain c1"></span><span class="curtain c2"></span>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('intro');
+        var seen = false;
+        try { seen = sessionStorage.getItem('munasaba-intro') === '1'; sessionStorage.setItem('munasaba-intro', '1'); } catch (e) {}
+        if (seen) { el.remove(); return; }
+        var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var start = Date.now(), done = false;
+        function finish() {
+          if (done) return; done = true;
+          var wait = Math.max(0, (reduced ? 600 : 1800) - (Date.now() - start));
+          setTimeout(function () {
+            if (reduced) { el.classList.add('gone'); setTimeout(function () { el.remove(); }, 350); return; }
+            el.classList.add('out');
+            setTimeout(function () { el.classList.add('gone'); }, 1150);
+            setTimeout(function () { el.remove(); }, 2000);
+          }, wait);
+        }
+        if (document.readyState === 'complete') finish(); else window.addEventListener('load', finish);
+        setTimeout(finish, 4000);
+      })();
+    </script>
     <app-root></app-root>
   </body>
 </html>

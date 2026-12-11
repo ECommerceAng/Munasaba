@@ -1,35 +1,110 @@
-<section class="page container">
-  <h1>{{ 'contact.title' | t }}</h1>
-  <p class="muted">{{ 'contact.subtitle' | t }}</p>
+<!-- 1 · Hero -->
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow rise">{{ 'Here to help' | translate }}</p>
+    <h1 class="title rise d1">{{ 'contact.heroThin' | t }} <b>{{ 'contact.heroBold' | t }}</b></h1>
+    <p class="lead rise d2">{{ 'contact.subtitle' | t }}</p>
+  </div>
+</section>
 
-  @if (sent()) {
-    <p class="success-text">{{ 'contact.sent' | t }}</p>
-  }
+<!-- 2 · Details + form -->
+<section class="wrap contact-grid">
+  <aside class="info rise d2">
+    <h2>{{ 'Talk' | translate }} <b>{{ 'to us' | translate }}</b></h2>
+    <ul class="info-list">
+      @for (item of info; track item.label) {
+        <li>
+          <span class="info-icon" aria-hidden="true">{{ item.icon }}</span>
+          <div>
+            <small>{{ item.label | translate }}</small>
+            @if (item.href) {
+              <a [href]="item.href" dir="ltr">{{ item.value }}</a>
+            } @else {
+              <span>{{ item.value | translate }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="ai-note">
+      <span aria-hidden="true">✦</span>
+      <p>{{ 'Need a quick answer? Open Ask AI at the bottom of the page.' | translate }}</p>
+    </div>
+  </aside>
 
-  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="form-field">
-      <label for="name">{{ 'contact.name' | t }}</label>
-      <input id="name" type="text" formControlName="name" />
-    </div>
-    <div class="form-field">
-      <label for="email">{{ 'contact.email' | t }}</label>
-      <input id="email" type="email" formControlName="email" />
-    </div>
-    <div class="form-field">
-      <label for="subject">{{ 'contact.subject' | t }}</label>
-      <input id="subject" type="text" formControlName="subject" />
-    </div>
-    <div class="form-field">
-      <label for="message">{{ 'contact.message' | t }}</label>
-      <textarea id="message" rows="5" formControlName="message"></textarea>
-    </div>
+  <div class="form-card rise d3">
+    @if (sent()) {
+      <div class="sent" role="status">
+        <span class="sent-icon" aria-hidden="true">✓</span>
+        <h3>{{ 'contact.sent' | t }}</h3>
+        <p>{{ 'We usually reply within one working day.' | translate }}</p>
+        <button class="pill ghost" type="button" (click)="sent.set(false)">{{ 'Send another message' | translate }}</button>
+      </div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <p class="form-label">{{ 'What is it about?' | translate }}</p>
+        <div class="topics">
+          @for (topic of topics; track topic) {
+            <button
+              type="button"
+              class="chip"
+              [class.on]="form.controls.subject.value === (topic | translate)"
+              (click)="pickTopic(topic)"
+            >
+              {{ topic | translate }}
+            </button>
+          }
+        </div>
 
-    @if (form.touched && form.invalid) {
-      <p class="error-text">{{ 'contact.required' | t }}</p>
+        <div class="row">
+          <label class="field" [class.bad]="invalid('name')">
+            <span>{{ 'contact.name' | t }}</span>
+            <input type="text" formControlName="name" autocomplete="name" />
+          </label>
+          <label class="field" [class.bad]="invalid('email')">
+            <span>{{ 'contact.email' | t }}</span>
+            <input type="email" formControlName="email" autocomplete="email" dir="ltr" />
+          </label>
+        </div>
+        <label class="field" [class.bad]="invalid('subject')">
+          <span>{{ 'contact.subject' | t }}</span>
+          <input type="text" formControlName="subject" />
+        </label>
+        <label class="field" [class.bad]="invalid('message')">
+          <span>{{ 'contact.message' | t }}</span>
+          <textarea rows="5" formControlName="message" [placeholder]="'At least 10 characters' | translate"></textarea>
+        </label>
+
+        @if (form.touched && form.invalid) {
+          <p class="error-text">{{ 'contact.required' | t }}</p>
+        }
+        @if (error()) {
+          <p class="error-text" role="alert">{{ error() | translate }}</p>
+        }
+
+        <button class="pill submit" type="submit" [disabled]="sending()">
+          {{ (sending() ? 'Sending…' : 'contact.send') | translate }} →
+        </button>
+      </form>
     }
+  </div>
+</section>
 
-    <button class="btn" type="submit" [disabled]="sending()">{{ 'contact.send' | t }}</button>
-  </form>
-  <section class="content-panel" style="margin-top:24px"><h2>{{ 'Common questions' | translate }}</h2><details><summary>{{ 'When do I pay for a rental or booking?' | translate }}</summary><p>{{ 'Send your request first. Complete the available payment step after the supplier accepts it.' | translate }}</p></details><details><summary>{{ 'Where can I follow my requests?' | translate }}</summary><p>{{ 'Open your account menu for orders, rentals, bookings and events.' | translate }}</p></details></section>
+<!-- 3 · Common questions -->
+<section class="wrap faq">
+  <h2>{{ 'Common' | translate }} <b>{{ 'questions' | translate }}</b></h2>
+  <div class="faq-list">
+    <details>
+      <summary>{{ 'When do I pay for a rental or booking?' | translate }}</summary>
+      <p>{{ 'Send your request first. Complete the available payment step after the supplier accepts it.' | translate }}</p>
+    </details>
+    <details>
+      <summary>{{ 'Where can I follow my requests?' | translate }}</summary>
+      <p>{{ 'Open your account menu for orders, rentals, bookings and events.' | translate }}</p>
+    </details>
+    <details>
+      <summary>{{ 'How can my company join Munasaba?' | translate }}</summary>
+      <p>{{ 'Register as an equipment owner or a service provider, complete your company profile, and our team will review it.' | translate }}</p>
+    </details>
+  </div>
 </section>

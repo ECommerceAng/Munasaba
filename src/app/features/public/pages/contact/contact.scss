@@ -1,0 +1,131 @@
+@use '../brand-page';
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 60px;
+  align-items: start;
+  padding-bottom: 100px;
+}
+
+/* Left: contact details */
+.info h2 { font-size: clamp(30px, 3.4vw, 46px); }
+.info-list { margin: 34px 0 0; padding: 0; list-style: none; }
+.info-list li { display: flex; align-items: center; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.info-icon {
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: var(--red);
+  font-size: 18px;
+}
+.info-list small { display: block; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.info-list a, .info-list span:not(.info-icon) { color: var(--ink); font-size: 16px; font-weight: 600; }
+.info-list a:hover { color: var(--red); }
+.ai-note {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 30px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: var(--pink-2);
+  color: var(--wine);
+  font-size: 14px;
+}
+.ai-note span { color: var(--red); font-size: 20px; }
+
+/* Right: form card */
+.form-card {
+  padding: 40px;
+  border-radius: 28px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 70px rgba(142, 16, 50, 0.1);
+}
+.form-label { margin-bottom: 12px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.topics { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.chip {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.chip:hover { border-color: var(--red); color: var(--red); }
+.chip.on { background: var(--red); border-color: var(--red); color: #fff; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.field span { color: var(--wine); font-size: 13px; font-weight: 600; }
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(201, 24, 69, 0.22);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
+}
+.field textarea { resize: vertical; min-height: 140px; }
+.field input:focus,
+.field textarea:focus { border-color: var(--red); background: #fff; box-shadow: 0 0 0 4px rgba(201, 24, 69, 0.1); }
+.field.bad input,
+.field.bad textarea { border-color: #b33445; }
+.error-text { margin: -4px 0 16px; color: #b33445; font-size: 13px; }
+.submit { width: 100%; justify-content: center; padding-block: 17px; }
+
+.sent { padding: 40px 10px; text-align: center; }
+.sent-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: 30px;
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.sent h3 { font-family: var(--f-display); font-size: 28px; color: var(--wine); }
+.sent p { margin: 10px 0 28px; color: var(--muted); }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+
+/* FAQ */
+.faq { padding: 90px 0 120px; border-top: 1px solid var(--line); }
+.faq-list { margin-top: 36px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 0;
+  color: var(--wine);
+  font-family: var(--f-display);
+  font-size: clamp(18px, 2vw, 24px);
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; color: var(--red); font-size: 26px; line-height: 1; transition: transform 0.3s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { max-width: 760px; padding-bottom: 24px; color: var(--muted); line-height: 1.75; }
+
+@media (max-width: 900px) {
+  .contact-grid { grid-template-columns: 1fr; gap: 50px; padding-bottom: 70px; }
+  .form-card { padding: 26px 20px; }
+  .row { grid-template-columns: 1fr; gap: 0; }
+  .faq { padding: 70px 0 90px; }
+}

@@ -1,277 +1,404 @@
-<main class="home-page">
-  <section class="hero-wrap">
-    <div class="home-hero">
-      <div class="hero-copy">
-        <span class="eyebrow">{{ 'EVERY EVENT BEGINS WITH A BEAUTIFUL PLAN' | translate }}</span>
-        <h1>
-          {{ 'A beautiful occasion.' | translate }}<br /><em>{{
-            'A simpler way to plan.' | translate
-          }}</em>
-        </h1>
-        <p>
-          {{
-            'Find the equipment, spaces and people that bring your event to life. All together, in one thoughtful place.'
-              | translate
-          }}
-        </p>
-        <div class="hero-actions">
-          <a class="btn" [routerLink]="startPath"
-            >{{ 'Start planning' | translate }} <span aria-hidden="true">↗</span></a
-          ><a class="btn btn-outline" routerLink="/marketplace/products">{{
-            'Explore marketplace' | translate
-          }}</a>
-        </div>
-        <div class="hero-note">
-          <span class="small-line"></span>{{ 'Made for the moments that matter.' | translate }}
-        </div>
-      </div>
-      <div class="hero-visual">
-        <img
-          src="/event-hero.jpg"
-          [alt]="'An elegant outdoor event setting' | translate"
-          fetchpriority="high"
-        />
-        <div class="image-caption">
-          <span>✧</span>
-          <div>
-            <strong>{{ 'Your vision, brought together.' | translate }}</strong
-            ><small>{{ 'Equipment · Venues · Services' | translate }}</small>
-          </div>
-        </div>
+<div class="sl">
+  <!-- 1 · Hero: full-screen services slider (Full Homepage V5) -->
+  <app-home-hero />
+
+  <!-- 2 · The red arch grows until it fills the screen -->
+  <section class="portal" aria-hidden="true" data-nav="cream">
+    <div class="portal-stage">
+      <div class="portal-arch">
+        <span class="win w1"></span><span class="win w2"></span><span class="win w3"></span>
+        <span class="win w4"></span><span class="win w5"></span><span class="win w6"></span>
       </div>
     </div>
   </section>
-  <form class="home-search" (ngSubmit)="find()">
-    <span class="search-symbol" aria-hidden="true">⌕</span>
-    <div>
-      <label for="home-search">{{ 'What are you planning?' | translate }}</label
-      ><input
-        id="home-search"
-        name="search"
-        [(ngModel)]="search"
-        [placeholder]="'Search equipment, venues, services or companies' | translate"
-        required
-      />
-    </div>
-    <button class="btn" type="submit">
-      {{ 'Search' | translate }} <span aria-hidden="true">→</span>
-    </button>
-  </form>
-  <section class="home-section">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">{{ 'ONE PLACE. EVERY POSSIBILITY.' | translate }}</span>
-        <h2>{{ 'Everything your event needs' | translate }}</h2>
-      </div>
-      <p>{{ 'Start with what you have in mind.' | translate }}</p>
-    </div>
-    <div class="category-grid">
-      <a *ngFor="let c of categories" class="category-card" [routerLink]="c.path"
-        ><span class="category-symbol" aria-hidden="true">{{ c.symbol }}</span>
-        <h3>{{ c.label | translate }}</h3>
-        <p>{{ c.detail | translate }}</p>
-        <span class="category-arrow" aria-hidden="true">↗</span></a
-      >
-    </div>
-  </section>
-  <p class="home-section notice" *ngIf="notice()">{{ notice() | translate }}</p>
-  <p class="home-section muted" *ngIf="loading()" role="status">
-    {{ 'Loading collections…' | translate }}
-  </p>
-  @for (
-    section of [
-      {
-        title: 'Find something to keep',
-        subtitle: 'EQUIPMENT FOR SALE',
-        items: sales,
-        type: 'sale',
-      },
-      {
-        title: 'The right equipment, for the day',
-        subtitle: 'EQUIPMENT FOR RENT',
-        items: rentals,
-        type: 'rent',
-      },
-    ];
-    track section.type
-  ) {
-    @if (section.items.length) {
-      <section class="home-section">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">{{ section.subtitle | translate }}</span>
-            <h2>{{ section.title | translate }}</h2>
-          </div>
-          <a routerLink="/marketplace/products" [queryParams]="{ offerType: section.type }"
-            >{{ 'View all' | translate }} ↗</a
-          >
-        </div>
-        <div class="home-product-grid">
-          <article class="home-product" *ngFor="let p of section.items">
-            <a [routerLink]="['/marketplace/products', p.id]" class="product-photo"
-              ><img [src]="image(p)" [alt]="p.name" loading="lazy" /><span class="tag">{{
-                (p.offerType === 'rent' ? 'For rent' : 'For sale') | translate
-              }}</span></a
-            >
-            <div class="product-copy">
-              <small>{{ p.company }}</small>
-              <h3>
-                <a [routerLink]="['/marketplace/products', p.id]">{{ p.name }}</a>
-              </h3>
-              <div class="product-price">
-                <strong
-                  >{{ (p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money
-                  }}<small *ngIf="p.offerType === 'rent'">{{ ' / day' | translate }}</small></strong
-                ><a
-                  [routerLink]="['/marketplace/products', p.id]"
-                  [attr.aria-label]="('View details' | translate) + ' ' + p.name"
-                  >↗</a
-                >
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-    }
-  }
-  <section
-    class="home-section planning-strip"
-    *ngIf="!auth.isLoggedIn() || auth.canUseCustomerFeatures()"
-  >
-    <div>
-      <span class="eyebrow">{{ 'FROM FIRST IDEA TO FINAL DETAIL' | translate }}</span>
-      <h2>{{ 'Your occasion. One clear plan.' | translate }}</h2>
-      <p>
-        {{
-          'Create an event, choose what you need and follow every request from your event dashboard.'
-            | translate
-        }}
+
+  <!-- 3 · The principle: red manifesto that deepens to wine -->
+  <section class="manifesto" data-nav="cherry">
+    <div class="manifesto-inner">
+      <p class="eyebrow-line"><span>{{ 'The Munasaba principle' | translate }}</span></p>
+      <p class="manifesto-text">
+        {{ 'home.m1' | translate }}
+        <b>{{ 'home.m2' | translate }}</b>
+        {{ 'home.m3' | translate }} {{ 'home.m4' | translate }}
+        <b>{{ 'home.m5' | translate }}</b>
+        {{ 'home.m6' | translate }}
+        <b>{{ 'home.m7' | translate }}</b>
       </p>
-      <a class="btn" [routerLink]="startPath">{{ 'Create your event' | translate }} ↗</a>
+      <div class="manifesto-foot">
+        <small>{{ 'Founded for hosts, families and the suppliers who make occasions happen. Every detail, in one thoughtful place.' | translate }}</small>
+        <a routerLink="/about">{{ 'Read our story' | translate }}</a>
+      </div>
+      <dl class="stats" #statsBox>
+        @for (s of stats; track s.label) {
+          <div><dt>{{ statsCounted() ? s.value || '—' : statShown()[$index] }}</dt><dd>{{ s.label | translate }}</dd></div>
+        }
+      </dl>
     </div>
-    <ol>
-      <li>
-        <span>01</span>
-        <div>
-          <h3>{{ 'Make it yours' | translate }}</h3>
-          <p>{{ 'Set your date, guests and budget.' | translate }}</p>
-        </div>
-      </li>
-      <li>
-        <span>02</span>
-        <div>
-          <h3>{{ 'Bring the details together' | translate }}</h3>
-          <p>{{ 'Buy equipment, arrange rentals and book your providers.' | translate }}</p>
-        </div>
-      </li>
-      <li>
-        <span>03</span>
-        <div>
-          <h3>{{ 'Enjoy the occasion' | translate }}</h3>
-          <p>{{ 'Track confirmations, payments and your event checklist.' | translate }}</p>
-        </div>
-      </li>
-    </ol>
   </section>
-  @for (
-    section of [
-      {
-        title: 'A space for your story',
-        subtitle: 'VENUES TO DISCOVER',
-        type: 'venue',
-        path: '/venues',
-      },
-      {
-        title: 'The people behind the moment',
-        subtitle: 'EVENT SERVICES',
-        type: 'service',
-        path: '/services',
-      },
-      {
-        title: 'Gather around something good',
-        subtitle: 'FOOD & CATERING',
-        type: 'catering',
-        path: '/catering',
-      },
-    ];
-    track section.type
-  ) {
-    @if (kind(section.type).length) {
-      <section class="home-section">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">{{ section.subtitle | translate }}</span>
-            <h2>{{ section.title | translate }}</h2>
-          </div>
-          <a [routerLink]="section.path">{{ 'View all' | translate }} ↗</a>
+
+  <p class="wrap notice" *ngIf="notice()">{{ notice() | translate }}</p>
+
+  <!-- 4 · Equipment categories: seven arches that rise and fill with photos -->
+  <section class="wrap week" id="categories" data-nav="pink">
+    <header class="head">
+      <h2><span class="t">{{ 'home.shopBy' | translate }}</span> <b>{{ 'home.category' | translate }}</b></h2>
+      <!-- <p>{{ 'Every kind of equipment for your occasion, sorted so you find it fast.' | translate }}</p> -->
+    </header>
+    <div class="arches">
+      @for (c of equipmentCategories; track c.name; let i = $index) {
+        <a class="arch c{{ i }}" routerLink="/marketplace/products" [queryParams]="{ category: c.id }" [attr.aria-label]="c.name | translate">
+          <span class="arch-shape">
+            <span class="arch-photo" [style.background-image]="categoryBackground(c.name, i)"></span>
+            <span class="adoor l" aria-hidden="true"></span><span class="adoor r" aria-hidden="true"></span>
+            <span class="door-tag" aria-hidden="true"><b>{{ c.count }}</b> {{ 'home.items' | translate }}</span>
+          </span>
+          <small class="meta">{{ c.count }} {{ 'home.items' | translate }}</small>
+          <strong>{{ c.name | translate }}</strong>
+          <span class="desc">{{ 'Explore' | translate }} →</span>
+        </a>
+      }
+      @for (c of extraCategories; track c.label; let i = $index) {
+        <a class="arch c{{ (i + equipmentCategories.length) % 7 }}" [routerLink]="c.path" [attr.aria-label]="c.label | translate">
+          <span class="arch-shape">
+            <span class="arch-photo" [style.background-image]="categoryBackground(c.label, i + equipmentCategories.length)"></span>
+            <span class="adoor l" aria-hidden="true"></span><span class="adoor r" aria-hidden="true"></span>
+            <span class="door-tag" aria-hidden="true">{{ 'Explore' | translate }}</span>
+          </span>
+          <small class="meta">{{ 'Explore' | translate }}</small>
+          <strong>{{ c.label | translate }}</strong>
+          <span class="desc">{{ c.detail | translate }}</span>
+        </a>
+      }
+    </div>
+    <p class="muted" *ngIf="loading()" role="status">{{ 'Loading the latest from Munasaba…' | translate }}</p>
+  </section>
+
+  <!-- 5 · Four clubs, one house -->
+  <section class="wrap clubs-wrap" data-nav="blue">
+    <header class="head">
+      <h2><span class="t">{{ 'Four worlds,' | translate }}</span> <b>{{ 'one place' | translate }}</b></h2>
+      <!-- <p>{{ 'Every occasion belongs to at least four of these. Come for one, stay for the house, and bring the friends who make it.' | translate }}</p> -->
+    </header>
+    <div class="clubs">
+      @for (c of [categories[1], categories[2], categories[3], categories[5]]; track c.path; let i = $index) {
+        <a class="club k{{ i }}" [routerLink]="c.path">
+          <span class="club-top"><span class="club-letter">{{ (c.label | translate).charAt(0) }}</span><small>{{ 'Open daily' | translate }}</small></span>
+          <span class="club-name"><b>{{ c.label | translate }}</b></span>
+          <small class="meta">{{ 'Explore' | translate }} →</small>
+          <span class="desc">{{ c.detail | translate }}</span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- 6 · Products for sale and for rent -->
+  @if (sales.length || rentals.length) {
+    <section class="wrap sale-rent" id="products" data-nav="pink">
+      <header class="head">
+        <h2><span class="t">{{ 'home.forSale' | translate }}</span> <b>{{ 'home.forRent' | translate }}</b></h2>
+        <!-- <p>{{ 'Buy it to keep, or rent it for the day and send it back.' | translate }}</p> -->
+      </header>
+      <div class="sr-switch" role="tablist" [attr.aria-label]="'For sale' | translate">
+        <button type="button" role="tab" [attr.aria-selected]="offerTab() === 'sale'" (click)="offerTab.set('sale')">{{ 'For sale' | translate }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="offerTab() === 'rent'" (click)="offerTab.set('rent')">{{ 'For rent' | translate }}</button>
+        <span class="sr-thumb" [class.right]="offerTab() === 'rent'" aria-hidden="true"></span>
+      </div>
+      <div class="sr-panel" [class.rent]="offerTab() === 'rent'">
+        <div class="sr-grid">
+          @for (p of offerTab() === 'sale' ? sales : rentals; track p.id + offerTab(); let i = $index) {
+            <a class="sr-card" [style.--d]="i" [routerLink]="['/marketplace/products', p.id]">
+              <span class="sr-img"><img [src]="image(p)" [alt]="p.name" loading="lazy" /></span>
+              <strong>{{ p.name }}</strong>
+              <small class="meta">{{ p.company }}</small>
+              <span class="price">{{ (offerTab() === 'rent' ? p.dailyRentalPrice : p.salePrice) | money }}@if (offerTab() === 'rent') {<small>{{ ' / day' | translate }}</small>}</span>
+            </a>
+          } @empty {
+            <p class="muted">{{ 'Nothing here yet.' | translate }}</p>
+          }
         </div>
-        <div class="home-service-grid">
-          <a
-            class="service-preview"
-            *ngFor="let item of kind(section.type)"
-            [routerLink]="[section.path, item.id]"
-            ><img [src]="item.images[0] || '/event-hero.jpg'" [alt]="item.title" loading="lazy" />
-            <div>
-              <small>{{ item.city }} · {{ item.companyName }}</small>
-              <h3>{{ item.title }}</h3>
-              <strong>{{ item.priceFrom | money }}</strong>
-            </div></a
-          >
-        </div>
-      </section>
-    }
+        <a class="small-link" routerLink="/marketplace/products" [queryParams]="{ offerType: offerTab() }">{{ 'View all' | translate }} →</a>
+      </div>
+    </section>
   }
-  <section class="home-section ai-strip" *ngIf="auth.canUseCustomerFeatures()">
-    <div>
-      <span class="eyebrow">{{ 'A LITTLE HELP WITH THE DETAILS' | translate }}</span>
-      <h2>{{ 'Find the equipment that fits your plans.' | translate }}</h2>
-      <p>
-        {{
-          'Describe your occasion and review equipment suggestions from the live marketplace.'
-            | translate
-        }}
-      </p>
+
+  <!-- 7 · Rentals collage: a collage that assembles from the centre -->
+  <section class="wrap collage-wrap" data-nav="cream">
+    <header class="head">
+      <h2><span class="t">{{ 'home.thingsWeAre' | translate }}</span> <b>{{ 'home.into' | translate }}</b></h2>
+      <!-- <p>{{ 'The house moodboard, whatever somebody pinned to the wall by the door this season.' | translate }}</p> -->
+    </header>
+    <div class="collage">
+      <a class="tile x-photo x0" routerLink="/venues"><img src="/event-hero.jpg" alt="" loading="lazy" /></a>
+      <a class="tile x-vertical" routerLink="/rentals"><span class="t">{{ 'home.rent' | translate }}</span><b>{{ 'home.soft' | translate }}</b></a>
+      @for (p of rentals; track p.id; let i = $index) {
+        <a class="tile x-photo x{{ i + 1 }}" [routerLink]="['/marketplace/products', p.id]"><img [src]="image(p)" [alt]="p.name" loading="lazy" /><span class="tag">{{ p.dailyRentalPrice | money }}{{ ' / day' | translate }}</span></a>
+      }
+      <a class="tile x-badge" routerLink="/packages"><small>{{ 'home.the' | translate }}</small><em>{{ 'home.wedding' | translate }}</em><small>{{ 'home.season' | translate }}</small></a>
+      <span class="tile x-gingham"><span>{{ 'Party season' | translate }}</span></span>
+      <a class="tile x-office" [routerLink]="'/marketplace/products'" [queryParams]="{ offerType: 'rent' }"><span class="t">{{ 'home.outOf' | translate }}</span> <b>{{ 'home.storage' | translate }}</b><small>{{ 'Rent it, return it, repeat' | translate }}</small></a>
+      <span class="tile x-stripes"><span>{{ 'home.doLess' | translate }}<b>{{ 'home.beautifully' | translate }}</b></span></span>
     </div>
-    <a class="btn btn-outline" routerLink="/ai/equipment"
-      >{{ 'Equipment recommendations' | translate }} ↗</a
-    >
   </section>
-  <section class="home-section" *ngIf="companies().length">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">{{ 'MEET THE SUPPLIERS' | translate }}</span>
-        <h2>{{ 'Good events begin with good partners' | translate }}</h2>
+
+  <!-- 8 · Most requested products -->
+  @if (mostRequested.length) {
+    <section class="wrap popular" id="popular" data-nav="blue">
+      <header class="head">
+        <h2><span class="t">{{ 'home.most' | translate }}</span> <b>{{ 'home.requested' | translate }}</b></h2>
+        <!-- <p>{{ 'What hosts book again and again.' | translate }}</p> -->
+      </header>
+      <ol class="rank">
+        @for (p of mostRequested; track p.id; let i = $index) {
+          <li>
+            <a [routerLink]="['/marketplace/products', p.id]">
+              <span class="rank-n">0{{ i + 1 }}</span>
+              <span class="rank-img"><img [src]="image(p)" [alt]="p.name" loading="lazy" /></span>
+              <span class="rank-name"><strong>{{ p.name }}</strong><small class="meta">{{ p.category | translate }} · {{ p.company }}</small></span>
+              <span class="price">{{ (p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money }}</span>
+              <span class="rank-go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <!-- 9 · Venues, services and food & catering -->
+  @if (offerings().length) {
+    <section class="wrap reading" data-nav="pink">
+      <header class="head">
+        <h2 class="stack"><span class="t">{{ 'home.venuesServices' | translate }}</span><b>{{ 'home.andCatering' | translate }}</b></h2>
+      </header>
+      <div class="reading-grid">
+        <div class="reading-panel" aria-hidden="true"><span class="vt"><span class="t">{{ 'home.book' | translate }}</span><b>{{ 'home.softlyCaps' | translate }}</b></span></div>
+        <div class="notes">
+          @for (group of [{ type: 'venue', path: '/venues', tag: 'Venues' }, { type: 'service', path: '/services', tag: 'Services' }, { type: 'catering', path: '/catering', tag: 'Food & catering' }]; track group.type) {
+            <div class="note-group"><h3>{{ group.tag | translate }}</h3><a class="small-link" [routerLink]="group.path">{{ 'View all' | translate }}</a></div>
+            <a class="note" *ngFor="let item of kind(group.type)" [routerLink]="[group.path, item.id]">
+              <img [src]="item.images[0] || '/event-hero.jpg'" [alt]="item.title" loading="lazy" />
+              <span>
+                <span class="chip">{{ group.tag | translate }}</span>
+                <strong>{{ item.title }}</strong>
+                <span class="desc">{{ item.subtitle || item.description }}</span>
+                <small class="meta">{{ item.city }} · {{ 'home.from' | translate }} {{ item.priceFrom | money }}</small>
+                <u>{{ 'View details' | translate }}</u>
+              </span>
+            </a>
+          }
+        </div>
       </div>
-      <a routerLink="/companies">{{ 'All companies' | translate }} ↗</a>
-    </div>
-    <div class="company-grid">
-      <a
-        class="company-preview"
-        *ngFor="let c of companies().slice(0, 4)"
-        [routerLink]="['/companies', c.id]"
-        ><img *ngIf="c.logo" [src]="c.logo" [alt]="c.name" loading="lazy" /><span
-          *ngIf="!c.logo"
-          class="company-initial"
-          >{{ c.name.charAt(0) }}</span
-        >
-        <h3>{{ c.name }}</h3>
-        <p>{{ c.location.city }}</p></a
-      >
+    </section>
+  }
+
+  <!-- 10 · Packages -->
+  <section class="wrap packages" id="packages" data-nav="cream">
+    <header class="head">
+      <h2><span class="t">{{ 'home.readyMade' | translate }}</span> <b>{{ 'home.packages' | translate }}</b></h2>
+      <!-- <p>{{ 'Everything for the day in one booking, put together by our providers.' | translate }}</p> -->
+    </header>
+    <div class="plans">
+      @for (pk of packageList; track pk.id; let i = $index) {
+        <div class="plan" [class.p-pink]="i === 0" [class.p-wine]="i === 1" [class.p-blue]="i === 2">
+          <h3><b>{{ pk.name }}</b></h3>
+          <p class="big">{{ pk.price | money }}<small>/ {{ ('home.per.' + pk.priceUnit) | translate }}</small></p>
+          <small class="meta">{{ pk.offering.companyName }} · {{ pk.offering.city }}</small>
+          <ul>
+            @for (inc of (pk.includes || []).slice(0, 4); track inc) {
+              <li>{{ inc }}</li>
+            }
+          </ul>
+          <a class="pill sm" [class.light]="i === 1" [routerLink]="['/' + (pk.offering.kind === 'venue' ? 'venues' : pk.offering.kind === 'catering' ? 'catering' : 'services'), pk.offering.id]">{{ 'View details' | translate }}</a>
+        </div>
+      } @empty {
+        <div class="plan p-pink pk-empty">
+          <h3><b>{{ 'Packages' | translate }}</b></h3>
+          <p>{{ 'Venue, food, decor and more, bundled for your occasion.' | translate }}</p>
+          <a class="pill sm" routerLink="/packages">{{ 'Browse packages' | translate }}</a>
+        </div>
+      }
     </div>
   </section>
-  <section class="home-section" *ngIf="reviews().length">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">{{ 'SHARED EXPERIENCES' | translate }}</span>
-        <h2>{{ 'From people who planned with us' | translate }}</h2>
+
+  <!-- 11 · Featured companies -->
+  @if (featuredCompanies.length) {
+    <section class="wrap companies" id="companies" data-nav="blue">
+      <header class="head">
+        <h2><span class="t">{{ 'home.featured' | translate }}</span> <b>{{ 'home.companies' | translate }}</b></h2>
+        <a class="small-link" routerLink="/companies">{{ 'All companies' | translate }}</a>
+      </header>
+      <div class="marquee" [style.--n]="featuredCompanies.length">
+        <div class="marquee-track">
+          @for (round of [0, 1]; track round) {
+            @for (c of featuredCompanies; track c.id; let i = $index) {
+              <a class="co t{{ i % 3 }}" [routerLink]="['/companies', c.id]" [attr.aria-hidden]="round === 1 ? 'true' : null" [attr.tabindex]="round === 1 ? -1 : null">
+                <span class="co-logo">@if (c.logo) {<img [src]="c.logo" [alt]="c.name" loading="lazy" />} @else {<span>{{ c.name.charAt(0) }}</span>}</span>
+                <strong>{{ c.name }}</strong>
+                <small class="meta">{{ (c.location && c.location.city) || '' }}</small>
+              </a>
+            }
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 12 · Offers and reviews -->
+  @if (offers.length || topReviews.length) {
+    <section class="wrap offers" id="offers" data-nav="cherry">
+      <header class="head">
+        <h2><span class="t">{{ 'home.offers' | translate }}</span> <b>{{ 'home.reviews' | translate }}</b></h2>
+        <!-- <p>{{ 'The best prices right now, and what hosts said after the party.' | translate }}</p> -->
+      </header>
+      <div class="of-cols">
+        <div class="of-list">
+          <h3>{{ 'Lowest prices now' | translate }}</h3>
+          @for (p of offers; track p.id) {
+            <a class="of-row" [routerLink]="['/marketplace/products', p.id]">
+              <span class="of-img"><img [src]="image(p)" [alt]="p.name" loading="lazy" /></span>
+              <span><strong>{{ p.name }}</strong><small class="meta">{{ (p.offerType === 'rent' ? 'For rent' : 'For sale') | translate }}</small></span>
+              <span class="price">{{ (p.offerType === 'rent' ? p.dailyRentalPrice : p.salePrice) | money }}</span>
+            </a>
+          }
+        </div>
+        <div class="rv-list">
+          @for (r of topReviews; track $index; let i = $index) {
+            <figure class="rv t{{ i % 3 }}">
+              <span class="stars" [attr.aria-label]="r.rating + ' / 5'">{{ stars(r.rating) }}</span>
+              <blockquote>“{{ r.comment }}”</blockquote>
+              <figcaption>{{ r.customerName }}@if (r.productName || r.targetName) {<small class="meta">{{ r.productName || r.targetName }}</small>}</figcaption>
+            </figure>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 13 · AI planner -->
+  <section class="wrap ai" id="ai" data-nav="blue">
+    <div class="ai-card">
+      <div class="ai-copy">
+        <small class="meta">{{ 'Munasaba AI' | translate }}</small>
+        <h2><span class="t">{{ 'home.planWith' | translate }}</span> <b>{{ 'home.ai' | translate }}</b></h2>
+        <p>{{ 'Tell us the occasion, the number of guests and your budget. Our assistant suggests the equipment you need and where to find it.' | translate }}</p>
+        <a class="pill" [routerLink]="aiPath">{{ 'Try the AI assistant' | translate }}</a>
+      </div>
+      <form class="ai-chat" (submit)="$event.preventDefault(); suggest()">
+        <p class="bot">{{ 'Hi! Tell me about your occasion and I will suggest what you need.' | translate }}</p>
+        <div class="ai-fields">
+          <label><span>{{ 'Occasion' | translate }}</span>
+            <select name="occasion" [(ngModel)]="aiOccasion">
+              @for (o of occasions; track o) {
+                <option [value]="o">{{ o | translate }}</option>
+              }
+            </select>
+          </label>
+          <label><span>{{ 'Guests' | translate }}</span><input name="guests" type="number" min="1" max="2000" [(ngModel)]="aiGuests" /></label>
+          <label><span>{{ 'Budget (JOD)' | translate }}</span><input name="budget" type="number" min="0" [(ngModel)]="aiBudget" /></label>
+        </div>
+        <button class="pill sm" type="submit">{{ 'Suggest' | translate }} ✦</button>
+        @if (aiResult(); as r) {
+          <p class="me">{{ r.occasion | translate }} · {{ r.guests }} {{ 'Guests' | translate }} · {{ r.budget | money }}</p>
+          <div class="bot ai-answer">
+            <ul>
+              @for (line of r.items; track line.label) {
+                <li><b>{{ line.qty }}</b> {{ line.label | translate }}</li>
+              }
+            </ul>
+            @if (r.perGuest) {
+              <small>{{ 'About' | translate }} {{ r.perGuest | money }} {{ 'per guest' | translate }}</small>
+            }
+            <a class="small-link" [routerLink]="aiPath">{{ 'Get the full AI plan' | translate }} →</a>
+          </div>
+        }
+      </form>
+    </div>
+  </section>
+
+  <!-- 14 · Join Munasaba: a short welcome and three ways in -->
+  <section class="wrap join" data-nav="cream">
+    <header class="join-head">
+      <h2><span class="t">{{ 'home.joinThe' | translate }}</span> <b>{{ 'home.club' | translate }}</b></h2>
+      <p>{{ 'Come as you are. Plan at your own pace. Pick the way in that fits you: guest, event planner or supplier.' | translate }}</p>
+    </header>
+    <div class="plans">
+      <div class="plan p-pink">
+        <h3><span class="t">{{ 'home.guest' | translate }}</span> <b>{{ 'home.pass' | translate }}</b></h3>
+        <p class="big">{{ 'home.free' | translate }}<small>{{ 'home.always' | translate }}</small></p>
+        <small class="meta">{{ 'For guests and hosts' | translate }}</small>
+        <ul>
+          <li>{{ 'Browse every venue and service' | translate }}</li>
+          <li>{{ 'Save favourites to your wishlist' | translate }}</li>
+          <li>{{ 'Compare equipment side by side' | translate }}</li>
+        </ul>
+        <a class="pill sm" [routerLink]="startPath">{{ 'Start planning' | translate }}</a>
+      </div>
+      <div class="plan p-wine">
+        <h3><span class="t">{{ 'home.event' | translate }}</span> <b>{{ 'home.planner' | translate }}</b></h3>
+        <p class="big">{{ 'home.onePlan' | translate }}<small>{{ 'home.perOccasion' | translate }}</small></p>
+        <small class="meta">{{ 'Most popular' | translate }}</small>
+        <ul>
+          <li>{{ 'Set your date, guests and budget.' | translate }}</li>
+          <li>{{ 'Buy equipment, arrange rentals and book your providers.' | translate }}</li>
+          <li>{{ 'Track confirmations, payments and your event checklist.' | translate }}</li>
+        </ul>
+        @if (auth.canUseCustomerFeatures()) {
+          <a class="pill sm light" routerLink="/ai/equipment">{{ 'Equipment recommendations' | translate }}</a>
+        } @else {
+          <a class="pill sm light" [routerLink]="startPath">{{ 'Create your event' | translate }}</a>
+        }
+      </div>
+      <div class="plan p-blue">
+        <h3><span class="t">{{ 'home.supplier' | translate }}</span> <b>{{ 'home.circle' | translate }}</b></h3>
+        <p class="big">{{ companies().length || '—' }}<small>{{ 'companies with us' | translate }}</small></p>
+        <small class="meta">{{ 'For suppliers' | translate }}</small>
+        <ul>
+          <li>{{ 'List equipment, venues and services' | translate }}</li>
+          <li>{{ 'Receive bookings and rental requests' | translate }}</li>
+          <li>{{ 'Follow orders and reports in one place' | translate }}</li>
+        </ul>
+        <a class="pill sm" routerLink="/companies">{{ 'All companies' | translate }}</a>
       </div>
     </div>
-    <div class="home-service-grid">
-      <article class="testimonial" *ngFor="let r of reviews().slice(0, 3)">
-        <span class="review-stars">★ {{ r.rating }} / 5</span>
-        <blockquote>{{ r.comment }}</blockquote>
-        <strong>{{ r.customerName }}</strong>
-      </article>
+  </section>
+
+  <!-- 16 · Good questions -->
+  <section class="wrap faq" data-nav="blue">
+    <div class="faq-head">
+      <h2><span class="t">{{ 'home.good' | translate }}</span> <b>{{ 'home.questions' | translate }}</b></h2>
+      <p>{{ 'Anything else, write to us and a real person answers within a day.' | translate }}</p>
+      <a class="small-link" routerLink="/contact">{{ 'Contact us' | translate }}</a>
+    </div>
+    <div class="faq-list">
+      @for (f of faqs; track f.q.en) {
+        <details>
+          <summary>{{ lang.language() === 'ar' ? f.q.ar : f.q.en }}<i aria-hidden="true">+</i></summary>
+          <p>{{ lang.language() === 'ar' ? f.a.ar : f.a.en }}</p>
+        </details>
+      }
     </div>
   </section>
-</main>
+
+  <!-- 17 · Contact: wine doors open onto a photo -->
+  <section class="wrap visit" id="contact" data-nav="pink">
+    <div class="visit-photo">
+      <img src="/event-hero.jpg" alt="" loading="lazy" />
+      <span class="door left" aria-hidden="true"></span><span class="door right" aria-hidden="true"></span>
+    </div>
+    <div class="visit-copy">
+      <h2><span class="t">{{ 'home.come' | translate }}</span> <b>{{ 'home.over' | translate }}</b></h2>
+      <dl>
+        <div><dt>{{ 'home.browse' | translate }}</dt><dd><a routerLink="/marketplace/products">{{ 'nav.marketplace' | translate }}</a></dd></div>
+        <div><dt>{{ 'home.plan' | translate }}</dt><dd><a [routerLink]="startPath">{{ 'Create your event' | translate }}</a></dd></div>
+        <div><dt>{{ 'home.write' | translate }}</dt><dd><a routerLink="/contact">{{ 'Contact us' | translate }}</a></dd></div>
+        <div><dt>{{ 'home.meet' | translate }}</dt><dd><a routerLink="/companies">{{ 'Companies' | translate }}</a></dd></div>
+      </dl>
+      <div class="visit-card">
+        <p>{{ 'Tell us about your occasion and we will help you find the right people for it.' | translate }}</p>
+        <a class="pill sm" routerLink="/contact">{{ 'Send a note' | translate }}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Back to top -->
+  <button class="to-top" type="button" [class.show]="showTop()" (click)="toTop()" [attr.aria-label]="'Back to top' | translate">↑</button>
+</div>
