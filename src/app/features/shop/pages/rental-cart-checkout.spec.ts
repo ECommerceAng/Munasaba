@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { signal, WritableSignal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { accountSession } from '@core/auth/account-access.testing';
@@ -12,6 +13,7 @@ import { ProductService } from '../../marketplace/data-access/product.service';
 import { RentalService } from '../../rentals/data-access/rental.service';
 import { RentalCheckout } from '../../rentals/pages/rental-checkout';
 import { RentalsModule } from '../../rentals/rentals-module';
+import { RentalSignaturePad } from '../../rentals/components/rental-signature-pad';
 import { CartService } from '../data-access/cart.service';
 import { ShopModule } from '../shop-module';
 import { ShopPage } from './shop-page';
@@ -59,13 +61,19 @@ describe('Cart to rental checkout', () => {
       { path: 'rentals/:productId/checkout', component: RentalCheckout },
     ]);
   });
-  async function fill(harness: RouterTestingHarness) {
+  async function fill(harness: RouterTestingHarness, signed = true) {
     for (const [name, value] of [['contactName', 'Cycle Customer'], ['city', 'Amman'], ['streetAddress', 'Demo street']]) {
       const input = harness.routeNativeElement!.querySelector<HTMLInputElement>(`input[formControlName="${name}"]`)!;
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    harness.routeNativeElement!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    const checks = harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    checks[0].click();
+    if (signed) {
+      const pad = harness.routeDebugElement!.query(By.directive(RentalSignaturePad)).componentInstance as RentalSignaturePad;
+      pad.signatureChange.emit('data:image/png;base64,test-signature');
+      checks[1].click();
+    }
     await harness.fixture.whenStable();
   }
   function submit(harness: RouterTestingHarness) {
@@ -110,7 +118,8 @@ describe('Cart to rental checkout', () => {
     submit(harness);
     await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(rental));
     expect(createRental).toHaveBeenCalledWith(expect.objectContaining({ productId: '2', quantity: 3,
-      startDate: rental.startDate, endDate: rental.endDate, userId: '25', checkoutKey: 'rent-line', expectedTotal: 34 }));
+      startDate: rental.startDate, endDate: rental.endDate, userId: '25', checkoutKey: 'rent-line', expectedTotal: 34,
+      customerSignatureImage: 'data:image/png;base64,test-signature' }));
     expect(items()).toEqual([expect.objectContaining({ productId: '1' })]);
     expect(navigate).toHaveBeenCalledWith(['/rentals/orders', 'r1', 'confirmation']);
   });
@@ -125,6 +134,19 @@ describe('Cart to rental checkout', () => {
     await vi.waitFor(() => expect(harness.routeNativeElement!.textContent).toContain('Offline'));
     expect(items()).toHaveLength(2);
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('keeps the cart and does not send an unsigned rental request', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url, RentalCheckout);
+    await harness.fixture.whenStable();
+    await fill(harness, false);
+    submit(harness);
+    await harness.fixture.whenStable();
+    expect(createRental).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(items()).toHaveLength(2);
+    expect(harness.routeNativeElement!.textContent).toContain('Draw your signature');
   });
 
   it('retries cart cleanup after a saved request without submitting another rental', async () => {

@@ -152,7 +152,7 @@ export class EquipmentAiService {
         selected.map((p) => ({ product: p!, quantity: input.quantity })),
         input,
       );
-      system = `${instruction} Compare ONLY supplied offers using the customer's criteria. Do not treat rental and purchase as equivalent ownership. Separate refundable deposits from cost. Availability and totals are fixed facts. Rank every supplied product ID once. JSON: {"summary":"...","ranking":[{"productId":"id","reason":"..."}],"warnings":["..."]}. Explain missing specifications and avoid selecting unavailable stock as an immediately bookable winner.`;
+      system = `${instruction} Compare ONLY supplied offers using the customer's criteria. Do not treat rental and purchase as equivalent ownership. Separate refundable deposits from cost. Availability and totals are fixed facts. deliveryFeeJod is a monetary fee, NEVER delivery days or travel time. No delivery date or duration has been provided. Do not infer rental terms for a sale-only product. Rank every supplied product ID once. JSON: {"summary":"...","ranking":[{"productId":"id","reason":"..."}],"warnings":["..."]}. Explain missing specifications and avoid selecting unavailable stock as an immediately bookable winner.`;
       context = {
         criteria: input.request.slice(0, 1200),
         offers: result.offers.map((o) => ({
@@ -165,10 +165,10 @@ export class EquipmentAiService {
           refundableDeposit: o.deposit,
           available: o.available,
           sufficient: o.sufficient,
-          delivery: o.delivery,
+          deliveryFeeJod: o.delivery,
           condition: o.product.condition,
           specifications: o.product.specifications,
-          rentalTerms: o.product.rentalTerms,
+          rentalTerms: o.product.offerType === 'rent' ? o.product.rentalTerms : null,
           rating: getAverageProductRating(o.product.id, reviews, o.product.rating),
         })),
       };
@@ -276,6 +276,9 @@ export class EquipmentAiService {
     const raw = aiRecord(answer.data);
     result.summary = aiText(raw['summary'], 1200);
     result.warnings.push(...aiTexts(raw['warnings']));
+    if (mode === 'compare' && !result.summary)
+      result.summary =
+        'Comparison of your selected products using verified prices and availability.';
     if (!result.summary)
       throw new Error('The model did not return a usable explanation. Try again.');
     if (mode === 'recommend' || mode === 'visual') {
@@ -356,29 +359,49 @@ export class EquipmentAiService {
           );
       }
     } else if (mode === 'compare') {
-      if (!Array.isArray(raw['ranking'])) throw new Error('The comparison answer is incomplete.');
       const seen = new Set<string>();
       const ranked: EquipmentOffer[] = [];
-      for (const item of raw['ranking']) {
-        const row = aiRecord(item);
-        const id = aiText(row['productId']);
+      let incomplete = !Array.isArray(raw['ranking']);
+      for (const item of Array.isArray(raw['ranking']) ? raw['ranking'] : []) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          incomplete = true;
+          continue;
+        }
+        const row = item as Record<string, unknown>;
+        const id =
+          typeof row['productId'] === 'number' && Number.isSafeInteger(row['productId'])
+            ? String(row['productId'])
+            : aiText(row['productId']);
         const found = result.offers.find((o) => o.product.id === id);
-        if (!found || seen.has(id))
-          throw new Error('The comparison referred to an unknown or repeated product.');
+        if (!found || seen.has(id)) {
+          incomplete = true;
+          continue;
+        }
         seen.add(id);
         ranked.push({ ...found, reason: aiText(row['reason']) });
       }
-      if (ranked.length !== result.offers.length)
-        throw new Error('The comparison omitted a selected offer.');
+      incomplete ||= ranked.length !== result.offers.length;
+      const fallback =
+        'No AI explanation was returned for this product. Review its verified details below.';
+      const comparisons = incomplete
+        ? result.offers.map((offer) => ({
+            ...offer,
+            reason: ranked.find((r) => r.product.id === offer.product.id)?.reason || fallback,
+          }))
+        : ranked.map((offer) => ({ ...offer, reason: offer.reason || fallback }));
+      if (incomplete || comparisons.some((offer) => offer.reason === fallback))
+        result.warnings.push(
+          'The AI response was incomplete. All selected products are included; missing explanations are marked.',
+        );
       const refreshed = await firstValueFrom(this.catalog.getProducts());
-      const current = ranked.map((o) => refreshed.find((p) => p.id === o.product.id));
+      const current = comparisons.map((o) => refreshed.find((p) => p.id === o.product.id));
       if (current.some((p) => !p))
         throw new Error('A selected product is no longer published. Refresh the selection.');
       result.offers = await this.buildOffers(
         current.map((p, i) => ({
           product: p!,
           quantity: input.quantity,
-          reason: ranked[i].reason,
+          reason: comparisons[i].reason,
         })),
         input,
       );

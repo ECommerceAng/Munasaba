@@ -179,11 +179,54 @@ describe('Equipment AI validates model suggestions against actual records', () =
     { ranking: [{ productId: 'invented' }, { productId: 'p2' }] },
     { ranking: [{ productId: 'p1' }, { productId: 'p1' }] },
     { ranking: [{ productId: 'p1' }] },
-  ])('rejects an incomplete or invented comparison ranking %#', async ({ ranking }) => {
-    answer({ summary: 'Comparison', ranking });
-    await expect(api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] })).rejects.toThrow(
-      /unknown|repeated|omitted/,
-    );
+    { ranking: [] },
+    { ranking: null },
+    { ranking: [null, {}, { productId: 'p1', reason: 'Known product' }] },
+  ])(
+    'includes all actual selections when a comparison ranking is incomplete or invalid %#',
+    async ({ ranking }) => {
+      answer({ summary: 'Comparison', ranking });
+      const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+      expect(result.offers.map((offer) => offer.product.id)).toEqual(['p1', 'p2']);
+      expect(result.offers.map((offer) => offer.total)).toEqual([50, 90]);
+      expect(result.warnings.join()).toContain('incomplete');
+      expect(result.offers.some((offer) => offer.reason.includes('No AI explanation'))).toBe(true);
+      expect(result.sessionId).toBe('saved');
+    },
+  );
+  it('labels delivery fees as money and excludes irrelevant rental terms from sale comparison context', async () => {
+    answer({
+      summary: 'Comparison',
+      ranking: [
+        { productId: 'p1', reason: 'One' },
+        { productId: 'p2', reason: 'Two' },
+      ],
+    });
+    await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    const context = JSON.parse(model.localJson.mock.calls[0][1]);
+    expect(context.offers[0]).toHaveProperty('deliveryFeeJod');
+    expect(context.offers[0]).not.toHaveProperty('delivery');
+    expect(context.offers[0].rentalTerms).toBeNull();
+    expect(model.localJson.mock.calls[0][0]).toContain('NEVER delivery days');
+  });
+  it('accepts numeric MockAPI IDs and preserves a complete model ranking', async () => {
+    catalog.getProducts.mockReturnValue(of([product('1'), product('2')]));
+    answer({
+      summary: 'Comparison',
+      ranking: [
+        { productId: 2, reason: 'Second product first' },
+        { productId: 1, reason: 'First product second' },
+      ],
+    });
+    const result = await api.run('compare', { ...input(), selectedIds: ['1', '2'] });
+    expect(result.offers.map((offer) => offer.product.id)).toEqual(['2', '1']);
+    expect(result.warnings.join()).not.toContain('incomplete');
+  });
+  it('uses a factual summary and retains all offers when the model omits summary and ranking', async () => {
+    answer({});
+    const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    expect(result.summary).toContain('verified prices');
+    expect(result.offers).toHaveLength(2);
   });
   it('uses the observed median for a seller draft and never accepts the model price', async () => {
     owner();

@@ -1,4 +1,13 @@
-import { Component, effect, inject, OnInit, OnDestroy, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -56,6 +65,13 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   readonly events = signal<EventItem[]>([]);
   readonly history = signal<AiSession[]>([]);
   readonly result = signal<EquipmentAiResult | null>(null);
+  readonly equipmentGroups = computed(() => {
+    const result = this.result();
+    return (result?.needs || []).map((need) => ({
+      ...need,
+      offers: result!.offers.filter((offer) => offer.need === need.name),
+    }));
+  });
   readonly analysisInput = signal<EquipmentAiInput | null>(null);
   private actorId = '';
   private alive = true;

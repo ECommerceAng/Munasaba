@@ -85,6 +85,28 @@ describe('Equipment AI result context', () => {
     await fixture.whenStable();
     return { fixture, page };
   }
+  it('shows actual item photos under each suggested need without duplicating cards below', async () => {
+    const { fixture, page: p } = await page();
+    const result = analysis();
+    result.needs = [
+      { name: 'Chair', quantity: 2, categoryId: null, keywords: [] },
+      { name: 'Desk', quantity: 1, categoryId: null, keywords: [] },
+    ];
+    result.offers[0].need = 'Chair';
+    result.offers[0].product = { ...product, imageUrl: 'https://example.test/chair.jpg' };
+    p.result.set(result);
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('.equipment-need')).toHaveLength(2);
+    expect(root.querySelectorAll('app-equipment-match-card')).toHaveLength(1);
+    expect(root.querySelector('.equipment-need img')?.getAttribute('src')).toBe(
+      'https://example.test/chair.jpg',
+    );
+    expect(root.querySelectorAll('.equipment-need')[1].textContent).toContain(
+      'No matching published product',
+    );
+    expect(root.querySelectorAll('.equipment-need')[1].querySelector('img')).toBeNull();
+  });
   it('keeps an immutable analysis input and clears old offers when the form changes', async () => {
     const { page: p } = await page();
     p.input.request = 'Chairs';

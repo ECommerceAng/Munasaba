@@ -6,7 +6,7 @@
     }}</span>
     <h2>{{ offer.product.name }}</h2>
     <p class="muted">{{ offer.product.company }}</p>
-    <p>{{ offer.reason }}</p>
+    <p>{{ offer.reason | translate }}</p>
     <p *ngIf="offer.verification" class="notice">{{ offer.verification | translate }}</p>
     <p *ngIf="offer.withinBudget === false" class="muted">
       {{ 'This option exceeds the budget or is not verified as available.' | translate }}
