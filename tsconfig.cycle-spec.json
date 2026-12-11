@@ -1,9 +1,11 @@
 {
   "extends": "./tsconfig.spec.json",
   "include": [
+    "src/app/features/account/account-module.ts",
     "src/app/core/api/*.spec.ts",
     "src/app/core/models/*.spec.ts",
     "src/app/features/rentals/**/*.spec.ts",
+    "src/app/features/marketplace/pages/advanced-search/*.spec.ts",
     "src/app/features/shop/**/*.spec.ts",
     "src/app/features/events/data-access/budget-planner.spec.ts",
     "src/app/shared/validators/date-range.validator.spec.ts",

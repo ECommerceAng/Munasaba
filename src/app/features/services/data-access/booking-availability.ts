@@ -11,9 +11,7 @@ export function bookingConflict(
       b.id !== excludeId &&
       b.serviceId === request.serviceId &&
       b.bookingDate === request.bookingDate &&
-      ['pending', 'confirmed', 'in-progress', 'completed'].includes(b.status) &&
-      b.startTime < request.endTime &&
-      request.startTime < b.endTime,
+      ['pending', 'confirmed', 'in-progress', 'completed'].includes(b.status),
   );
 }
 

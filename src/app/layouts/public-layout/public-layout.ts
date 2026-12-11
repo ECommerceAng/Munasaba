@@ -1,5 +1,7 @@
 import { AuthService } from '@core/auth/auth.service';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { Component, inject, effect } from '@angular/core';
 
 @Component({
@@ -11,6 +13,19 @@ import { Component, inject, effect } from '@angular/core';
 export class PublicLayout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  /** True on the home page, which uses the reel-style navbar and footer. */
+  protected readonly isHome = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.onHome()),
+      startWith(this.onHome()),
+    ),
+    { initialValue: false },
+  );
+  private onHome(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === '/' || path === '/home';
+  }
   constructor() {
     let previous = '';
     effect(() => {

@@ -1,4 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -39,7 +48,7 @@ const PATHS: Record<EquipmentAiMode, string> = {
   templateUrl: './equipment-ai-page.html',
   styleUrl: './equipment-ai-page.scss',
 })
-export class EquipmentAiPage implements OnInit {
+export class EquipmentAiPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   readonly auth = inject(AuthService);
@@ -56,6 +65,17 @@ export class EquipmentAiPage implements OnInit {
   readonly events = signal<EventItem[]>([]);
   readonly history = signal<AiSession[]>([]);
   readonly result = signal<EquipmentAiResult | null>(null);
+  readonly equipmentGroups = computed(() => {
+    const result = this.result();
+    return (result?.needs || []).map((need) => ({
+      ...need,
+      offers: result!.offers.filter((offer) => offer.need === need.name),
+    }));
+  });
+  readonly analysisInput = signal<EquipmentAiInput | null>(null);
+  private actorId = '';
+  private alive = true;
+  private photoVersion = 0;
   readonly image = signal('');
   readonly enhanced = signal('');
   readonly qr = signal('');
@@ -92,6 +112,22 @@ export class EquipmentAiPage implements OnInit {
   inspectionCondition = 'good';
   inspectionQuantity = 1;
   inspectionNote = '';
+  constructor() {
+    effect(() => {
+      const id = this.auth.profile()?.id;
+      const allowed = this.tool.seller
+        ? this.auth.canManageEquipment()
+        : this.auth.canUseCustomerFeatures();
+      if (this.actorId && (id !== this.actorId || !allowed))
+        untracked(() => {
+          this.invalidate();
+          this.products.set([]);
+          this.events.set([]);
+          this.history.set([]);
+          this.qr.set('');
+        });
+    });
+  }
   path(mode: EquipmentAiMode) {
     return '/ai/' + PATHS[mode];
   }
@@ -102,6 +138,8 @@ export class EquipmentAiPage implements OnInit {
     try {
       await this.auth.ready;
       const user = this.auth.requireAccount(this.tool.seller ? ['equipmentOwner'] : ['customer']);
+      this.actorId = user.id;
+      if (this.mode !== 'tracking') void this.checkModel();
       this.input.eventId = this.tool.seller
         ? null
         : this.route.snapshot.queryParamMap.get('eventId');
@@ -113,22 +151,42 @@ export class EquipmentAiPage implements OnInit {
       this.products.set(
         await firstValueFrom(
           this.tool.seller ? this.seller.getProducts() : this.productsApi.getProducts(),
-        ),
+        ).catch((error) => {
+          if (!this.input.productId && ['seller', 'condition', 'enhance'].includes(this.mode)) {
+            this.notice.set(
+              'Your company products could not be loaded. You can still analyze a new equipment photo.',
+            );
+            return [];
+          }
+          throw error;
+        }),
       );
       if (this.input.productId && !this.selected())
         throw new Error('This product is not available to your account.');
-      if (!this.tool.seller)
-        this.events.set(await firstValueFrom(this.eventsApi.listByUser(user.id)));
+      if (!this.tool.seller) {
+        try {
+          this.events.set(await firstValueFrom(this.eventsApi.listByUser(user.id)));
+        } catch {
+          this.events.set([]);
+          this.notice.set(
+            'Your events could not be loaded. You can analyze equipment without linking an event.',
+          );
+        }
+      }
       if (this.input.eventId && !this.events().some((e) => e.id === this.input.eventId))
         this.input.eventId = null;
       if (this.mode === 'tracking' && !this.input.productId)
         this.input.productId = this.products()[0]?.id || '';
       if (this.input.productId) await this.selectProduct();
-      void this.checkModel();
       await this.loadHistory();
     } catch (e) {
       this.fail(e);
     } finally {
+      if (this.actorId && this.auth.profile()?.id !== this.actorId) {
+        this.products.set([]);
+        this.events.set([]);
+        this.history.set([]);
+      }
       this.loading.set(false);
     }
   }
@@ -145,7 +203,9 @@ export class EquipmentAiPage implements OnInit {
   }
   async loadHistory() {
     try {
-      this.history.set(await firstValueFrom(this.api.history.mine(this.tool.feature)));
+      const history = await firstValueFrom(this.api.history.mine(this.tool.feature));
+      this.ensureActor();
+      this.history.set(history);
     } catch {
       this.notice.set('Could not load your AI history. You can still run a new analysis.');
     }
@@ -153,14 +213,16 @@ export class EquipmentAiPage implements OnInit {
   async choosePhoto(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
+    const version = ++this.photoVersion;
     this.error.set('');
-    this.result.set(null);
+    this.invalidate();
     this.image.set('');
     this.enhanced.set('');
     try {
-      this.image.set(await readEquipmentPhoto(file));
+      const image = await readEquipmentPhoto(file);
+      if (this.alive && version === this.photoVersion) this.image.set(image);
     } catch (e) {
-      this.fail(e);
+      if (this.alive && version === this.photoVersion) this.fail(e);
     }
   }
   toggle(id: string | undefined, checked: boolean) {
@@ -174,6 +236,7 @@ export class EquipmentAiPage implements OnInit {
       set.add(id);
     } else set.delete(id);
     this.input.selectedIds = [...set];
+    this.invalidate();
   }
   async run() {
     await this.action(async () => {
@@ -181,11 +244,14 @@ export class EquipmentAiPage implements OnInit {
       this.enhanced.set('');
       this.reviewed = false;
       this.input.language = this.language.language();
+      const source = { ...this.input, selectedIds: [...this.input.selectedIds] };
       const result = await this.api.run(
         this.mode,
-        { ...this.input },
+        source,
         this.photoRequired ? this.image() : undefined,
       );
+      this.ensureActor();
+      this.analysisInput.set(source);
       this.result.set(result);
       if (this.mode === 'enhance' && result.photo)
         this.enhanced.set(
@@ -205,21 +271,39 @@ export class EquipmentAiPage implements OnInit {
     const result = this.result();
     if (!result) return;
     await this.action(async () => {
-      await this.api.saveResult(this.mode, this.input, result);
+      const source = this.analysisInput();
+      if (!source) return;
+      await this.api.saveResult(this.mode, source, result, this.actorId);
+      this.ensureActor();
       this.result.set({ ...result });
       await this.loadHistory();
     });
   }
   async add(offer: EquipmentOffer) {
     await this.action(async () => {
-      await this.cart.add(offer.product.id!, offer.quantity, this.input.eventId);
+      if (
+        !this.result()?.offers.includes(offer) ||
+        !offer.sufficient ||
+        offer.product.offerType !== 'sale'
+      )
+        throw new Error('Run a new analysis before using this offer.');
+      const current = await firstValueFrom(this.productsApi.getProduct(offer.product.id!));
+      this.ensureActor();
+      const inCart = this.cart
+        .items()
+        .filter((item) => item.productId === current.id && item.offerType !== 'rent')
+        .reduce((sum, item) => sum + item.quantity, 0);
+      if (current.stockVerified !== true || current.quantity < inCart + offer.quantity)
+        throw new Error('The requested quantity is no longer available. Run a new analysis.');
+      await this.cart.add(current.id!, offer.quantity, this.analysisInput()?.eventId || null);
       this.notice.set('Product added to your cart.');
     });
   }
   async requirement(offer: EquipmentOffer) {
-    if (!this.input.eventId) return;
+    const source = this.analysisInput();
+    if (!source?.eventId || !this.result()?.offers.includes(offer)) return;
     await this.action(async () => {
-      await this.api.addRequirement(this.input.eventId!, offer);
+      await this.api.addRequirement(source.eventId!, offer);
       this.notice.set('Equipment added to your event requirements.');
     });
   }
@@ -227,13 +311,15 @@ export class EquipmentAiPage implements OnInit {
     const result = this.result();
     if (!result?.sessionId || !this.reviewed) return;
     await this.router.navigate(['/seller/manage-products'], {
-      queryParams: { aiSession: result.sessionId, productId: this.input.productId || null },
+      queryParams: {
+        aiSession: result.sessionId,
+        productId: this.analysisInput()?.productId || null,
+      },
     });
   }
   async selectProduct() {
     const product = this.selected();
-    this.result.set(null);
-    this.reviewed = false;
+    this.invalidate();
     this.error.set('');
     if (!product) {
       this.qr.set('');
@@ -241,8 +327,14 @@ export class EquipmentAiPage implements OnInit {
     }
     this.input.offerType = product.offerType;
     this.inspectionLocation = trackingFor(product).location;
-    this.inspectionCondition = product.condition || 'good';
-    if (this.mode === 'tracking') this.qr.set(await this.api.qr(product));
+    this.inspectionCondition = ['new', 'good', 'used', 'worn'].includes(product.condition)
+      ? product.condition
+      : 'good';
+    if (this.mode === 'tracking') {
+      this.qr.set('');
+      const qr = await this.api.qr(product);
+      if (this.alive && this.selected()?.id === product.id) this.qr.set(qr);
+    }
   }
   async findAsset() {
     try {
@@ -275,6 +367,25 @@ export class EquipmentAiPage implements OnInit {
   summary(session: AiSession) {
     return aiText((session.output as Record<string, unknown>)?.['summary'], 400);
   }
+  invalidate(): void {
+    this.result.set(null);
+    this.analysisInput.set(null);
+    this.enhanced.set('');
+    this.reviewed = false;
+  }
+  private ensureActor(): void {
+    if (
+      !this.alive ||
+      this.auth.requireAccount(this.tool.seller ? ['equipmentOwner'] : ['customer']).id !==
+        this.actorId
+    )
+      throw new Error('The account changed. Please try again.');
+  }
+  ngOnDestroy(): void {
+    this.alive = false;
+    this.photoVersion++;
+    this.invalidate();
+  }
   private fail(error: unknown) {
     this.error.set(
       error instanceof Error
@@ -288,7 +399,9 @@ export class EquipmentAiPage implements OnInit {
     this.error.set('');
     this.notice.set('');
     try {
+      this.ensureActor();
       await work();
+      this.ensureActor();
     } catch (e) {
       this.fail(e);
     } finally {

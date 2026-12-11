@@ -1,42 +1,60 @@
-<div class="faq">
+<div class="faq" [class.is-open]="open()">
   @if (open()) {
-    <div class="panel card">
+    <div class="panel" role="dialog" [attr.aria-label]="'Munasaba AI' | translate">
       <div class="panel-head">
-        <strong>{{ 'faq.title' | t }}</strong>
-        <button type="button" class="close" (click)="open.set(false)" aria-label="Close">✕</button>
+        <span class="ai-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z"/><path d="M19 15.5c.2 1.9 1.1 2.8 3 3-1.9.2-2.8 1.1-3 3-.2-1.9-1.1-2.8-3-3 1.9-.2 2.8-1.1 3-3Z" opacity=".7"/></svg>
+        </span>
+        <div class="head-text">
+          <strong>{{ 'Munasaba AI' | translate }}</strong>
+          <small><i class="live" aria-hidden="true"></i>{{ 'Instant answers, any time' | translate }}</small>
+        </div>
+        <button type="button" class="close" (click)="open.set(false)" [attr.aria-label]="'Close' | translate">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
 
-      <input
-        class="search"
-        type="text"
-        [placeholder]="'faq.placeholder' | t"
-        [value]="query()"
-        (input)="onInput($any($event.target).value)"
-      />
+      <div class="panel-body">
+        @if (selected(); as item) {
+          <div class="bubble me">{{ item.q[language.lang()] }}</div>
+          <div class="bubble ai">{{ item.a[language.lang()] }}</div>
+          <button type="button" class="link" (click)="selected.set(null)">← {{ 'common.back' | t }}</button>
+        } @else {
+          @let list = query() ? results() : popular;
+          @if (!query()) {
+            <p class="muted">{{ 'faq.popular' | t }}</p>
+          }
+          <div class="chips">
+            @for (item of list; track item.q.en) {
+              <button type="button" class="chip" (click)="selected.set(item)">{{ item.q[language.lang()] }}</button>
+            } @empty {
+              <p class="muted">{{ 'faq.noResult' | t }}</p>
+            }
+          </div>
+        }
+      </div>
 
-      @if (selected(); as item) {
-        <div class="answer">
-          <p class="question">{{ item.q[language.lang()] }}</p>
-          <p>{{ item.a[language.lang()] }}</p>
-          <button type="button" class="link" (click)="selected.set(null)">{{ 'common.back' | t }}</button>
+      <div class="panel-foot">
+        <div class="ask">
+          <input
+            type="text"
+            [placeholder]="'faq.placeholder' | t"
+            [value]="query()"
+            (input)="onInput($any($event.target).value)"
+          />
+          <span class="ask-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z"/></svg>
+          </span>
         </div>
-      } @else {
-        @let list = query() ? results() : popular;
-        @if (!query()) {
-          <p class="muted">{{ 'faq.popular' | t }}</p>
-        }
-        @for (item of list; track item.q.en) {
-          <button type="button" class="question-btn" (click)="selected.set(item)">
-            {{ item.q[language.lang()] }}
-          </button>
-        } @empty {
-          <p class="muted">{{ 'faq.noResult' | t }}</p>
-        }
-      }
-
-      <a class="contact" routerLink="/contact" (click)="open.set(false)">{{ 'faq.contact' | t }}</a>
+        <a class="contact" routerLink="/contact" (click)="open.set(false)">{{ 'faq.contact' | t }}</a>
+      </div>
     </div>
   }
 
-  <button type="button" class="toggle btn" (click)="open.set(!open())" aria-label="Help">?</button>
+  <button type="button" class="toggle" (click)="open.set(!open())" [attr.aria-expanded]="open()" [attr.aria-label]="'Ask AI' | translate">
+    <span class="spark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z"/><path d="M19 15.5c.2 1.9 1.1 2.8 3 3-1.9.2-2.8 1.1-3 3-.2-1.9-1.1-2.8-3-3 1.9-.2 2.8-1.1 3-3Z" opacity=".75"/></svg>
+    </span>
+    <span class="label">{{ 'Ask AI' | translate }}</span>
+  </button>
 </div>

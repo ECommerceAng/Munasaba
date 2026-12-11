@@ -143,8 +143,33 @@
           }}</a>
         </section>
       } @else {
-        <section class="content-panel">
-          <article class="cycle-row" *ngFor="let row of rows(); trackBy: trackCartRow">
+        <section class="content-panel" *ngIf="rentalRows().length">
+          <h2>{{ 'Rental items' | translate }}</h2>
+          <p class="muted">{{ 'Review each rental with its dates, deposit and delivery before sending a request.' | translate }}</p>
+          <p *ngIf="rentalError()" class="notice" role="alert">{{ rentalError() | translate }} <button type="button" class="button button-light" (click)="load()">{{ 'Refresh' | translate }}</button></p>
+          <article class="cycle-row" *ngFor="let row of rentalRows()">
+            <div>
+              <a [routerLink]="['/marketplace/products', row.productId]"><strong>{{ row.equipment?.name || row.product?.name || ('Product unavailable' | translate) }}</strong></a>
+              <p>{{ 'Rental start' | translate }}: {{ row.startDate }} · {{ 'Return date' | translate }}: {{ row.endDate }}</p>
+              <p>{{ 'Quantity' | translate }}: {{ row.quantity }} <span *ngIf="row.quote">· {{ row.quote.days }} {{ 'days' | translate }}</span></p>
+              <p *ngIf="row.eventId" class="muted">{{ 'Linked event' | translate }}: <a [routerLink]="['/events', row.eventId]">{{ row.eventId }}</a></p>
+              <ng-container *ngIf="row.quote as quote">
+                <p>{{ 'Rental fee' | translate }}: {{ quote.rentalCost | money }} · {{ 'Delivery' | translate }}: {{ row.equipment?.deliveryFee | money }} · {{ 'Refundable deposit' | translate }}: {{ quote.deposit | money }}</p>
+                <strong>{{ 'Rental total' | translate }}: {{ quote.total | money }}</strong>
+                <p *ngIf="!quote.canRent" class="notice" role="alert">{{ 'The requested rental dates or quantity are not available.' | translate }}</p>
+              </ng-container>
+              <p *ngIf="!row.quote && !rentalError()" class="notice">{{ 'This rental needs valid dates and current availability before checkout.' | translate }}</p>
+            </div>
+            <div class="actions">
+              <label *ngIf="view === 'cart'">{{ 'Quantity' | translate }}<input #rentalQty type="number" min="1" step="1" [value]="row.quantity" [disabled]="busy() || cart.busy()"><button type="button" class="button button-light" (click)="rentalQuantity(row, +rentalQty.value)" [disabled]="busy() || cart.busy()">{{ 'Update' | translate }}</button></label>
+              <button type="button" class="button button-light" (click)="remove(row)" [disabled]="busy() || cart.busy()">{{ 'Remove' | translate }}</button>
+              <button type="button" class="button" (click)="checkoutRental(row)" [disabled]="busy() || cart.busy() || !row.quote?.canRent">{{ 'Rental checkout' | translate }}</button>
+            </div>
+          </article>
+        </section>
+        <section class="content-panel" *ngIf="saleRows().length">
+          <h2>{{ 'Items for purchase' | translate }}</h2>
+          <article class="cycle-row" *ngFor="let row of saleRows(); trackBy: trackCartRow">
             <div>
               <a [routerLink]="['/marketplace/products', row.productId]"
                 ><strong>{{ row.product?.name || ('Product unavailable' | translate) }}</strong></a
@@ -173,7 +198,7 @@
               /></label>
               <button
                 class="button button-light"
-                (click)="remove(row.productId, row.eventId)"
+                (click)="remove(row)"
                 [disabled]="busy() || cart.busy() || quantityPending()"
               >
                 {{ 'Remove' | translate }}
@@ -217,7 +242,7 @@
             </button>
           }
         </section>
-        @if (view === 'checkout') {
+        @if (view === 'checkout' && saleRows().length) {
           <form class="content-panel form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
             <h2 class="wide">{{ 'Delivery details' | translate }}</h2>
             <label
@@ -256,6 +281,7 @@
       @if (selected(); as order) {
         <section class="content-panel">
           <h2>{{ order.orderNumber }}</h2>
+          <a *ngIf="!seller" class="button button-light" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}">{{ 'Track delivery' | translate }}</a>
           <p>
             {{ order.createdAt | date: 'medium' }} ·
             <strong>{{ order.orderStatus | translate }}</strong>
@@ -353,6 +379,7 @@
         <a class="button" [routerLink]="[seller ? '/seller/orders' : '/shop/orders', order.id]">{{
           'View details' | translate
         }}</a>
+        <a *ngIf="!seller" class="button button-light" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}">{{ 'Track delivery' | translate }}</a>
       </article>
     }
   }

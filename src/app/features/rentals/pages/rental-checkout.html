@@ -8,6 +8,10 @@
       <h2>{{ 'Request submitted' | rentalTranslate }}</h2>
       <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi></p>
       <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      @if (error()) {
+        <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
+        <button type="button" (click)="finishCartCheckout()">{{ 'Update cart' | rentalTranslate }}</button>
+      }
     </section>
   } @else if (product(); as equipment) {
     @let result = quote();
@@ -75,9 +79,10 @@
           {{ (submitting() ? 'Submitting request…' : 'Send request to company') | rentalTranslate }}
         </button>
         @if (!submitting()) {
-          <a class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
+          <a *ngIf="!cartItemId()" class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
             {{ 'Change dates or quantity' | rentalTranslate }}
           </a>
+          <a *ngIf="cartItemId()" class="action" routerLink="/shop/cart">{{ 'Back to cart' | rentalTranslate }}</a>
         }
       </div>
     </form>

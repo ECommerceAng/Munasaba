@@ -16,7 +16,7 @@
       <button *ngFor="let filter of filters" type="button" [class.active]="selectedFilter === filter.id" (click)="setFilter(filter.id)"><span class="tab-dot" [ngClass]="filter.id"></span>{{ filter.label }} <b>{{ count(filter.id) }}</b></button>
     </nav>
 
-    <div class="state-panel" *ngIf="loading()"><span class="spinner"></span><h2>Loading booking requests</h2><p>Getting bookings and customer details from the team APIs…</p></div>
+    <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Preparing your booking requests</strong><p>Your reservations and customer details will appear here shortly.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
     <div class="state-panel error-panel" *ngIf="!loading() && error()"><span>!</span><h2>Couldn’t load bookings</h2><p>{{ error() }}</p><button type="button" (click)="reload()">Try again</button></div>
 
     <section class="booking-list" *ngIf="!loading() && !error()">

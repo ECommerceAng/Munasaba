@@ -12,6 +12,7 @@ describe('Packages reuse actual owned offerings', () => {
   let api: PackagesApiService;
   let http: {
     listServices: ReturnType<typeof vi.fn>;
+    listAvailability: ReturnType<typeof vi.fn>;
     createService: ReturnType<typeof vi.fn>;
     updateService: ReturnType<typeof vi.fn>;
   };
@@ -29,6 +30,7 @@ describe('Packages reuse actual owned offerings', () => {
     session = accountSession('equipmentOwner');
     http = {
       listServices: vi.fn().mockReturnValue(of([])),
+      listAvailability: vi.fn().mockReturnValue(of([])),
       createService: vi.fn().mockImplementation((body) => of({ ...body, id: 'new' })),
       updateService: vi.fn(),
     };
@@ -44,7 +46,7 @@ describe('Packages reuse actual owned offerings', () => {
           },
         },
         { provide: MemberFiveApiService, useValue: http },
-        { provide: ProductService, useValue: { getProducts: () => of([p]) } },
+        { provide: ProductService, useValue: { getProducts: () => of([p]), getCategories: () => of([]) } },
         { provide: SellerProductService, useValue: { getProducts: () => of([p]) } },
       ],
     });
@@ -52,20 +54,21 @@ describe('Packages reuse actual owned offerings', () => {
   });
   it('cannot publish fractional equipment quantities or another company’s product', async () => {
     await expect(
-      api.saveEquipment('Chairs', 'Description', [{ productId: 'p1', quantity: 0.75 }]),
+      api.saveEquipment('Chairs', 'Description', [{ productId: 'p1', quantity: 0.75, unitPrice: 20 }], '', [], 40, 'Wedding', 2),
     ).rejects.toThrow('whole quantities');
     await expect(
-      api.saveEquipment('Chairs', 'Description', [{ productId: 'foreign', quantity: 1 }]),
+      api.saveEquipment('Chairs', 'Description', [{ productId: 'foreign', quantity: 1, unitPrice: 20 }], '', [], 40, 'Wedding', 2),
     ).rejects.toThrow('whole quantities');
     expect(http.createService).not.toHaveBeenCalled();
   });
-  it('publishes equipment as a collection without inventing new stock or a charge', async () => {
-    await api.saveEquipment('Chairs', 'Two chairs', [{ productId: 'p1', quantity: 2 }]);
+  it('saves the agreed package price without inventing new stock', async () => {
+    await api.saveEquipment('Chairs', 'Two chairs', [{ productId: 'p1', quantity: 2, unitPrice: 20 }], '', [], 40, 'Wedding', 2);
     expect(http.createService.mock.calls[0][0]).toMatchObject({
       companyId: 'c1',
       type: 'package',
-      price: 0,
-      serviceDetails: { equipmentItems: [{ productId: 'p1', quantity: 2 }] },
+      price: 40,
+      status: 'draft',
+      serviceDetails: { equipmentItems: [{ productId: 'p1', quantity: 2, unitPrice: 20 }], packageEventType: 'Wedding', packageGuests: 2 },
     });
     expect(http.createService.mock.calls[0][0]).not.toHaveProperty('quantity');
   });

@@ -81,6 +81,7 @@ describe('Booking lifecycle', () => {
     data = TestBed.inject(MemberFiveDataService);
   });
   it('rejects overlapping requests before creating a booking', async () => {
+    booking.userId = 'another-customer';
     await expect(
       data.createBooking(
         {
