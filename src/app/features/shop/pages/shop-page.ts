@@ -55,10 +55,24 @@ export class ShopPage implements OnInit {
       ? this.orders().filter((o) => o.checkoutGroupId === this.group)
       : this.orders();
   }
+  readonly quantityDrafts = signal<Record<string, number | null>>({});
+  readonly quantityPending = computed(() => Object.keys(this.quantityDrafts()).length > 0);
+  private quantityTimer?: ReturnType<typeof setTimeout>;
+  private quantityOwner = '';
+  quantityKey(productId: string, eventId: string | null): string {
+    return JSON.stringify([productId, eventId]);
+  }
+  trackCartRow = (_index: number, row: { productId: string; eventId: string | null }) =>
+    this.quantityKey(row.productId, row.eventId);
   readonly rows = computed(() =>
-    this.cart
-      .items()
-      .map((i) => ({ ...i, product: this.products().find((p) => p.id === i.productId) })),
+    this.cart.items().map((i) => {
+      const draft = this.quantityDrafts()[this.quantityKey(i.productId, i.eventId)];
+      return {
+        ...i,
+        quantity: Number.isSafeInteger(draft) && draft! > 0 ? draft! : i.quantity,
+        product: this.products().find((p) => p.id === i.productId),
+      };
+    }),
   );
   readonly subtotal = computed(() =>
     this.rows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
@@ -85,6 +99,7 @@ export class ShopPage implements OnInit {
   accepted = false;
   paymentAccepted = false;
   async ngOnInit() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.quantityTimer));
     await this.auth.ready;
     const user = this.auth.profile();
     const saved = user?.addresses?.find((a) => a.isDefault) || user?.addresses?.[0];
@@ -101,7 +116,8 @@ export class ShopPage implements OnInit {
   async load() {
     this.loading.set(true);
     this.error.set('');
-    this.orders.set([]); this.quotes.set([]);
+    this.orders.set([]);
+    this.quotes.set([]);
     try {
       if (this.view === 'quotes') {
         this.quotes.set(await this.quotesApi.mine(this.seller));
@@ -141,18 +157,50 @@ export class ShopPage implements OnInit {
   statuses(order: SalesOrder) {
     return nextOrderStatuses(order, this.seller);
   }
-  async quantity(productId: string, eventId: string | null, quantity: number) {
+  quantity(productId: string, eventId: string | null, value: number | null) {
+    if (this.busy() || this.cart.busy()) return;
+    if (!this.quantityPending()) this.quantityOwner = this.auth.profile()?.id || '';
+    this.quantityDrafts.update((drafts) => ({
+      ...drafts,
+      [this.quantityKey(productId, eventId)]: value,
+    }));
+    this.error.set('');
+    clearTimeout(this.quantityTimer);
+    this.quantityTimer = setTimeout(() => void this.saveQuantities(), 400);
+  }
+  async saveQuantities() {
+    clearTimeout(this.quantityTimer);
+    if (!this.quantityPending()) return;
+    if (this.busy() || this.cart.busy()) {
+      this.quantityTimer = setTimeout(() => void this.saveQuantities(), 100);
+      return;
+    }
+    if (!this.quantityOwner || this.auth.profile()?.id !== this.quantityOwner) {
+      this.quantityDrafts.set({});
+      this.error.set('The account changed. Reload your cart.');
+      return;
+    }
+    const drafts = this.quantityDrafts();
+    if (Object.values(drafts).some((value) => !Number.isSafeInteger(value) || value! < 1)) {
+      this.error.set('Use positive whole quantities.');
+      return;
+    }
     await this.action(async () => {
       await this.cart.save(
         this.cart
           .items()
-          .map((i) =>
-            i.productId === productId && i.eventId === eventId
-              ? { ...i, quantity: Number(quantity) }
-              : i,
-          ),
+          .map((item) => ({
+            ...item,
+            quantity: drafts[this.quantityKey(item.productId, item.eventId)] ?? item.quantity,
+          })),
       );
+      this.quantityDrafts.set({});
     });
+  }
+  async continueToCheckout() {
+    await this.saveQuantities();
+    if (!this.quantityPending() && !this.error() && !this.busy() && !this.cart.busy())
+      await this.router.navigate(['/shop/checkout']);
   }
   async remove(productId: string, eventId: string | null) {
     await this.action(() =>
@@ -165,14 +213,15 @@ export class ShopPage implements OnInit {
     if (!this.accepted) return;
     await this.action(async () => {
       const token = this.cart.token();
-      await this.api.checkout(
+      const saved = await this.api.checkout(
         this.cart.items(),
         this.address,
         token,
         this.subtotal() + this.delivery(),
       );
       await this.cart.save([]);
-      await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
+      if (saved.length === 1) await this.router.navigate(['/shop/payment', saved[0].id]);
+      else await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
     });
   }
   async change(order: SalesOrder, status: OrderStatus) {
@@ -184,11 +233,13 @@ export class ShopPage implements OnInit {
   async pay(order: SalesOrder) {
     if (!this.paymentAccepted) return;
     await this.action(async () => {
-      await this.paymentDialog.open(order.totalPrice, async () => {
-      const saved = await this.api.pay(order.id);
-      this.replace(saved);
-      await this.router.navigate(['/shop/orders', saved.id]);
+      const payment = this.paymentDialog.open(order.totalPrice, async () => {
+        const saved = await this.api.pay(order.id);
+        this.replace(saved);
+        await this.router.navigate(['/shop/orders', saved.id]);
       });
+      this.paymentDialog.entering.set(true);
+      await payment;
     });
   }
   async requestQuote() {

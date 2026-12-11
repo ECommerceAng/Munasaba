@@ -28,6 +28,8 @@ describe('PayPal Sandbox result validation', () => {
     };
     const sdk: PaypalSdk = {
       Buttons: (options) => {
+        if (options.fundingSource === 'card' && !['black', 'white'].includes(options.style.color))
+          throw new Error('Invalid card button color');
         callbacks = options;
         return { isEligible: () => true, render: async () => {}, close: async () => {} };
       },
@@ -87,6 +89,8 @@ describe('PayPal Sandbox result validation', () => {
     card.fundingSource = 'card';
     await card.ngAfterViewInit();
     expect(callbacks.fundingSource).toBe('card');
+    expect(callbacks.style.color).toBe('black');
+    expect(callbacks.style.label).toBeUndefined();
     card.ngOnDestroy();
   });
 

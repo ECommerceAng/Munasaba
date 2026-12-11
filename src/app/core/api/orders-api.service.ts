@@ -55,11 +55,18 @@ export class OrdersApiService {
     return this.auth.requireAccount(roles);
   }
   private async catalog(id: string): Promise<Product> {
-    const product = normalizeProductQuantities(
-      await firstValueFrom(
-        this.http.get<Product>(`${environment.apiUrls.products}/${encodeURIComponent(id)}`),
-      ),
+    const raw = await firstValueFrom(
+      this.http.get<Product>(`${environment.apiUrls.products}/${encodeURIComponent(id)}`),
     );
+    // MockAPI prices may be JSON numbers or nonempty numeric strings.
+    const price: unknown = raw.salePrice;
+    const product = normalizeProductQuantities({
+      ...raw,
+      salePrice:
+        typeof price === 'number' || (typeof price === 'string' && price.trim())
+          ? Number(price)
+          : NaN,
+    });
     const company = product.companyId
       ? await firstValueFrom(this.companies.getById(product.companyId))
       : null;

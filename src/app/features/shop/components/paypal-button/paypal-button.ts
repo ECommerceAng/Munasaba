@@ -40,7 +40,7 @@ interface PaypalButtons {
 export interface PaypalSdk {
   Buttons(options: {
     fundingSource: 'card' | 'paypal';
-    style: { shape: string; color: string; layout: string; label: string };
+    style: { shape: string; color: string; layout: string; label?: string };
     createOrder(data: unknown, actions: PaypalActions): Promise<string>;
     onApprove(data: { orderID: string }, actions: PaypalActions): Promise<void>;
     onCancel(): void;
@@ -70,7 +70,12 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
       }
       this.buttons = paypal.Buttons({
         fundingSource: this.fundingSource,
-        style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'paypal' },
+        style: {
+          shape: 'rect',
+          color: this.fundingSource === 'card' ? 'black' : 'gold',
+          layout: 'vertical',
+          ...(this.fundingSource === 'paypal' ? { label: 'paypal' } : {}),
+        },
         createOrder: async (data, actions) => {
           this.expectedAmount = await this.prepare();
           if (!Number.isFinite(this.expectedAmount) || this.expectedAmount <= 0) {

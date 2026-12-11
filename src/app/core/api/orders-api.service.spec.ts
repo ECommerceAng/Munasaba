@@ -88,7 +88,11 @@ describe('Customer and supplier sales cycle (mock HTTP)', () => {
           useValue: {
             ready: Promise.resolve(),
             profile: () => customer,
-            requireAccount: (roles: string[]) => {if (!roles.includes(customer.role)) throw new Error('Your role cannot access this section.'); return customer;},
+            requireAccount: (roles: string[]) => {
+              if (!roles.includes(customer.role))
+                throw new Error('Your role cannot access this section.');
+              return customer;
+            },
             emailVerified: () => true,
           },
         },
@@ -120,6 +124,28 @@ describe('Customer and supplier sales cycle (mock HTTP)', () => {
       ],
     });
     service = TestBed.inject(OrdersApiService);
+  });
+
+  it('accepts numeric string API prices but rejects empty or invalid prices', async () => {
+    products['1']['salePrice'] = '20.00';
+    const saved = await service.checkout(
+      [{ productId: '1', quantity: 1, eventId: null }],
+      address,
+      'numeric-price',
+      25,
+    );
+    expect(saved[0].subtotal).toBe(20);
+    expect(saved[0].totalPrice).toBe(25);
+    for (const price of [null, '', ' ', 'invalid', 'Infinity', '0', -1]) {
+      products['1']['salePrice'] = price;
+      await expect(
+        service.checkout(
+          [{ productId: '1', quantity: 1, eventId: null }],
+          address,
+          'invalid-price',
+        ),
+      ).rejects.toThrow('unavailable');
+    }
   });
 
   it('splits companies and events, charges delivery once per group, and reserves stock', async () => {
@@ -192,6 +218,37 @@ describe('Customer and supplier sales cycle (mock HTTP)', () => {
     await expect(service.pay(order.id)).rejects.toThrow('cannot be paid');
   });
 
+  it('continues through shipping and delivery after payment is changed directly in stored data', async () => {
+    const [order] = await service.checkout(
+      [{ productId: '1', quantity: 2, eventId: null }],
+      address,
+      'external-payment',
+    );
+    customer = { ...customer, id: 'owner', role: 'equipmentOwner' };
+    await service.change(order.id, 'confirmed', true);
+    await expect(service.change(order.id, 'shipped', true)).rejects.toThrow('Payment');
+
+    // Simulate editing only the persisted payment status, without a gateway callback.
+    orders[0].payment = { ...orders[0].payment, status: 'paid' };
+    http.put.mockClear();
+    customer = { ...customer, id: 'buyer', role: 'customer' };
+    expect((await service.mine())[0].payment.status).toBe('paid');
+    expect((await service.pay(order.id)).payment.status).toBe('paid');
+    expect(http.put).not.toHaveBeenCalled();
+
+    customer = { ...customer, id: 'owner', role: 'equipmentOwner' };
+    expect((await service.mine(true))[0].payment.status).toBe('paid');
+    expect((await service.change(order.id, 'shipped', true)).orderStatus).toBe('shipped');
+    const delivered = await service.change(order.id, 'delivered', true);
+    expect(delivered.orderStatus).toBe('delivered');
+    expect(delivered.payment.status).toBe('paid');
+    expect(delivered.statusHistory.map((entry) => entry.status)).toEqual([
+      'pending', 'confirmed', 'shipped', 'delivered',
+    ]);
+    expect(orderUnits(orders, '1')).toBe(2);
+    customer = { ...customer, id: 'buyer', role: 'customer' };
+    expect((await service.mine())[0].orderStatus).toBe('delivered');
+  });
   it('does not expose or pay another customer’s order', async () => {
     const [order] = await service.checkout(
       [{ productId: '1', quantity: 1, eventId: null }],

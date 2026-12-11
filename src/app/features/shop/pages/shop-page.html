@@ -4,10 +4,16 @@
   <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
   <p *ngIf="error()" class="notice" role="alert">
     {{ error() | translate }}
-    <a routerLink="/shop/orders">{{ 'View orders before retrying' | translate }}</a>
+    <a *ngIf="!['cart', 'checkout'].includes(view)" routerLink="/shop/orders">{{
+      'View orders before retrying' | translate
+    }}</a>
   </p>
-  @if (!seller && ['cart','checkout','quotes'].includes(view)) {
-    <nav class="actions" aria-label="أدوات المتجر الذكية"><a class="button button-light" routerLink="/shop/assistant">مساعد التسوق NVIDIA</a><a class="button button-light" routerLink="/shop/quote-analyzer">تحليل العقود والعروض</a><a class="button button-light" routerLink="/shop/rfqs">عروض الموردين والمقارنة والتفاوض</a></nav>
+  @if (!seller && ['cart', 'checkout', 'quotes'].includes(view)) {
+    <nav class="actions" aria-label="أدوات المتجر الذكية">
+      <a class="button button-light" routerLink="/shop/assistant">مساعد التسوق NVIDIA</a
+      ><a class="button button-light" routerLink="/shop/quote-analyzer">تحليل العقود والعروض</a
+      ><a class="button button-light" routerLink="/shop/rfqs">عروض الموردين والمقارنة والتفاوض</a>
+    </nav>
   }
   @if (!loading()) {
     @if (view === 'quotes') {
@@ -138,7 +144,7 @@
         </section>
       } @else {
         <section class="content-panel">
-          <article class="cycle-row" *ngFor="let row of rows()">
+          <article class="cycle-row" *ngFor="let row of rows(); trackBy: trackCartRow">
             <div>
               <a [routerLink]="['/marketplace/products', row.productId]"
                 ><strong>{{ row.product?.name || ('Product unavailable' | translate) }}</strong></a
@@ -153,24 +159,22 @@
               <label
                 >{{ 'Quantity' | translate }}
                 <input
-                  #qty
                   type="number"
                   min="1"
                   step="1"
-                  [value]="row.quantity"
-                  [disabled]="busy()"
+                  [ngModel]="
+                    quantityDrafts()[quantityKey(row.productId, row.eventId)] !== undefined
+                      ? quantityDrafts()[quantityKey(row.productId, row.eventId)]
+                      : row.quantity
+                  "
+                  (ngModelChange)="quantity(row.productId, row.eventId, $event)"
+                  [name]="quantityKey(row.productId, row.eventId)"
+                  [disabled]="busy() || cart.busy()"
               /></label>
               <button
                 class="button button-light"
-                (click)="quantity(row.productId, row.eventId, +qty.value)"
-                [disabled]="busy()"
-              >
-                {{ 'Update' | translate }}
-              </button>
-              <button
-                class="button button-light"
                 (click)="remove(row.productId, row.eventId)"
-                [disabled]="busy()"
+                [disabled]="busy() || cart.busy() || quantityPending()"
               >
                 {{ 'Remove' | translate }}
               </button>
@@ -188,9 +192,30 @@
                 | translate
             }}
           </p>
-          <a *ngIf="view === 'cart'" class="button" routerLink="/shop/checkout">{{
-            'Continue to checkout' | translate
-          }}</a>
+          @if (view === 'cart') {
+            @if (quantityPending()) {
+              <p role="status">
+                {{ (busy() || cart.busy() ? 'Saving…' : 'Saving quantity changes…') | translate }}
+              </p>
+              <button
+                *ngIf="error()"
+                type="button"
+                class="button button-light"
+                (click)="saveQuantities()"
+                [disabled]="busy() || cart.busy()"
+              >
+                {{ 'Retry saving quantity' | translate }}
+              </button>
+            }
+            <button
+              type="button"
+              class="button"
+              (click)="continueToCheckout()"
+              [disabled]="busy() || cart.busy() || quantityPending()"
+            >
+              {{ 'Continue to checkout' | translate }}
+            </button>
+          }
         </section>
         @if (view === 'checkout') {
           <form class="content-panel form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
@@ -214,12 +239,13 @@
               ><input type="checkbox" name="accept" [(ngModel)]="accepted" required />
               {{ 'I confirm the items, total and delivery details.' | translate }}</label
             >
-            <p class="wide muted">
-              {{
-                'This project uses mock payments. No bank card or real money is required.'
-                  | translate
-              }}
-            </p>
+            <div class="wide">
+              <h3>الدفع ببطاقة تجريبية — PayPal Sandbox</h3>
+              <p>
+                بعد حفظ الطلب ستنتقل إلى إدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان
+                داخل نموذج PayPal. لا تستخدم بطاقة حقيقية؛ بيانات البطاقة لا تُحفظ في الموقع.
+              </p>
+            </div>
             <button class="button" [disabled]="checkoutForm.invalid || busy()">
               {{ (busy() ? 'Saving…' : 'Place order') | translate }}
             </button>
@@ -264,7 +290,7 @@
               (click)="pay(order)"
               [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'"
             >
-              {{ 'Pay with mock payment' | translate }}
+              {{ 'إدخال بيانات البطاقة التجريبية' | translate }}
             </button>
           } @else {
             <div class="actions">
@@ -276,7 +302,7 @@
                 "
                 class="button"
                 [routerLink]="['/shop/payment', order.id]"
-                >{{ 'Pay with mock payment' | translate }}</a
+                >{{ 'إدخال بيانات البطاقة التجريبية' | translate }}</a
               >
               <button
                 *ngFor="let status of statuses(order)"
