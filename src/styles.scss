@@ -173,7 +173,7 @@ html {
 
 body {
     margin: 0;
-    color: #20243a;
+    color: var(--color-text);
     font-family: Tahoma, Arial, sans-serif;
 }
 
@@ -213,11 +213,11 @@ button {
 
 .page-heading p,
 .muted {
-    color: #70758b;
+    color: var(--color-muted);
 }
 
 .eyebrow {
-    color: #6753bb;
+    color: var(--color-primary);
     font-size: .77rem;
     font-weight: 700;
     letter-spacing: .06em;
@@ -230,22 +230,22 @@ button {
     border: 0;
     border-radius: 9px;
     padding: 10px 16px;
-    background: #654fc2;
+    background: var(--color-primary);
     color: white;
     font-weight: 700;
 }
 
 .button:hover {
-    background: #503ca5;
+    background: var(--color-primary-hover);
 }
 
 .button-light {
-    background: #efedfa;
-    color: #51409d;
+    background: var(--color-secondary);
+    color: var(--color-wine, var(--color-primary));
 }
 
 .button-light:hover {
-    background: #e1dcf7;
+    background: var(--color-accent, var(--color-secondary));
 }
 
 .button-danger {
@@ -256,18 +256,18 @@ button {
 .feature-nav {
     display: flex;
     gap: 8px;
-    border-bottom: 1px solid #e2e5ef;
+    border-bottom: 1px solid var(--color-border);
     margin: 0 0 18px;
 }
 
 .feature-nav a {
     padding: 12px 16px;
-    color: #62677b;
+    color: var(--color-muted);
 }
 
 .feature-nav a.active {
-    color: #5b47b0;
-    border-bottom: 3px solid #6b56c5;
+    color: var(--color-primary);
+    border-bottom: 3px solid var(--color-primary);
     font-weight: 700;
 }
 
@@ -275,9 +275,9 @@ button {
 .content-panel {
     padding: 20px;
     background: white;
-    border: 1px solid #e8eaf2;
+    border: 1px solid var(--color-border);
     border-radius: 14px;
-    box-shadow: 0 6px 24px #25264a0b;
+    box-shadow: 0 6px 24px rgba(90, 11, 34, 0.04);
     margin-bottom: 20px;
 }
 
@@ -300,11 +300,11 @@ select,
 textarea {
     min-width: 0;
     width: 100%;
-    border: 1px solid #d8dbea;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     background: white;
     padding: 10px 11px;
-    color: #24263a;
+    color: var(--color-text);
 }
 
 input[type=checkbox] {
@@ -327,7 +327,7 @@ textarea {
 
 .product-card {
     overflow: hidden;
-    border: 1px solid #e8eaf2;
+    border: 1px solid var(--color-border);
     border-radius: 14px;
     background: white;
 }
@@ -337,7 +337,7 @@ textarea {
     width: 100%;
     height: 185px;
     object-fit: cover;
-    background: #f1f1f8;
+    background: var(--color-secondary);
 }
 
 .product-body {
@@ -353,13 +353,13 @@ textarea {
     display: inline-block;
     border-radius: 99px;
     padding: 5px 10px;
-    color: #4b3d94;
-    background: #efedfa;
+    color: var(--color-wine, var(--color-primary));
+    background: var(--color-secondary);
     font-size: .8rem;
 }
 
 .price {
-    color: #49379b;
+    color: var(--color-wine, var(--color-primary));
     font-weight: 700;
 }
 
@@ -369,7 +369,7 @@ textarea {
     gap: 32px;
     align-items: start;
     background: white;
-    border: 1px solid #e8eaf2;
+    border: 1px solid var(--color-border);
     border-radius: 16px;
     padding: 24px;
     margin-top: 18px;
@@ -380,7 +380,7 @@ textarea {
     max-height: 460px;
     object-fit: cover;
     border-radius: 12px;
-    background: #f1f1f8;
+    background: var(--color-secondary);
 }
 
 .detail-layout h1 {
@@ -423,7 +423,7 @@ textarea {
 
 .review-row {
     padding: 16px 0;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .review-row:last-child {
@@ -451,8 +451,8 @@ textarea {
 .notice {
     padding: 12px 16px;
     border-radius: 9px;
-    color: #51409d;
-    background: #efedfa;
+    color: var(--color-wine, var(--color-primary));
+    background: var(--color-secondary);
 }
 
 .notice.error {
@@ -464,9 +464,9 @@ textarea {
     grid-column: 1 / -1;
     padding: 28px;
     text-align: center;
-    color: #73778b;
+    color: var(--color-muted);
     background: white;
-    border: 1px dashed #d5d8e5;
+    border: 1px dashed var(--color-border);
     border-radius: 12px;
 }
 
@@ -484,13 +484,13 @@ table {
 th,
 td {
     padding: 12px;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--color-border);
     white-space: nowrap;
 }
 
 thead {
-    color: #51409d;
-    background: #f5f3fc;
+    color: var(--color-wine, var(--color-primary));
+    background: var(--color-surface);
 }
 
 .compare-options {
@@ -501,7 +501,7 @@ thead {
 
 .compare-options label {
     display: block;
-    border: 1px solid #e8eaf2;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     padding: 12px;
 }
@@ -511,11 +511,11 @@ thead {
     grid-template-columns: 1fr auto auto;
     gap: 16px;
     padding: 13px 0;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .result-list a span {
-    color: #70758b;
+    color: var(--color-muted);
 }
 
 .two-columns {
@@ -529,7 +529,7 @@ thead {
 }
 
 .back-link {
-    color: #5c49b0;
+    color: var(--color-primary);
 }
 
 @media (max-width: 700px) {

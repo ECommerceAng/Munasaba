@@ -69,13 +69,18 @@
   .customer-booking-ref { font-size:10px; }
 }
 
+/* Phase 3: lighter action hierarchy */
+.customer-booking-price-status small { color: var(--color-warning, #8a5a00); font-weight: 600; }
+.customer-booking-price-status small.paid { color: var(--color-success); }
+.customer-booking-actions .customer-booking-cancel { background: none; border-color: transparent; color: var(--color-danger); text-decoration: underline; text-underline-offset: 3px; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
 /* Semantic booking-state colors and readable dashboard text. */
-.booking-filter-tabs i.pending { background:#b7791f; }
-.booking-filter-tabs i.in-progress { background:#4263a8; }
+.booking-filter-tabs i.pending { background: var(--color-warning, #b7791f); }
+.booking-filter-tabs i.in-progress { background: var(--color-info, #4263a8); }
 .customer-booking-status { font-size:12px; }
 .customer-booking-status.pending { color:#805500; background:#fff2d5; }
-.customer-booking-status.confirmed { color:#16734a; background:#e4f5ec; }
+.customer-booking-status.confirmed,.customer-booking-status.completed { color: var(--color-success, #16734a); background:#e4f5ec; }
 .customer-booking-status.in-progress { color:#3457a6; background:#e8efff; }
-.customer-booking-status.completed { color:#16734a; background:#e4f5ec; }
-.customer-booking-status.cancelled,.customer-booking-status.rejected { color:#b4233c; background:#fde9ed; }
+.customer-booking-status.cancelled,.customer-booking-status.rejected { color: var(--color-danger, #b4233c); background:#fde9ed; }
 .customer-booking-kind,.customer-booking-note { font-size:12px; }

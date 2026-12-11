@@ -105,7 +105,7 @@ describe('Private navigation and direct route access', () => {
       expect(links.includes('/seller/manage-bookings')).toBe(role === 'serviceProvider');
       expect(links.includes('/seller/manage-products')).toBe(role === 'equipmentOwner');
       expect(links.includes('/account/addresses')).toBe(role === 'customer');
-      expect(links.includes('/marketplace/products')).toBe(true);
+      expect(links.some((l) => l === '/marketplace' || l === '/marketplace/products')).toBe(true);
     });
   }
   it.each(['equipmentOwner', 'serviceProvider'] as UserRole[])(

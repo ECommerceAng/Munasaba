@@ -1,5 +1,6 @@
 <main class="page-shell">
-  <header class="page-heading"><div><span class="eyebrow">{{ 'PAGE 08' | translate }}</span><h1>{{ 'Compare products' | translate }}</h1><p>{{ 'Select products to compare their prices, specifications, and availability.' | translate }}</p></div></header>
+  <app-marketplace-tabs />
+  <header class="page-heading"><div><span class="eyebrow">{{ 'Marketplace' | translate }}</span><h1>{{ 'Compare products' | translate }}</h1><p>{{ 'Select products to compare their prices, specifications, and availability.' | translate }}</p></div></header>
   <section class="filter-panel" [attr.aria-label]="('Find products to compare' | translate) | translate">
     <label>{{ 'Search products' | translate }}
       <input type="search" [(ngModel)]="search" [placeholder]="'Name, company, category, or location' | translate">

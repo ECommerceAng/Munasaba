@@ -2,7 +2,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ProductService } from '../../data-access/product.service';
-import { getAverageProductRating, getProductImage, Product, ProductReview, ProductCategory, MarketplaceCompany } from '../../data-access/marketplace.models';
+import { getAverageProductRating, getProductImage, Product, ProductReview, ProductCategory, MarketplaceCompany, WishlistItem } from '../../data-access/marketplace.models';
 
 @Component({ selector: 'app-products-listing', standalone: false, templateUrl: './products-listing.html' })
 export class ProductsListingComponent implements OnInit {
@@ -22,6 +22,11 @@ export class ProductsListingComponent implements OnInit {
   availableOn = '';
   loading = signal(true);
   error = signal('');
+  wishlist = signal<WishlistItem[]>([]);
+  savingId = signal<string | null>(null);
+  wishlistMessage = signal('');
+  filtersOpen = false;
+  readonly skeletons = [1, 2, 3, 4, 5, 6];
 
   constructor(private productService: ProductService, private route: ActivatedRoute, private router: Router) {}
   getImage(product: Product): string { return getProductImage(product); }
@@ -36,6 +41,9 @@ export class ProductsListingComponent implements OnInit {
       next: (products) => { this.products.set(products); this.loading.set(false); },
       error: () => { this.error.set('Could not load products. Check the MockAPI endpoint.'); this.loading.set(false); },
     });
+    if (this.auth.canUseCustomerFeatures()) {
+      this.productService.getWishlist().subscribe({ next: (items) => this.wishlist.set(items), error: () => this.wishlist.set([]) });
+    }
     this.productService.getReviews().subscribe({
       next: (reviews) => this.reviews.set(reviews),
       error: () => this.reviews.set([]),
@@ -45,6 +53,32 @@ export class ProductsListingComponent implements OnInit {
     this.search = this.companyId = this.category = this.offerType = this.location = this.availableOn = '';
     this.maxPrice = this.minRating = null;
     void this.router.navigate([], {relativeTo:this.route, queryParams:{offerType:null,companyId:null},queryParamsHandling:'merge'});
+  }
+  trackById(_: number, product: Product): string | undefined { return product.id; }
+  isSaved(product: Product): boolean { return this.wishlist().some((item) => item.productId === product.id); }
+  toggleWishlist(product: Product): void {
+    if (!product.id || this.savingId()) return;
+    const saved = this.wishlist().find((item) => item.productId === product.id);
+    this.savingId.set(product.id);
+    this.wishlistMessage.set('');
+    const done = () => this.savingId.set(null);
+    const failed = () => { done(); this.wishlistMessage.set('Wishlist resource is unavailable in MockAPI. Check its endpoint.'); };
+    if (saved?.id) {
+      this.productService.removeWishlistItem(saved.id).subscribe({
+        next: () => { this.wishlist.update((items) => items.filter((item) => item.id !== saved.id)); done(); },
+        error: failed,
+      });
+      return;
+    }
+    this.productService.addToWishlist({ productId: product.id, productName: product.name, customerId: this.auth.profile()!.id }).subscribe({
+      next: (item) => { this.wishlist.update((items) => [...items, item]); done(); },
+      error: failed,
+    });
+  }
+  get activeFilterCount(): number {
+    return [this.category, this.companyId, this.location, this.availableOn].filter(Boolean).length
+      + (this.maxPrice !== null && this.maxPrice !== undefined && String(this.maxPrice) !== '' ? 1 : 0)
+      + (this.minRating !== null ? 1 : 0);
   }
   get categories(): string[] {
     return [...new Set(this.products().map((product) => product.category))];

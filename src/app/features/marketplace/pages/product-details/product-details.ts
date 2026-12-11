@@ -230,6 +230,10 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     finally { this.checking.set(false); }
   }
 
+  scrollTo(event: Event, id: string): void {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   addToWishlist(): void {
     const product = this.product();
     if (!product?.id || !this.signedIn() || this.savingWishlist()) return;
