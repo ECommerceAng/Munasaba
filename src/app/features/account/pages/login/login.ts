@@ -9,7 +9,7 @@ import { WebAuthnService } from '@core/biometric/webauthn.service';
   selector: 'app-login',
   standalone: false,
   templateUrl: './login.html',
-  styleUrl: '../auth-page.scss',
+  styleUrl: '../auth-split.scss',
 })
 export class Login implements OnInit {
   protected readonly auth = inject(AuthService);
@@ -23,6 +23,7 @@ export class Login implements OnInit {
   });
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly showPassword = signal(false);
   private readonly attempts = inject(LoginAttemptsService);
   /** Shown when we logged the user out after 30 minutes without activity */
   protected readonly idleMessage = this.route.snapshot.queryParamMap.get('reason') === 'idle';
@@ -73,6 +74,20 @@ export class Login implements OnInit {
     }
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || this.auth.homeUrlFor(user);
     await this.router.navigateByUrl(returnUrl);
+  }
+
+  async loginWithGoogle(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const user = await this.auth.loginWithGoogle();
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || this.auth.homeUrlFor(user);
+      await this.router.navigateByUrl(returnUrl);
+    } catch (err) {
+      this.error.set(authErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async submit(): Promise<void> {

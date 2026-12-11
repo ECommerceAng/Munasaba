@@ -1,0 +1,47 @@
+/* Pieces fly in with a different motion on every slide, and scatter out when the slide leaves. */
+.slide.enter .prop{animation:var(--in,pop-in) 1.1s calc(.15s + var(--i) * 70ms) cubic-bezier(.2,.8,.2,1) both}
+.slide.leave .prop{animation:fly-out .75s calc(var(--i) * 25ms) cubic-bezier(.45,0,.7,.4) both}
+.slide.enter .hero-object{animation:obj-in 1.2s .1s cubic-bezier(.2,.8,.2,1) both}
+.slide[data-service="Catering"]{--in:drop-in}
+.slide[data-service="Equipment"]{--in:rise-in}
+.slide[data-service="Venues"]{--in:bloom-in}
+.slide[data-service="Planning"]{--in:spin-in}
+.slide[data-service="Décor"]{--in:petal-in}
+.slide[data-service="Media"]{--in:flash-in}
+.slide[data-service="Lighting"]{--in:glow-in}
+.slide[data-service="Delivery"]{--in:roll-in}
+@keyframes fly-out{to{transform:translate(var(--ox),var(--oy)) rotate(35deg) scale(.7);opacity:0}}
+@keyframes obj-in{from{transform:translateY(6%) scale(.92);opacity:0}}
+@keyframes pop-in{from{transform:scale(.4);opacity:0}}
+@keyframes drop-in{0%{transform:translateY(-70vh) rotate(-25deg);opacity:0}70%{transform:translateY(3vh) rotate(4deg);opacity:1}100%{transform:none}}
+@keyframes rise-in{from{transform:translateY(60vh) rotate(10deg);opacity:0}}
+@keyframes bloom-in{from{transform:scale(.2);opacity:0;filter:blur(10px)}}
+@keyframes spin-in{from{transform:rotate(-200deg) scale(.3);opacity:0}}
+@keyframes petal-in{0%{transform:translate(-8vw,-60vh) rotate(-60deg);opacity:0}50%{transform:translate(4vw,-20vh) rotate(20deg);opacity:1}100%{transform:none}}
+@keyframes flash-in{0%{transform:scale(1.5);opacity:0;filter:brightness(3)}40%{opacity:1;filter:brightness(2)}100%{transform:none;filter:none}}
+@keyframes glow-in{0%{opacity:0;filter:brightness(0) drop-shadow(0 0 0 #ffd98a)}60%{opacity:1;filter:brightness(1.4) drop-shadow(0 0 30px #ffd98a)}100%{filter:none}}
+@keyframes roll-in{from{transform:translateX(-80vw) rotate(-90deg);opacity:0}}
+
+/* Delivery truck: replaces the case on the last slide */
+.slide[data-service="Delivery"] .hero-object,.slide[data-service="Delivery"] .hero-shadow{visibility:hidden}
+.truck-lane{position:absolute;left:0;right:0;top:0;height:100svh;min-height:574px;pointer-events:none;z-index:6;overflow-x:clip}
+.truck-move{position:absolute;left:50%;top:49%;width:min(36vw,500px);translate:-50% -50%}
+.truck{position:relative;opacity:0;transform:translateX(-120vw);transition:transform 1.4s cubic-bezier(.3,.7,.2,1),opacity .4s}
+.truck-lane.on .truck{opacity:1;transform:none;transition-delay:.35s}
+.truck svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 18px 22px #5a0b2233)}
+.truck .wheel{animation:spin .6s linear infinite}
+.truck-lane:not(.on) .truck .wheel{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.truck svg{animation:bump .4s ease-in-out infinite alternate}
+@keyframes bump{to{translate:0 -3px}}
+.puff{position:absolute;left:0;bottom:12%;width:22px;height:22px;border-radius:50%;background:#fff8e9;opacity:0;animation:puff 1.2s ease-out infinite}
+.puff.p2{animation-delay:.4s}.puff.p3{animation-delay:.8s}
+@keyframes puff{0%{opacity:.8;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(-70px,-30px) scale(2)}}
+@supports (animation-timeline: scroll()){
+  @media (prefers-reduced-motion:no-preference){
+    .truck-move{animation:truck-down linear both;animation-timeline:scroll(root);animation-range:0 100svh}
+  }
+}
+@keyframes truck-down{to{translate:-50% calc(-50% + 75svh);scale:1.08}}
+@media(max-width:700px){.truck-move{width:74vw;top:47%}}
+@media (prefers-reduced-motion:reduce){.slide.enter .prop,.slide.leave .prop,.slide.enter .hero-object{animation:none}.truck{transition:none}.truck .wheel,.truck svg,.puff{animation:none}}

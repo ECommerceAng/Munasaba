@@ -1,12 +1,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
-import { CartItem } from '@core/models/order.model';
+import { CartItem, sameCartItem } from '@core/models/order.model';
+import { firstValueFrom } from 'rxjs';
+import { RentalService } from '../../rentals/data-access/rental.service';
+import { calculateRentalQuote, RentalPeriod, StockReservation } from '../../rentals/data-access/rental-quote';
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private auth = inject(AuthService);
+  private rentals = inject(RentalService);
   readonly busy = signal(false);
-  readonly items = computed(() =>
+  readonly items = computed<CartItem[]>(() =>
     (this.auth.profile()?.role === 'customer' ? this.auth.profile()?.cart || [] : [])
       .filter((item): item is CartItem => {
         const value = item as CartItem;
@@ -19,6 +23,7 @@ export class CartService {
       })
       .map((item) => ({
         ...item,
+        offerType: (item.offerType === 'rent' || item.startDate || item.endDate ? 'rent' : 'sale') as 'rent' | 'sale',
         eventId: typeof item.eventId === 'string' && item.eventId ? item.eventId : null,
       })),
   );
@@ -40,24 +45,66 @@ export class CartService {
       throw new Error('Use positive whole quantities.');
     this.busy.set(true);
     try {
-      await this.auth.updateProfile({ cart: items });
-      // A failed checkout retains this token; a changed cart starts a new checkout.
-      try {
-        localStorage.removeItem(this.key());
-      } catch {
-        /* The saved profile is still valid. */
-      }
+      await this.persist(items);
     } finally {
       this.busy.set(false);
     }
   }
+  private async persist(items: CartItem[]): Promise<void> {
+    await this.auth.updateProfile({ cart: items });
+    // A failed checkout retains this token; a changed cart starts a new checkout.
+    try { localStorage.removeItem(this.key()); } catch { /* The profile was saved. */ }
+  }
   async add(productId: string, quantity: number, eventId: string | null): Promise<void> {
     const items = this.items().map((i) => ({ ...i }));
     const existing = items.find(
-      (i) => i.productId === productId && (i.eventId || null) === eventId,
+      (i) => i.offerType !== 'rent' && i.productId === productId && (i.eventId || null) === eventId,
     );
     if (existing) existing.quantity += quantity;
-    else items.push({ productId, quantity, eventId });
+    else items.push({ productId, quantity, eventId, offerType: 'sale' });
     await this.save(items);
+  }
+
+  async addRental(productId: string, quantity: number, period: RentalPeriod, eventId: string | null): Promise<void> {
+    await this.saveRental({ productId, quantity, eventId, ...period, offerType: 'rent' }, true);
+  }
+
+  async updateRental(target: CartItem, quantity: number): Promise<void> {
+    await this.saveRental({ ...target, quantity }, false);
+  }
+
+  private async saveRental(selection: CartItem, merge: boolean): Promise<void> {
+    if (this.busy()) throw new Error('Please wait for your cart to finish saving.');
+    const actor = this.auth.requireAccount(['customer']);
+    if (!Number.isSafeInteger(selection.quantity) || selection.quantity < 1)
+      throw new Error('Use positive whole quantities.');
+    if (!selection.startDate || !selection.endDate || selection.startDate < new Date().toLocaleDateString('en-CA'))
+      throw new Error('Choose a current or future rental period.');
+    this.busy.set(true);
+    try {
+      const [product, reservations] = await Promise.all([
+        firstValueFrom(this.rentals.loadProduct(selection.productId)),
+        firstValueFrom(this.rentals.loadReservations()),
+      ]);
+      if (this.auth.requireAccount(['customer']).id !== actor.id) throw new Error('The account changed. Please try again.');
+      if (!product) throw new Error('This item is not available for rental.');
+      const items = this.items().map((item) => ({ ...item }));
+      const existing = items.find((item) => sameCartItem(item, selection));
+      if (!merge && !existing) throw new Error('This rental is no longer in your cart.');
+      const quantity = selection.quantity + (merge ? existing?.quantity || 0 : 0);
+      const otherCartReservations: StockReservation[] = items
+        .filter((item) => item.offerType === 'rent' && item.productId === product.id && !sameCartItem(item, selection) && item.startDate && item.endDate)
+        .map((item) => ({ productId: product.id, companyId: product.companyId, startDate: item.startDate!, endDate: item.endDate!, quantity: item.quantity, kind: 'rental' }));
+      const quote = calculateRentalQuote(product, [...reservations, ...otherCartReservations],
+        { startDate: selection.startDate, endDate: selection.endDate }, quantity);
+      if (!quote?.canRent) throw new Error('The requested rental dates or quantity are not available.');
+      if (existing) { existing.quantity = quantity; existing.id ||= crypto.randomUUID(); }
+      else items.push({ ...selection, offerType: 'rent', id: crypto.randomUUID() });
+      await this.persist(items);
+    } finally { this.busy.set(false); }
+  }
+
+  async remove(target: CartItem): Promise<void> {
+    await this.save(this.items().filter((item) => !sameCartItem(item, target)));
   }
 }

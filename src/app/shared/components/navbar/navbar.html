@@ -1,151 +1,126 @@
-<header class="navbar">
-  <div class="container navbar-inner">
-    <a routerLink="/home" class="brand" aria-label="Munasaba home"
-      ><span class="brand-mark" aria-hidden="true">m.</span
-      ><span>Munasaba<span class="brand-dot">.</span></span></a
+<header class="navbar" [attr.data-mode]="mode()">
+  <div class="navbar-inner">
+    <!-- The logo always takes you home (there is no separate Home link) -->
+    <a routerLink="/home" class="brand" aria-label="Munasaba home" (click)="menuOpen = false"
+      ><span class="b-thin">Muna</span>saba</a
     >
+    @if (badge()) {
+      <span class="mode-badge">{{ badge() | translate }}</span>
+    }
+
     <button
       class="menu-toggle"
       type="button"
       (click)="menuOpen = !menuOpen"
       [attr.aria-expanded]="menuOpen"
-      aria-label="Toggle navigation"
+      [attr.aria-label]="'Toggle navigation' | translate"
     >
-      ☰
+      <span></span><span></span><span></span>
     </button>
-    <nav class="nav" aria-label="Main navigation" [class.open]="menuOpen">
-      @for (link of links(); track link.path) {
-        @if (link.key === 'nav.marketplace') {
+
+    <nav class="nav" [attr.aria-label]="'Main navigation' | translate" [class.open]="menuOpen">
+      @for (item of links(); track item.key) {
+        @if (item.children) {
           <details class="nav-group">
-            <summary>{{ link.key | t }}</summary>
+            <summary>{{ item.key | translate }}</summary>
             <div class="menu">
-              <a routerLink="/marketplace/products" (click)="menuOpen = false">{{
-                'All equipment' | translate
-              }}</a
-              ><a
-                routerLink="/marketplace/products"
-                [queryParams]="{ offerType: 'sale' }"
-                (click)="menuOpen = false"
-                >{{ 'For sale' | translate }}</a
-              ><a
-                routerLink="/marketplace/products"
-                [queryParams]="{ offerType: 'rent' }"
-                (click)="menuOpen = false"
-                >{{ 'For rent' | translate }}</a
-              ><a routerLink="/marketplace/compare" (click)="menuOpen = false">{{
-                'Compare products' | translate
-              }}</a
-              ><a routerLink="/marketplace/search" (click)="menuOpen = false">{{
-                'Advanced search' | translate
-              }}</a>
+              @for (child of item.children; track child.key) {
+                <a
+                  [routerLink]="child.path"
+                  [queryParams]="child.query"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  (click)="closeMenus($event)"
+                  >{{ child.key | translate }}</a
+                >
+              }
             </div>
           </details>
         } @else {
           <a
-            [routerLink]="link.path"
+            [routerLink]="item.path"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.path === '/admin' }"
             (click)="menuOpen = false"
-            >{{ link.key | translate }}</a
+            >{{ item.key | translate }}</a
           >
         }
       }
-      @if (supplierPageLinks().length) {
-        <details class="nav-group supplier-pages">
-          <summary>{{ 'nav.supplierPages' | t }}</summary>
-          <div class="menu" (click)="$any($event.currentTarget).parentElement.open = false">
-            @for (link of supplierPageLinks(); track link.path) {
-              <a [routerLink]="link.path" routerLinkActive="active" (click)="menuOpen = false">{{ link.key | translate }}</a>
-            }
-          </div>
-        </details>
-      }
     </nav>
+
     <div class="nav-actions">
-      <a class="icon-link" routerLink="/marketplace/search" [attr.aria-label]="'Search' | translate"
-        ><svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
+      @if (shopper()) {
+        <form
+          class="nav-search"
+          role="search"
+          (submit)="$event.preventDefault(); searchFor(q.value); q.value = ''"
         >
-          <circle cx="10" cy="10" r="6.5" />
-          <path d="m15 15 6 6" /></svg
-      ></a>
-      @if (auth.canUseCustomerFeatures()) {
-        <a
-          class="icon-link"
-          routerLink="/marketplace/wishlist"
-          [attr.aria-label]="'Wishlist' | translate"
-          ><svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
-            <path
-              d="M20.5 4.8a5.5 5.5 0 0 0-8.5 1 5.5 5.5 0 0 0-8.5 7L12 21l8.5-8.2a5.5 5.5 0 0 0 0-8Z"
-            /></svg
+          <input
+            #q
+            type="search"
+            [placeholder]="'Search Munasaba…' | translate"
+            [attr.aria-label]="'Search' | translate"
+          />
+        </form>
+        <a class="icon-link search-link" routerLink="/marketplace/search" [attr.aria-label]="'Search' | translate"
+          ><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 6 6" /></svg
         ></a>
       }
-      @if (auth.accountActive() && !auth.isAdmin()) {
-        <a
-          class="icon-link"
-          routerLink="/account/notifications"
-          [attr.aria-label]="'Notifications' | translate"
-          ><svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
+      @if (auth.canUseCustomerFeatures()) {
+        <a class="icon-link" routerLink="/marketplace/wishlist" [attr.aria-label]="'Wishlist' | translate"
+          ><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M20.5 4.8a5.5 5.5 0 0 0-8.5 1 5.5 5.5 0 0 0-8.5 7L12 21l8.5-8.2a5.5 5.5 0 0 0 0-8Z" /></svg
+        ></a>
+        <a class="icon-link" routerLink="/shop/cart" [attr.aria-label]="'nav.cart' | translate"
+          ><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M5 7h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 7Z" />
+            <path d="M9 10V6a3 3 0 0 1 6 0v4" /></svg
+        ></a>
+      }
+      @if (auth.accountActive() && mode() !== 'admin') {
+        <a class="icon-link" routerLink="/account/notifications" [attr.aria-label]="'Notifications' | translate"
+          ><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Zm3 12a3 3 0 0 0 6 0" /></svg
         ></a>
       }
-      <button class="lang" type="button" (click)="toggleLanguage()" aria-label="Switch language">
+
+      <span class="divider" aria-hidden="true"></span>
+      <button class="lang" type="button" (click)="toggleLanguage()" [attr.aria-label]="'Switch language' | translate">
         {{ prefs.language.lang() === 'ar' ? 'EN' : 'ع' }}
       </button>
-      <select
-        class="currency"
-        aria-label="Currency"
-        [value]="prefs.currency.currency()"
-        (change)="changeCurrency($any($event.target).value)"
-      >
-        @for (c of prefs.currency.currencies; track c) {
-          <option [value]="c">{{ c }}</option>
-        }
-      </select>
+      @if (shopper()) {
+        <select
+          class="currency"
+          [attr.aria-label]="'Currency' | translate"
+          [value]="prefs.currency.currency()"
+          (change)="changeCurrency($any($event.target).value)"
+        >
+          @for (c of prefs.currency.currencies; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      }
+
       @if (auth.isLoggedIn()) {
         <details class="user-menu">
           <summary>
             <span class="account-avatar">{{ auth.profile()?.fullName?.charAt(0) || 'U' }}</span
             ><span class="account-name"
-              >{{ auth.profile()?.fullName || auth.firebaseUser()?.email
-              }}<small>{{ roleKey() | t }}</small></span
+              >{{ auth.profile()?.fullName || auth.firebaseUser()?.email }}<small>{{ roleKey() | t }}</small></span
             >
           </summary>
-          <div class="menu" (click)="$any($event.currentTarget).parentElement.open = false">
-            @for (link of menuLinks(); track link.path) {
-              <a [routerLink]="link.path">{{ link.key | translate }}</a>
+          <div class="menu">
+            @for (link of accountLinks(); track link.key) {
+              <a [routerLink]="link.path" (click)="closeMenus($event)">{{ link.key | translate }}</a>
             }
-            <button type="button" (click)="logout()">{{ 'nav.logout' | t }}</button>
+            <button type="button" class="logout" (click)="logout()">{{ 'nav.logout' | t }}</button>
           </div>
         </details>
       } @else {
-        <a class="login-link" routerLink="/account/login">{{ 'nav.login' | t }}</a><a
-          class="btn"
-          routerLink="/account/register"
-          >{{ 'Get started' | translate }}</a
-        >
+        <a class="login-link" routerLink="/account/login">{{ 'nav.login' | t }}</a
+        ><a class="btn" routerLink="/account/register">{{ 'Get started' | translate }}</a>
       }
     </div>
   </div>

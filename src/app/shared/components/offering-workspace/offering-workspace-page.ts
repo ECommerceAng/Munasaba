@@ -73,6 +73,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   readonly toast = signal('');
   readonly loading = signal(false);
   readonly working = signal(false);
+  readonly bookingError = signal('');
   readonly loadError = signal('');
   readonly requestedOfferingId = signal('');
   readonly apiNotice = signal('');
@@ -135,7 +136,9 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   flexibleEventDate = true;
   serviceSort: 'newest' | 'price' | 'rating' = 'newest';
   serviceViewMode: 'grid' | 'list' = 'grid';
-  servicePage = 1;
+  private readonly listingPage = signal(1);
+  get servicePage(): number { return this.listingPage(); }
+  set servicePage(page: number) { this.listingPage.set(page); }
   readonly servicePageSize = 6;
   serviceDetailTab = 'overview';
   serviceGalleryIndex = 0;
@@ -213,6 +216,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       this.heroSlideIndex.set(0);
       this.startHeroAutoSlide();
       this.bookingSuccess = undefined;
+      this.bookingError.set('');
       this.requestedOfferingId.set(params.get('id') ?? '');
       this.reviewRows.set([]);this.reviewError.set('');if(this.view==='details'&&this.requestedOfferingId())void this.loadReviews(this.requestedOfferingId());
       this.currentRouteKey = `${this.kind}/${this.view}/${this.requestedOfferingId()}`;
@@ -237,6 +241,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
           startTime: routeState?.startTime ?? '',
           specialRequirements: routeState?.specialRequirements ?? '',
         });
+        this.fillVenueAddress();
       }
       if (this.view === 'details' && this.kind === 'service') {
         this.serviceDetailTab = 'overview'; this.serviceGalleryIndex = 0; this.detailPackageId = '';
@@ -439,6 +444,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
         if (!detail) throw new Error(`The Services API did not return this ${this.kindLabel(this.kind).toLowerCase()} (ID ${id}). Check the connection and try again.`);
         if (detail.kind !== this.kind) throw new Error(`This record is a ${this.kindLabel(detail.kind).toLowerCase()}, not a ${this.kindLabel(this.kind).toLowerCase()}.`);
         this.offering = this.withCategoryLabel(detail);
+        this.fillVenueAddress();
         this.syncBookingPackageValidation(this.offering);
         if (this.view === 'booking') await this.loadUnavailableBookingDates(id, requestKey);
         if (this.kind === 'catering' && this.view === 'details' && this.detailGuests < (detail.minimumGuests ?? 1)) this.detailGuests = detail.minimumGuests ?? 1;
@@ -649,11 +655,15 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     this.search = ''; this.selectedArea = ''; this.serviceCategoryFilters = []; this.providerTypeFilters = [];
     this.serviceMinPrice = 0; this.serviceMaxPrice = 0; this.serviceMinRating = 0; this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1;
   }
-  searchServices(): void { this.servicePage = 1; document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  private scrollToResults(): void {
+    document.querySelector('.service-results-column')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  searchServices(): void { this.servicePage = 1; this.scrollToResults(); }
   setServicePage(page: number): void {
-    const pageCount = this.kind === 'venue' ? this.venuePageCount : this.kind === 'catering' ? this.cateringPageCount : this.servicePageCount;
+    const pageCount = this.kind === 'venue' ? this.venuePageCount
+      : this.kind === 'catering' ? this.cateringPageCount : this.servicePageCount;
     this.servicePage = Math.min(Math.max(1, page), pageCount);
-    document.getElementById('service-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.scrollToResults();
   }
   async toggleWishlist(item: Offering): Promise<void> {
     if(!this.auth.canUseCustomerFeatures()){void this.router.navigate(['/account/login'],{queryParams:{returnUrl:this.basePath+'/'+item.id}});return;}
@@ -697,31 +707,36 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return ['https://cdn.pixabay.com/photo/2016/03/08/10/30/wedding-1243717_1280.jpg', 'https://cdn.pixabay.com/photo/2020/09/18/21/13/wedding-photography-5582980_1280.jpg', 'https://cdn.pixabay.com/photo/2016/03/27/20/54/wedding-reception-1284245_1280.jpg', 'https://cdn.pixabay.com/photo/2014/08/07/13/28/marquee-412381_1280.jpg'];
   }
 
+  private fillVenueAddress(): void {
+    if (this.view !== 'booking' || this.offering?.kind !== 'venue' || this.bookingForm.controls.location.value?.trim()) return;
+    const venue = this.offering;
+    const address = venue.apiRecord?.location.address || [venue.area, venue.city].filter(Boolean).join(', ');
+    this.bookingForm.controls.location.setValue(address);
+  }
+
+  private rejectBooking(message: string): void {
+    this.bookingError.set(message);
+    document.querySelector<HTMLElement>('.workspace [formcontrolname].ng-invalid')?.focus();
+  }
+
   async submitBooking(): Promise<void> {
+    if (this.working() || this.bookingSuccess) return;
+    this.bookingError.set('');
     this.bookingForm.markAllAsTouched();
-    if (this.bookingAvailabilityLoading()) {
-      this.showToast('Please wait while availability is checked.');
-      return;
-    }
-    if (this.bookingAvailabilityError()) {
-      this.showToast('Check date availability before sending this booking request.');
-      return;
-    }
+    if (this.bookingAvailabilityLoading()) { this.rejectBooking('Availability is still being checked. Please wait and try again.'); return; }
+    if (this.bookingAvailabilityError()) { this.rejectBooking('Check date availability before sending this booking request.'); return; }
     const selectedDate = this.bookingForm.controls.eventDate.value;
-    if (selectedDate && this.unavailableBookingDates().includes(selectedDate)) {
-      this.bookingForm.controls.eventDate.setErrors({ ...this.bookingForm.controls.eventDate.errors, unavailableDate: true });
-      this.showToast('This date is already booked or unavailable. Choose another date.');
-      return;
-    }
-    if (this.bookingForm.invalid || !this.offering || this.working() || this.bookingSuccess) return;
-    if (!this.profileUserId) { this.showToast('Booking requires your users.id from the shared account API.'); return; }
-    if (this.hasActiveBooking(this.offering.id)) { this.showToast('You already have an active request for this listing. Track it in My Bookings.'); return; }
+    if (selectedDate && this.unavailableBookingDates().includes(selectedDate)) { this.bookingForm.controls.eventDate.setErrors({ ...this.bookingForm.controls.eventDate.errors, unavailableDate: true }); this.rejectBooking('This date is already booked or unavailable. Choose another date.'); return; }
+    if (this.bookingForm.invalid) { this.rejectBooking('Your request has not been sent. Complete the required event type, date, start and end times, guest count, and address.'); return; }
+    if (!this.offering) { this.rejectBooking('The listing is still loading. Please try again.'); return; }
+    if (!this.profileUserId) { this.rejectBooking('Your account is still loading. Please wait and submit again.'); return; }
+    if (this.hasActiveBooking(this.offering.id)) { this.rejectBooking('You already have an active request for this listing. Track it in My Bookings.'); return; }
     const value = this.bookingForm.getRawValue();
-    if (value.eventDate && value.eventDate < this.today) { this.bookingForm.controls.eventDate.setErrors({ pastDate: true }); return; }
-    if (!Number.isInteger(Number(value.guestsCount))) { this.bookingForm.controls.guestsCount.setErrors({ integer: true }); return; }
-    if (this.offering.kind === 'catering' && this.offering.minimumGuests && Number(value.guestsCount) < this.offering.minimumGuests) { this.bookingForm.controls.guestsCount.setErrors({ minimumOrder: true }); return; }
-    if (value.startTime && value.endTime && value.endTime <= value.startTime) { this.bookingForm.controls.endTime.setErrors({ beforeStart: true }); return; }
-    if (this.offering.kind === 'venue' && this.offering.capacity && Number(value.guestsCount) > this.offering.capacity) { this.bookingForm.controls.guestsCount.setErrors({ capacity: true }); return; }
+    if (value.eventDate && value.eventDate < this.today) { this.bookingForm.controls.eventDate.setErrors({ pastDate: true }); this.rejectBooking('Choose today or a future date. Your request has not been sent.'); return; }
+    if (!Number.isInteger(Number(value.guestsCount))) { this.bookingForm.controls.guestsCount.setErrors({ integer: true }); this.rejectBooking('Enter a whole guest count. Your request has not been sent.'); return; }
+    if (this.offering.kind === 'catering' && this.offering.minimumGuests && Number(value.guestsCount) < this.offering.minimumGuests) { this.bookingForm.controls.guestsCount.setErrors({ minimumOrder: true }); this.rejectBooking('The guest count is below the minimum order. Your request has not been sent.'); return; }
+    if (value.startTime && value.endTime && value.endTime <= value.startTime) { this.bookingForm.controls.endTime.setErrors({ beforeStart: true }); this.rejectBooking('End time must be after start time. Your request has not been sent.'); return; }
+    if (this.offering.capacity && Number(value.guestsCount) > this.offering.capacity) { this.bookingForm.controls.guestsCount.setErrors({ capacity: true }); this.rejectBooking('The guest count exceeds capacity. Your request has not been sent.'); return; }
     const specificRequirements = this.offering.kind === 'catering'
       ? [value.menuSelection && `Menu choice: ${value.menuSelection}`, value.servingStyle && `Serving style: ${value.servingStyle}`, value.dietaryRequirements && `Dietary requirements: ${value.dietaryRequirements}`, value.cateringVegetarian && 'Vegetarian options requested', value.cateringKidsMeals && 'Children’s mini meals requested', value.cateringLiveStation && 'Live carving/cooking station requested', value.cateringUniformedStaff && 'Uniformed staff with service manager requested', value.cateringArabicCoffee && 'Arabic coffee and traditional hospitality station add-on (+150 JOD)', value.cateringMocktailBar && 'Live mocktail and juice bar add-on (+200 JOD)'].filter(Boolean).join('\n')
       : this.offering.kind === 'venue' && value.venueLayout ? `Preferred seating/layout: ${value.venueLayout}` : '';
@@ -731,11 +746,12 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     const venueBookingNotes = this.offering.kind === 'venue'
       ? [`Audio system: ${value.venueAudio ? 'requested' : 'not requested'}`, `Stage and backdrop rigging: ${value.venueStageRigging ? 'requested' : 'not requested'}`, `Bridal suite: ${value.venueBridalSuite ? 'requested' : 'not requested'}`, `LED display screens: ${value.venueLedScreens ? 'requested (+250 JOD estimate)' : 'not requested'}`, `Catering: ${value.venueCateringChoice}`, value.setupAccessTime && `Setup access time: ${value.setupAccessTime}`].filter(Boolean).join('\n')
       : '';
+    const additionalPrice = this.offering.kind === 'venue' ? this.venueBookingExtraCost : this.bookingAddOnTotal;
     const payload: CreateBookingInput = {
       offeringId: this.offering.id, eventDate: value.eventDate!, startTime: value.startTime!, endTime: value.endTime!,
       eventType: value.eventType!, guestsCount: Number(value.guestsCount),
-      location: { city: this.offering.city, area: value.location! }, packageId: value.packageId || this.offering.packages[0]?.id, expectedTotal: this.getPackageTotal(this.offering) + (this.offering.kind === 'catering' ? this.bookingAddOnTotal : 0),
-      additionalPrice: this.offering.kind === 'catering' ? this.bookingAddOnTotal : 0,
+      location: { city: this.offering.city, area: value.location! }, packageId: value.packageId || this.offering.packages[0]?.id, expectedTotal: this.getPackageTotal(this.offering) + additionalPrice,
+      additionalPrice,
       eventId: value.eventId || null,
       specialRequirements: [value.specialRequirements, specificRequirements, serviceBookingNotes, venueBookingNotes].filter(Boolean).join('\n\n'),
     };
@@ -747,7 +763,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       this.view = 'booking';
       this.bookingForm.reset({ guestsCount: 50 });
       this.showToast('Your booking request was saved.');
-    } catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not send the booking request.'); } finally { this.working.set(false);  }
+    } catch (error) { this.bookingError.set(error instanceof Error ? error.message : 'Could not send the booking request. Please try again.'); } finally { this.working.set(false); }
   }
 
   startCreateOffering(): void {
