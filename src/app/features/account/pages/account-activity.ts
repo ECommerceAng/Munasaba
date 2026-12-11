@@ -13,6 +13,7 @@ import { Rental } from '../../rentals/data-access/rental-api.models';
 })
 export class AccountActivityPage implements OnInit, OnDestroy {
   private api = inject(AccountActivityService);
+  readonly unreadCount = this.api.unreadCount;
   private support = inject(ContactMessagesService);
   messages = signal<ContactMessage[]>([]);
   private rentalsApi = inject(RentalService);
@@ -37,7 +38,7 @@ export class AccountActivityPage implements OnInit, OnDestroy {
       if (this.view === 'support') this.messages.set(await this.support.inbox());
       else if (this.view === 'contracts')
         this.rentals.set(await firstValueFrom(this.rentalsApi.listRentals()));
-      else this.rows.set(await this.api.list());
+      else this.rows.set(await this.api.refresh());
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not load account activity.');
     } finally {
@@ -62,5 +63,10 @@ export class AccountActivityPage implements OnInit, OnDestroy {
   read() {
     this.api.markRead(this.rows().map((r) => r.id));
     this.rows.update((rows) => rows.map((r) => ({ ...r, read: true })));
+  }
+  markNotificationRead(row: AccountActivity): void {
+    if (row.read) return;
+    this.api.markRead([row.id]);
+    this.rows.update((rows) => rows.map((item) => item.id === row.id ? { ...item, read: true } : item));
   }
 }

@@ -14,8 +14,12 @@
       'All packages' | translate
     }}</a>
   </header>
-  <section class="filter-panel" *ngIf="!selectedId">
-    <label>{{ 'Search packages' | translate }}<input [(ngModel)]="query" /></label>
+  <section class="filter-panel packages-filter-panel" *ngIf="!selectedId">
+    <label for="package-search">{{ 'Search packages' | translate }}</label>
+    <div class="packages-search-control">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+      <input id="package-search" type="search" [(ngModel)]="query" [placeholder]="'Search by package name or company' | translate" />
+    </div>
   </section>
   <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>{{ 'Finding event packages' | translate }}</strong><p>{{ 'We’re getting the latest packages ready for you.' | translate }}</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
   <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
@@ -61,6 +65,7 @@
     <div class="bundle-request-heading"><div><span class="eyebrow">ONE REQUEST · ALL INCLUDED ITEMS</span><h2 id="bundle-request-title">Request {{ bundle.name }}</h2><p>{{ bundle.company }} will receive the event details and the full component list.</p></div><button class="button button-light" type="button" (click)="selectedBundle.set(null)">Close</button></div>
     <div class="bundle-request-summary"><strong>{{ bundle.price | money }}</strong><span>{{ bundle.services.length }} service(s) · {{ bundle.products.length }} equipment item(s)</span><p *ngFor="let service of bundle.services">{{ service.name }} — {{ service.price | money }}</p><p *ngFor="let item of bundle.products">{{ item.product.name }} × {{ item.quantity }}</p></div>
     <form class="bundle-request-grid" (ngSubmit)="submitBundle()">
+      <label class="wide" *ngIf="userEvents().length">Use details from a saved event<select name="bundleEvent" [ngModel]="selectedEventId()" (ngModelChange)="onEventChange($event)"><option value="">Enter details manually</option><option *ngFor="let event of userEvents()" [value]="event.id">{{ event.name }} · {{ event.startDate }}</option></select></label>
       <label>Event type<select name="bundleEventType" [(ngModel)]="request.eventType" required><option>Wedding / Reception</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Other</option></select></label>
       <label>Event date<input name="bundleDate" type="date" [min]="today" [(ngModel)]="request.bookingDate" required /></label>
       <label>Start time<input name="bundleStart" type="time" [(ngModel)]="request.startTime" required /></label>
@@ -68,7 +73,7 @@
       <label>Attendees<input name="bundleGuests" type="number" min="1" max="100000" step="1" [(ngModel)]="request.guestsCount" required /></label>
       <label>Event location<input name="bundleLocation" [(ngModel)]="request.location" maxlength="180" placeholder="City, venue, or address" required /></label>
       <label class="wide">Notes to the provider<textarea name="bundleNotes" [(ngModel)]="request.notes" maxlength="1000" placeholder="Share access, setup, or event requirements"></textarea></label>
-      <div class="wide bundle-submit"><small>No payment is taken at this stage. The provider reviews your single package request.</small><button class="button" [disabled]="busy()">{{ busy() ? 'Sending request…' : 'Send booking request' }}</button></div>
+      <div class="wide bundle-submit"><small>{{ selectedEventId() ? 'Details are filled from your selected event. You can edit them before sending.' : 'No payment is taken at this stage. The provider reviews your single package request.' }}</small><button class="button" [disabled]="busy()">{{ busy() ? 'Sending request…' : 'Send booking request' }}</button></div>
     </form>
   </section>
   <p class="empty-state" *ngIf="!loading() && !visible.length && !error()">

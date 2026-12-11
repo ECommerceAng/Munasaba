@@ -14,7 +14,7 @@
       </h1>
     </div>
     <div class="actions">
-      <button *ngIf="view === 'notifications'" class="button" (click)="read()">
+      <button *ngIf="view === 'notifications' && unreadCount() > 0" class="button" (click)="read()">
         {{ 'Mark all as read' | translate }}</button
       ><button class="button button-light" (click)="refresh()" [disabled]="loading()" [attr.aria-label]="'Refresh' | translate">↻</button>
     </div>
@@ -58,14 +58,16 @@
       <p *ngIf="!loading() && !rentals().length">{{ 'No rental contracts yet.' | translate }}</p>
     </section>
   } @else {
-    <section class="content-panel">
-      <a class="cycle-row notification-row" [class.unread]="!row.read" *ngFor="let row of rows()" [routerLink]="row.path"
-        ><div>
-          <strong><span *ngIf="!row.read" class="unread-dot" aria-hidden="true"></span>{{ row.title }}</strong>
+    <section class="content-panel notification-list">
+      <article class="cycle-row notification-row" [class.unread]="!row.read" *ngFor="let row of rows()">
+        <div class="notification-copy">
+          <strong><span *ngIf="!row.read" class="unread-dot" aria-hidden="true"></span><a [routerLink]="row.path">{{ row.title }}</a></strong>
           <p><span class="status-pill">{{ row.status | translate }}</span></p>
         </div>
-        <span class="muted">{{ row.date | date: 'mediumDate' }}</span></a
-      >
+        <time class="muted notification-date" [attr.datetime]="row.date">{{ row.date | date: 'medium' }}</time>
+        <button *ngIf="!row.read" type="button" class="notification-mark-read" (click)="markNotificationRead(row)">{{ 'Mark as read' | translate }}</button>
+        <span *ngIf="row.read" class="notification-read-label">{{ 'Read' | translate }}</span>
+      </article>
       <div class="empty-state" *ngIf="!loading() && !rows().length"><strong>{{ 'No account updates yet.' | translate }}</strong></div>
     </section>
   }

@@ -1,6 +1,7 @@
-import { Component, ElementRef, HostListener, computed, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
+import { AccountActivityService } from '@core/api/account-activity.service';
 import { Currency } from '@core/i18n/currency.service';
 import { PreferencesService } from '@core/preferences/preferences.service';
 
@@ -140,12 +141,35 @@ const ACCOUNT_COMMON: NavItem[] = [
   templateUrl: './navbar.html',
   styleUrl: './navbar.scss',
 })
-export class Navbar {
+export class Navbar implements OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly prefs = inject(PreferencesService);
+  private readonly accountActivity = inject(AccountActivityService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected menuOpen = false;
+  protected readonly unreadNotificationCount = computed(() =>
+    this.auth.accountActive() && this.mode() !== 'admin' ? this.accountActivity.unreadCount() : 0,
+  );
+  private notificationAccountId = '';
+  private readonly notificationAccountEffect = effect(() => {
+    const accountId = this.auth.accountActive() && this.auth.role() !== 'admin'
+      ? this.auth.profile()?.id ?? ''
+      : '';
+    if (accountId === this.notificationAccountId) return;
+    this.notificationAccountId = accountId;
+    this.accountActivity.clear();
+    if (accountId) void this.accountActivity.refresh().catch(() => undefined);
+  });
+  private readonly notificationRefreshTimer = setInterval(() => {
+    if (
+      this.auth.accountActive() &&
+      this.auth.role() !== 'admin' &&
+      !this.router.url.startsWith('/account/notifications')
+    ) void this.accountActivity.refresh().catch(() => undefined);
+  }, 60_000);
+
+  ngOnDestroy(): void { clearInterval(this.notificationRefreshTimer); }
 
   /** Which user type is signed in. */
   protected readonly mode = computed<NavMode>(() => {

@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { EventsService } from '../../data-access/events.service';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import {
   EventItem,
   EventRequirement,
@@ -15,22 +16,24 @@ import {
 @Component({
   selector: 'app-event-requirements',
   standalone: false,
-  styleUrl: '../events-page.scss',
+  styleUrls: ['../events-page.scss', './event-requirements.scss'],
   templateUrl: './event-requirements.html',
 })
 export class EventRequirements {
   private readonly api = inject(EventsService);
   private readonly router = inject(Router);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly suggestions = [
+    'Venue',
+    'Event service',
+    'Catering',
     'Chairs',
     'Tables',
     'Screen',
     'Sound system',
     'Stage',
     'Lighting',
-    'Catering',
-    'Photographer',
   ];
   protected readonly statuses: RequirementStatus[] = ['planned', 'linked', 'done'];
   protected readonly event = signal<EventItem | null>(null);
@@ -92,6 +95,11 @@ export class EventRequirements {
 
   protected suggest(name: string): void {
     this.form.controls.name.setValue(name);
+    if (name === 'Venue' || name === 'Event service') {
+      this.form.controls.quantity.setValue(1);
+    } else if (name === 'Catering' && this.event()) {
+      this.form.controls.quantity.setValue(this.event()!.guestsCount);
+    }
   }
 
   protected add(): void {
@@ -144,13 +152,16 @@ export class EventRequirements {
   }
 
   protected search(text: string): void {
+    // Generic service requirements show active listings, while named requirements search by name.
+    const rawQuery = text.trim();
+    const allServices = /^(event\s+)?services?$/i.test(rawQuery);
     // Name search is a substring match, so 'Chairs' must become 'Chair' to find 'Event Chair'.
-    const q = text.trim().replace(/(?<=\w{3})s$/i, '');
-    if (!q) return;
+    const q = rawQuery.replace(/(?<=\w{3})s$/i, '');
+    if (!q && !allServices) return;
     this.searching.set(true);
     forkJoin({
-      products: this.api.searchProducts(q),
-      services: this.api.searchServices(q),
+      products: allServices ? of([]) : this.api.searchProducts(q),
+      services: this.api.searchServices(allServices ? '' : q),
     }).subscribe({
       next: (found) => {
         this.results.set(found);
@@ -175,7 +186,7 @@ export class EventRequirements {
     });
   }
 
-  /** Links the service to the requirement, then opens its page to book it (member 05). */
+  /** Adds the service to the event plan, then opens its page where the customer can book it. */
   protected book(item: EventRequirement, s: ServiceSummary): void {
     this.serviceNames.update((m) => ({ ...m, [s.id]: s.name }));
     this.link(item, { productId: null, serviceId: s.id });
@@ -206,7 +217,8 @@ export class EventRequirements {
     );
   }
 
-  protected remove(item: EventRequirement): void {
+  protected async remove(item: EventRequirement): Promise<void> {
+    if (!(await this.confirmation.confirm({ title: `Remove “${item.name}”?`, message: 'This item will be removed from the event requirements.', confirmLabel: 'Remove', tone: 'danger' }))) return;
     this.save(this.items().filter((r) => r.id !== item.id));
   }
 

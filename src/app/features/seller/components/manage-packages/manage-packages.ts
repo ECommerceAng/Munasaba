@@ -5,6 +5,7 @@ import {
   PackageBuilderProposal,
 } from '../../data-access/package-builder.service';
 import { readEquipmentPhoto } from '../../../ai/data-access/equipment-photo';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 interface PackageDraftSummary {
   serviceId: string;
   id: string;
@@ -28,6 +29,7 @@ interface PackageDraftSummary {
 export class ManagePackages implements OnInit {
   private api = inject(PackagesApiService);
   private builder = inject(PackageBuilderService);
+  private confirmation = inject(ConfirmationService);
   context = signal<Awaited<ReturnType<PackagesApiService['owned']>> | null>(null);
   readonly error = signal('');
   readonly loading = signal(true);
@@ -340,6 +342,9 @@ export class ManagePackages implements OnInit {
   get packageImagesForSave(): string[] {
     return this.imageSelectionCustomized ? [...this.packageImages] : this.coverOptions.slice(0, 1).map(option => option.url);
   }
+  get availableCoverOptions(): { id: string; name: string; source: string; url: string }[] {
+    return this.coverOptions.filter(option => !this.isPackageImageSelected(option.url));
+  }
   async chooseCover(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -488,7 +493,12 @@ export class ManagePackages implements OnInit {
     }
   }
   async discardDraft(draft: { serviceId: string; id: string; equipment: boolean }) {
-    if (this.busy() || !window.confirm('Remove this unpublished package draft?')) return;
+    if (this.busy() || !(await this.confirmation.confirm({
+      title: 'Delete this package draft?',
+      message: 'This unpublished draft will be permanently removed.',
+      confirmLabel: 'Delete draft',
+      tone: 'danger',
+    }))) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -503,6 +513,20 @@ export class ManagePackages implements OnInit {
   }
   async remove(serviceId: string, packageId: string | null) {
     if (this.busy()) return;
+    const confirmed = await this.confirmation.confirm(packageId
+      ? {
+          title: 'Remove this package option?',
+          message: 'This option will be removed from the package. Existing bookings remain unchanged.',
+          confirmLabel: 'Remove option',
+          tone: 'danger',
+        }
+      : {
+          title: 'Archive this published package?',
+          message: 'Customers will no longer see this package. You can publish it again later.',
+          confirmLabel: 'Archive package',
+          tone: 'warning',
+        });
+    if (!confirmed) return;
     this.busy.set(true);
     try {
       await this.api.remove(serviceId, packageId);

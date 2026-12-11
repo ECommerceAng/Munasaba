@@ -2,46 +2,46 @@
 
   <main class="manage-main">
     <header class="manage-header">
-      <div class="heading-copy"><span class="eyebrow">PROVIDER STUDIO</span><div class="title-line"><h1>Manage Services &amp; Listings</h1><span class="summary-pill"><b>{{ activeCount }}</b> Active <i>•</i> <b>{{ draftCount }}</b> Draft{{ draftCount === 1 ? '' : 's' }}</span></div><p>Keep your services, spaces, and catering offers up to date.</p></div>
-      <div class="header-actions"><button type="button" class="add-button" (click)="openCreate()"><span>＋</span> Add New Listing</button></div>
+      <div class="heading-copy"><span class="eyebrow">{{ 'PROVIDER STUDIO' | translate }}</span><div class="title-line"><h1>{{ 'Manage Services & Listings' | translate }}</h1><span class="summary-pill"><b>{{ activeCount }}</b> {{ 'Active' | translate }} <i>·</i> <b>{{ draftCount }}</b> {{ 'Drafts' | translate }}</span></div><p>{{ 'Keep your services, spaces, and catering offers up to date.' | translate }}</p></div>
+      <div class="header-actions"><button type="button" class="add-button" (click)="openCreate()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ 'Add New Listing' | translate }}</button></div>
     </header>
 
 
     <section class="manager-card">
       <div class="listing-toolbar">
         <div class="listing-tabs" role="tablist" aria-label="Filter listings by type">
-          <button *ngFor="let tab of tabs" type="button" role="tab" [class.active]="selectedTab === tab.id" [attr.aria-selected]="selectedTab === tab.id" (click)="setTab(tab.id)">{{ tab.label }} <span>{{ countFor(tab.id) }}</span></button>
+          <button *ngFor="let tab of tabs" type="button" role="tab" [class.active]="selectedTab === tab.id" [attr.aria-selected]="selectedTab === tab.id" (click)="setTab(tab.id)">{{ tab.label | translate }} <span>{{ countFor(tab.id) }}</span></button>
         </div>
-        <div class="table-filters"><label class="table-search"><span>⌕</span><input type="search" name="listingSearch" [(ngModel)]="search" (ngModelChange)="changeFilter()" placeholder="Search listings..." aria-label="Search listings"></label><label class="category-select"><span class="sr-only">Category</span><select name="listingCategory" [(ngModel)]="categoryFilter" (ngModelChange)="changeFilter()"><option value="">All categories</option><option *ngFor="let category of listingCategories" [value]="category">{{ category }}</option></select></label></div>
+        <div class="table-filters"><label class="table-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" name="listingSearch" [(ngModel)]="search" (ngModelChange)="changeFilter()" [placeholder]="'Search listings...' | translate" [attr.aria-label]="'Search listings' | translate"></label><div class="category-select" [class.open]="categoryMenuOpen"><button type="button" class="category-select-trigger" [attr.aria-label]="'Category' | translate" [attr.aria-expanded]="categoryMenuOpen" aria-haspopup="listbox" (click)="categoryMenuOpen = !categoryMenuOpen"><span>{{ categoryFilter || ('All categories' | translate) }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="category-options" *ngIf="categoryMenuOpen" role="listbox" [attr.aria-label]="'Category' | translate"><button type="button" role="option" [attr.aria-selected]="!categoryFilter" [class.selected]="!categoryFilter" (click)="setCategoryFilter('')">{{ 'All categories' | translate }}</button><button type="button" role="option" *ngFor="let category of listingCategories" [attr.aria-selected]="categoryFilter === category" [class.selected]="categoryFilter === category" (click)="setCategoryFilter(category)">{{ category | translate }}</button></div></div></div>
       </div>
 
-      <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Getting your listings ready</strong><p>Your services, venues, and catering offers will appear here shortly.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
-      <div class="error-state" *ngIf="!loading() && error()"><p>{{ error() }}</p><button type="button" (click)="reload()">Try again</button></div>
+        <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>{{ 'Getting your listings ready' | translate }}</strong><p>{{ 'Your services, venues, and catering offers will appear here shortly.' | translate }}</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
+      <div class="error-state" *ngIf="!loading() && error()"><p>{{ error() | translate }}</p><button type="button" (click)="reload()">{{ 'Try again' | translate }}</button></div>
 
       <div class="table-scroll" *ngIf="!loading() && !error()">
         <table>
-          <thead><tr><th>Image</th><th>Listing Name</th><th>Type / Category</th><th>Pricing &amp; Capacity</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>{{ 'Image' | translate }}</th><th>{{ 'Listing Name' | translate }}</th><th>{{ 'Type / Category' | translate }}</th><th>{{ 'Pricing & Capacity' | translate }}</th><th>{{ 'Status' | translate }}</th><th>{{ 'Actions' | translate }}</th></tr></thead>
           <tbody>
             <tr *ngFor="let item of pageItems; trackBy: trackById">
               <td><img class="listing-thumb" [src]="imageOf(item)" [alt]="item.title"></td>
               <td><div class="listing-name"><strong>{{ item.title }}</strong><small>{{ item.city }}<span *ngIf="item.area"> · {{ item.area }}</span></small></div></td>
               <td><div class="listing-type"><span>{{ typeLabels[item.kind] }}</span><small>{{ item.category }}</small></div></td>
               <td><span class="price-summary">{{ priceLabel(item) }}</span></td>
-              <td><span class="status-pill" [ngClass]="statusOf(item)"><i></i>{{ statusLabel(item) }}</span></td>
-              <td><div class="row-actions"><button type="button" class="edit-action" (click)="openEdit(item)">✎ <span>Edit</span></button><button *ngIf="statusOf(item) === 'active'" type="button" class="availability-action" (click)="showAvailability()">▦ <span>Availability</span></button><button *ngIf="statusOf(item) !== 'active'" type="button" class="publish-action" (click)="publish(item)">↗ <span>Publish</span></button><button type="button" class="delete-action" (click)="delete(item)" [attr.aria-label]="'Delete ' + item.title">⌫ <span>Delete</span></button></div></td>
+              <td><span class="status-pill" [ngClass]="statusOf(item)">{{ statusLabel(item) | translate }}</span></td>
+              <td><div class="row-actions"><button type="button" class="edit-action" (click)="openEdit(item)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7 16.3 4.2 4 16.5Z"/><path d="m14.9 5.6 3.5 3.5"/></svg><span>{{ 'Edit' | translate }}</span></button><button *ngIf="statusOf(item) === 'active'" type="button" class="availability-action" (click)="showAvailability()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{{ 'Date availability' | translate }}</span></button><button *ngIf="statusOf(item) !== 'active'" type="button" class="publish-action" (click)="publish(item)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg><span>{{ 'Publish' | translate }}</span></button><button type="button" class="delete-action" (click)="delete(item)" [attr.aria-label]="('Delete' | translate) + ' ' + item.title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 4v5m6-5v5"/></svg><span>{{ 'Delete' | translate }}</span></button></div></td>
             </tr>
-            <tr *ngIf="pageItems.length === 0"><td colspan="6"><div class="empty-state"><span>▤</span><strong>No listings match these filters</strong><small>Try another search or add a listing for your company.</small><button type="button" (click)="openCreate()">＋ Add New Listing</button></div></td></tr>
+            <tr *ngIf="pageItems.length === 0"><td colspan="6"><div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8m-8 4h8m-8 4h4"/></svg><strong>{{ 'No listings match these filters' | translate }}</strong><small>{{ 'Try another search or add a listing for your company.' | translate }}</small><button type="button" (click)="openCreate()">{{ 'Add New Listing' | translate }}</button></div></td></tr>
           </tbody>
         </table>
       </div>
 
-      <footer class="table-footer" *ngIf="!loading() && !error()"><span>Showing {{ filteredListings.length ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, filteredListings.length) }} of {{ filteredListings.length }} listings</span><nav class="pagination" aria-label="Listing pages"><button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">Previous</button><button *ngFor="let number of [].constructor(pageCount); let i = index" type="button" [class.current]="page === i + 1" (click)="goToPage(i + 1)">{{ i + 1 }}</button><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">Next</button></nav></footer>
+      <footer class="table-footer" *ngIf="!loading() && !error()"><span>{{ 'Showing' | translate }} {{ filteredListings.length ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, filteredListings.length) }} {{ 'of' | translate }} {{ filteredListings.length }} {{ 'listings' | translate }}</span><nav class="pagination" [attr.aria-label]="'Listing pages' | translate"><button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">{{ 'Previous' | translate }}</button><button *ngFor="let number of [].constructor(pageCount); let i = index" type="button" [class.current]="page === i + 1" (click)="goToPage(i + 1)">{{ i + 1 }}</button><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">{{ 'Next' | translate }}</button></nav></footer>
     </section>
   </main>
 </section>
 
-<div class="modal-backdrop" *ngIf="modalOpen" (click)="modalOpen = false">
-  <section class="listing-modal" role="dialog" aria-modal="true" aria-labelledby="listing-modal-title" (click)="$event.stopPropagation()">
+<div class="modal-backdrop munasaba-modal-backdrop" *ngIf="modalOpen" (click)="modalOpen = false">
+  <section class="listing-modal munasaba-modal-surface" role="dialog" aria-modal="true" aria-labelledby="listing-modal-title" (click)="$event.stopPropagation()">
     <button class="modal-close" type="button" aria-label="Close" (click)="modalOpen = false">×</button>
     <span class="eyebrow">{{ editingId ? 'UPDATE YOUR CATALOG' : 'ADD TO YOUR CATALOG' }}</span><h2 id="listing-modal-title">{{ editingId ? 'Edit listing' : 'Add new listing' }}</h2><p>Changes are saved to your company’s Services API record.</p>
     <div class="listing-form">
@@ -57,6 +57,15 @@
       <label class="wide">Listing image URLs <small>Enter one URL per line</small><textarea name="images" [(ngModel)]="form.imageUrls" rows="2" placeholder="https://..."></textarea></label>
     </div>
     <div class="modal-actions"><button type="button" class="draft-button" [disabled]="saving()" (click)="save('draft')">{{ saving() ? 'Saving…' : 'Save as Draft' }}</button><button type="button" class="add-button" [disabled]="saving()" (click)="save('active')">{{ saving() ? 'Saving…' : editingId ? 'Save & Publish' : 'Publish Listing' }}</button></div>
+  </section>
+</div>
+
+<div class="modal-backdrop availability-modal-backdrop munasaba-modal-backdrop" *ngIf="availabilityInfoOpen" (click)="closeAvailabilityInfo()">
+  <section class="availability-modal munasaba-modal-surface" role="dialog" aria-modal="true" aria-labelledby="availability-modal-title" aria-describedby="availability-modal-message" (click)="$event.stopPropagation()">
+    <span class="availability-modal-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17"/></svg></span>
+    <h2 id="availability-modal-title">{{ 'What is date availability?' | translate }}</h2>
+    <p id="availability-modal-message">{{ 'Customers choose an event date when they send a booking request. You confirm whether your listing is available when you review it; a live calendar isn’t shown here yet.' | translate }}</p>
+    <button type="button" class="add-button" autofocus (click)="closeAvailabilityInfo()">{{ 'Close' | translate }}</button>
   </section>
 </div>
 

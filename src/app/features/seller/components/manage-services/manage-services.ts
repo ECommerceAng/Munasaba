@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '@core/auth/auth.service';
 import { CreateOfferingInput, Offering, OfferingKind } from '../../../services/data-access/offering.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
 import { TeamCategory } from '../../../services/data-access/team-api.model';
+import { SharedModule } from '../../../../shared/shared-module';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 type ListingFilter = 'all' | 'service' | 'venue' | 'catering' | 'drafts';
 type ListingStatus = 'active' | 'draft' | 'suspended';
@@ -35,7 +37,7 @@ const EMPTY_FORM = (): ListingForm => ({
 @Component({
   selector: 'app-manage-services',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SharedModule],
   templateUrl: './manage-services.html',
   styleUrl: './manage-services.css',
 })
@@ -43,6 +45,7 @@ export class ManageServices implements OnInit {
   readonly Math = Math;
   private readonly auth = inject(AuthService);
   private readonly data = inject(MemberFiveDataService);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly tabs: { id: ListingFilter; label: string }[] = [
     { id: 'all', label: 'All Listings' },
@@ -61,12 +64,14 @@ export class ManageServices implements OnInit {
   selectedTab: ListingFilter = 'all';
   search = '';
   categoryFilter = '';
+  categoryMenuOpen = false;
   page = 1;
   readonly pageSize = 6;
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly toast = signal('');
+  availabilityInfoOpen = false;
   modalOpen = false;
   packageBuilderOpen = false;
   editingId = '';
@@ -148,6 +153,7 @@ export class ManageServices implements OnInit {
   priceUnit(unit: Offering['priceUnit']): string { return { event: 'event', person: 'guest', hour: 'hour', day: 'day' }[unit]; }
   setTab(tab: ListingFilter): void { this.selectedTab = tab; this.page = 1; }
   changeFilter(): void { this.page = 1; }
+  setCategoryFilter(category: string): void { this.categoryFilter = category; this.changeFilter(); this.categoryMenuOpen = false; }
   changeKind(kind: OfferingKind): void { this.form.kind = kind; this.form.categoryId = ''; }
   goToPage(page: number): void { this.page = Math.min(this.pageCount, Math.max(1, page)); }
   trackById(_index: number, item: Offering): string { return item.id; }
@@ -211,11 +217,17 @@ export class ManageServices implements OnInit {
     } catch (error) { this.notify(error instanceof Error ? error.message : 'Could not publish the listing.'); }
   }
   async delete(item: Offering): Promise<void> {
-    if (!window.confirm(`Delete “${item.title}” from your company listings?`)) return;
+    if (!(await this.confirmation.confirm({ title: `Delete “${item.title}”?`, message: 'This listing will be removed from your company listings.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     try { await this.data.removeOffering(item.id); await this.reload(); this.notify('Listing deleted.'); }
     catch (error) { this.notify(error instanceof Error ? error.message : 'Could not delete the listing.'); }
   }
-  showAvailability(): void { this.notify('Service and venue availability is confirmed with the provider; the shared availability API is not connected to these listings yet.'); }
+  showAvailability(): void { this.availabilityInfoOpen = true; }
+  closeAvailabilityInfo(): void { this.availabilityInfoOpen = false; }
+  @HostListener('document:click', ['$event']) closeCategoryMenuOnOutsideClick(event: MouseEvent): void {
+    const target = event.target;
+    if (target instanceof Element && !target.closest('.category-select')) this.categoryMenuOpen = false;
+  }
+  @HostListener('document:keydown.escape') closeOverlaysOnEscape(): void { this.categoryMenuOpen = false; this.closeAvailabilityInfo(); }
   async reload(): Promise<void> {
     this.loading.set(true);
     try { this.offerings.set(await this.data.getManageableOfferings(this.companyId())); this.error.set(''); }

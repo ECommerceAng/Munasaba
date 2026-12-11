@@ -3,6 +3,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { joMobileValidator, normalizeJoMobile } from '@shared/validators/phone.validator';
 import { AuthService } from '@core/auth/auth.service';
 import { Address } from '@core/models/user.model';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
 /** Addresses are stored inside the user (users.addresses) and saved with PUT /users/:id. */
 @Component({
@@ -13,6 +14,7 @@ import { Address } from '@core/models/user.model';
 })
 export class Addresses {
   private readonly auth = inject(AuthService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly addresses = computed(() => this.auth.profile()?.addresses ?? []);
   protected readonly editingId = signal<string | null>(null); // 'new' when adding
@@ -60,7 +62,7 @@ export class Addresses {
   }
 
   async remove(address: Address): Promise<void> {
-    if (!confirm(`Delete "${address.label}" address?`)) return;
+    if (!(await this.confirmation.confirm({ title: `Delete “${address.label}” address?`, message: 'This saved address will be removed from your account.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     let list = this.addresses().filter((a) => a.id !== address.id);
     if (address.isDefault && list.length) list = list.map((a, i) => ({ ...a, isDefault: i === 0 }));
     await this.persist(list);
