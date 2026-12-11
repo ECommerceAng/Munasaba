@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
@@ -240,6 +241,16 @@ export class RoomScannerPage implements OnInit {
   }
 
   private fail(error: unknown) {
+    if (error instanceof HttpErrorResponse) {
+      const response = error.error;
+      const detail = typeof response === 'string'
+        ? response.slice(0, 400)
+        : response?.error?.message || response?.message || error.statusText;
+      this.error.set(error.status === 0
+        ? 'Could not reach the room analysis service. Check the connection and try again.'
+        : `Room analysis request failed (${error.status}): ${detail || 'No error details returned.'}`);
+      return;
+    }
     this.error.set(
       error instanceof Error ? error.message : 'The AI could not analyse the space. Try again.',
     );

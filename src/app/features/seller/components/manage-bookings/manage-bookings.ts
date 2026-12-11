@@ -1,6 +1,6 @@
-import { CommonModule } from '@angular/common';
+import { SharedModule } from '@shared/shared-module';
+import { LanguageService } from '@core/i18n/language.service';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { Booking, BookingStatus } from '../../../services/data-access/booking.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
@@ -19,6 +19,7 @@ type BookingFilter = 'all' | BookingStatus;
 })
 export class ManageBookings implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
+  private readonly language = inject(LanguageService);
   private readonly data = inject(MemberFiveDataService);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -40,6 +41,7 @@ export class ManageBookings implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly busyId = signal('');
   readonly selectedBooking = signal<Booking | null>(null);
+  rejectionBooking: Booking | null = null;
   readonly error = signal('');
   readonly toast = signal('');
   private toastTimer?: ReturnType<typeof setTimeout>;
@@ -96,11 +98,11 @@ export class ManageBookings implements OnInit, OnDestroy {
   statusLabel(status: BookingStatus): string {
     return { pending: 'Pending Approval', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Rejected', completed: 'Completed', cancelled: 'Cancelled' }[status];
   }
-  receivedDate(value: string): string { return value ? new Date(value).toLocaleDateString('en-JO', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Date not provided'; }
+  receivedDate(value: string): string { return value ? new Date(value).toLocaleDateString(this.language.language() === 'ar' ? 'ar-JO' : 'en-JO', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Date not provided'; }
   today(): string { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; }
   setFilter(filter: BookingFilter): void { this.selectedFilter = filter; }
   trackById(_index: number, booking: Booking): string { return booking.id; }
-  viewDetails(booking: Booking): void { this.selectedBooking.set(booking); }
+  viewDetails(booking: Booking): void { this.toast.set(''); this.selectedBooking.set(booking); }
   closeDetails(): void { this.selectedBooking.set(null); }
   isPaid(booking: Booking): boolean { return booking.paymentStatus === 'paid' || booking.payment?.status === 'paid'; }
 

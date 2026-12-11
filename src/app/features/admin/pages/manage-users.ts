@@ -38,7 +38,6 @@ export class ManageUsers implements OnInit {
   readonly deleting = signal(false);
   readonly identityForm = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    firebaseUid: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
   private allUsers: AppUser[] = [];
   readonly statuses: UserStatus[] = ['active', 'approved', 'pending', 'rejected', 'suspended'];
@@ -113,7 +112,7 @@ export class ManageUsers implements OnInit {
     this.close();
     this.creating.set(true);
     this.form.reset({ fullName: '', phone: '' });
-    this.identityForm.reset({ email: '', firebaseUid: '' });
+    this.identityForm.reset({ email: '' });
     this.message.set('');
     this.createDialog?.nativeElement.showModal?.();
   }
@@ -125,22 +124,18 @@ export class ManageUsers implements OnInit {
     }
     const { fullName, phone } = this.form.getRawValue();
     const email = this.identityForm.controls.email.value.trim();
-    const firebaseUid = this.identityForm.controls.firebaseUid.value.trim();
-    if (this.allUsers.some((user) => user.firebaseUid === firebaseUid || user.email?.toLowerCase() === email.toLowerCase())) {
-      this.saveError.set('An account with this email or Firebase UID already exists.'); return;
+    if (this.allUsers.some((user) => user.email?.toLowerCase() === email.toLowerCase())) {
+      this.saveError.set('An account with this email already exists.'); return;
     }
     this.saving.set(true); this.saveError.set('');
-    this.api.create({ fullName: fullName.trim(), phone: phone.trim(), email, firebaseUid,
-      role: 'customer', status: 'active', avatar: '', addresses: [], wishlist: [], cart: [],
-      preferences: { language: 'en', currency: 'JOD' }, createdAt: new Date().toISOString(),
-    }).pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.createCustomer({ fullName: fullName.trim(), phone: phone.trim(), email }).subscribe({
       next: (user) => {
         this.allUsers.push(user);
         this.users.update((users) => [user, ...users]);
         this.saving.set(false); this.creating.set(false); this.open(user);
-        this.search(''); this.filterStatus(''); this.message.set('Customer profile created successfully.');
+        this.search(''); this.filterStatus(''); this.message.set(user.deliveryWarning || 'Customer account created. The password was sent by email.');
       },
-      error: () => { this.saving.set(false); this.saveError.set('Creation could not be confirmed. Refresh accounts before retrying to avoid a duplicate.'); },
+      error: (error: unknown) => { this.saving.set(false); this.saveError.set(error instanceof Error ? error.message : 'Creation could not be confirmed. Refresh accounts before retrying to avoid a duplicate.'); },
     });
   }
 

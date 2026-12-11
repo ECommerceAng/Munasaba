@@ -38,7 +38,7 @@ export class ManagePackages implements OnInit {
   readonly proposal = signal<PackageBuilderProposal | null>(null);
   readonly manualMode = signal(false);
   readonly aiError = signal('');
-  aiRequest = 'Build a birthday package for 100 guests with event photography, a suitable venue, and catering.';
+  aiRequest = '';
   aiGuests = 100;
   aiEventType = 'Wedding / Reception';
   readonly today = new Date().toLocaleDateString('en-CA');
@@ -64,7 +64,7 @@ export class ManagePackages implements OnInit {
     try {
       this.context.set(await this.api.owned());
       for (const service of this.context()?.services ?? [])
-        this.servicePrices[service.id] ??= Number(service.packages?.[0]?.price || service.price || 0);
+        this.servicePrices[service.id] ??= Number(service.price || 0);
       for (const product of this.context()?.products ?? [])
         this.productPrices[product.id!] ??= Number(product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice);
     } catch (e) {
@@ -74,7 +74,11 @@ export class ManagePackages implements OnInit {
     }
   }
   async save() {
-    if (this.busy()) return;
+    if (this.busy() || this.generating()) return;
+    if (this.aiBudget !== null && this.estimatedTotal > Number(this.aiBudget)) {
+      this.error.set('The package total exceeds the budget. Adjust the items or budget before saving.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -90,7 +94,7 @@ export class ManagePackages implements OnInit {
           serviceId: service.id,
           name: service.name,
           type: service.type,
-          price: Number(this.servicePrices[service.id] ?? service.packages?.[0]?.price ?? service.price ?? 0),
+          price: Number(this.servicePrices[service.id] ?? service.price ?? 0),
           pricingType: service.pricingType,
         }));
       const equipmentItems = Object.entries(this.quantities)
@@ -130,17 +134,18 @@ export class ManagePackages implements OnInit {
     }
   }
   async buildPackage() {
-    if (this.generating()) return;
+    if (this.generating() || this.busy()) return;
     this.generating.set(true);
     this.aiError.set('');
-    this.proposal.set(null);
     try {
       const result = await this.builder.generate(
         this.aiRequest,
         Number(this.aiGuests),
         this.aiDate,
         this.aiBudget === null ? null : Number(this.aiBudget),
+        this.aiEventType,
       );
+      this.editDraftId = '';
       this.proposal.set(result);
       this.manualMode.set(false);
       this.name = result.name;
