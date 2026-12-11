@@ -151,7 +151,7 @@ export class MemberFiveDataService {
       throw new Error('The guest count is outside this offering’s limits.');
     const blocks = await firstValueFrom(this.api.listAvailability());
     const requestedSlot = {serviceId: service.id, bookingDate: input.eventDate, startTime: input.startTime, endTime: input.endTime};
-    if (serviceBlocked(blocks,requestedSlot) || bookingConflict(await firstValueFrom(this.api.listBookings()), requestedSlot)) throw new Error('This time is already reserved. Select another time.');
+    if (serviceBlocked(blocks,requestedSlot) || bookingConflict(await firstValueFrom(this.api.listBookings()), requestedSlot)) throw new Error('This date is already reserved. Select another date.');
     const selectedPackage = service.packages.find((item) => item.id === input.packageId);
     if (input.packageId && !selectedPackage) throw new Error('The selected package changed. Review this offering again.');
     const price = selectedPackage?.price ?? service.price;
@@ -194,6 +194,27 @@ export class MemberFiveDataService {
     if (this.auth.requireAccount(['customer']).id !== userId) throw new Error('These bookings do not belong to your account.');
     const bookings = await this.listBookingViews({ userId });
     return bookings.filter((booking) => booking.userId === userId);
+  }
+
+  async getUnavailableBookingDates(serviceId: string): Promise<string[]> {
+    this.requireId(serviceId, 'services.id');
+    const [bookings, blocks] = await Promise.all([
+      firstValueFrom(this.api.listBookings().pipe(timeout({ first: 10000 }))),
+      firstValueFrom(this.api.listAvailability().pipe(timeout({ first: 10000 }))),
+    ]);
+    const dates = new Set(bookings
+      .filter((booking) => booking.serviceId === serviceId && ['pending', 'confirmed', 'in-progress', 'completed'].includes(booking.status))
+      .map((booking) => booking.bookingDate));
+    for (const block of blocks) {
+      if (block.status !== 'active' || block.resourceType === 'product' || block.resourceId !== serviceId) continue;
+      const start = new Date(`${block.startDate}T12:00:00`);
+      const end = new Date(`${block.endDate}T12:00:00`);
+      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) continue;
+      for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+        dates.add(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`);
+      }
+    }
+    return [...dates].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
   }
 
   async getActiveBookingServiceIds(userId: string): Promise<string[]> {

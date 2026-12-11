@@ -106,7 +106,7 @@ export class ManageServices implements OnInit {
 
   get activeCount(): number { return this.offerings().filter((item) => this.statusOf(item) === 'active').length; }
   get draftCount(): number { return this.offerings().filter((item) => this.statusOf(item) === 'draft').length; }
-  get activeListings(): Offering[] { return this.offerings().filter((item) => this.statusOf(item) === 'active'); }
+  get activeListings(): Offering[] { return this.offerings().filter((item) => this.statusOf(item) === 'active').sort((a, b) => this.createdAtOf(b) - this.createdAtOf(a)); }
   get filteredListings(): Offering[] {
     const term = this.search.trim().toLowerCase();
     return this.offerings().filter((item) => {
@@ -115,7 +115,7 @@ export class ManageServices implements OnInit {
       const matchesCategory = !this.categoryFilter || item.category === this.categoryFilter;
       const matchesSearch = !term || `${item.title} ${item.category} ${item.city} ${item.area}`.toLowerCase().includes(term);
       return matchesTab && matchesCategory && matchesSearch;
-    });
+    }).sort((a, b) => this.createdAtOf(b) - this.createdAtOf(a));
   }
   get pageCount(): number { return Math.max(1, Math.ceil(this.filteredListings.length / this.pageSize)); }
   get pageItems(): Offering[] { return this.filteredListings.slice((this.page - 1) * this.pageSize, this.page * this.pageSize); }
@@ -124,6 +124,11 @@ export class ManageServices implements OnInit {
   get suggestedItems(): Offering[] { return this.activeListings.slice(0, 3); }
   get suggestedEstimate(): number {
     return this.suggestedItems.reduce((sum, item) => sum + (item.priceUnit === 'person' ? item.priceFrom * this.draftGuestCount : item.priceFrom), 0);
+  }
+
+  private createdAtOf(item: Offering): number {
+    const value = Date.parse(item.apiRecord?.createdAt ?? '');
+    return Number.isFinite(value) ? value : 0;
   }
 
   countFor(tab: ListingFilter): number {
