@@ -2,7 +2,8 @@ import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { aiRecord, aiText, aiTexts } from '../../../ai/data-access/equipment-ai.models';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, inject } from '@angular/core';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import {
@@ -55,6 +56,8 @@ const emptyProduct = (): Product => ({
   styleUrls: ['./manage-products.scss'],
 })
 export class ManageProductsComponent implements OnInit, OnDestroy {
+  private readonly confirmation = inject(ConfirmationService);
+  protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);

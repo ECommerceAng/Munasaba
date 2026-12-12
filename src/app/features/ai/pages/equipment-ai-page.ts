@@ -190,7 +190,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       dailyRate: p.dailyRentalPrice,
       salePrice: null,
       deliveryFee: p.deliveryFee || 0,
-      depositPerItem: p.securityDeposit || 0,
       minimumDays: 1,
     };
     return Array.from({ length: 7 }, (_, i) => {

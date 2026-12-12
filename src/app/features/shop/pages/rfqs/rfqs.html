@@ -1,13 +1,10 @@
 <app-shop-layout title="طلبات عروض الأسعار">
   <div class="actions">
-    <button
-      class="btn btn-outline"
-      type="button"
-      (click)="switchMode()"
-      [disabled]="isBusy() || isLoading()"
-    >
-      {{ supplierMode() ? 'واجهة العميل' : 'واجهة المورد' }}</button><span class="muted">{{
-      supplierMode() ? 'طلبات موجهة لشركتك وعروضك عليها' : 'أنشئ طلبًا وقارن عروض الموردين'
+    <span class="muted">{{
+      (supplierMode()
+        ? 'Requests for your company and your offers'
+        : 'Create a request and compare supplier offers'
+      ) | translate
     }}</span>
   </div>
   @if (errorMessage()) {
@@ -23,10 +20,24 @@
       <details class="panel">
         <summary>إنشاء طلب عرض سعر</summary>
         <form (ngSubmit)="create()" #rfqForm="ngForm">
-          <label for="rfq-title">عنوان الطلب</label
-          ><input id="rfq-title" name="title" required maxlength="150" [(ngModel)]="draft.title" />
-          <label for="rfq-description">وصف الاحتياجات</label
-          ><textarea
+          @if (events().length) {
+            <label for="rfq-event"> {{ 'Event (fills the details and requirements)' | translate }} </label
+            ><select id="rfq-event" name="eventId" [ngModel]="draft.eventId" (ngModelChange)="useEvent($event)">
+              <option [ngValue]="null">{{ 'No event' | translate }}</option>
+              @for (event of events(); track event.id) {
+                <option [ngValue]="event.id">{{ event.name }} · {{ event.startDate }}</option>
+              }
+            </select>
+          }
+          <label for="rfq-title"> {{ 'Request title' | translate }} </label><input
+            id="rfq-title"
+            name="title"
+            required
+            maxlength="150"
+            [(ngModel)]="draft.title"
+          />
+          <label for="rfq-description">
+            {{ 'Requirements description' | translate }} </label><textarea
             id="rfq-description"
             name="description"
             required
@@ -182,7 +193,17 @@
               </button>
             }
           </section>
-          <h2>{{ supplierMode() ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
+          <h2>
+            {{ (supplierMode() ? 'Your company offers' : 'Compare offers by price') | translate }}
+          </h2>
+          @if (!supplierMode() && currentRequest.offers.length) {
+            <a
+              class="btn btn-outline"
+              routerLink="/ai/quote-analyzer"
+              [queryParams]="{ rfq: currentRequest.id }"
+              >{{ 'Analyze and compare offers with AI' | translate }}</a
+            >
+          }
           @for (offer of offers; track offer.id) {
             <article class="panel">
               <div class="row">
