@@ -23,6 +23,9 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   @ViewChild('shareDialog') shareDialog?: ElementRef<HTMLDialogElement>;
   readonly shareData = signal<{ title: string; text: string; url: string; image: string } | null>(null);
   readonly sharePhoto = signal<File | null>(null);
+  readonly shareClipboardPhoto = signal<Blob | null>(null);
+  readonly copyingPhoto = signal(false);
+  readonly canCopyPhoto = computed(() => !!this.shareClipboardPhoto() && typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function');
   readonly sharePhotoUrl = signal('');
   readonly sharePhotoLoading = signal(false);
   readonly shareBusy = signal(false);
@@ -397,8 +400,10 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       if (!response.ok) throw new Error('Image unavailable');
       let photo = await response.blob();
       if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024 || !photo.size) throw new Error('Unsupported photo');
-      photo = await this.prepareShareImage(photo);
+      const prepared = await this.prepareShareImage(photo);
+      photo = prepared.photo;
       if (version !== this.shareVersion) return;
+      this.shareClipboardPhoto.set(prepared.png);
       const extension = photo.type.split('/')[1].replace('jpeg', 'jpg');
       this.sharePhoto.set(new File([photo], `munasaba-product-${productId}.${extension}`, { type: photo.type }));
       this.sharePhotoUrl.set(URL.createObjectURL(photo));
@@ -411,8 +416,10 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   }
 
   /** JPEG attachments work with more sharing apps than catalog WebP images. */
-  private async prepareShareImage(photo: Blob): Promise<Blob> {
-    if (photo.type !== 'image/webp' || typeof createImageBitmap !== 'function') return photo;
+  private async prepareShareImage(photo: Blob): Promise<{ photo: Blob; png: Blob | null }> {
+    const canCopy = typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function';
+    if (photo.type === 'image/png') return { photo, png: photo };
+    if ((photo.type !== 'image/webp' && !canCopy) || typeof createImageBitmap !== 'function') return { photo, png: null };
     let bitmap: ImageBitmap | undefined;
     try {
       bitmap = await createImageBitmap(photo);
@@ -421,13 +428,16 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
       canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
       const context = canvas.getContext('2d');
-      if (!context) return photo;
+      if (!context) return { photo, png: null };
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-      return jpeg?.size && jpeg.size <= 5 * 1024 * 1024 ? jpeg : photo;
-    } catch { return photo; }
+      const [jpeg, png] = await Promise.all([
+        photo.type === 'image/webp' ? new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9)) : Promise.resolve(null),
+        canCopy ? new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png')) : Promise.resolve(null),
+      ]);
+      return { photo: jpeg?.size && jpeg.size <= 5 * 1024 * 1024 ? jpeg : photo, png: png?.type === 'image/png' ? png : null };
+    } catch { return { photo, png: null }; }
     finally { bitmap?.close(); }
   }
 
@@ -438,7 +448,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     if (!photo) { this.shareError.set('The photo could not be prepared. You can still share the product details.'); return; }
     if (!this.photoSharing()) { this.shareError.set('Download the photo and attach it in your app.'); return; }
     // The photo is prepared before this click, retaining the required user activation.
-    const payload: ShareData = { title: data.title, text: `${data.text}\n${data.url}`, files: [photo] };
+    const payload: ShareData = { files: [photo] };
     const version = this.shareVersion;
     this.shareBusy.set(true);
     this.shareError.set('');
@@ -450,14 +460,17 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     } finally { this.shareBusy.set(false); }
   }
 
-  shareHref(platform: 'whatsapp' | 'facebook' | 'telegram' | 'email'): string {
-    const data = this.shareData();
-    if (!data) return '';
-    const text = encodeURIComponent(`${data.text}\n${data.url}`), url = encodeURIComponent(data.url);
-    if (platform === 'whatsapp') return `https://wa.me/?text=${text}`;
-    if (platform === 'facebook') return `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-    if (platform === 'telegram') return `https://t.me/share/url?url=${url}&text=${encodeURIComponent(data.text)}`;
-    return `mailto:?subject=${encodeURIComponent(data.title)}&body=${text}`;
+  async copySharePhoto(): Promise<void> {
+    const photo = this.shareClipboardPhoto();
+    if (!photo || !this.canCopyPhoto() || this.copyingPhoto()) return;
+    const version = this.shareVersion;
+    this.copyingPhoto.set(true);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': photo })]);
+      if (version === this.shareVersion) this.shareError.set('Photo copied. Paste it in your app.');
+    } catch {
+      if (version === this.shareVersion) this.shareError.set('Download the photo and attach it in your app.');
+    } finally { this.copyingPhoto.set(false); }
   }
 
   async copyShareLink(): Promise<void> {
@@ -473,6 +486,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     if (this.sharePhotoUrl()) URL.revokeObjectURL(this.sharePhotoUrl());
     this.sharePhotoUrl.set('');
     this.sharePhoto.set(null);
+    this.shareClipboardPhoto.set(null);
     this.sharePhotoLoading.set(false);
     this.shareData.set(null);
     this.shareError.set('');

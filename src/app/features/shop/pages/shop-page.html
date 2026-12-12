@@ -162,7 +162,7 @@
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
                   <div class="item-actions">
-                    <button type="button" class="text-action" (click)="remove(row)" [disabled]="busy() || cart.busy()">{{ 'Remove' | translate }}</button>
+                    <button type="button" class="text-action remove-item" (click)="remove(row)" [disabled]="busy() || cart.busy()">{{ 'Remove' | translate }}</button>
                     <button type="button" class="button" (click)="checkoutRental(row)" [disabled]="busy() || cart.busy() || !row.quote?.canRent">{{ 'Rental checkout' | translate }}</button>
                   </div>
                 </div>
@@ -180,7 +180,7 @@
               <p *ngIf="view === 'checkout' && !selectedSaleRows().length" class="notice">{{ 'No items selected. Go back to your cart and tick the items you want to order.' | translate }}</p>
               <article class="cart-item" [class.selectable]="view === 'cart'" [class.unselected]="view === 'cart' && !cart.isSelected(row)" *ngFor="let row of (view === 'cart' ? saleRows() : selectedSaleRows())">
                 <label class="pick" *ngIf="view === 'cart'">
-                  <input type="checkbox" [checked]="cart.isSelected(row)" (change)="toggleSelected(row, $any($event.target).checked)" [attr.aria-label]="('Select item' | translate) + ': ' + (row.product?.name || row.productId)" />
+                  <input type="checkbox" [checked]="cart.isSelected(row)" (change)="toggleSelected(row, $any($event.target).checked)" [attr.aria-label]="('Select item' | translate) + ': ' + (row.product?.name || ('Product unavailable' | translate))" />
                 </label>
                 <a class="thumb" [routerLink]="['/marketplace/products', row.productId]" tabindex="-1" aria-hidden="true"><img [src]="image(row.product)" alt="" loading="lazy"></a>
                 <div class="item-info">
@@ -196,7 +196,7 @@
                     <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
-                  <button *ngIf="view === 'cart'" type="button" class="text-action" (click)="remove(row)" [disabled]="busy()">{{ 'Remove' | translate }}</button>
+                  <button *ngIf="view === 'cart'" type="button" class="text-action remove-item" (click)="remove(row)" [disabled]="busy()">{{ 'Remove' | translate }}</button>
                 </div>
               </article>
             </section>

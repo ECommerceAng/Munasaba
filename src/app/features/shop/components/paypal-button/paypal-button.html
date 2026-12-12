@@ -1,15 +1,15 @@
 @if (simulation) {
-  <form class="demo-card" novalidate autocomplete="off" (submit)="simulate($event)" aria-label="الدفع بالمحاكاة">
-    <span class="demo-badge">دفع تجريبي · Simulation</span>
-    <p>يمكنك استخدام أي بيانات وهمية، حتى لو رقم البطاقة أو تاريخها غير صحيح. لن تُخصم أموال ولن تُحفظ بيانات البطاقة.</p>
-    <label>اسم صاحب البطاقة <input type="text" value="Demo User" autocomplete="off" /></label>
-    <label>رقم بطاقة وهمي <input type="text" inputmode="numeric" value="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
+  <form class="demo-card" novalidate autocomplete="off" (submit)="simulate($event)" [attr.aria-label]="'Payment simulation' | translate">
+    <span class="demo-badge">{{ 'Payment simulation' | translate }}</span>
+    <p>{{ 'This is a payment simulation. Any dummy card details are accepted, even if incorrect. No money is charged and card details are not saved.' | translate }}</p>
+    <label>{{ 'Cardholder name' | translate }} <input type="text" value="Demo User" autocomplete="off" /></label>
+    <label>{{ 'Dummy card number' | translate }} <input type="text" inputmode="numeric" value="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
     <div class="demo-card-row">
-      <label>تاريخ الانتهاء <input type="text" value="12/23" autocomplete="off" dir="ltr" /></label>
-      <label>رمز الأمان <input type="text" inputmode="numeric" value="123" autocomplete="off" dir="ltr" /></label>
+      <label>{{ 'Expiry date' | translate }} <input type="text" value="12/23" autocomplete="off" dir="ltr" /></label>
+      <label>{{ 'Security code' | translate }} <input type="text" inputmode="numeric" value="123" autocomplete="off" dir="ltr" /></label>
     </div>
-    @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() }}</p> }
-    <button type="submit" [disabled]="simulationBusy() || simulationDone()">{{ simulationBusy() ? 'جاري التحقق من الطلب...' : simulationDone() ? 'تم تأكيد الدفع التجريبي' : 'تأكيد الدفع التجريبي' }}</button>
+    @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() | translate }}</p> }
+    <button type="submit" [disabled]="simulationBusy() || simulationDone()">{{ (simulationBusy() ? 'Checking the order…' : simulationDone() ? 'Demo payment confirmed' : 'Confirm demo payment') | translate }}</button>
   </form>
 }
-<div #container [hidden]="simulation" aria-label="الدفع التجريبي عبر PayPal Sandbox"></div>
+<div #container [hidden]="simulation" [attr.aria-label]="'PayPal Sandbox payment' | translate"></div>

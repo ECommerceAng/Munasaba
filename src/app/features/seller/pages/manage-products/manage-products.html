@@ -19,7 +19,17 @@
   </nav>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <p class="notice error" role="alert" *ngIf="error()">{{ error() | translate }}</p>
-  <ng-template #photoControls>
+  <app-product-ai-tools
+    id="product-ai"
+    class="product-ai-panel"
+    [product]="aiProduct()"
+    [categories]="categories()"
+    [specifications]="specificationsText"
+    [photo]="photos()[0] || ''"
+    [context]="aiContext"
+    [disabled]="saving() || photosBusy()"
+    (applyChange)="applyAiChange($event)"
+  >
     <div class="product-photos">
       <div class="photo-heading">
         <h3>{{ 'Product photos' | translate }}</h3>
@@ -69,20 +79,11 @@
         </article>
       </div>
     </div>
-  </ng-template>
+  </app-product-ai-tools>
   <section class="content-panel" id="product-form">
     <h2>{{ editingId ? ('Edit product' | translate) : ('Add product' | translate) }}</h2>
     <form #productForm="ngForm" (ngSubmit)="save(productForm)">
-      <ol class="equipment-steps product-wizard-steps" aria-label="Product setup progress">
-        <li *ngFor="let step of productSteps; let i = index" [attr.aria-current]="productStep() === i ? 'step' : null">
-          <button type="button" (click)="goToProductStep(i)" [disabled]="saving() || i > productStep()" [attr.aria-label]="(step | translate) + ', step ' + (i + 1)">
-            <span class="step-index">{{ i + 1 }}</span><span>{{ step | translate }}</span>
-          </button>
-        </li>
-      </ol>
-      <fieldset [disabled]="saving()">
-      <div class="product-step" [class.is-current]="productStep() === 0" [attr.aria-hidden]="productStep() !== 0">
-      <div class="form-grid">
+      <fieldset class="form-grid" [disabled]="saving()">
         <label
           >{{ 'Product name' | translate }}<input name="name" [(ngModel)]="form.name" required
         /></label>
@@ -111,9 +112,6 @@
             [(ngModel)]="form.location"
             [placeholder]="'City, country' | translate"
         /></label>
-      </div></div>
-      <div class="product-step" [class.is-current]="productStep() === 1" [attr.aria-hidden]="productStep() !== 1">
-      <div class="form-grid">
         <label
           >{{ 'Offer type' | translate
           }}<select name="offerType" [(ngModel)]="form.offerType" required>
@@ -171,6 +169,13 @@
             required
         /></label>
         <label
+          >{{ 'Publication' | translate
+          }}<select name="status" required [(ngModel)]="form.status">
+            <option value="draft">{{ 'Draft' | translate }}</option>
+            <option value="active">{{ 'Published' | translate }}</option>
+          </select></label
+        >
+        <label
           >{{ 'Delivery fee (JOD)' | translate
           }}<input
             type="number"
@@ -184,23 +189,10 @@
           {{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }}
           {{ 'of the rental fee' | translate }}
         </p>
-        <label>{{ 'Publication' | translate }}<select name="status" required [(ngModel)]="form.status"><option value="draft">{{ 'Draft' | translate }}</option><option value="active">{{ 'Published' | translate }}</option></select></label>
-      </div></div>
-      <div class="product-step" [class.is-current]="productStep() === 2" [attr.aria-hidden]="productStep() !== 2">
-      <div class="form-grid">
-        <div class="wide product-ai-inline">
-          <h3>{{ 'Product photos and AI help' | translate }}</h3>
-          <ng-container *ngTemplateOutlet="photoControls"></ng-container>
-          <app-product-ai-tools
-            id="product-ai"
-            [product]="aiProduct()" [categories]="categories()" [specifications]="specificationsText"
-            [photo]="photos()[0] || ''" [context]="aiContext" [disabled]="saving() || photosBusy()"
-            (applyChange)="applyAiChange($event)"
-          >
-          </app-product-ai-tools>
-        </div>
-        <label class="wide">{{ 'Specifications' | translate
-          }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea></label>
+        <label class="wide"
+          >{{ 'Specifications' | translate
+          }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea>
+        </label>
         <ng-container *ngIf="form.offerType === 'rent'">
           <label
             >{{ 'Minimum rental days' | translate
@@ -234,31 +226,11 @@
             rows="3"
           ></textarea>
         </label>
-      </div></div>
-      <div class="product-step" [class.is-current]="productStep() === 3" [attr.aria-hidden]="productStep() !== 3">
-      <div class="form-grid product-review">
-        <h3 class="wide">{{ 'Review your listing' | translate }}</h3>
-        <div class="review-photo" *ngIf="photos()[0]"><img [src]="photos()[0]" alt="Product preview" /></div>
-        <dl class="wide review-details">
-          <div><dt>{{ 'Product name' | translate }}</dt><dd>{{ form.name || '—' }}</dd></div>
-          <div><dt>{{ 'Category' | translate }}</dt><dd>{{ categoryName(form) }}</dd></div>
-          <div><dt>{{ 'Offer type' | translate }}</dt><dd>{{ (form.offerType === 'rent' ? 'For rent' : 'For sale') | translate }}</dd></div>
-          <div><dt>{{ 'Price' | translate }}</dt><dd>{{ (form.offerType === 'rent' ? form.dailyRentalPrice : form.salePrice) | money }}<span *ngIf="form.offerType === 'rent'"> / {{ 'day' | translate }}</span></dd></div>
-          <div><dt>{{ 'Available quantity' | translate }}</dt><dd>{{ form.quantity }}</dd></div>
-          <div><dt>{{ 'Publication' | translate }}</dt><dd>{{ (form.status === 'active' ? 'Published' : 'Draft') | translate }}</dd></div>
-          <div class="wide"><dt>{{ 'Description' | translate }}</dt><dd>{{ form.description || '—' }}</dd></div>
-        </dl>
-      </div></div>
-      </fieldset>
-      <div class="product-wizard-footer">
-        <button class="button button-light" type="button" *ngIf="productStep() > 0" (click)="previousProductStep()" [disabled]="saving()">{{ 'Back' | translate }}</button>
-        <span>{{ 'Step' | translate }} {{ productStep() + 1 }} {{ 'of' | translate }} {{ productSteps.length }}</span>
-        <button class="button" type="button" *ngIf="productStep() < productSteps.length - 1" (click)="nextProductStep(productForm)" [disabled]="saving() || photosBusy()">{{ 'Continue' | translate }}</button>
-        <div class="actions" *ngIf="productStep() === productSteps.length - 1">
+        <div class="wide actions">
           <button
             class="button"
             type="submit"
-            [disabled]="saving() || photosBusy()"
+            [disabled]="productForm.invalid || saving() || photosBusy()"
           >
             {{
               saving()
@@ -275,7 +247,7 @@
             {{ 'Cancel' | translate }}
           </button>
         </div>
-      </div>
+      </fieldset>
     </form>
   </section>
   <section class="content-panel">

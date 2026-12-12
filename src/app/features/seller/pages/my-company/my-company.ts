@@ -55,7 +55,6 @@ export class MyCompany implements OnInit {
 
   async save(): Promise<void> {
     if (this.saving()) return;
-    if (this.companyStep() !== this.companySteps.length - 1) return;
     if (this.form.invalid) {
       this.formHasErrors.set(true);
       this.form.markAllAsTouched();

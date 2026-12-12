@@ -1,5 +1,5 @@
 /* Customer cart → checkout → payment → confirmation, in the home palette. */
-:host { display: block; }
+:host { display: block; --cart-quantity-width: 124px; }
 h1 { margin-bottom: 22px; }
 
 /* Stepper */
@@ -35,7 +35,7 @@ h1 { margin-bottom: 22px; }
 .item-actions { display: flex; align-items: center; gap: 14px; }
 
 /* Quantity stepper */
-.qty { display: inline-flex; align-items: center; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
+.qty { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; width: var(--cart-quantity-width); min-width: var(--cart-quantity-width); max-width: var(--cart-quantity-width); height: 38px; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
 .qty button { width: 36px; height: 36px; border: 0; background: transparent; color: var(--color-wine, var(--color-text)); font-size: 18px; cursor: pointer; }
 .qty button:hover:not(:disabled) { background: var(--color-accent, var(--color-secondary)); }
 .qty button:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -46,6 +46,9 @@ h1 { margin-bottom: 22px; }
 .text-action { padding: 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .text-action:hover:not(:disabled) { color: var(--color-primary); }
 .text-action.center { display: block; text-align: center; }
+:host .text-action.remove-item { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: var(--cart-quantity-width); min-width: var(--cart-quantity-width); max-width: var(--cart-quantity-width); height: 38px; min-height: 38px; padding: 0; border-radius: 999px; background: var(--color-secondary); color: var(--color-wine); text-decoration: none; }
+.text-action.remove-item:hover:not(:disabled) { background: var(--color-accent); color: var(--color-primary); }
+:host .order-detail-card, :host .order-detail-summary { background: #fff; }
 
 /* Summary */
 .cart-summary { position: sticky; top: 96px; display: grid; gap: 14px; padding: 24px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius, 18px); box-shadow: var(--shadow); }

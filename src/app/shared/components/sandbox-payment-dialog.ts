@@ -1,12 +1,12 @@
 import { Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { SharedModule } from '../shared-module';
 import { PaypalButton, PaypalReceipt } from '../../features/shop/components/paypal-button/paypal-button';
 import { shopConfig } from '../../features/shop/data-access/shop-config';
 
 @Component({
   selector: 'app-sandbox-payment-dialog',
   standalone: true,
-  imports: [DecimalPipe, PaypalButton],
+  imports: [SharedModule, PaypalButton],
   templateUrl: './sandbox-payment-dialog.html',
   styleUrl: './sandbox-payment-dialog.scss',
 })

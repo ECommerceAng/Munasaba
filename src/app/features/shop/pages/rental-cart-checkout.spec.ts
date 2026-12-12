@@ -42,7 +42,7 @@ describe('Cart to rental checkout', () => {
           { path: 'rentals/:productId/checkout', component: RentalCheckout },
         ]),
         { provide: AuthService, useValue: session.auth },
-        { provide: CartService, useValue: { items, busy: signal(false), remove,
+        { provide: CartService, useValue: { items, busy: signal(false), remove, isSelected: () => true, setSelected: vi.fn(),
           save: async (value: CartItem[]) => items.set(value), token: () => 'checkout-token' } },
         { provide: ProductService, useValue: { getProducts: () => of([
           { id: '1', name: 'Sale chairs', companyId: '5', offerType: 'sale', salePrice: 20, deliveryFee: 5 },

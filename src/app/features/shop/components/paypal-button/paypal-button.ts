@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { shopConfig } from '../../data-access/shop-config';
+import { SharedModule } from '@shared/shared-module';
 
 export interface PaypalReceipt {
   transactionId: string;
@@ -51,7 +52,7 @@ export interface PaypalSdk {
 
 let sdkPromise: Promise<PaypalSdk> | null = null;
 
-@Component({ selector: 'app-paypal-button', standalone: true, templateUrl: './paypal-button.html', styleUrl: './paypal-button.scss' })
+@Component({ selector: 'app-paypal-button', standalone: true, imports: [SharedModule], templateUrl: './paypal-button.html', styleUrl: './paypal-button.scss' })
 export class PaypalButton implements AfterViewInit, OnDestroy {
   @Input({ required: true }) prepare!: () => Promise<number>;
   @Input() fundingSource: 'card' | 'paypal' = 'paypal';
@@ -74,13 +75,13 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
     this.simulationError.set('');
     try {
       const amount = await this.prepare();
-      if (!Number.isFinite(amount) || amount <= 0) throw new Error('مبلغ الدفع التجريبي غير صالح.');
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Invalid payment amount.');
       if (this.destroyed) return;
       this.simulationDone.set(true);
       // Card fields deliberately remain unbound: they are neither checked nor persisted.
       this.approved.emit({ transactionId: `SIM-${crypto.randomUUID()}`, amountUsd: amount });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'تعذّر إتمام المحاكاة.';
+      const message = error instanceof Error ? error.message : 'Could not complete the payment simulation.';
       this.simulationError.set(message);
       this.failed.emit(message);
     } finally {

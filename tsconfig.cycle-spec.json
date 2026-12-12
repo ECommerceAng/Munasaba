@@ -15,6 +15,7 @@
     "src/app/features/seller/data-access/*.spec.ts",
     "src/app/core/auth/*.spec.ts",
     "src/app/core/ai/*.spec.ts",
-    "src/app/features/ai/**/*.spec.ts"
+    "src/app/features/ai/**/*.spec.ts",
+    "src/app/shared/components/sandbox-payment-dialog.spec.ts"
   ]
 }

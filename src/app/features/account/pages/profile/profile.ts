@@ -126,7 +126,8 @@ export class Profile implements OnInit {
     if (!user || !this.auth.isSupplier()) return;
     this.companyLoading.set(true);
     try {
-      this.company.set(await firstValueFrom(this.companiesApi.getByOwner(user.id)));
+      const company = await firstValueFrom(this.companiesApi.getByOwner(user.id));
+      if (this.auth.profile()?.id === user.id) this.company.set(company);
     } catch {
       this.company.set(null);
     } finally {

@@ -92,8 +92,8 @@ export class ProductsListingComponent implements OnInit {
   /** Chips for the shared filter panel; each one clears one sidebar filter. */
   get filterChips(): FilterChip[] {
     const chips: FilterChip[] = [];
-    if (this.category) chips.push({ label: this.categoryRows().find((item) => item.id === this.category)?.name || this.category, remove: () => { this.category = ''; } });
-    if (this.companyId) chips.push({ label: this.companies().find((item) => item.id === this.companyId)?.name || this.companyId, remove: () => { this.companyId = ''; } });
+    if (this.category) chips.push({ label: this.categoryRows().find((item) => item.id === this.category)?.name || 'Category not found', remove: () => { this.category = ''; } });
+    if (this.companyId) chips.push({ label: this.companies().find((item) => item.id === this.companyId)?.name || 'Company not found', remove: () => { this.companyId = ''; } });
     if (this.location) chips.push({ label: this.location, remove: () => { this.location = ''; } });
     if (this.hasMaxPrice) chips.push({ label: '≤ ' + this.displayedMaxPrice + ' ' + this.currency.currency(), remove: () => { this.maxPrice = null; } });
     if (this.minRating !== null) chips.push({ label: '★ ' + this.minRating + '+', remove: () => { this.minRating = null; } });

@@ -33,10 +33,10 @@ export class AdvancedSearchComponent implements OnInit {
     const chips: FilterChip[] = [];
     const add = (show: unknown, label: string, remove: () => void) => { if (show) chips.push({ label, remove }); };
     add(this.query().trim(), '“' + this.query().trim() + '”', () => this.query.set(''));
-    add(this.companyId(), this.companies().find((c) => c.id === this.companyId())?.name || this.companyId(), () => this.companyId.set(''));
+    add(this.companyId(), this.companies().find((c) => c.id === this.companyId())?.name || 'Company not found', () => this.companyId.set(''));
     add(this.location(), this.location(), () => this.location.set(''));
     if (tab === 'products') {
-      add(this.category(), this.categories().find((c) => c.id === this.category())?.name || this.category(), () => this.category.set(''));
+      add(this.category(), this.categories().find((c) => c.id === this.category())?.name || 'Category not found', () => this.category.set(''));
       add(this.offerType(), this.offerType() === 'rent' ? 'For rent' : 'For sale', () => this.offerType.set(''));
       add(this.condition(), this.condition(), () => this.condition.set(''));
       add(this.minRating() > 0, '★ ' + this.minRating() + '+', () => this.minRating.set(0));

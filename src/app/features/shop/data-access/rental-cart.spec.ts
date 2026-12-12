@@ -35,6 +35,20 @@ describe('Rental items in the account cart', () => {
     ]);
     expect(updateProfile.mock.calls[1][0].cart).toHaveLength(2);
   });
+  it('keeps cart checkout selections separate for each signed-in account', () => {
+    try {
+      const item = cart.items()[0];
+      cart.setSelected([item], false);
+      expect(cart.isSelected(item)).toBe(false);
+      session.user.update(user => ({ ...user!, id: '26' }));
+      expect(cart.isSelected(item)).toBe(true);
+      session.user.update(user => ({ ...user!, id: '25' }));
+      expect(cart.isSelected(item)).toBe(false);
+    } finally {
+      sessionStorage.removeItem('cart-unselected-25');
+      sessionStorage.removeItem('cart-unselected-26');
+    }
+  });
 
   it('keeps separate periods and removes only the selected rental', async () => {
     await cart.addRental('rent', 3, period, null);

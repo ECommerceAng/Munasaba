@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ElementRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { LanguageService } from '@core/i18n/language.service';
 import { SandboxPaymentDialog } from './sandbox-payment-dialog';
 
 function makeDialog() {
@@ -9,6 +11,35 @@ function makeDialog() {
 }
 
 describe('Shared Sandbox card payment', () => {
+  it('uses the selected site language for both the dialog and the dummy card fields', () => {
+    TestBed.configureTestingModule({ imports: [SandboxPaymentDialog] });
+    const fixture = TestBed.createComponent(SandboxPaymentDialog);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    Object.defineProperties(component.dialog.nativeElement, {
+      showModal: { value: vi.fn(), configurable: true },
+      close: { value: vi.fn(), configurable: true },
+    });
+    const language = TestBed.inject(LanguageService);
+    const previous = language.lang();
+    try {
+      language.setLanguage('en');
+      void component.open(10, vi.fn());
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      expect(root.textContent).toContain('Test card payment');
+      expect(root.textContent).toContain('Continue to card details');
+      component.entering.set(true);
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Cardholder name');
+      expect(root.textContent).toContain('Confirm demo payment');
+      expect(root.textContent).not.toMatch(/[\u0600-\u06ff]/);
+      language.setLanguage('ar');
+      fixture.detectChanges();
+      expect(root.textContent).toContain('اسم صاحب البطاقة');
+      expect(root.textContent).toContain('تأكيد الدفع التجريبي');
+    } finally { component.cancel(); language.setLanguage(previous); }
+  });
   it('does not mark a request paid when the user cancels', async () => {
     const dialog = makeDialog();
     const commit = vi.fn();

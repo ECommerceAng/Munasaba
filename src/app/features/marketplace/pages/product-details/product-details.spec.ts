@@ -39,12 +39,10 @@ describe('Real product sharing', () => {
     expect(page.shareDialog!.nativeElement.showModal).toHaveBeenCalled();
     expect(page.sharePhoto()?.type).toBe('image/webp');
     expect(copy).not.toHaveBeenCalled();
-    expect(page.shareHref('whatsapp')).toContain(encodeURIComponent('Event Chair'));
-    expect(page.shareHref('facebook')).toContain(encodeURIComponent('/marketplace/products/1'));
     page.closeShare();
     expect(revoke).toHaveBeenCalledWith('blob:product-photo');
   });
-  it('shares the product photo and details through the native device dialog when files are supported', async () => {
+  it('shares only the actual image file so an app cannot substitute a text-only payload', async () => {
     const nativeShare = vi.fn(async () => {});
     vi.stubGlobal('navigator', { share: nativeShare, canShare: () => true });
     const page = sharingPage();
@@ -52,7 +50,7 @@ describe('Real product sharing', () => {
     const photo = new File(['photo'], 'chair.webp', { type: 'image/webp' });
     page.sharePhoto.set(photo);
     await page.shareWithApps();
-    expect(nativeShare).toHaveBeenCalledWith({ title: 'Event Chair', text: 'White chair · 25 JOD\nhttps://munasaba.test/marketplace/products/1', files: [photo] });
+    expect(nativeShare).toHaveBeenCalledWith({ files: [photo] });
   });
   it('keeps sharing choices available when a user cancels the native dialog', async () => {
     vi.stubGlobal('navigator', { canShare: () => true, share: vi.fn(async () => { throw new DOMException('Cancelled', 'AbortError'); }) });
@@ -82,6 +80,30 @@ describe('Real product sharing', () => {
     page.sharePhotoLoading.set(true);
     await page.shareWithApps();
     expect(nativeShare).not.toHaveBeenCalled();
+  });
+  it('copies PNG image bytes for pasting into a web messaging app instead of copying text', async () => {
+    const write = vi.fn(async () => {}), writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { write, writeText } });
+    vi.stubGlobal('ClipboardItem', class { constructor(readonly data: Record<string, Blob>) {} });
+    const page = sharingPage();
+    const png = new Blob(['actual image'], { type: 'image/png' });
+    page.shareClipboardPhoto.set(png);
+    await page.copySharePhoto();
+    expect(write).toHaveBeenCalledWith([expect.objectContaining({ data: { 'image/png': png } })]);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(page.shareError()).toBe('Photo copied. Paste it in your app.');
+    page.closeShare();
+    expect(page.shareClipboardPhoto()).toBeNull();
+  });
+  it('offers downloading the image if clipboard permission is refused without falling back to text', async () => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { write: vi.fn(async () => { throw new Error('Denied'); }), writeText } });
+    vi.stubGlobal('ClipboardItem', class { constructor(readonly data: Record<string, Blob>) {} });
+    const page = sharingPage();
+    page.shareClipboardPhoto.set(new Blob(['image'], { type: 'image/png' }));
+    await page.copySharePhoto();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(page.shareError()).toBe('Download the photo and attach it in your app.');
   });
   it('prepares catalog WebP as a smaller JPEG attachment without altering the stored product photo', async () => {
     vi.stubGlobal('navigator', { share: vi.fn(), canShare: () => true });

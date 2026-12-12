@@ -52,13 +52,13 @@
         <button *ngIf="item.description.length > 140" type="button" class="text-link" (click)="descriptionExpanded.set(!descriptionExpanded())" [attr.aria-expanded]="descriptionExpanded()">{{ (descriptionExpanded() ? 'Show less' : 'Read more') | translate }}</button>
       </div>
 
-      <form class="actions primary-actions" *ngIf="canBuy && auth.canUseCustomerFeatures()" (ngSubmit)="buyNow()">
+      <form id="buy" class="actions primary-actions" *ngIf="canBuy && auth.canUseCustomerFeatures()" #purchaseForm="ngForm" (ngSubmit)="buyNow()">
         <div class="qty" role="group" [attr.aria-label]="'Quantity' | translate">
           <button type="button" (click)="stepQuantity(-1)" [disabled]="purchasing() || purchaseQuantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
           <input name="purchaseQuantity" type="number" inputmode="numeric" min="1" step="1" [max]="availableQuantity" [(ngModel)]="purchaseQuantity" required [disabled]="purchasing()" [attr.aria-label]="'Quantity' | translate">
           <button type="button" (click)="stepQuantity(1)" [disabled]="purchasing() || purchaseQuantity >= availableQuantity" [attr.aria-label]="'Increase quantity' | translate">+</button>
         </div>
-        <button class="button" type="submit" [disabled]="purchasing() || availableQuantity < 1 || !purchaseQuantity">{{ purchasing() ? ('Submitting…' | translate) : ('Add to cart' | translate) }}</button>
+        <button class="button" type="submit" [disabled]="purchaseForm.invalid || purchasing() || availableQuantity < 1">{{ purchasing() ? ('Submitting…' | translate) : ('Add to cart' | translate) }}</button>
       </form>
       <div class="actions primary-actions" *ngIf="!canBuy && canRent && auth.canUseCustomerFeatures()">
         <a class="button" href="#rent" (click)="scrollTo($event, 'rent')">{{ 'Choose rental dates' | translate }}</a>
@@ -85,9 +85,11 @@
     <section class="content-panel details-section">
       <h2>{{ 'Specifications' | translate }}</h2>
       <dl class="detail-facts">
-        <ng-container *ngFor="let spec of keySpecs(item)"><dt>{{ spec.label | translate }}</dt><dd>{{ spec.value | translate }}</dd></ng-container>
+        <ng-container *ngFor="let spec of entries(item.specifications)"><dt>{{ spec.label | translate }}</dt><dd>{{ spec.value }}</dd></ng-container>
+        <ng-container *ngIf="item.material"><dt>{{ 'Material' | translate }}</dt><dd>{{ item.material }}</dd></ng-container>
+        <ng-container *ngFor="let dimension of entries(item.dimensions)"><dt>{{ dimension.label | translate }}</dt><dd>{{ dimension.value }}</dd></ng-container>
       </dl>
-      <p class="muted" *ngIf="!keySpecs(item).length">{{ 'No specifications provided by the supplier.' | translate }}</p>
+      <p class="muted" *ngIf="!entries(item.specifications).length && !item.material && !entries(item.dimensions).length">{{ 'No specifications provided by the supplier.' | translate }}</p>
     </section>
 
     <section class="content-panel" id="rent" *ngIf="canRent && auth.canUseCustomerFeatures()">
@@ -182,19 +184,11 @@
       <div class="share-preview"><img [src]="data.image" [alt]="data.title" /><div><h3>{{ data.title }}</h3><p>{{ data.text }}</p></div></div>
       <p *ngIf="localSharing" class="share-local-note">{{ 'While testing locally, share the photo directly. Product links work on other devices after the website is published.' | translate }}</p>
       <p *ngIf="shareError()" role="status" class="share-local-note">{{ shareError() | translate }}</p>
-      <button type="button" class="button share-native" (click)="shareWithApps()" [disabled]="shareBusy() || sharePhotoLoading() || !photoSharing()">{{ (sharePhotoLoading() ? 'Preparing product photo…' : 'Share photo and details') | translate }}</button>
+      <button type="button" class="button share-native" (click)="shareWithApps()" [disabled]="shareBusy() || sharePhotoLoading() || !photoSharing()">{{ (sharePhotoLoading() ? 'Preparing product photo…' : 'Share product photo') | translate }}</button>
       <p *ngIf="photoSharing()" class="share-local-note">{{ 'Choose an app to share the photo.' | translate }}</p>
-      <p *ngIf="sharePhoto() && !photoSharing()" class="share-local-note">{{ 'Download the photo and attach it in your app.' | translate }}</p>
+      <p *ngIf="sharePhoto() && !photoSharing()" class="share-local-note">{{ (canCopyPhoto() ? 'Copy the photo, then paste it in your app.' : 'Download the photo and attach it in your app.') | translate }}</p>
       <button *ngIf="!sharePhoto() && !sharePhotoLoading()" type="button" class="button button-light" (click)="share()">{{ 'Try again' | translate }}</button>
-      <details class="share-link-options"><summary>{{ 'Share link only' | translate }}</summary>
-      <div class="share-platforms">
-        <a [href]="shareHref('whatsapp')" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
-        <a [href]="shareHref('facebook')" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
-        <a [href]="shareHref('telegram')" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
-        <a [href]="shareHref('email')">{{ 'Email' | translate }} ↗</a>
-      </div>
-      </details>
-      <div class="actions"><a *ngIf="sharePhotoUrl()" class="button button-light" [href]="sharePhotoUrl()" [download]="sharePhoto()?.name">{{ 'Download product photo' | translate }}</a><button type="button" class="button button-light" (click)="copyShareLink()">{{ 'Copy link' | translate }}</button></div>
+      <div class="actions"><button *ngIf="canCopyPhoto()" type="button" class="button button-light" (click)="copySharePhoto()" [disabled]="copyingPhoto()">{{ 'Copy photo' | translate }}</button><a *ngIf="sharePhotoUrl()" class="button button-light" [href]="sharePhotoUrl()" [download]="sharePhoto()?.name">{{ 'Download product photo' | translate }}</a><button type="button" class="button button-light" (click)="copyShareLink()">{{ 'Copy link' | translate }}</button></div>
     }
   </dialog>
 </main>

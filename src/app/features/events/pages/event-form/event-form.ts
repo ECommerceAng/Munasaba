@@ -124,7 +124,10 @@ export class EventForm {
       day: 'numeric',
       month: 'short',
     });
-    const show = (d: string) => (d ? fmt.format(new Date(`${d}T00:00:00`)) : '');
+    const show = (d: string) => {
+      const date = new Date(`${d}T00:00:00`);
+      return d && Number.isFinite(date.getTime()) ? fmt.format(date) : '';
+    };
     const [start, end] = [show(startDate), show(endDate)];
     if (!start && !end) return '';
     if (!end || start === end) return start || end;

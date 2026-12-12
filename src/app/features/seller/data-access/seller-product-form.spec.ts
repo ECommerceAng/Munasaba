@@ -54,6 +54,10 @@ describe('Seller product form', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const form = page.querySelector('form')!;
+    const tools = page.querySelector('app-product-ai-tools')!;
+    expect(tools).not.toBeNull();
+    expect(Array.from(tools.querySelectorAll('[data-tool]')).map(card => card.getAttribute('data-tool'))).toEqual(['seller', 'enhance', 'condition', 'pricing']);
+    expect(tools.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const fill = async (name: string, value: string) => {
       const field = form.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
       field.value = value;
