@@ -38,6 +38,7 @@ export interface Booking {
   packageName?: string;
   packageComponents?: string[];
   userId: string;
+  customerName?: string;
   eventId?: string | null;
   specialRequirements: string;
   totalPrice: number;

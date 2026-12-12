@@ -81,6 +81,14 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   private eventsApi = inject(EventsService);
   private cart = inject(CartService);
   readonly mode = this.route.snapshot.data['mode'] as EquipmentAiMode;
+  readonly trackingSection = signal('overview');
+  readonly trackingSections = [
+    { id: 'overview', label: 'Equipment overview' },
+    { id: 'availability', label: 'Availability' },
+    { id: 'rentals', label: 'Rental requests' },
+    { id: 'inspection', label: 'Record inspection' },
+    { id: 'history', label: 'Inspection history' },
+  ];
   readonly tool = EQUIPMENT_TOOLS.find((t) => t.mode === this.mode)!;
   readonly tools = EQUIPMENT_TOOLS.filter((t) => t.seller === this.tool.seller);
   readonly products = signal<Product[]>([]);

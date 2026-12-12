@@ -95,7 +95,7 @@
           <li>
             <button class="btn btn-outline" type="button" (click)="c.pick(r)">
               {{ r.name }}
-              <small class="muted">#{{ r.id }} · {{ r.detail }} · {{ r.status }}</small>
+              <small class="muted">{{ r.detail }} · {{ r.status }}</small>
             </button>
           </li>
         }
@@ -122,7 +122,7 @@
               @for (x of r.list.slice(0, 50); track x.id) {
                 <tr>
                   <td>
-                    <strong>{{ x.name }}</strong><small class="muted email">#{{ x.id }}</small>
+                    <strong>{{ x.name }}</strong>
                   </td>
                   <td>{{ x.detail }}</td>
                   <td>

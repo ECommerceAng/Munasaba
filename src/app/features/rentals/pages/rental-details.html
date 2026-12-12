@@ -8,7 +8,7 @@
     <div class="rental-columns">
       <section class="content-panel" [attr.aria-label]="'Rental dates and quantity' | rentalTranslate">
         <h2>{{ equipment.name }}</h2>
-        <p class="company">{{ 'Equipment company {companyId} · {dailyRate} JOD per item/day' | rentalTranslate:{companyId: equipment.companyId, dailyRate: equipment.dailyRate} }}</p>
+        <p class="company">{{ equipment.companyName || ('Equipment company' | rentalTranslate) }} · {{ equipment.dailyRate | number }} {{ 'JOD' | rentalTranslate }}</p>
         <p class="company">{{ 'Total item stock: {stock}' | rentalTranslate:{stock: equipment.stock} }}</p>
         <p class="availability" [class.unavailable]="reservations().status === 'error' || result?.canRent === false" aria-live="polite">
           @if (reservations().status === 'loading') {
@@ -54,7 +54,7 @@
                         startDate: selection().startDate,
                         endDate: selection().endDate,
                         quantity: offer.quantity
-                      }">{{ offer.product.name }} · {{ 'Company {companyId}' | rentalTranslate:{companyId: offer.product.companyId} }}</a>
+                      }">{{ offer.product.name }} · {{ offer.product.companyName || ('Equipment company' | rentalTranslate) }}</a>
                       — {{ '{quantity} item(s), {total} JOD including delivery and deposit.' | rentalTranslate:{quantity: offer.quantity, total: offer.total | number} }}
                     </li>
                   }

@@ -273,7 +273,7 @@ export class RentalService {
             snapshot: {
               rentalNumber,
               customer: { id: customer.id, name: draft.customerName!.trim(), email: customer.email, phone: customer.phone },
-              company: { id: product.companyId, name: `Company ${product.companyId}` },
+              company: { id: product.companyId, name: product.companyName || 'Equipment company' },
               items: [{ productId: product.id, productName: product.name, quantity: draft.quantity, unitDailyPrice: product.dailyRate, total: quote.rentalCost }],
               startDate: draft.startDate,
               endDate: draft.endDate,
@@ -324,7 +324,7 @@ export class RentalService {
         const savedRental = { ...rental, contract: { ...rental.contract, snapshot: rental.contract.snapshot ?? makeContractSnapshot(
           rental,
           { id: customer.id, name: customerName, email: this.auth.profile()?.email, phone: this.auth.profile()?.phone },
-          { id: rental.companyId, name: company?.name ?? `Company ${rental.companyId}`, email: company?.email, phone: company?.phone },
+          { id: rental.companyId, name: company?.name || 'Equipment company', email: company?.email, phone: company?.phone },
         ) } };
         return this.http.put<Rental>(`${this.rentalsUrl}/${encodeURIComponent(id)}`, {
           contract: {

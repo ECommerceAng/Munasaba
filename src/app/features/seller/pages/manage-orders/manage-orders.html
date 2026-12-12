@@ -13,12 +13,12 @@
       <article class="panel">
         <div class="row">
           <h2>
-            <bdi>{{ order.orderNumber | translate }}</bdi>
+            <bdi>{{ order | recordName: 'Order' | translate }}</bdi>
           </h2>
           <strong>{{ order.totalPrice | number: '1.2-2' }} {{ 'JOD' | translate }}</strong>
         </div>
         <p>
-          {{ 'User #' | translate }} {{ order.userId | translate }} —
+          {{ 'User #' | translate }} {{ order.deliveryAddress?.contactName || ('Customer' | translate) }} —
           {{ order.createdAt | date: 'dd/MM/yyyy' }}
         </p>
         <ul>

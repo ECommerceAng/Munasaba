@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { SharedModule } from '@shared/shared-module';
 import { Component, computed, inject, input } from '@angular/core';
 import { Rental, RentalContractSnapshot, RENTAL_TERMS } from '../data-access/rental-api.models';
 import { RentalLanguageService } from '../rental-language.service';
@@ -7,7 +8,7 @@ import { RentalTranslatePipe } from '../rental-translate.pipe';
 @Component({
   selector: 'app-rental-agreement-document',
   standalone: true,
-  imports: [CommonModule, RentalTranslatePipe],
+  imports: [CommonModule, SharedModule, RentalTranslatePipe],
   templateUrl: './rental-agreement-document.html',
   styleUrl: './rental-agreement-document.scss',
 })
@@ -30,7 +31,7 @@ export class RentalAgreementDocument {
     return rental.contract.snapshot ?? {
       rentalNumber: rental.rentalNumber,
       customer: { id: rental.userId, name: String(rental.deliveryAddress['contactName'] ?? 'Customer') },
-      company: { id: rental.companyId, name: `Company ${rental.companyId}` },
+      company: { id: rental.companyId, name: 'Equipment company' },
       items: rental.items,
       startDate: rental.startDate,
       endDate: rental.endDate,

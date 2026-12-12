@@ -21,6 +21,9 @@
       >{{ (tool.seller ? 'Manage products' : 'Browse products') | translate }}</a
     >
   </header>
+  <nav *ngIf="mode === 'tracking'" class="tracking-navigation" [attr.aria-label]="'Equipment tracking sections' | translate">
+    <button *ngFor="let section of trackingSections" type="button" [attr.aria-pressed]="trackingSection() === section.id" [class.active]="trackingSection() === section.id" [disabled]="section.id !== 'overview' && (!selected() || (section.id === 'availability' && selected()?.offerType !== 'rent'))" (click)="trackingSection.set(section.id)">{{ section.label | translate }}</button>
+  </nav>
   <nav class="feature-nav section-tabs" *ngIf="mode !== 'tracking'">
     <a *ngFor="let entry of tools" [routerLink]="path(entry.mode)" routerLinkActive="active">{{
       entry.title | translate
@@ -541,8 +544,8 @@
         </section>
       }
     } @else {
-      <section class="content-panel tracking-guide" aria-labelledby="tracking-steps">
-        <h2 id="tracking-steps">{{ 'How to track your equipment' | translate }}</h2>
+      <details class="content-panel tracking-guide" aria-labelledby="tracking-steps">
+        <summary><h2 id="tracking-steps">{{ 'How to track your equipment' | translate }}</h2><span>{{ 'View the steps' | translate }} ↓</span></summary>
         <p>
           {{
             'Find this page: Workspace pages → Equipment tracking. Or open Inventory and choose Equipment tracking.'
@@ -575,7 +578,7 @@
             }}</span>
           </li>
         </ol>
-      </section>
+      </details>
       <section class="content-panel equipment-picker">
         <label for="tracking-product">{{
           'Choose equipment from your company products' | translate
@@ -588,7 +591,7 @@
             [disabled]="busy() || loading()"
           >
             <option *ngFor="let product of products()" [value]="product.id">
-              {{ product.name }} · #{{ product.id }}
+              {{ product.name }}
             </option>
           </select>
           <button
@@ -622,7 +625,7 @@
             }}<input
               name="assetCode"
               [(ngModel)]="assetInput"
-              placeholder="https://your-site/ai/inventory-tracking?productId=…"
+              [placeholder]="'Paste the scanned label link' | translate"
           /></label>
           <button
             class="button button-light"
@@ -643,12 +646,12 @@
         </details>
       </section>
       @if (selected(); as product) {
-        <section class="content-panel tracking-overview">
+        <section class="content-panel tracking-overview tracking-panel" [hidden]="trackingSection() !== 'overview'">
           <div class="asset-details">
             <div class="asset-heading">
               <img [src]="productImage(product)" [alt]="product.name" />
               <div>
-                <span class="eyebrow">{{ 'Product #' | translate }}{{ product.id }}</span>
+                <span class="eyebrow">{{ 'Equipment overview' | translate }}</span>
                 <h2>{{ product.name }}</h2>
                 <p>{{ product.company }} · {{ product.category }}</p>
                 <span class="tag">{{
@@ -664,21 +667,21 @@
               </div>
               <div>
                 <span>{{
-                  (product.offerType === 'rent' ? 'Stock before dated bookings' : 'Available now')
+                  (product.offerType === 'rent' ? 'Stock before reservations' : 'Available now')
                     | translate
                 }}</span><strong>{{ counts(product).available | number: '1.0-0' }}</strong>
               </div>
-              <div>
+              <div *ngIf="product.offerType === 'rent' || counts(product).rented > 0">
                 <span>{{ 'Currently rented' | translate }}</span><strong>{{
                   counts(product).rented | number: '1.0-0'
                 }}</strong>
               </div>
-              <div>
+              <div *ngIf="product.offerType === 'sale' || counts(product).reserved > 0">
                 <span>{{ 'Committed sales' | translate }}</span><strong>{{
                   counts(product).reserved | number: '1.0-0'
                 }}</strong>
               </div>
-              <div>
+              <div *ngIf="product.offerType === 'sale' || counts(product).sold > 0">
                 <span>{{ 'Sold' | translate }}</span><strong>{{
                   counts(product).sold | number: '1.0-0'
                 }}</strong>
@@ -687,11 +690,12 @@
             <dl class="asset-facts">
               <div>
                 <dt>{{ 'Recorded location' | translate }}</dt>
-                <dd>{{ tracking()?.location || ('Not recorded' | translate) }}</dd>
+                <dd *ngIf="tracking()?.location || product.location; else addAssetLocation">{{ tracking()?.location || product.location }}</dd>
+                <ng-template #addAssetLocation><dd><button type="button" class="asset-inline-action" (click)="trackingSection.set('inspection')">{{ 'Add location' | translate }} →</button></dd></ng-template>
               </div>
               <div>
                 <dt>{{ 'Listing condition' | translate }}</dt>
-                <dd>{{ product.condition | translate }}</dd>
+                <dd><span class="asset-status">{{ product.condition | titlecase | translate }}</span></dd>
               </div>
               <div *ngIf="tracking()?.inspections?.[0] as latest">
                 <dt>{{ 'Latest inspected condition' | translate }}</dt>
@@ -702,7 +706,7 @@
               </div>
               <div>
                 <dt>{{ 'Publication' | translate }}</dt>
-                <dd>{{ product.status | translate }}</dd>
+                <dd><span class="asset-status" [class.published]="product.status === 'active'">{{ (product.status === 'active' ? 'Published' : product.status) | titlecase | translate }}</span></dd>
               </div>
             </dl>
             <p>{{ product.description }}</p>
@@ -712,12 +716,7 @@
                   | translate
               }}
             </p>
-            <p class="muted">
-              {{
-                'This QR identifies the equipment stock record, not an individual serialized unit. Current rental locations are shown per request below.'
-                  | translate
-              }}
-            </p>
+            <details class="asset-help"><summary>{{ 'About this equipment label' | translate }}</summary><p>{{ 'This QR identifies the equipment stock record, not an individual serialized unit. Current rental locations are shown per request below.' | translate }}</p></details>
             <div class="actions">
               <a
                 *ngIf="pdfUrl()"
@@ -740,7 +739,7 @@
             (generatePdf)="generatePdfQr()"
           />
         </section>
-        <section *ngIf="product.offerType === 'rent'" class="content-panel asset-availability">
+        <section *ngIf="product.offerType === 'rent'" class="content-panel asset-availability tracking-panel" [hidden]="trackingSection() !== 'availability'">
           <h2>{{ 'Rental availability by day' | translate }}</h2>
           <label
             >{{ 'Show dates from' | translate
@@ -774,7 +773,7 @@
             </article>
           </div>
         </section>
-        <section class="content-panel asset-rentals">
+        <section class="content-panel asset-rentals tracking-panel" [hidden]="trackingSection() !== 'rentals'">
           <h2>{{ 'Rental status for this equipment' | translate }}</h2>
           <p *ngIf="assetRentalsLoading()" role="status">{{ 'Loading…' | translate }}</p>
           <p *ngIf="assetRentalsError()" class="notice error">
@@ -786,7 +785,7 @@
           <article class="asset-rental-card" *ngFor="let rental of assetRentals()">
             <header class="rental-summary">
               <div>
-                <strong>{{ rental.rentalNumber }}</strong>
+                <strong>{{ rental | recordName: 'Rental request' | translate }}</strong>
                 <p>{{ rental.startDate }} → {{ rental.endDate }}</p>
               </div>
               <span>{{ 'Quantity' | translate }}: {{ assetQuantity(rental) }}</span
@@ -893,7 +892,7 @@
             'Rental management' | translate
           }}</a>
         </section>
-        <form class="content-panel form-grid" #inspection="ngForm" (ngSubmit)="inspect()">
+        <form class="content-panel form-grid tracking-panel" [hidden]="trackingSection() !== 'inspection'" #inspection="ngForm" (ngSubmit)="inspect()">
           <h2 class="wide">{{ 'Record an inspection or location update' | translate }}</h2>
           <label
             >{{ 'Confirmed location' | translate
@@ -934,7 +933,7 @@
             {{ 'Save inspection' | translate }}
           </button>
         </form>
-        <section class="content-panel">
+        <section class="content-panel tracking-panel" [hidden]="trackingSection() !== 'history'">
           <h2>{{ 'Inspection history' | translate }}</h2>
           <article class="cycle-row" *ngFor="let entry of tracking()?.inspections">
             <div>

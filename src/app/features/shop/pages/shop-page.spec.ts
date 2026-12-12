@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { signal, WritableSignal } from '@angular/core';
-import { CartItem } from '@core/models/order.model';
+import { CartItem, SalesOrder } from '@core/models/order.model';
 import { of } from 'rxjs';
 import { ShopModule } from '../shop-module';
 import { AuthService } from '@core/auth/auth.service';
@@ -12,6 +12,8 @@ import { ProductService } from '../../marketplace/data-access/product.service';
 import { CartService } from '../data-access/cart.service';
 import { ShopPage } from './shop-page';
 import { RentalService } from '../../rentals/data-access/rental.service';
+import { SellerModule } from '../../seller/seller-module';
+import { SalesOrders } from '../../seller/pages/sales-orders';
 
 describe('Shop route screens', () => {
   let cartItems: WritableSignal<CartItem[]>;
@@ -20,12 +22,13 @@ describe('Shop route screens', () => {
     cartItems = signal<CartItem[]>([{ productId: '1', quantity: 2, eventId: null }]);
     saveCart = vi.fn(async (items: CartItem[]) => { cartItems.set(items); });
     TestBed.configureTestingModule({
-      imports: [ShopModule],
+      imports: [ShopModule, SellerModule],
       providers: [
         provideRouter([
           { path: 'shop/cart', component: ShopPage, data: { view: 'cart' } },
           { path: 'shop/checkout', component: ShopPage, data: { view: 'checkout' } },
           { path: 'shop/orders/:id', component: ShopPage, data: { view: 'detail' } },
+          { path: 'seller/orders/:id', component: SalesOrders, data: { view: 'detail', seller: true } },
         ]),
         {
           provide: AuthService,
@@ -120,6 +123,53 @@ describe('Shop route screens', () => {
     expect(harness.routeNativeElement?.querySelector('input[name="phone"]')).toBeTruthy();
   });
 
+  it('shows the paid order snapshot with readable history and delivery information', async () => {
+    const order = {
+      id: 'o1', orderNumber: 'ORD-b3b70b8e-be40-465f-aa1b-80f23df89caa', userId: 'u1', companyId: 'c1', eventId: null,
+      createdAt: '2026-12-12T11:28:19Z', orderStatus: 'delivered',
+      items: [{ productId: '1', productName: 'Apex Round Table', quantity: 10, unitPrice: 30, total: 300, eventId: null }],
+      subtotal: 300, deliveryFee: 25, discount: 0, totalPrice: 325,
+      deliveryAddress: { contactName: 'Cycle Customer', phone: '0790000000', city: 'Amman', street: 'Demo delivery location' },
+      payment: { method: 'mock', status: 'paid', isMock: true },
+      statusHistory: [{ status: 'pending', at: '2026-12-12T11:28:19Z' }, { status: 'payment-paid', at: '2026-12-12T11:28:31Z' }, { status: 'delivered', at: '2026-12-12T11:30:50Z' }],
+    } as SalesOrder;
+    vi.spyOn(TestBed.inject(OrdersApiService), 'mine').mockResolvedValue([order]);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/shop/orders/o1', ShopPage);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('.order-reference')?.textContent).toContain('Apex Round Table');
+    expect(root.textContent).not.toContain(order.orderNumber);
+    expect(root.querySelector('.order-item-row')?.textContent).toContain('Apex Round Table');
+    expect(root.querySelector('.order-delivery-grid')?.textContent).toContain('0790000000');
+    expect(root.querySelector('.order-payment-confirmed')?.textContent).toContain('Payment received');
+    expect(root.querySelectorAll('.order-status-timeline time')).toHaveLength(3);
+    expect(root.querySelector('.order-status-timeline')?.textContent).not.toContain('payment-paid');
+    expect(root.querySelector('a[href="/shop/payment/o1"]')).toBeNull();
+    expect(root.querySelector('a[href^="/shop/delivery/o1"]')).not.toBeNull();
+    expect(page.selected()?.totalPrice).toBe(325);
+  });
+  it('refreshes equipment-owner payment details and ignores results after an account change', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/seller/orders/o1', SalesOrders);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    const api = TestBed.inject(OrdersApiService);
+    const saved = page.selected()!;
+    const paid = { ...saved, payment: { ...saved.payment, status: 'paid' as const } };
+    const mine = vi.spyOn(api, 'mine').mockResolvedValue([paid]);
+    await page.refreshPaymentStatus();
+    expect(mine).toHaveBeenCalledWith(true);
+    expect(page.selected()?.payment.status).toBe('paid');
+    let finish!: (orders: SalesOrder[]) => void;
+    mine.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const pending = page.refreshPaymentStatus();
+    const auth = TestBed.inject(AuthService);
+    vi.spyOn(auth, 'profile').mockReturnValue({ ...auth.profile()!, id: 'another-owner' });
+    finish([{ ...paid, totalPrice: 999 }]);
+    await pending;
+    expect(page.selected()?.totalPrice).toBe(saved.totalPrice);
+  });
   it('does not keep the previous order visible when the route changes to an unknown ID', async () => {
     const harness = await RouterTestingHarness.create();
     const detail = await harness.navigateByUrl('/shop/orders/o1', ShopPage);

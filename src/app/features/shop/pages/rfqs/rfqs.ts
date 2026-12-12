@@ -92,7 +92,7 @@ export class Rfqs implements OnInit {
     await this.load();
   }
   companyName(id: string): string {
-    return this.companies().find((company) => company.id === id)?.name || 'شركة رقم ' + id;
+    return this.companies().find((company) => company.id === id)?.name || 'الشركة غير متاحة';
   }
   invite(id: string, checked: boolean): void {
     if (checked) {

@@ -276,7 +276,12 @@ a:focus-visible {
   --accent: #922747;
   --leaf-hue: 0deg;
   --scene-tint: #fae3eb;
-  background: radial-gradient(ellipse at 50% 45%, var(--scene-tint), #fff8f7 79%);
+  --card-soft: color-mix(in srgb, var(--scene-tint) 35%, white);
+  --card-border: color-mix(in srgb, var(--accent) 23%, white);
+  --card-text: color-mix(in srgb, var(--accent) 75%, #24191e);
+  background: radial-gradient(ellipse at 50% 45%, var(--card-soft), var(--scene-tint) 95%);
+  border-color: var(--card-border);
+  color: var(--card-text);
 }
 .sakura-label.lilac { --accent: #572e9d; --leaf-hue: -63deg; --scene-tint: #eee5fa; }
 .sakura-label.burgundy { --accent: #681731; --petal: #be567e; --leaf-hue: -7deg; --scene-tint: #f6d6e1; }
@@ -379,6 +384,15 @@ a:focus-visible {
 .sakura-scene:hover .scene-hint { box-shadow: 0 6px 15px #6d1f3b33; }
 .swatch.burgundy { background: #922f54; }
 .swatch.blue { background: #619de2; }
+.sakura-label .sakura-heading, .sakura-label .sakura-product h3 { color: var(--card-text); }
+.sakura-label .sakura-product a { color: var(--accent); }
+.sakura-label .scene-hint { color: var(--accent); background: var(--card-soft); border-color: var(--card-border); }
+.sakura-label .scene-hint svg { background: var(--accent); }
+.sakura-label .sakura-controls { background: var(--card-border); }
+.sakura-label .sakura-controls button { color: var(--accent); }
+.sakura-label .sakura-controls button.active { background: var(--card-soft); color: var(--card-text); }
+.sakura-label .sakura-download { background: var(--card-soft); color: var(--accent); border: 1px solid var(--card-border); }
+.sakura-label .sakura-download:hover { background: var(--scene-tint); color: var(--card-text); }
 @media (prefers-reduced-motion: reduce) {
   .tree-view, .qr-view, .code-visible .tree-view, .code-visible .qr-view { transition: none; }
   .code-visible .qr-module, .sakura-tree { animation: none; }

@@ -174,6 +174,14 @@ export class ShopPage implements OnInit {
     if (['shipped', 'confirmed', 'processing'].includes(status)) return 'info';
     return 'warning';
   }
+  orderStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered',
+      cancelled: 'Cancelled', rejected: 'Rejected', 'payment-paid': 'Payment received',
+      'payment-refunded': 'Payment refunded', paid: 'Paid', refunded: 'Refunded',
+    };
+    return labels[status] || status.replace(/-/g, ' ');
+  }
   label() {
     return (
       {

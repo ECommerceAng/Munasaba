@@ -40,7 +40,7 @@
     <section class="content-panel">
       <article class="cycle-row" *ngFor="let r of rentals()">
         <div>
-          <h2>{{ r.rentalNumber }}</h2>
+          <h2>{{ r | recordName: 'Rental request' | translate }}</h2>
           <p>{{ r.startDate }} — {{ r.endDate }}</p>
           <p>
             {{ 'Refundable deposit' | translate }}: {{ r.securityDeposit | money }} ·
@@ -58,17 +58,21 @@
       <p *ngIf="!loading() && !rentals().length">{{ 'No rental contracts yet.' | translate }}</p>
     </section>
   } @else {
-    <section class="content-panel notification-list">
-      <article class="cycle-row notification-row" [class.unread]="!row.read" *ngFor="let row of rows()">
+    <nav class="notification-filters" [attr.aria-label]="'Notification filters' | translate">
+      <button type="button" [class.active]="notificationFilter() === 'all'" [attr.aria-pressed]="notificationFilter() === 'all'" (click)="notificationFilter.set('all')">{{ 'All updates' | translate }} <span>{{ rows().length }}</span></button>
+      <button type="button" [class.active]="notificationFilter() === 'unread'" [attr.aria-pressed]="notificationFilter() === 'unread'" (click)="notificationFilter.set('unread')">{{ 'Unread' | translate }} <span>{{ notificationUnread() }}</span></button>
+    </nav>
+    <section class="notification-list">
+      <article class="notification-row" [class.unread]="!row.read" *ngFor="let row of notificationRows()">
+        <span class="notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg></span>
         <div class="notification-copy">
-          <strong><span *ngIf="!row.read" class="unread-dot" aria-hidden="true"></span><a [routerLink]="row.path">{{ row.title }}</a></strong>
-          <p><span class="status-pill">{{ row.status | translate }}</span></p>
+          <div class="notification-kicker">{{ notificationKind(row) | translate }} <span *ngIf="!row.read">{{ 'New' | translate }}</span></div>
+          <h2><a class="notification-open" [routerLink]="row.path" (click)="markNotificationRead(row)">{{ row.title | translate }}</a></h2>
+          <p><span class="notification-status" [ngClass]="statusTone(row.status)">{{ statusLabel(row.status) | translate }}</span><time class="notification-date" [attr.datetime]="row.date">{{ row.date | date: 'medium' }}</time></p>
         </div>
-        <time class="muted notification-date" [attr.datetime]="row.date">{{ row.date | date: 'medium' }}</time>
-        <button *ngIf="!row.read" type="button" class="notification-mark-read" (click)="markNotificationRead(row)">{{ 'Mark as read' | translate }}</button>
-        <span *ngIf="row.read" class="notification-read-label">{{ 'Read' | translate }}</span>
+        <div class="notification-row-actions"><button *ngIf="!row.read" type="button" class="notification-mark-read" (click)="markNotificationRead(row)">{{ 'Mark as read' | translate }}</button><span *ngIf="row.read" class="notification-read-label">✓ {{ 'Read' | translate }}</span><span class="notification-arrow" aria-hidden="true">↗</span></div>
       </article>
-      <div class="empty-state" *ngIf="!loading() && !rows().length"><strong>{{ 'No account updates yet.' | translate }}</strong></div>
+      <div class="empty-state" *ngIf="!loading() && !notificationRows().length"><strong>{{ (notificationFilter() === 'unread' ? 'You are all caught up.' : 'No account updates yet.') | translate }}</strong></div>
     </section>
   }
 </main>

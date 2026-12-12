@@ -222,7 +222,7 @@
               @for (o of orders(); track o.id) {
                 <tr>
                   <td>Purchase</td>
-                  <td><a [routerLink]="own?['/shop/orders',o.id]:null">{{ o.orderNumber }}</a></td>
+                  <td><a [routerLink]="own?['/shop/orders',o.id]:null">{{ o | recordName: 'Order' | translate }}</a></td>
                   <td>{{ (o.deliveryDate || o.createdAt) | date: 'mediumDate' }}</td>
                   <td>
                     <span class="badge" [attr.data-status]="o.orderStatus">{{
@@ -235,7 +235,7 @@
               @for (r of rentals(); track r.id) {
                 <tr>
                   <td>Rental</td>
-                  <td><a [routerLink]="own?['/rentals/orders',r.id]:null">{{ r.rentalNumber }}</a></td>
+                  <td><a [routerLink]="own?['/rentals/orders',r.id]:null">{{ r | recordName: 'Rental request' | translate }}</a></td>
                   <td>
                     {{ r.startDate | date: 'mediumDate' }} – {{ r.endDate | date: 'mediumDate' }}
                   </td>
@@ -248,7 +248,7 @@
                 </tr>
               }
               @for (b of bookings(); track b.id) {
-                <tr><td>{{ b.bookingType | titlecase }}</td><td><a routerLink="/services/my-bookings">{{ b.bookingNumber }}</a></td><td>{{ b.bookingDate | date:'mediumDate' }} · {{ b.startTime }}–{{ b.endTime }}</td><td>{{ b.status }}</td><td>{{ b.totalPrice | number }} JOD</td></tr>
+                <tr><td>{{ b.bookingType | titlecase }}</td><td><a routerLink="/services/my-bookings">{{ b | recordName: (bookingNames()[b.serviceId] || 'Booking') | translate }}</a></td><td>{{ b.bookingDate | date:'mediumDate' }} · {{ b.startTime }}–{{ b.endTime }}</td><td>{{ b.status }}</td><td>{{ b.totalPrice | number }} JOD</td></tr>
               }
             </tbody>
           </table>

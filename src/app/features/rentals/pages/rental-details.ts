@@ -139,7 +139,7 @@ export class RentalDetails {
       .map(product => ({
         id: product.id!,
         companyId: product.companyId!,
-        companyName: product.company || `Company ${product.companyId}`,
+        companyName: product.company || 'Equipment company',
         name: product.name,
         categoryId: product.categoryId,
         salePrice: Number(product.salePrice),
@@ -148,10 +148,10 @@ export class RentalDetails {
       }));
     const companyByProductId = new Map(marketplaceProducts
       .filter(product => !!product.id)
-      .map(product => [product.id!, product.company || `Company ${product.companyId ?? ''}`]));
+      .map(product => [product.id!, product.company || 'Equipment company']));
     const rentalOffers: RentalOfferForComparison[] = rentalCatalog.map(product => ({
       ...product,
-      companyName: companyByProductId.get(product.id) || `Company ${product.companyId}`,
+      companyName: companyByProductId.get(product.id) || 'Equipment company',
     }));
     return compareAvailableEquipmentOffers(
       equipment,
@@ -305,7 +305,7 @@ export class RentalDetails {
     const alternatives = this.alternatives();
     const marketplaceProducts = this.marketplaceProductsState();
     const companyByProductId = new Map(Array.isArray(marketplaceProducts)
-      ? marketplaceProducts.filter(item => !!item.id).map(item => [item.id!, item.company || `Company ${item.companyId ?? ''}`])
+      ? marketplaceProducts.filter(item => !!item.id).map(item => [item.id!, item.company || 'Equipment company'])
       : []);
     const context: RentalAvailabilityAiContext = {
       equipment: { name: product.name, totalStock: product.stock },
@@ -330,7 +330,7 @@ export class RentalDetails {
         complete: plan.complete,
         offers: plan.offers.map(offer => ({
           equipmentName: offer.product.name,
-          companyName: companyByProductId.get(offer.product.id) || `Company ${offer.product.companyId}`,
+          companyName: companyByProductId.get(offer.product.id) || 'Equipment company',
           quantity: offer.quantity,
           rentalCost: offer.rentalCost,
           deliveryFee: offer.deliveryFee,

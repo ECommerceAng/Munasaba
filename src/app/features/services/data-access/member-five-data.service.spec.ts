@@ -10,6 +10,7 @@ describe('Booking lifecycle', () => {
   let booking: ApiBooking;
   let api: {
     getBooking: ReturnType<typeof vi.fn>;
+    getUser: ReturnType<typeof vi.fn>;
     getCompany: ReturnType<typeof vi.fn>;
     getService: ReturnType<typeof vi.fn>;
     listAvailability: ReturnType<typeof vi.fn>;
@@ -58,7 +59,8 @@ describe('Booking lifecycle', () => {
     } as unknown as ApiService;
     api = {
       getBooking: vi.fn(() => of(structuredClone(booking))),
-      getCompany: vi.fn(() => of({ id: 'c1', ownerId: 'supplier', status: 'approved' })),
+      getUser: vi.fn(() => of({ id: 'customer', fullName: 'Cycle Customer' })),
+      getCompany: vi.fn(() => of({ id: 'c1', ownerId: 'supplier', status: 'approved', businessType: 'serviceProvider' })),
       getService: vi.fn(() => of(service)),
       listAvailability: vi.fn(() => of([])),
       listBookings: vi.fn(() => of([booking])),
@@ -99,6 +101,21 @@ describe('Booking lifecycle', () => {
     ).rejects.toThrow('already reserved');
     expect(api.createBooking).not.toHaveBeenCalled();
   });
+  it.each(['service', 'venue', 'catering', 'package'] as const)(
+    'reflects a customer payment in the owning provider’s %s booking', async (kind) => {
+      booking.bookingType = kind;
+      api.getService.mockReturnValue(of({ id: 's1', companyId: 'c1', name: 'Test listing', type: kind, images: [], packages: [] } as unknown as ApiService));
+      const paid = await data.payBooking('b1');
+      expect(api.updateBooking).toHaveBeenCalledWith('b1', { payment: { status: 'paid', isMock: true } });
+      expect(paid.paymentStatus).toBe('paid');
+      identity = 'supplier';
+      const providerBookings = await data.getSellerBookings('c1');
+      expect(providerBookings[0]).toMatchObject({ id: 'b1', bookingType: kind, customerName: 'Cycle Customer', paymentStatus: 'paid', payment: { status: 'paid', isMock: true } });
+      identity = 'customer';
+      await data.payBooking('b1');
+      expect(api.updateBooking).toHaveBeenCalledTimes(1);
+    },
+  );
   it('refunds a paid booking when its customer cancels before it starts', async () => {
     await data.payBooking('b1');
     expect(booking.payment.status).toBe('paid');
