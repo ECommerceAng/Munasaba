@@ -31,7 +31,12 @@
     <p class="notice" *ngIf="loading()">{{ 'Loading products…' | translate }}</p>
     <p class="notice error" *ngIf="error()">{{ error() | translate }}</p>
     <p class="muted" *ngIf="!loading() && !error()" aria-live="polite">{{ filteredProducts.length }} {{ 'of' | translate }} {{ allProducts().length }} {{ 'products ·' | translate }} {{ products.length }} {{ 'selected' | translate }}</p>
-    <div class="compare-options"><label *ngFor="let p of filteredProducts"><input type="checkbox" [checked]="selectedIds().has(p.id || '')" (change)="toggle(p.id, $any($event.target).checked)"> {{ p.name }} <span class="muted">· {{ companyName(p) | translate }}</span></label></div>
+    <div class="compare-options" tabindex="0" role="group" [attr.aria-label]="'Select products' | translate">
+      <label *ngFor="let p of filteredProducts" [title]="p.name + ' · ' + companyName(p)">
+        <input type="checkbox" [checked]="selectedIds().has(p.id || '')" (change)="toggle(p.id, $any($event.target).checked)">
+        <span class="compare-option-copy"><span class="compare-product-name">{{ p.name }}</span><span class="muted">{{ companyName(p) | translate }}</span></span>
+      </label>
+    </div>
     <p class="empty-state" *ngIf="!loading() && !error() && filteredProducts.length === 0">{{ 'No products match your search and filters.' | translate }}</p>
   </section>
   <a *ngIf="auth.canUseCustomerFeatures() && products.length >= 2 && products.length <= 4" class="button" routerLink="/ai/comparison" [queryParams]="{ids:comparisonIds}">{{ 'Compare these offers with AI' | translate }}</a>
@@ -40,8 +45,8 @@
     <div class="table-scroll"><table><thead><tr><th>{{ 'Feature' | translate }}</th><th *ngFor="let p of products">{{ p.name }}</th></tr></thead><tbody>
       <tr><th>{{ 'Company' | translate }}</th><td *ngFor="let p of products">{{ companyName(p) | translate }}</td></tr>
       <tr><th>{{ 'Category' | translate }}</th><td *ngFor="let p of products">{{ categoryName(p) | translate }}</td></tr>
-      <tr><th>{{ 'Sale price' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'sale' ? (p.salePrice | currency:'JOD':'code') : ('Not for sale' | translate) }}</td></tr>
-      <tr><th>{{ 'Daily rental' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'rent' ? (p.dailyRentalPrice | currency:'JOD':'code') : ('Not for rent' | translate) }}</td></tr>
+      <tr><th>{{ 'Sale price' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'sale' ? (p.salePrice | money) : ('Not for sale' | translate) }}</td></tr>
+      <tr><th>{{ 'Daily rental' | translate }}</th><td *ngFor="let p of products">{{ p.offerType === 'rent' ? (p.dailyRentalPrice | money) : ('Not for rent' | translate) }}</td></tr>
       <tr><th>{{ 'Rating' | translate }}</th><td *ngFor="let p of products">★ {{ productRating(p) ?? ('Not rated' | translate) }}</td></tr>
       <tr><th>{{ 'Available quantity' | translate }}</th><td *ngFor="let p of products">{{ p.quantity ?? p.totalQuantity }}</td></tr>
       <tr><th>{{ 'Location' | translate }}</th><td *ngFor="let p of products">{{ p.location }}</td></tr>

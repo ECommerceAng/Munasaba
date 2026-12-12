@@ -167,21 +167,21 @@
       >
       <ng-container *ngIf="activeTab() !== 'companies'">
         <label
-          >{{ 'Minimum price' | translate }} ({{ 'JOD' | translate }})<input
+          >{{ 'Minimum price' | translate }} ({{ currency.currency() }})<input
             type="number"
             min="0"
             step="0.001"
-            [ngModel]="minPrice()"
-            (ngModelChange)="minPrice.set($event)"
+            [ngModel]="displayedMinPrice()"
+            (ngModelChange)="setPriceFilter('min', $event)"
             [placeholder]="'No minimum' | translate"
         /></label>
         <label
-          >{{ 'Maximum price' | translate }} ({{ 'JOD' | translate }})<input
+          >{{ 'Maximum price' | translate }} ({{ currency.currency() }})<input
             type="number"
             min="0"
             step="0.001"
-            [ngModel]="maxPrice()"
-            (ngModelChange)="maxPrice.set($event)"
+            [ngModel]="displayedMaxPrice()"
+            (ngModelChange)="setPriceFilter('max', $event)"
             [placeholder]="'No maximum' | translate"
         /></label>
       </ng-container>
@@ -289,7 +289,7 @@
             >{{
               getPrice(p) == null
                 ? ('Price unavailable' | translate)
-                : (getPrice(p) | currency: 'JOD' : 'code')
+                : (getPrice(p) | money)
             }}
             <small *ngIf="getPrice(p) != null">{{
               (p.offerType === 'sale'
@@ -327,7 +327,7 @@
           >{{
             validPrice(s.price) == null
               ? ('Price unavailable' | translate)
-              : (s.price | currency: 'JOD' : 'code')
+              : (s.price | money)
           }}<small *ngIf="validPrice(s.price) != null">{{ serviceUnit(s) | translate }}</small></b
         ><span class="result-link">{{ 'View details' | translate }} →</span>
       </a>

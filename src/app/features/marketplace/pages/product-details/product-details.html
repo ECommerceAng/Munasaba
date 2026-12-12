@@ -31,12 +31,12 @@
       <div class="price-box">
         <ng-container *ngIf="canBuy">
           <small>{{ 'Sale price:' | translate }}</small>
-          <strong>{{ item.salePrice | currency:'JOD':'code' }}</strong>
+          <strong>{{ item.salePrice | money }}</strong>
         </ng-container>
         <ng-container *ngIf="canRent">
           <small>{{ 'Daily rental:' | translate }}</small>
-          <strong>{{ item.dailyRentalPrice | currency:'JOD':'code' }}</strong>
-          <span class="muted">{{ '· Weekly:' | translate }} {{ item.weeklyRentalPrice | currency:'JOD':'code' }}</span>
+          <strong>{{ item.dailyRentalPrice | money }}</strong>
+          <span class="muted" *ngIf="item.weeklyRentalPrice > 0">{{ '· Weekly:' | translate }} {{ item.weeklyRentalPrice | money }}</span>
         </ng-container>
       </div>
 
@@ -87,7 +87,7 @@
       <dl class="detail-facts"><ng-container *ngFor="let term of entries(item.rentalTerms)"><dt>{{ term.label | translate }}</dt><dd>{{ term.value }}</dd></ng-container></dl>
       <p class="muted" *ngIf="!entries(item.rentalTerms).length">{{ 'No additional rental terms provided by the supplier.' | translate }}</p>
       <p>{{ 'Minimum duration:' | translate }} {{ minimumDays }} {{ 'day(s). End date is the return date and is not charged.' | translate }}</p>
-      <p>{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
+      <p>{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | money }}</p>
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
       <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">
@@ -95,7 +95,7 @@
           <label availability-controls>{{ 'Quantity' | translate }}<input name="quantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="quantity" (ngModelChange)="invalidateAvailability()" required></label>
         </app-rental-availability>
         <div class="wide">
-          <p *ngIf="rentalCalendar.validQuantity()">{{ 'Duration:' | translate }} {{ rentalDays }} {{ 'day(s) · Rental estimate:' | translate }} {{ rentalTotal | currency:'JOD':'code' }}</p>
+          <p *ngIf="rentalCalendar.validQuantity()">{{ 'Duration:' | translate }} {{ rentalDays }} {{ 'day(s) · Rental estimate:' | translate }} {{ rentalTotal | money }}</p>
           <p *ngIf="rentalStart && rentalEnd && rentalDays < minimumDays" class="notice" role="alert">{{ 'Return date must be after the start date and respect the minimum rental duration.' | translate }}</p>
           <p class="muted">{{ 'Weekly pricing applies to complete weeks when it is cheaper. Deposit and delivery are additional.' | translate }}</p>
           <div class="actions">
@@ -137,7 +137,7 @@
           <a [routerLink]="['/marketplace/products', similar.id]" tabindex="-1" aria-hidden="true"><img [src]="getImage(similar)" [alt]="similar.name" loading="lazy"></a>
           <span class="tag">{{ similar.offerType === 'rent' ? ('For rent' | translate) : ('For sale' | translate) }}</span>
         </div>
-        <div class="product-body"><h3><a [routerLink]="['/marketplace/products', similar.id]">{{ similar.name }}</a></h3><p class="price">{{ (similar.offerType === 'rent' ? similar.dailyRentalPrice : similar.salePrice) | currency:'JOD':'code' }}{{ similar.offerType === 'rent' ? (' / day' | translate) : '' }}</p><a class="button button-light" [routerLink]="['/marketplace/products', similar.id]">{{ 'View details' | translate }}</a></div>
+        <div class="product-body"><h3><a [routerLink]="['/marketplace/products', similar.id]">{{ similar.name }}</a></h3><p class="price">{{ (similar.offerType === 'rent' ? similar.dailyRentalPrice : similar.salePrice) | money }}{{ similar.offerType === 'rent' ? (' / day' | translate) : '' }}</p><a class="button button-light" [routerLink]="['/marketplace/products', similar.id]">{{ 'View details' | translate }}</a></div>
       </article></div>
       <p class="muted" *ngIf="!similarProducts.length">{{ 'No similar products in this category yet.' | translate }}</p>
     </section>
@@ -173,13 +173,18 @@
       <div class="share-preview"><img [src]="data.image" [alt]="data.title" /><div><h3>{{ data.title }}</h3><p>{{ data.text }}</p></div></div>
       <p *ngIf="localSharing" class="share-local-note">{{ 'While testing locally, share the photo directly. Product links work on other devices after the website is published.' | translate }}</p>
       <p *ngIf="shareError()" role="status" class="share-local-note">{{ shareError() | translate }}</p>
-      <button *ngIf="nativeSharing" type="button" class="button share-native" (click)="shareWithApps()" [disabled]="shareBusy() || sharePhotoLoading()">{{ (sharePhotoLoading() ? 'Preparing product photo…' : 'Share with apps') | translate }}</button>
+      <button type="button" class="button share-native" (click)="shareWithApps()" [disabled]="shareBusy() || sharePhotoLoading() || !photoSharing()">{{ (sharePhotoLoading() ? 'Preparing product photo…' : 'Share photo and details') | translate }}</button>
+      <p *ngIf="photoSharing()" class="share-local-note">{{ 'Choose an app to share the photo.' | translate }}</p>
+      <p *ngIf="sharePhoto() && !photoSharing()" class="share-local-note">{{ 'Download the photo and attach it in your app.' | translate }}</p>
+      <button *ngIf="!sharePhoto() && !sharePhotoLoading()" type="button" class="button button-light" (click)="share()">{{ 'Try again' | translate }}</button>
+      <details class="share-link-options"><summary>{{ 'Share link only' | translate }}</summary>
       <div class="share-platforms">
         <a [href]="shareHref('whatsapp')" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
         <a [href]="shareHref('facebook')" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
         <a [href]="shareHref('telegram')" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
         <a [href]="shareHref('email')">{{ 'Email' | translate }} ↗</a>
       </div>
+      </details>
       <div class="actions"><a *ngIf="sharePhotoUrl()" class="button button-light" [href]="sharePhotoUrl()" [download]="sharePhoto()?.name">{{ 'Download product photo' | translate }}</a><button type="button" class="button button-light" (click)="copyShareLink()">{{ 'Copy link' | translate }}</button></div>
     }
   </dialog>

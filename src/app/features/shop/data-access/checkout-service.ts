@@ -157,6 +157,9 @@ export class CheckoutService {
       if (!product || quantities[productId] > product.totalQuantity - product.soldQuantity) {
         throw new Error('تغيّر توفر أحد المنتجات. ارجع إلى السلة لتحديثها.');
       }
+      if (!Number.isFinite(Number(product.salePrice)) || Number(product.salePrice) <= 0) {
+        throw new Error('سعر أحد المنتجات غير صالح. حدّث السلة قبل الدفع.');
+      }
     }
   }
 

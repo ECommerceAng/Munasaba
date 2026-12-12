@@ -265,6 +265,11 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     const company = this.companies().find((item) => item.id === this.form.companyId);
     const category = this.categories().find((item) => item.id === this.form.categoryId);
     const quantity = Number(this.form.quantity);
+    const activePrice = Number(this.form.offerType === 'sale' ? this.form.salePrice : this.form.dailyRentalPrice);
+    if (!Number.isFinite(activePrice) || activePrice <= 0) {
+      this.error.set('Enter a price above zero.');
+      return;
+    }
     const prices =
       this.form.offerType === 'sale'
         ? [this.form.salePrice]

@@ -29,4 +29,13 @@ export class CurrencyService {
   convert(amountInJod: number): number {
     return amountInJod * RATES_FROM_JOD[this.currency()];
   }
+  /** Price filters are entered in the displayed currency and compared in stored JOD. */
+  toJod(amount: number): number {
+    return amount / RATES_FROM_JOD[this.currency()];
+  }
+  format(amountInJod: number, locale = 'en-US'): string {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency', currency: this.currency(), maximumFractionDigits: 2,
+    }).format(this.convert(amountInJod));
+  }
 }
