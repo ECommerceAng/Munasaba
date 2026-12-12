@@ -114,6 +114,4 @@ The NVIDIA API key is not stored in the code. Put it in a local `.env` file in t
 | 6 | Ahmad Ali | Event planning and AI tools |
 | 7 | Omar Alsmadi | Admin dashboard and platform reports |
 
-## License
 
-This project was built as a team university project. All rights reserved by the team members.
