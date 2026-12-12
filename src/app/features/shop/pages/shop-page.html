@@ -170,8 +170,18 @@
             </section>
 
             <section class="cart-block" *ngIf="saleRows().length">
-              <h2>{{ 'Items for purchase' | translate }} <span class="count">{{ saleRows().length }}</span></h2>
-              <article class="cart-item" *ngFor="let row of saleRows()">
+              <div class="block-head">
+                <h2>{{ 'Items for purchase' | translate }} <span class="count">{{ view === 'cart' ? saleRows().length : selectedSaleRows().length }}</span></h2>
+                <label class="pick select-all" *ngIf="view === 'cart'">
+                  <input type="checkbox" [checked]="allSaleSelected()" [indeterminate]="!allSaleSelected() && selectedSaleRows().length > 0" (change)="toggleAll($any($event.target).checked)" />
+                  <span>{{ 'Select all' | translate }} ({{ selectedSaleRows().length }}/{{ saleRows().length }})</span>
+                </label>
+              </div>
+              <p *ngIf="view === 'checkout' && !selectedSaleRows().length" class="notice">{{ 'No items selected. Go back to your cart and tick the items you want to order.' | translate }}</p>
+              <article class="cart-item" [class.selectable]="view === 'cart'" [class.unselected]="view === 'cart' && !cart.isSelected(row)" *ngFor="let row of (view === 'cart' ? saleRows() : selectedSaleRows())">
+                <label class="pick" *ngIf="view === 'cart'">
+                  <input type="checkbox" [checked]="cart.isSelected(row)" (change)="toggleSelected(row, $any($event.target).checked)" [attr.aria-label]="('Select item' | translate) + ': ' + (row.product?.name || row.productId)" />
+                </label>
                 <a class="thumb" [routerLink]="['/marketplace/products', row.productId]" tabindex="-1" aria-hidden="true"><img [src]="image(row.product)" alt="" loading="lazy"></a>
                 <div class="item-info">
                   <a class="item-name" [routerLink]="['/marketplace/products', row.productId]">{{ row.product?.name || ('Product unavailable' | translate) }}</a>
@@ -191,7 +201,7 @@
               </article>
             </section>
 
-            @if (view === 'checkout' && saleRows().length) {
+            @if (view === 'checkout' && selectedSaleRows().length) {
               <form id="checkout-form" class="cart-block form-grid" #checkoutForm="ngForm" (ngSubmit)="checkout()">
                 <h2 class="wide">{{ 'Delivery details' | translate }}</h2>
                 <label>{{ 'Contact name' | translate }}<input name="contact" [(ngModel)]="address.contactName" required autocomplete="name" /></label>
@@ -206,11 +216,13 @@
           <aside class="cart-summary" *ngIf="saleRows().length" [attr.aria-label]="'Order summary' | translate">
             <h2>{{ 'Order summary' | translate }}</h2>
             <dl>
+              <div><dt>{{ 'Selected items' | translate }}</dt><dd>{{ selectedCount() }}</dd></div>
               <div><dt>{{ 'Subtotal' | translate }}</dt><dd>{{ subtotal() | money }}</dd></div>
               <div><dt>{{ 'Delivery' | translate }}</dt><dd>{{ delivery() | money }}</dd></div>
               <div class="total"><dt>{{ 'Total' | translate }}</dt><dd>{{ subtotal() + delivery() | money }}</dd></div>
             </dl>
-            <a *ngIf="view === 'cart'" class="button block" routerLink="/shop/checkout">{{ 'Continue to checkout' | translate }}</a>
+            <button *ngIf="view === 'cart'" type="button" class="button block" routerLink="/shop/checkout" [disabled]="!selectedSaleRows().length">{{ 'Continue to checkout' | translate }}</button>
+            <p *ngIf="view === 'cart' && !selectedSaleRows().length" class="summary-note">{{ 'Select at least one item to check out.' | translate }}</p>
             <button *ngIf="view === 'checkout'" type="submit" form="checkout-form" class="button block" [disabled]="!checkoutReady() || busy()">{{ (busy() ? 'Saving…' : 'Place order') | translate }}</button>
             <a *ngIf="view === 'checkout'" class="text-action center" routerLink="/shop/cart">{{ 'Back to cart' | translate }}</a>
             <p class="summary-note">{{ 'Mock payment · no real money' | translate }}</p>

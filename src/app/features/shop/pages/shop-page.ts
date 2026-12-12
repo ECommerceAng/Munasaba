@@ -79,12 +79,22 @@ export class ShopPage implements OnInit {
       ? calculateRentalQuote(equipment, [...this.reservations(), ...otherCartReservations], { startDate: item.startDate, endDate: item.endDate }, item.quantity) : null;
     return { ...item, equipment, quote };
   }));
+  /** Purchase lines ticked in the cart; only these are priced and checked out. */
+  readonly selectedSaleRows = computed(() => this.saleRows().filter((item) => this.cart.isSelected(item)));
+  readonly allSaleSelected = computed(() => this.saleRows().length > 0 && this.selectedSaleRows().length === this.saleRows().length);
+  readonly selectedCount = computed(() => this.selectedSaleRows().reduce((sum, item) => sum + item.quantity, 0));
+  toggleSelected(item: CartItem, selected: boolean): void {
+    this.cart.setSelected([item], selected);
+  }
+  toggleAll(selected: boolean): void {
+    this.cart.setSelected(this.saleRows(), selected);
+  }
   readonly subtotal = computed(() =>
-    this.saleRows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
+    this.selectedSaleRows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
   );
   readonly delivery = computed(() => {
     const fees = new Map<string, number>();
-    this.saleRows().forEach((i) => {
+    this.selectedSaleRows().forEach((i) => {
       const key = `${i.product?.companyId}:${i.eventId}`;
       fees.set(key, Math.max(fees.get(key) || 0, Number(i.product?.deliveryFee) || 0));
     });
@@ -166,7 +176,7 @@ export class ShopPage implements OnInit {
   }
   checkoutReady(): boolean {
     const a = this.address;
-    return this.accepted && [a.contactName, a.phone, a.city, a.street].every((value) => !!String(value || '').trim());
+    return this.accepted && this.selectedSaleRows().length > 0 && [a.contactName, a.phone, a.city, a.street].every((value) => !!String(value || '').trim());
   }
   statusTone(status: string): string {
     if (['delivered', 'completed', 'paid'].includes(status)) return 'success';
@@ -248,8 +258,8 @@ export class ShopPage implements OnInit {
     if (!this.accepted) return;
     await this.action(async () => {
       const token = this.cart.token();
-      const items = this.saleRows().map(({ product, ...item }) => item);
-      if (!items.length) throw new Error('Choose a rental checkout from your cart.');
+      const items = this.selectedSaleRows().map(({ product, ...item }) => item);
+      if (!items.length) throw new Error('Select at least one item to check out.');
       await this.api.checkout(
         items,
         this.address,

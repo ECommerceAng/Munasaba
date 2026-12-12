@@ -3,6 +3,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
+import { LanguageService } from '@core/i18n/language.service';
 import { dateRangeValidator, today } from '@shared/validators/date-range.validator';
 import { EventsService } from '../../data-access/events.service';
 import {
@@ -17,13 +18,14 @@ import {
 @Component({
   selector: 'app-event-form',
   standalone: false,
-  styleUrl: '../events-page.scss',
+  styleUrl: './event-form.scss',
   templateUrl: './event-form.html',
 })
 export class EventForm {
   private readonly api = inject(EventsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
 
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
   protected readonly types = EVENT_TYPES;
@@ -31,6 +33,12 @@ export class EventForm {
   protected readonly today = today();
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+
+  /** Centres of the scalloped header badge's 12 petals. */
+  protected readonly petals = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    return { x: 50 + 37 * Math.cos(a), y: 50 + 37 * Math.sin(a) };
+  });
 
   protected readonly form = inject(FormBuilder).nonNullable.group(
     {
@@ -107,6 +115,20 @@ export class EventForm {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** "12 Dec – 14 Dec" for the live preview, in the current language. */
+  protected dateRange(): string {
+    const { startDate, endDate } = this.form.getRawValue();
+    const fmt = new Intl.DateTimeFormat(this.language.lang() === 'ar' ? 'ar-JO' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+    });
+    const show = (d: string) => (d ? fmt.format(new Date(`${d}T00:00:00`)) : '');
+    const [start, end] = [show(startDate), show(endDate)];
+    if (!start && !end) return '';
+    if (!end || start === end) return start || end;
+    return `${start || '…'} – ${end}`;
   }
 
   protected invalid(name: keyof typeof this.form.controls): boolean {

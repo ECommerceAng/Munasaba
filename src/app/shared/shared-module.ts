@@ -12,8 +12,9 @@ import { MoneyPipe } from './pipes/money.pipe';
 import { RecordNamePipe } from './pipes/record-name.pipe';
 import { RentalAvailability } from './components/rental-availability';
 import { ConfirmationDialog } from './components/confirmation-dialog/confirmation-dialog';
+import { FilterPanel, FilterSection } from './components/filter-panel';
 
-const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, RecordNamePipe, RentalAvailability, AiChat, ConfirmationDialog];
+const SHARED = [Navbar, Footer, FaqAssistant, TranslatePipe, KeyTranslatePipe, LanguageSwitcher, MoneyPipe, RecordNamePipe, RentalAvailability, AiChat, ConfirmationDialog, FilterPanel, FilterSection];
 
 @NgModule({
   declarations: SHARED,

@@ -27,6 +27,32 @@ export class CartService {
         eventId: typeof item.eventId === 'string' && item.eventId ? item.eventId : null,
       })),
   );
+  /** Cart lines the customer unticked; every other line, including newly added ones, is selected for checkout. */
+  private readonly unselected = signal<Set<string>>(this.loadUnselected());
+  private lineKey(item: CartItem): string {
+    return [item.productId, item.eventId || '', item.offerType || 'sale', item.startDate || '', item.endDate || ''].join('|');
+  }
+  isSelected(item: CartItem): boolean {
+    return !this.unselected().has(this.lineKey(item));
+  }
+  setSelected(items: CartItem[], selected: boolean): void {
+    const next = new Set(this.unselected());
+    items.forEach((item) => (selected ? next.delete(this.lineKey(item)) : next.add(this.lineKey(item))));
+    this.unselected.set(next);
+    try {
+      sessionStorage.setItem('cart-unselected', JSON.stringify([...next]));
+      // A different selection is a different checkout.
+      localStorage.removeItem(this.key());
+    } catch { /* The selection stays in memory. */ }
+  }
+  private loadUnselected(): Set<string> {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem('cart-unselected') || '[]');
+      return new Set(Array.isArray(saved) ? saved.filter((key): key is string => typeof key === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  }
   private key() {
     return `checkout-${this.auth.profile()?.id}`;
   }
