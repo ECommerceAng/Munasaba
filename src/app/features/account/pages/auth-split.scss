@@ -205,7 +205,9 @@ h1 {
 
   p { margin: 2px 0; }
 }
-.bio-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.bio-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.bio-error { margin-top: 10px; text-align: center; }
+@media (max-width: 480px) { .bio-buttons { grid-template-columns: 1fr; } }
 .or { margin-top: 14px !important; color: var(--muted); font-size: 12px; }
 .switch { display: block; margin: 14px auto 0; }
 
@@ -452,12 +454,6 @@ h1 {
     pointer-events: none;
   }
 
-  input {
-    padding: 16px 52px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.75);
-  }
-
   .eye {
     position: absolute;
     inset-inline-end: 14px;
@@ -475,7 +471,57 @@ h1 {
   }
 }
 
-.auth.login .btn:not(.btn-google) {
+/* `.auth` raises specificity above the public theme's `.site-shell input:not(...)` rule,
+   which otherwise resets the padding and lets the text run under the icon. */
+.auth .input-icon input {
+  width: 100%;
+  min-height: 54px;
+  padding-block: 15px;
+  padding-inline: 52px 18px; /* start = after the icon (flips in RTL) */
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink);
+  font-size: 15px;
+
+  &:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 4px rgba(201, 24, 69, 0.1);
+  }
+}
+
+/* room for the show/hide password button on the end side */
+.auth .input-icon:has(.eye) input { padding-inline-end: 52px; }
+
+/* Face / fingerprint pills: white outline, cherry text, same height as the other buttons */
+.auth .btn.btn-bio {
+  min-height: 54px;
+  background: #fff;
+  color: var(--wine);
+  border: 1.5px solid var(--line);
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: none;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover:not(:disabled) { background: var(--pink-2); border-color: var(--red); }
+}
+
+.auth.login .btn:not(.btn-google):not(.btn-bio) {
   min-height: 54px;
   font-size: 16px;
   letter-spacing: 0.02em;

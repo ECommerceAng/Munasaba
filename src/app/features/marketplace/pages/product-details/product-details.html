@@ -40,22 +40,42 @@
         </ng-container>
       </div>
 
-      <ul class="fact-list">
-        <li><span>{{ 'Rating' | translate }}</span><strong>★ {{ averageRating ?? ('Not rated yet' | translate) }}</strong></li>
-        <li *ngIf="item.condition"><span>{{ 'Condition' | translate }}</span><strong>{{ item.condition | translate }}</strong></li>
-        <li><span>{{ canBuy ? ('Available stock' | translate) : ('Stock after sales' | translate) }}</span><strong [class.out]="availableQuantity < 1">{{ availableQuantity }} {{ 'units' | translate }}</strong></li>
-      </ul>
+      <p class="quick-facts">
+        <span>★ {{ averageRating ?? ('Not rated yet' | translate) }}</span>
+        <ng-container *ngIf="item.condition"><span aria-hidden="true">·</span><span>{{ item.condition | translate }}</span></ng-container>
+        <span aria-hidden="true">·</span>
+        <span [class.out]="availableQuantity < 1">{{ availableQuantity < 1 ? ('Out of stock' | translate) : (('In stock:' | translate) + ' ' + availableQuantity) }}</span>
+      </p>
 
-      <p class="description">{{ item.description }}</p>
-
-      <div class="actions primary-actions">
-        <a *ngIf="auth.canUseCustomerFeatures() && (canBuy || canRent)" class="button" [href]="'#' + (canBuy ? 'buy' : 'rent')" (click)="scrollTo($event, canBuy ? 'buy' : 'rent')">{{ canBuy ? ('Add to cart' | translate) : ('Choose rental dates' | translate) }}</a>
-        <button class="button button-light" type="button" *ngIf="auth.canUseCustomerFeatures()" (click)="addToWishlist()" [disabled]="savingWishlist()">♡ {{ 'Add to wishlist' | translate }}</button>
+      <div class="description-block" *ngIf="item.description">
+        <p class="description" dir="auto" [class.clamped]="!descriptionExpanded()">{{ item.description }}</p>
+        <button *ngIf="item.description.length > 140" type="button" class="text-link" (click)="descriptionExpanded.set(!descriptionExpanded())" [attr.aria-expanded]="descriptionExpanded()">{{ (descriptionExpanded() ? 'Show less' : 'Read more') | translate }}</button>
       </div>
-      <div class="actions secondary-actions">
+
+      <form class="actions primary-actions" *ngIf="canBuy && auth.canUseCustomerFeatures()" (ngSubmit)="buyNow()">
+        <div class="qty" role="group" [attr.aria-label]="'Quantity' | translate">
+          <button type="button" (click)="stepQuantity(-1)" [disabled]="purchasing() || purchaseQuantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
+          <input name="purchaseQuantity" type="number" inputmode="numeric" min="1" step="1" [max]="availableQuantity" [(ngModel)]="purchaseQuantity" required [disabled]="purchasing()" [attr.aria-label]="'Quantity' | translate">
+          <button type="button" (click)="stepQuantity(1)" [disabled]="purchasing() || purchaseQuantity >= availableQuantity" [attr.aria-label]="'Increase quantity' | translate">+</button>
+        </div>
+        <button class="button" type="submit" [disabled]="purchasing() || availableQuantity < 1 || !purchaseQuantity">{{ purchasing() ? ('Submitting…' | translate) : ('Add to cart' | translate) }}</button>
+      </form>
+      <div class="actions primary-actions" *ngIf="!canBuy && canRent && auth.canUseCustomerFeatures()">
+        <a class="button" href="#rent" (click)="scrollTo($event, 'rent')">{{ 'Choose rental dates' | translate }}</a>
+      </div>
+      <div class="secondary-actions">
         <a *ngIf="canBuy && auth.canUseCustomerFeatures()" class="text-link" routerLink="/shop/quotes" [queryParams]="{productId: item.id, eventId: eventId}">{{ 'Request a price quote' | translate }}</a>
-        <a class="text-link" routerLink="/marketplace/compare" [queryParams]="{ids: item.id}">{{ 'Compare' | translate }}</a>
-        <button class="text-link" type="button" (click)="share()">{{ 'Share product' | translate }}</button>
+        <div class="icon-actions">
+          <button *ngIf="auth.canUseCustomerFeatures()" class="icon-button" type="button" (click)="addToWishlist()" [disabled]="savingWishlist()" [attr.aria-label]="'Add to wishlist' | translate" [title]="'Add to wishlist' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 4.6a5.4 5.4 0 0 0-7.6 0l-.8.8-.8-.8a5.4 5.4 0 0 0-7.6 7.6L12 20.6l8.4-8.4a5.4 5.4 0 0 0 0-7.6Z" /></svg>
+          </button>
+          <a class="icon-button" routerLink="/marketplace/compare" [queryParams]="{ids: item.id}" [attr.aria-label]="'Compare' | translate" [title]="'Compare' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" /></svg>
+          </a>
+          <button class="icon-button" type="button" (click)="share()" [attr.aria-label]="'Share product' | translate" [title]="'Share product' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -65,20 +85,9 @@
     <section class="content-panel details-section">
       <h2>{{ 'Specifications' | translate }}</h2>
       <dl class="detail-facts">
-        <ng-container *ngFor="let spec of entries(item.specifications)"><dt>{{ spec.label | translate }}</dt><dd>{{ spec.value }}</dd></ng-container>
-        <ng-container *ngIf="item.material"><dt>{{ 'Material' | translate }}</dt><dd>{{ item.material }}</dd></ng-container>
-        <ng-container *ngFor="let dimension of entries(item.dimensions)"><dt>{{ dimension.label | translate }}</dt><dd>{{ dimension.value }}</dd></ng-container>
+        <ng-container *ngFor="let spec of keySpecs(item)"><dt>{{ spec.label | translate }}</dt><dd>{{ spec.value | translate }}</dd></ng-container>
       </dl>
-      <p class="muted" *ngIf="!entries(item.specifications).length && !item.material && !entries(item.dimensions).length">{{ 'No specifications provided by the supplier.' | translate }}</p>
-    </section>
-
-    <section class="content-panel" id="buy" *ngIf="canBuy && auth.canUseCustomerFeatures()">
-      <h2>{{ 'Buy this product' | translate }}</h2>
-      <form class="form-grid" #purchaseForm="ngForm" (ngSubmit)="buyNow()">
-        <label>{{ 'Quantity' | translate }}<input name="purchaseQuantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="purchaseQuantity" required [disabled]="purchasing()"></label>
-        <p class="wide muted">{{ 'Choose your delivery details and review the total at checkout.' | translate }}</p>
-        <button class="button" type="submit" [disabled]="purchaseForm.invalid || purchasing() || availableQuantity < 1">{{ purchasing() ? ('Submitting…' | translate) : ('Add to cart' | translate) }}</button>
-      </form>
+      <p class="muted" *ngIf="!keySpecs(item).length">{{ 'No specifications provided by the supplier.' | translate }}</p>
     </section>
 
     <section class="content-panel" id="rent" *ngIf="canRent && auth.canUseCustomerFeatures()">

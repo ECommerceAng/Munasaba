@@ -46,6 +46,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   private availabilityRequest?: Subscription;
   readonly today = new Date().toLocaleDateString('en-CA');
   purchaseQuantity = 1;
+  readonly descriptionExpanded = signal(false);
   city = '';
   street = '';
   purchaseConfirmed = false;
@@ -92,6 +93,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     this.message.set('');
     this.reviewsError.set('');
     this.quantity = this.purchaseQuantity = 1;
+    this.descriptionExpanded.set(false);
     this.rentalStart = this.rentalEnd = this.reviewText = this.replyText = this.replyingTo = '';
     this.purchaseConfirmed = false;
     this.posting.set(false);
@@ -182,6 +184,20 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       label: label.replace(/([A-Z])/g, ' $1'),
       value: typeof detail === 'object' ? JSON.stringify(detail) : String(detail),
     }));
+  }
+  /** Only the specifications a shopper needs: type, material and condition. */
+  keySpecs(item: Product): { label: string; value: string }[] {
+    const specs = item.specifications && typeof item.specifications === 'object' ? item.specifications : {};
+    const type = specs['productType'] ?? specs['type'];
+    return [
+      { label: 'Type', value: typeof type === 'string' ? type.trim() : '' },
+      { label: 'Material', value: item.material?.trim() || '' },
+      { label: 'Condition', value: item.condition?.trim() || '' },
+    ].filter((row) => !!row.value);
+  }
+  stepQuantity(delta: number): void {
+    const next = (Number(this.purchaseQuantity) || 1) + delta;
+    this.purchaseQuantity = Math.min(Math.max(1, next), Math.max(1, this.availableQuantity));
   }
   invalidateAvailability(): void {
     this.availabilityRequest?.unsubscribe();

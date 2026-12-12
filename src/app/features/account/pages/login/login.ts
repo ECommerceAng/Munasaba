@@ -32,6 +32,7 @@ export class Login implements OnInit {
   protected readonly scanningFace = signal(false);
   protected readonly fingerprintReady = signal(false);
   protected readonly unlocking = signal(false);
+  protected readonly bioError = signal('');
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
@@ -41,16 +42,30 @@ export class Login implements OnInit {
     }
   }
 
-  async unlockWithFingerprint(): Promise<void> {
+  /** Face button: opens the scanner only if a face is enrolled for the session saved on this device. */
+  loginWithFace(): void {
+    this.bioError.set('');
+    if (!this.auth.lockedProfile()?.faceDescriptor?.length) {
+      this.bioError.set('You have not registered face login on this device. Log in with your password, then turn it on from your account.');
+      return;
+    }
+    this.scanningFace.set(true);
+  }
+
+  /** Fingerprint button: works only if a fingerprint is enrolled on this device for the saved session. */
+  async loginWithFingerprint(): Promise<void> {
+    this.bioError.set('');
     const locked = this.auth.lockedProfile();
-    if (!locked) return;
-    this.error.set('');
+    if (!locked || !this.fingerprintReady()) {
+      this.bioError.set('You have not registered fingerprint login on this device. Log in with your password, then turn it on from your account.');
+      return;
+    }
     this.unlocking.set(true);
     try {
       const ok = await this.webauthn.verify(locked.firebaseUid, locked.biometricCredentials ?? []);
-      ok ? await this.finishUnlock() : this.error.set('Fingerprint was not confirmed.');
+      ok ? await this.finishUnlock() : this.bioError.set('Fingerprint was not confirmed.');
     } catch {
-      this.error.set('Fingerprint login was cancelled or failed.');
+      this.bioError.set('Fingerprint login was cancelled or failed.');
     } finally {
       this.unlocking.set(false);
     }
