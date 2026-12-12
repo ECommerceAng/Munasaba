@@ -1,6 +1,7 @@
 @use './app/shared/components/public-theme';
 @use './app/layouts/seller-layout/equipment-workspace';
 @use './app/shared/components/offering-workspace/offering-workspace-page.scss';
+@use './app/features/admin/pages/admin-pages';
 
 /* Shared design tokens are provided by public-theme above. */
 :root {
