@@ -1,5 +1,5 @@
 import { CompaniesApiService } from '@core/api/companies-api.service';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../data-access/product.service';
@@ -19,6 +19,17 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   ownCompanyId = signal('');
   loading = signal(true);
   message = signal('');
+  @ViewChild('shareDialog') shareDialog?: ElementRef<HTMLDialogElement>;
+  readonly shareData = signal<{ title: string; text: string; url: string; image: string } | null>(null);
+  readonly sharePhoto = signal<File | null>(null);
+  readonly sharePhotoUrl = signal('');
+  readonly sharePhotoLoading = signal(false);
+  readonly shareBusy = signal(false);
+  readonly shareError = signal('');
+  readonly nativeSharing = typeof navigator.share === 'function';
+  readonly localSharing = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  private sharePhotoRequest?: AbortController;
+  private shareVersion = 0;
   allProducts = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);
@@ -63,12 +74,14 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.closeShare();
     this.subscriptions.unsubscribe();
     this.pageRequests.unsubscribe();
     this.availabilityRequest?.unsubscribe();
   }
 
   private loadProduct(id: string | null): void {
+    this.closeShare();
     this.pageRequests.unsubscribe();
     this.pageRequests = new Subscription();
     this.invalidateAvailability();
@@ -340,12 +353,87 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   }
 
   async share(review?: ProductReview): Promise<void> {
-    const productId = review?.targetId || review?.productId || this.product()?.id;
+    const product = this.product();
+    const productId = review?.targetId || review?.productId || product?.id;
     if (!productId) return;
-    const url = `${window.location.origin}/marketplace/products/${productId}${review?.id ? '#review-' + review.id : ''}`;
+    this.closeShare();
+    const url = `${window.location.origin}/marketplace/products/${encodeURIComponent(productId)}${review?.id ? '#review-' + encodeURIComponent(review.id) : ''}`;
+    const title = product?.name || review?.productName || 'Munasaba product';
+    const price = product ? (product.offerType === 'rent' ? `${product.dailyRentalPrice} JOD / day` : `${product.salePrice} JOD`) : '';
+    const text = [title, review ? review.comment : product?.description?.slice(0, 220), price].filter(Boolean).join('\n');
+    this.shareData.set({ title, text, url, image: product ? getProductImage(product) : '' });
+    this.shareDialog?.nativeElement.showModal();
+    const version = this.shareVersion;
+    const image = this.shareData()!.image;
+    if (!image) return;
+    this.sharePhotoLoading.set(true);
+    this.sharePhotoRequest = new AbortController();
+    const timeout = setTimeout(() => this.sharePhotoRequest?.abort(), 12000);
     try {
-      await navigator.clipboard.writeText(review ? `${review.comment}\n${url}` : url);
-      this.message.set('Share link copied to clipboard.');
-    } catch { this.message.set(`Copy this link to share: ${url}`); }
+      const response = await fetch(image, { signal: this.sharePhotoRequest.signal });
+      if (!response.ok) throw new Error('Image unavailable');
+      const photo = await response.blob();
+      if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024 || !photo.size) throw new Error('Unsupported photo');
+      if (version !== this.shareVersion) return;
+      const extension = photo.type.split('/')[1].replace('jpeg', 'jpg');
+      this.sharePhoto.set(new File([photo], `munasaba-product-${productId}.${extension}`, { type: photo.type }));
+      this.sharePhotoUrl.set(URL.createObjectURL(photo));
+    } catch {
+      if (version === this.shareVersion) this.shareError.set('The photo could not be prepared. You can still share the product details.');
+    } finally {
+      clearTimeout(timeout);
+      if (version === this.shareVersion) this.sharePhotoLoading.set(false);
+    }
+  }
+
+  async shareWithApps(): Promise<void> {
+    const data = this.shareData();
+    if (!data || this.shareBusy()) return;
+    if (!navigator.share) { this.shareError.set('Choose a sharing app below or download the product photo.'); return; }
+    const payload: ShareData = { title: data.title, text: data.text, url: data.url };
+    const photo = this.sharePhoto();
+    // The photo is prepared before this click, retaining the required user activation.
+    if (photo && navigator.canShare?.({ files: [photo] })) {
+      payload.files = [photo];
+      payload.text += `\n${data.url}`;
+      delete payload.url;
+    }
+    this.shareBusy.set(true);
+    this.shareError.set('');
+    try {
+      await navigator.share(payload);
+      this.closeShare();
+    } catch (error) {
+      if (!(error && typeof error === 'object' && 'name' in error && error.name === 'AbortError')) this.shareError.set('Sharing is unavailable in this browser. Choose an app below.');
+    } finally { this.shareBusy.set(false); }
+  }
+
+  shareHref(platform: 'whatsapp' | 'facebook' | 'telegram' | 'email'): string {
+    const data = this.shareData();
+    if (!data) return '';
+    const text = encodeURIComponent(`${data.text}\n${data.url}`), url = encodeURIComponent(data.url);
+    if (platform === 'whatsapp') return `https://wa.me/?text=${text}`;
+    if (platform === 'facebook') return `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+    if (platform === 'telegram') return `https://t.me/share/url?url=${url}&text=${encodeURIComponent(data.text)}`;
+    return `mailto:?subject=${encodeURIComponent(data.title)}&body=${text}`;
+  }
+
+  async copyShareLink(): Promise<void> {
+    const data = this.shareData();
+    if (!data) return;
+    try { await navigator.clipboard.writeText(data.url); this.shareError.set('Product link copied.'); }
+    catch { this.shareError.set(`Copy this link to share: ${data.url}`); }
+  }
+
+  closeShare(): void {
+    this.shareVersion++;
+    this.sharePhotoRequest?.abort();
+    if (this.sharePhotoUrl()) URL.revokeObjectURL(this.sharePhotoUrl());
+    this.sharePhotoUrl.set('');
+    this.sharePhoto.set(null);
+    this.sharePhotoLoading.set(false);
+    this.shareData.set(null);
+    this.shareError.set('');
+    if (this.shareDialog?.nativeElement.open) this.shareDialog.nativeElement.close();
   }
 }

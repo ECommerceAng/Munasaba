@@ -164,4 +164,20 @@
       </button>
     </div>
   </ng-template>
+  <dialog #shareDialog class="product-share-dialog" (cancel)="$event.preventDefault(); closeShare()" aria-labelledby="share-product-title">
+    @if (shareData(); as data) {
+      <header><h2 id="share-product-title">{{ 'Share product' | translate }}</h2><button type="button" class="share-close" (click)="closeShare()" [attr.aria-label]="'Close' | translate">×</button></header>
+      <div class="share-preview"><img [src]="data.image" [alt]="data.title" /><div><h3>{{ data.title }}</h3><p>{{ data.text }}</p></div></div>
+      <p *ngIf="localSharing" class="share-local-note">{{ 'While testing locally, share the photo directly. Product links work on other devices after the website is published.' | translate }}</p>
+      <p *ngIf="shareError()" role="status" class="share-local-note">{{ shareError() | translate }}</p>
+      <button *ngIf="nativeSharing" type="button" class="button share-native" (click)="shareWithApps()" [disabled]="shareBusy() || sharePhotoLoading()">{{ (sharePhotoLoading() ? 'Preparing product photo…' : 'Share with apps') | translate }}</button>
+      <div class="share-platforms">
+        <a [href]="shareHref('whatsapp')" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+        <a [href]="shareHref('facebook')" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+        <a [href]="shareHref('telegram')" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+        <a [href]="shareHref('email')">{{ 'Email' | translate }} ↗</a>
+      </div>
+      <div class="actions"><a *ngIf="sharePhotoUrl()" class="button button-light" [href]="sharePhotoUrl()" [download]="sharePhoto()?.name">{{ 'Download product photo' | translate }}</a><button type="button" class="button button-light" (click)="copyShareLink()">{{ 'Copy link' | translate }}</button></div>
+    }
+  </dialog>
 </main>

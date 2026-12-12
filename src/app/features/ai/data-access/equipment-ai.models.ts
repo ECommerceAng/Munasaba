@@ -93,7 +93,6 @@ export interface EquipmentAiResult {
   draft?: ProductDraftSuggestion;
   findings?: string[];
   confidence?: number;
-  observations?: { observation: string; location: string }[];
   photo?: PhotoAdjustments;
   pricing?: {
     suggested: number | null;
@@ -105,8 +104,8 @@ export interface EquipmentAiResult {
     rentalDays?: number;
     currentPeriodRentalCost?: number;
     historicalBookings?: number;
-    explanationAvailable?: boolean;
     range?: { low: number; high: number };
+    explanationAvailable?: boolean;
   };
   sessionId?: string;
   model?: string;

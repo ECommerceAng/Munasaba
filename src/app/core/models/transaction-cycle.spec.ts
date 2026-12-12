@@ -64,7 +64,7 @@ describe('Transaction consistency', () => {
       calculateRentalQuote(product, [], { startDate: '2026-12-09', endDate: '2026-12-18' }, 1),
     ).toBeNull();
   });
-  it('reserves overlapping booking times while allowing adjacent slots, other days, resources and cancellations', () => {
+  it('reserves overlapping times while allowing adjacent slots, other days, resources and cancellations', () => {
     const slot = {
       serviceId: 's1',
       bookingDate: '2026-12-20',

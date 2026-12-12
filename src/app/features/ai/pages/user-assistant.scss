@@ -1,0 +1,37 @@
+.need {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+.options {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.options li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.options li.picked {
+  border-color: var(--color-primary);
+  background: var(--color-accent);
+}
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pick > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.totals {
+  margin-block: 12px;
+}

@@ -12,6 +12,7 @@ import { PaypalReceipt } from '../../components/paypal-button/paypal-button';
   styleUrl: './payment.scss',
 })
 export class Payment implements OnInit {
+  readonly simulation = shopConfig.simulatePayments;
   readonly orders = signal<Order[]>([]);
   readonly isLoading = signal<boolean>(true);
   readonly isBusy = signal<boolean>(false);
@@ -124,7 +125,7 @@ export class Payment implements OnInit {
         }
       }
       if (!receipt) {
-        throw new Error('لا توجد نتيجة PayPal محفوظة لإكمالها.');
+        throw new Error('لا توجد نتيجة دفع محفوظة لإكمالها.');
       }
       await this.checkoutService.savePayment(receipt.transactionId, receipt.amountUsd);
       sessionStorage.removeItem('munasaba.paypalReceipt');
@@ -132,7 +133,7 @@ export class Payment implements OnInit {
         queryParams: { group: this.checkoutService.groupId },
       });
     } catch (error) {
-      this.errorMessage.set('إذا أكملت PayPal، استخدم إكمال التحديث دون دفع جديد. ' +
+      this.errorMessage.set((this.simulation ? 'استخدم إكمال التحديث دون دفع تجريبي جديد. ' : 'إذا أكملت PayPal، استخدم إكمال التحديث دون دفع جديد. ') +
         (error instanceof Error ? error.message : 'تعذر حفظ النتيجة.'));
       this.orders.set(await this.checkoutService.getGroupOrders().catch(() => this.orders()));
     } finally {

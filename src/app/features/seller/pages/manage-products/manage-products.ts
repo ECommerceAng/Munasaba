@@ -2,9 +2,9 @@ import { ActivatedRoute } from '@angular/router';
 import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { firstValueFrom } from 'rxjs';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
-import { EquipmentAiService } from '../../../ai/data-access/equipment-ai.service';
 import { aiRecord, aiText, aiTexts } from '../../../ai/data-access/equipment-ai.models';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, inject } from '@angular/core';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import {
@@ -14,7 +14,6 @@ import {
   ProductCategory,
 } from '../../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../../marketplace/data-access/product.service';
-import { RENTAL_DEPOSIT_RATE } from '../../../rentals/data-access/rental-quote';
 import { inventoryCounts } from '../../data-access/inventory.models';
 import { SellerProductService } from '../../data-access/seller-product.service';
 import { ProductAiChange } from '../../components/product-ai-tools';
@@ -58,6 +57,7 @@ const emptyProduct = (): Product => ({
   styleUrls: ['./manage-products.scss'],
 })
 export class ManageProductsComponent implements OnInit, OnDestroy {
+  private readonly confirmation = inject(ConfirmationService);
   protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
@@ -262,9 +262,6 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   save(productForm?: NgForm): void {
     if (this.saving() || this.photosBusy()) return;
     this.error.set('');
-    if (this.form.status === 'active' && !this.form.condition.trim()) {
-      this.error.set('Confirm the actual equipment condition before publishing.'); return;
-    }
     const company = this.companies().find((item) => item.id === this.form.companyId);
     const category = this.categories().find((item) => item.id === this.form.categoryId);
     const quantity = Number(this.form.quantity);
@@ -418,9 +415,8 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
       this.error.set(e instanceof Error ? e.message : 'Could not apply this AI suggestion.');
     }
   }
-  async remove(product: Product): Promise<void> {
+  remove(product: Product): void {
     if (!product.id || this.deletingId()) return;
-    if (!(await this.confirmation.confirm({ title: `Archive “${product.name}”?`, message: 'The product will be hidden from customers. Historical transactions will be preserved.', confirmLabel: 'Archive', tone: 'warning' }))) return;
     this.deletingId.set(product.id);
     this.requests.add(
       this.sellerProductService.deleteProduct(product.id).subscribe({

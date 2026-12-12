@@ -36,7 +36,6 @@ import {
   EquipmentAiResult,
   EquipmentOffer,
   EQUIPMENT_TOOLS,
-  PhotoAdjustments,
   aiText,
   productFromAssetCode,
   trackingFor,
@@ -96,6 +95,18 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     }));
   });
   readonly analysisInput = signal<EquipmentAiInput | null>(null);
+  readonly analysisOverview = computed(() => {
+    const answer = this.result();
+    const full = answer?.summary.trim() || '';
+    const shortened = full.length > 280;
+    const excerpt = shortened ? full.slice(0, 280).replace(/\s+\S*$/, '') + '…' : full;
+    return {
+      excerpt,
+      shortened,
+      notes: [...new Set(answer?.warnings.filter((note) => note.trim()) || [])],
+      available: answer?.offers.filter((offer) => offer.sufficient).length || 0,
+    };
+  });
   readonly comparisonOverview = computed(() => {
     const answer = this.result();
     const offers = answer?.offers || [];
@@ -137,11 +148,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly notice = signal('');
   readonly modelReady = signal(false);
-  readonly modelState = signal<'checking' | 'ready' | 'missing' | 'offline'>('checking');
-  get requiredModel() { return this.photoRequired ? environment.equipmentAi.visionModel : environment.equipmentAi.model; }
-  photoSettings: PhotoAdjustments = { brightness: 1, contrast: 1, sharpness: 0, plainBackground: false };
-  previewDirty = false;
-  historySearch = '';
   selected() {
     const id =
       this.mode === 'tracking' ? this.assetId() || this.input.productId : this.input.productId;
@@ -184,7 +190,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       dailyRate: p.dailyRentalPrice,
       salePrice: null,
       deliveryFee: p.deliveryFee || 0,
-      depositPerItem: p.securityDeposit || 0,
       minimumDays: 1,
     };
     return Array.from({ length: 7 }, (_, i) => {
@@ -240,20 +245,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   inspectionCondition = 'good';
   inspectionQuantity = 1;
   inspectionNote = '';
-  get inspectionValidation() {
-    const maximum = this.selected()?.totalQuantity || 0;
-    if (!Number.isSafeInteger(Number(this.inspectionQuantity)) || Number(this.inspectionQuantity) < 1)
-      return 'Inspected units must be a positive whole number.';
-    if (Number(this.inspectionQuantity) > maximum) return 'Inspected units cannot exceed the total units owned.';
-    if (!this.inspectionLocation.trim()) return 'Enter the confirmed location.';
-    return '';
-  }
-  inspectionEntries() {
-    const query = this.historySearch.trim().toLowerCase();
-    return [...(this.tracking()?.inspections || [])]
-      .filter(entry => !query || [entry.location, entry.condition, entry.note, entry.at].some(text => text.toLowerCase().includes(query)))
-      .sort((a,b) => b.at.localeCompare(a.at));
-  }
   constructor() {
     effect(() => {
       const id = this.auth.profile()?.id;
@@ -354,15 +345,14 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     }
   }
   async checkModel() {
-    this.modelState.set('checking');
-    this.modelReady.set(false);
     try {
       const response = await firstValueFrom(this.api.models());
-      this.modelReady.set(response.models.some((m) => m.name === this.requiredModel));
-      this.modelState.set(this.modelReady() ? 'ready' : 'missing');
+      const required = this.photoRequired
+        ? environment.equipmentAi.visionModel
+        : environment.equipmentAi.model;
+      this.modelReady.set(response.models.some((m) => m.name === required));
     } catch {
       this.modelReady.set(false);
-      this.modelState.set('offline');
     }
   }
   async loadHistory() {
@@ -426,18 +416,15 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       this.ensureActor();
       this.analysisInput.set(source);
       this.result.set(result);
-      if (this.mode === 'enhance' && result.photo) {
-        this.photoSettings = { ...result.photo };
+      if (this.mode === 'enhance' && result.photo)
         this.enhanced.set(
           await this.photoEditor.enhance(this.image(), result.photo, this.background()),
         );
-        this.previewDirty = false;
-      }
       await this.loadHistory();
     });
   }
   async regeneratePhoto() {
-    const photo = this.result()?.photo ? { ...this.photoSettings } : null;
+    const photo = this.result()?.photo;
     if (!photo || !this.image()) return;
     this.enhanced.set('');
     await this.action(async () => {
@@ -492,14 +479,9 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
       this.notice.set('Equipment added to your event requirements.');
     });
   }
-  async useDraft(useEnhanced = false) {
+  async useDraft() {
     const result = this.result();
     if (!result?.sessionId || !this.reviewed) return;
-    if (this.mode === 'pricing' && result.pricing?.suggested == null) return;
-    this.ensureActor();
-    const photo = useEnhanced ? this.enhanced() : this.mode === 'seller' ? this.image() : '';
-    if (useEnhanced && (!photo || this.previewDirty)) return;
-    if (photo) this.api.stagePhoto(result.sessionId, this.analysisInput()?.productId || '', photo);
     await this.router.navigate(['/seller/manage-products'], {
       queryParams: {
         aiSession: result.sessionId,
@@ -513,9 +495,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     const product = this.selected();
     this.invalidate();
     this.error.set('');
-    this.inspectionQuantity = 1;
-    this.inspectionNote = '';
-    this.historySearch = '';
     if (!product) {
       this.qr.set('');
       this.assetRentals.set([]);
@@ -694,7 +673,6 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
   }
   async inspect() {
     if (!this.reviewed || !this.selected()) return;
-    if (this.inspectionValidation) { this.error.set(this.inspectionValidation); return; }
     await this.action(async () => {
       const saved = await this.api.inspect(
         this.input.productId,

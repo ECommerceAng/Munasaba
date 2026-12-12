@@ -1,0 +1,451 @@
+{
+  "generatedAt": "2026-12-12T09:45:30.639Z",
+  "updated": [
+    {
+      "id": "2",
+      "name": "Gold Chiavari Reception Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068500/munasaba-catalog-20261212/gold-chiavari-chair.png",
+      "asset": "gold-chiavari-chair",
+      "alreadyVerified": true
+    },
+    {
+      "id": "3",
+      "name": "Gold Rim Banquet Place Setting",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "asset": "white-gold-dinnerware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "4",
+      "name": "White Registration Folding Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068513/munasaba-catalog-20261212/rectangular-banquet-table.png",
+      "asset": "rectangular-banquet-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "5",
+      "name": "Stainless Buffet Chafing Dish",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "6",
+      "name": "Clear Banquet Glassware Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068522/munasaba-catalog-20261212/stemmed-glassware.png",
+      "asset": "stemmed-glassware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "7",
+      "name": "Portable Reception PA Speaker",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068528/munasaba-catalog-20261212/pa-speaker.png",
+      "asset": "pa-speaker",
+      "alreadyVerified": true
+    },
+    {
+      "id": "8",
+      "name": "White Porcelain Event Dinnerware Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "asset": "white-gold-dinnerware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "9",
+      "name": "Burgundy Banquet Table Linen Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068526/munasaba-catalog-20261212/burgundy-event-linen.png",
+      "asset": "burgundy-event-linen",
+      "alreadyVerified": true
+    },
+    {
+      "id": "10",
+      "name": "Warm Amber Event Uplight",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068530/munasaba-catalog-20261212/led-par-light.png",
+      "asset": "led-par-light",
+      "alreadyVerified": true
+    },
+    {
+      "id": "11",
+      "name": "Roll Top Catering Chafing Dish",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "12",
+      "name": "Stainless Catering Food Warmer",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "13",
+      "name": "Walnut Presentation Podium",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068510/munasaba-catalog-20261212/walnut-lectern.png",
+      "asset": "walnut-lectern",
+      "alreadyVerified": true
+    },
+    {
+      "id": "14",
+      "name": "Gold Welcome Sign Easel",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068534/munasaba-catalog-20261212/gold-display-easel.png",
+      "asset": "gold-display-easel",
+      "alreadyVerified": true
+    },
+    {
+      "id": "15",
+      "name": "Conference Sound Speaker and Stand",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068528/munasaba-catalog-20261212/pa-speaker.png",
+      "asset": "pa-speaker",
+      "alreadyVerified": true
+    },
+    {
+      "id": "16",
+      "name": "White Reception Canopy",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068537/munasaba-catalog-20261212/white-event-canopy.png",
+      "asset": "white-event-canopy",
+      "alreadyVerified": true
+    },
+    {
+      "id": "17",
+      "name": "Gold Rim Reception Dinner Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "asset": "white-gold-dinnerware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "18",
+      "name": "Adjustable LED Stage Uplight",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068530/munasaba-catalog-20261212/led-par-light.png",
+      "asset": "led-par-light",
+      "alreadyVerified": true
+    },
+    {
+      "id": "19",
+      "name": "Low Modular Event Stage",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068539/munasaba-catalog-20261212/portable-stage.png",
+      "asset": "portable-stage",
+      "alreadyVerified": true
+    },
+    {
+      "id": "20",
+      "name": "Gold Entrance Rope Barrier Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068532/munasaba-catalog-20261212/gold-stanchions.png",
+      "asset": "gold-stanchions",
+      "alreadyVerified": true
+    },
+    {
+      "id": "21",
+      "name": "Six Piece Reception Stemware Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068522/munasaba-catalog-20261212/stemmed-glassware.png",
+      "asset": "stemmed-glassware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "22",
+      "name": "Round Wood Top Reception Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068504/munasaba-catalog-20261212/round-banquet-table.png",
+      "asset": "round-banquet-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "23",
+      "name": "White Standing Reception Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068507/munasaba-catalog-20261212/white-cocktail-table.png",
+      "asset": "white-cocktail-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "24",
+      "beforeName": "Luxurious Wooden Pants",
+      "name": "Rectangular Banquet Folding Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068513/munasaba-catalog-20261212/rectangular-banquet-table.png",
+      "asset": "rectangular-banquet-table"
+    },
+    {
+      "id": "25",
+      "beforeName": "Unbranded Plastic Bike",
+      "name": "Event PA Speaker with Tripod",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068528/munasaba-catalog-20261212/pa-speaker.png",
+      "asset": "pa-speaker"
+    },
+    {
+      "id": "26",
+      "name": "White Folding Conference Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair",
+      "alreadyVerified": true
+    },
+    {
+      "id": "27",
+      "name": "Gold Chiavari Celebration Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068500/munasaba-catalog-20261212/gold-chiavari-chair.png",
+      "asset": "gold-chiavari-chair",
+      "alreadyVerified": true
+    },
+    {
+      "id": "28",
+      "name": "Walnut Event Speech Lectern",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068510/munasaba-catalog-20261212/walnut-lectern.png",
+      "asset": "walnut-lectern",
+      "alreadyVerified": true
+    },
+    {
+      "id": "29",
+      "name": "Roll Top Banquet Food Warmer",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "30",
+      "name": "Clear Event Stemmed Glass Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068522/munasaba-catalog-20261212/stemmed-glassware.png",
+      "asset": "stemmed-glassware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "31",
+      "name": "White Outdoor Event Canopy",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068537/munasaba-catalog-20261212/white-event-canopy.png",
+      "asset": "white-event-canopy",
+      "alreadyVerified": true
+    },
+    {
+      "id": "32",
+      "name": "White Event Display Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068513/munasaba-catalog-20261212/rectangular-banquet-table.png",
+      "asset": "rectangular-banquet-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "33",
+      "name": "Burgundy Reception Tablecloth Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068526/munasaba-catalog-20261212/burgundy-event-linen.png",
+      "asset": "burgundy-event-linen",
+      "alreadyVerified": true
+    },
+    {
+      "id": "34",
+      "name": "Black LED PAR Event Light",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068530/munasaba-catalog-20261212/led-par-light.png",
+      "asset": "led-par-light",
+      "alreadyVerified": true
+    },
+    {
+      "id": "35",
+      "name": "Rectangular Presentation Platform",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068539/munasaba-catalog-20261212/portable-stage.png",
+      "asset": "portable-stage",
+      "alreadyVerified": true
+    },
+    {
+      "id": "36",
+      "name": "Stainless Banquet Serving Warmer",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "37",
+      "name": "Gold Banquet Seating Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068500/munasaba-catalog-20261212/gold-chiavari-chair.png",
+      "asset": "gold-chiavari-chair",
+      "alreadyVerified": true
+    },
+    {
+      "id": "38",
+      "name": "White and Gold Dinner Place Setting",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "asset": "white-gold-dinnerware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "39",
+      "name": "Banquet Table Stemware Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068522/munasaba-catalog-20261212/stemmed-glassware.png",
+      "asset": "stemmed-glassware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "40",
+      "name": "Gold Seating Plan Display Easel",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068534/munasaba-catalog-20261212/gold-display-easel.png",
+      "asset": "gold-display-easel",
+      "alreadyVerified": true
+    },
+    {
+      "id": "41",
+      "name": "Buffet Service Chafing Pan",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "42",
+      "name": "Reception Porcelain Dinnerware Set",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "asset": "white-gold-dinnerware",
+      "alreadyVerified": true
+    },
+    {
+      "id": "43",
+      "name": "Gold Event Queue Stanchions",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068532/munasaba-catalog-20261212/gold-stanchions.png",
+      "asset": "gold-stanchions",
+      "alreadyVerified": true
+    },
+    {
+      "id": "44",
+      "name": "White Folding Banquet Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair",
+      "alreadyVerified": true
+    },
+    {
+      "id": "45",
+      "name": "White Rectangular Event Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068513/munasaba-catalog-20261212/rectangular-banquet-table.png",
+      "asset": "rectangular-banquet-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "46",
+      "name": "Wooden Conference Speech Podium",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068510/munasaba-catalog-20261212/walnut-lectern.png",
+      "asset": "walnut-lectern",
+      "alreadyVerified": true
+    },
+    {
+      "id": "47",
+      "name": "Burgundy Catering Table Linen",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068526/munasaba-catalog-20261212/burgundy-event-linen.png",
+      "asset": "burgundy-event-linen",
+      "alreadyVerified": true
+    },
+    {
+      "id": "48",
+      "name": "Black Event Loudspeaker and Stand",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068528/munasaba-catalog-20261212/pa-speaker.png",
+      "asset": "pa-speaker",
+      "alreadyVerified": true
+    },
+    {
+      "id": "49",
+      "name": "White Cocktail Reception Table",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068507/munasaba-catalog-20261212/white-cocktail-table.png",
+      "asset": "white-cocktail-table",
+      "alreadyVerified": true
+    },
+    {
+      "id": "50",
+      "beforeName": "Handcrafted Aluminum Shirt",
+      "name": "Adjustable Stage PAR Lighting Unit",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068530/munasaba-catalog-20261212/led-par-light.png",
+      "asset": "led-par-light"
+    },
+    {
+      "id": "51",
+      "beforeName": "Tasty Gold Shirt",
+      "name": "White Open Sided Celebration Canopy",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068537/munasaba-catalog-20261212/white-event-canopy.png",
+      "asset": "white-event-canopy"
+    },
+    {
+      "id": "52",
+      "name": "Stainless Roll Top Buffet Dish",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "asset": "buffet-chafing-dish",
+      "alreadyVerified": true
+    },
+    {
+      "id": "53",
+      "beforeName": "Amal",
+      "name": "Gold Event Information Easel",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068534/munasaba-catalog-20261212/gold-display-easel.png",
+      "asset": "gold-display-easel"
+    },
+    {
+      "id": "55",
+      "beforeName": "Abdallah mdalal",
+      "name": "White Folding Event Guest Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair"
+    },
+    {
+      "id": "57",
+      "beforeName": "Omar Khaled",
+      "name": "Reception Entrance Rope Barrier",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068532/munasaba-catalog-20261212/gold-stanchions.png",
+      "asset": "gold-stanchions"
+    },
+    {
+      "id": "1",
+      "beforeName": "Event Chair",
+      "name": "Event Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair"
+    },
+    {
+      "id": "58",
+      "beforeName": "Cycle Test Chair",
+      "name": "Cycle Test Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair"
+    },
+    {
+      "id": "59",
+      "name": "Cycle Test Chair",
+      "image": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "asset": "white-folding-chair",
+      "alreadyVerified": true
+    }
+  ],
+  "preserved": [
+    {
+      "id": "60",
+      "name": "White Folding Event Chair"
+    },
+    {
+      "id": "61",
+      "name": "Gold Chiavari Banquet Chair"
+    },
+    {
+      "id": "62",
+      "name": "Round Folding Banquet Table"
+    },
+    {
+      "id": "63",
+      "name": "White Cocktail High Table"
+    },
+    {
+      "id": "64",
+      "name": "Walnut Conference Lectern"
+    },
+    {
+      "id": "65",
+      "name": "Wooden Presentation Lectern"
+    },
+    {
+      "id": "66",
+      "name": "Charcoal Two Seater Lounge Sofa"
+    },
+    {
+      "id": "67",
+      "name": "Teal Three Seater Lounge Sofa"
+    },
+    {
+      "id": "68",
+      "name": "Round Beige Upholstered Ottoman"
+    },
+    {
+      "id": "69",
+      "name": "Burgundy Velvet Tufted Ottoman"
+    },
+    {
+      "id": "70",
+      "name": "Apex Round Table"
+    }
+  ],
+  "failures": []
+}
