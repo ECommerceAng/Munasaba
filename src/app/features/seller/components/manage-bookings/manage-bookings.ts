@@ -1,6 +1,7 @@
 import { SharedModule } from '@shared/shared-module';
+import { recordName, readableName } from '@core/models/display-name';
 import { LanguageService } from '@core/i18n/language.service';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { Booking, BookingStatus } from '../../../services/data-access/booking.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
@@ -38,12 +39,16 @@ export class ManageBookings implements OnInit, OnDestroy {
   readonly customers = signal(new Map<string, TeamUser>());
   selectedFilter: BookingFilter = 'all';
   readonly loading = signal(true);
+  readonly syncing = signal(false);
   readonly busyId = signal('');
   readonly selectedBooking = signal<Booking | null>(null);
   rejectionBooking: Booking | null = null;
   readonly error = signal('');
   readonly toast = signal('');
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private refreshTimer?: ReturnType<typeof setInterval>;
+  private providerUid = '';
+  private destroyed = false;
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
@@ -54,6 +59,7 @@ export class ManageBookings implements OnInit, OnDestroy {
       this.loading.set(false);
       return;
     }
+    this.providerUid = uid;
     try {
       const { user, serviceCompany } = await this.data.getSignedInUser(uid);
       this.profileUserId.set(user.id);
@@ -64,6 +70,7 @@ export class ManageBookings implements OnInit, OnDestroy {
       this.companyId.set(serviceCompany.id);
       this.companyName.set(serviceCompany.name);
       await this.reload();
+      if (!this.destroyed) this.refreshTimer = setInterval(() => this.refreshPaymentStatus(), 20000);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not load your provider bookings.');
     } finally { this.loading.set(false); }
@@ -90,10 +97,10 @@ export class ManageBookings implements OnInit, OnDestroy {
   }
   count(filter: BookingFilter): number { return filter === 'all' ? this.bookings().length : this.bookings().filter((booking) => filter === 'cancelled' ? booking.status === 'cancelled' || booking.status === 'rejected' : booking.status === filter).length; }
   customer(booking: Booking): TeamUser | undefined { return this.customers().get(booking.userId); }
-  customerLabel(booking: Booking): string { return this.customer(booking)?.fullName ?? `Customer #${booking.userId}`; }
+  customerLabel(booking: Booking): string { return readableName(this.customer(booking)?.fullName) || readableName(booking.customerName) || 'Customer'; }
   customerEmail(booking: Booking): string { return this.customer(booking)?.email ?? ''; }
   image(booking: Booking): string { return booking.offeringImage || this.fallbackImage; }
-  reference(booking: Booking): string { return booking.id ? `MNS-${new Date(booking.createdAt).getFullYear()}-${booking.id.padStart(4, '0')}` : 'MNS-Booking'; }
+  reference(booking: Booking): string { return recordName(booking, 'Booking'); }
   statusLabel(status: BookingStatus): string {
     return { pending: 'Pending Approval', confirmed: 'Confirmed', 'in-progress': 'In Progress', rejected: 'Rejected', completed: 'Completed', cancelled: 'Cancelled' }[status];
   }
@@ -103,22 +110,41 @@ export class ManageBookings implements OnInit, OnDestroy {
   trackById(_index: number, booking: Booking): string { return booking.id; }
   viewDetails(booking: Booking): void { this.toast.set(''); this.selectedBooking.set(booking); }
   closeDetails(): void { this.selectedBooking.set(null); }
-  isPaid(booking: Booking): boolean { return booking.paymentStatus === 'paid' || booking.payment?.status === 'paid'; }
+  isPaid(booking: Booking): boolean { return (booking.payment?.status ?? booking.paymentStatus) === 'paid'; }
 
-  async reload(): Promise<void> {
-    if (!this.companyId()) return;
-    this.loading.set(true);
+  @HostListener('window:focus')
+  @HostListener('document:visibilitychange')
+  refreshPaymentStatus(): void {
+    if (document.visibilityState === 'hidden' || this.busyId()) return;
+    void this.reload(true);
+  }
+
+  async reload(silent = false): Promise<void> {
+    if (!this.companyId() || this.destroyed || this.syncing()) return;
+    const companyId = this.companyId();
+    const isCurrent = () => !this.destroyed && companyId === this.companyId() &&
+      this.auth.firebaseUser()?.uid === this.providerUid;
+    if (!isCurrent()) return;
+    this.syncing.set(true);
+    if (!silent) this.loading.set(true);
     try {
-      this.bookings.set(await this.data.getSellerBookings(this.companyId()));
+      const bookings = await this.data.getSellerBookings(companyId);
+      if (!isCurrent()) return;
+      this.bookings.set(bookings);
+      const selected = this.selectedBooking();
+      if (selected) this.selectedBooking.set(bookings.find((booking) => booking.id === selected.id) ?? null);
       const userIds = [...new Set(this.bookings().map((booking) => booking.userId).filter(Boolean))];
+      const existing = silent ? this.customers() : new Map<string, TeamUser>();
       const profiles = await Promise.all(userIds.map(async (id) => {
+        if (existing.has(id)) return existing.get(id);
         try { return await this.data.getCustomer(id); } catch { return undefined; }
       }));
+      if (!isCurrent()) return;
       this.customers.set(new Map(profiles.filter((user): user is TeamUser => Boolean(user)).map((user) => [user.id, user])));
       this.error.set('');
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Could not load booking requests from the Bookings API.');
-    } finally { this.loading.set(false); }
+      if (isCurrent()) this.error.set(error instanceof Error ? error.message : 'Could not load booking requests from the Bookings API.');
+    } finally { this.syncing.set(false); if (!silent) this.loading.set(false); }
   }
 
   async updateStatus(booking: Booking, status: BookingStatus): Promise<void> {
@@ -144,5 +170,9 @@ export class ManageBookings implements OnInit, OnDestroy {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(''), 3800);
   }
-  ngOnDestroy(): void { if (this.toastTimer) clearTimeout(this.toastTimer); }
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
+  }
 }

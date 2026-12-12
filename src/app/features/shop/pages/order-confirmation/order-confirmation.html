@@ -11,7 +11,7 @@
         <div class="list-item">
           <div>
             <h3>
-              <bdi>{{ order.orderNumber }}</bdi>
+              <bdi>{{ order | recordName: 'Order' | translate }}</bdi>
             </h3>
             <p>{{ order.totalPrice | number: '1.2-2' }} د.أ</p>
           </div>

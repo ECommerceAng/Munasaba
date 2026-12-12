@@ -1,3 +1,4 @@
+import { recordName } from '@core/models/display-name';
 import { Component, Input, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
@@ -200,6 +201,8 @@ export class UserAssistantPage {
       this.chat.set([]);
       this.pending.set(null);
       this.choices.set(null);
+      this.shop.set(null);
+      this.cartView.set(null);
     }
     return actor.id;
   }
@@ -299,7 +302,7 @@ export class UserAssistantPage {
             this.pending.set({
               entity: 'product',
               danger: true,
-              title: `Remove "${row.name}" (quantity ${item.quantity}, event ${item.eventId ?? 'none'}) from your cart`,
+              title: `Remove "${row.name}" (quantity ${item.quantity}${item.eventId ? ', linked to an event' : ''}) from your cart`,
               run: async () => {
                 this.currentActor();
                 await this.cart.remove(item);
@@ -333,7 +336,7 @@ export class UserAssistantPage {
             (row) =>
               this.pending.set({
                 entity: 'rfq',
-                title: `Quote "${row.name}" (#${row.id}): ${q.unitPrice} JOD each, delivery ${q.deliveryFee} JOD, valid until ${q.expiresOn}${q.note ? `, note "${q.note}"` : ''}`,
+                title: `Quote "${row.name}": ${q.unitPrice} JOD each, delivery ${q.deliveryFee} JOD, valid until ${q.expiresOn}${q.note ? `, note "${q.note}"` : ''}`,
                 run: () =>
                   this.rfqs.quote(row.id, {
                     unitPrice: q.unitPrice,
@@ -482,7 +485,7 @@ export class UserAssistantPage {
     this.pending.set({
       entity,
       danger: status === 'cancelled' || status === 'rejected',
-      title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status} to ${status}${condition ? `, condition: ${condition}` : ''}${note ? ` with the note "${note}"` : ''}`,
+      title: `Change ${entity} "${row.name}" from ${row.status} to ${status}${condition ? `, condition: ${condition}` : ''}${note ? ` with the note "${note}"` : ''}`,
       run: () => this.statusChange(entity, row, status, note, condition),
     });
   }
@@ -525,7 +528,7 @@ export class UserAssistantPage {
     }
     this.pending.set({
       entity,
-      title: `Edit ${entity} "${row.name}" (#${row.id}): ${diff
+      title: `Edit ${entity} "${row.name}": ${diff
         .map(([k, v]) => `${k} ${show(current(k))} → ${show(v)}`)
         .join(', ')}`,
       run: () => this.update(entity, row, Object.fromEntries(diff)),
@@ -541,14 +544,14 @@ export class UserAssistantPage {
       this.pending.set({
         entity,
         danger: true,
-        title: `Delete event "${row.name}" (#${row.id}). This cannot be undone.`,
+        title: `Delete event "${row.name}". This cannot be undone.`,
         run: () => firstValueFrom(this.events.remove(row.id)),
       });
     else
       this.pending.set({
         entity,
         danger: true,
-        title: `Archive ${entity} "${row.name}" (#${row.id}): it is set to draft and hidden from customers. Its order and booking history is kept.`,
+        title: `Archive ${entity} "${row.name}": it is set to draft and hidden from customers. Its order and booking history is kept.`,
         run: () =>
           entity === 'product'
             ? firstValueFrom(this.sellerProducts.deleteProduct(row.id))
@@ -676,8 +679,8 @@ export class UserAssistantPage {
       items = items.filter(item => sameCartItem(item, this.lastCartItem!));
     const rows: Row[] = items.map((item, index) => {
       const product = products.find(product => product.id === item.productId);
-      return { id: `cart-line-${index + 1}`, name: product?.name ?? item.productId,
-        detail: `Product #${item.productId} · quantity ${item.quantity} · event ${item.eventId ?? 'none'}`,
+      return { id: `cart-line-${index + 1}`, name: product?.name || 'Product unavailable',
+        detail: `Quantity ${item.quantity}${item.eventId ? ' · Linked to an event' : ''}`,
         status: 'in cart', raw: { item, product } };
     });
     const found = action.product ? matchRecords(rows, action.product, row => [row.name, (row.raw as { item: CartItem }).item.productId]) : rows;
@@ -692,7 +695,7 @@ export class UserAssistantPage {
         catch (error) { this.reply.set((error as Error).message); return; }
         if (quantity === item.quantity) { this.reply.set('The cart item already has this quantity.'); return; }
         this.pending.set({ entity: 'product',
-          title: `Change cart quantity of "${product.name}" from ${item.quantity} to ${quantity} (event ${item.eventId ?? 'none'})`,
+          title: `Change cart quantity of "${product.name}" from ${item.quantity} to ${quantity} ${item.eventId ? '(linked to an event)' : ''}`,
           run: async () => {
             this.assertActor(actor);
             const fresh = await firstValueFrom(this.catalog.getProduct(item.productId));
@@ -712,6 +715,7 @@ export class UserAssistantPage {
   // ----- shopping: needs search, requirements list, cart and checkout -----
 
   private async showShop(needs: Extract<UserAction, { kind: 'shop' }>['needs'], budget: number, eventName: string) {
+    const actor = this.currentActor();
     // The model may put an event type ("wedding") here; an unknown name only drops the link to an event.
     const events = eventName ? matchRecords(await this.load('event'), eventName, (r) => [r.name, r.detail]) : [];
     const event = events.length === 1 ? events[0] : null;
@@ -720,6 +724,7 @@ export class UserAssistantPage {
       this.services.getOfferings(),
     ]);
     const results = matchNeeds(needs, products, services);
+    this.assertActor(actor);
     this.shop.set({ results, picked: results.map(() => 0), budget, event });
     const found = results.filter((r) => r.options.length).length;
     this.reply.set(
@@ -836,6 +841,7 @@ export class UserAssistantPage {
     let items = this.cart.items();
     if (eventName) {
       const event = await this.findEvent(eventName);
+      this.assertActor(actor);
       if (!event) return null;
       items = items.filter((item) => item.eventId === event.id);
     }
@@ -843,8 +849,8 @@ export class UserAssistantPage {
       const product = products.find((p) => p.id === item.productId);
       return {
         id: `cart-line-${index + 1}`,
-        name: product?.name ?? item.productId,
-        detail: `${item.offerType === 'rent' ? 'rental' : 'purchase'} · quantity ${item.quantity} · event ${item.eventId ?? 'none'}`,
+        name: product?.name || 'Product unavailable',
+        detail: `${item.offerType === 'rent' ? 'rental' : 'purchase'} · quantity ${item.quantity}${item.eventId ? ' · Linked to an event' : ''}`,
         status: 'in cart',
         raw: { item, product },
       };
@@ -1017,7 +1023,7 @@ export class UserAssistantPage {
       case 'order':
         rows = (await this.orders.mine(!customer)).map((o) => ({
           id: o.id,
-          name: o.orderNumber,
+          name: recordName(o, 'Order'),
           detail: `${o.items.map((i) => `${i.quantity} × ${i.productName}`).join(', ')} · ${o.totalPrice} JOD · ${o.createdAt.slice(0, 10)}`,
           status: o.orderStatus,
           raw: o,
@@ -1029,7 +1035,7 @@ export class UserAssistantPage {
           : { companyId: (await this.sellerProducts.ownedCompany()).id };
         rows = (await firstValueFrom(this.rentals.listRentals(filters))).map((r) => ({
           id: r.id,
-          name: r.rentalNumber,
+          name: recordName(r, 'Rental request'),
           detail: `${r.items?.map((i) => i.productName).join(', ') ?? ''} · ${r.startDate} → ${r.endDate} · ${r.totalPrice} JOD`,
           status: r.rentalStatus,
           raw: r,

@@ -1,4 +1,5 @@
 import { AuthService } from '@core/auth/auth.service';
+import { CurrencyService } from '@core/i18n/currency.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ProductService } from '../../data-access/product.service';
@@ -7,6 +8,13 @@ import { getAverageProductRating, getProductImage, Product, ProductReview, Produ
 @Component({ selector: 'app-products-listing', standalone: false, templateUrl: './products-listing.html' })
 export class ProductsListingComponent implements OnInit {
   readonly auth = inject(AuthService);
+  readonly currency = inject(CurrencyService);
+  get displayedMaxPrice(): number | null {
+    return this.maxPrice == null ? null : Math.round(this.currency.convert(this.maxPrice) * 100) / 100;
+  }
+  set displayedMaxPrice(value: number | null) {
+    this.maxPrice = value == null ? null : this.currency.toJod(value);
+  }
   products = signal<Product[]>([]);
   reviews = signal<ProductReview[]>([]);
   category = '';

@@ -13,7 +13,7 @@
     <section class="confirm-hero" role="status">
       <span class="confirm-icon" aria-hidden="true">✓</span>
       <h2>{{ 'Request submitted' | rentalTranslate }}</h2>
-      <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi> · {{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      <p>{{ 'Request' | rentalTranslate }} <bdi>{{ saved | recordName: 'Rental request' | translate }}</bdi> · {{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
       <div class="actions">
         <a class="button" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
         <a class="button button-light" routerLink="/marketplace/products">{{ 'Continue shopping' | rentalTranslate }}</a>

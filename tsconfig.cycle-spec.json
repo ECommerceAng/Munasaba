@@ -2,6 +2,7 @@
   "extends": "./tsconfig.spec.json",
   "include": [
     "src/app/features/account/account-module.ts",
+    "src/app/features/account/pages/account-activity.spec.ts",
     "src/app/core/api/*.spec.ts",
     "src/app/core/models/*.spec.ts",
     "src/app/features/rentals/**/*.spec.ts",

@@ -1,3 +1,4 @@
+import { recordName } from '@core/models/display-name';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
@@ -52,17 +53,23 @@ export class AccountActivityService {
         firstValueFrom(this.bookings.listBookings({ userId: actor.id })),
         this.rfqs.mine(false),
       ]);
+      const bookingTitles = new Map(await Promise.all(
+        [...new Set(bookings.filter(b => b.userId === actor.id).map(b => b.serviceId))].map(async id => {
+          try { return [id, recordName(await firstValueFrom(this.bookings.getService(id)), 'Booking')] as const; }
+          catch { return [id, 'Booking'] as const; }
+        }),
+      ));
       rows = [
         ...orders.map((o) => ({
           id: 'order-' + o.id + '-' + o.orderStatus + '-' + o.payment?.status,
-          title: o.orderNumber,
+          title: recordName(o, 'Order'),
           status: o.orderStatus,
           date: latestActivityDate(o.createdAt, o.statusHistory),
           path: '/shop/orders/' + o.id,
         })),
         ...rentals.map((r) => ({
           id: 'rental-' + r.id + '-' + r.rentalStatus + '-' + r.payment?.status,
-          title: r.rentalNumber,
+          title: recordName(r, 'Rental request'),
           status: r.rentalStatus,
           date: latestActivityDate(r.createdAt, r.statusHistory),
           path: '/rentals/orders/' + r.id,
@@ -71,7 +78,7 @@ export class AccountActivityService {
           .filter((b) => b.userId === actor.id)
           .map((b) => ({
             id: 'booking-' + b.id + '-' + b.status + '-' + b.payment?.status,
-            title: b.bookingNumber,
+            title: recordName(b, bookingTitles.get(b.serviceId) || 'Booking'),
             status: b.status,
             date: latestActivityDate(b.createdAt, b.statusHistory),
             path: '/services/my-bookings',
@@ -89,21 +96,21 @@ export class AccountActivityService {
       rows = [
         ...d.orders.map((o) => ({
           id: 'order-' + o.id + '-' + o.orderStatus,
-          title: o.orderNumber,
+          title: recordName(o, 'Order'),
           status: o.orderStatus,
           date: latestActivityDate(o.createdAt, o.statusHistory),
           path: '/seller/orders/' + o.id,
         })),
         ...d.rentals.map((r) => ({
           id: 'rental-' + r.id + '-' + r.rentalStatus,
-          title: r.rentalNumber,
+          title: recordName(r, 'Rental request'),
           status: r.rentalStatus,
           date: latestActivityDate(r.createdAt, r.statusHistory),
           path: '/seller/rentals',
         })),
         ...d.bookings.map((b) => ({
           id: 'booking-' + b.id + '-' + b.status,
-          title: b.bookingNumber,
+          title: recordName(b, recordName(d.services.find(s => s.id === b.serviceId), 'Booking')),
           status: b.status,
           date: latestActivityDate(b.createdAt, b.statusHistory),
           path: '/seller/manage-bookings',

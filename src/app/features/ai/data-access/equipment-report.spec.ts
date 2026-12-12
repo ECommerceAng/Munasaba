@@ -10,10 +10,10 @@ describe('Shareable equipment PDF', () => {
       location:'Warehouse',description:'Round table',dailyRentalPrice:3,weeklyRentalPrice:15,imageUrl:'',salePrice:0,rating:0,
       specifications:{material:'wood',_inventoryTracking:{location:'Warehouse B',inspections:[{at:'2026-12-11',condition:'used',quantity:2,note:'Checked'}]}}} as Product;
     const rental = {id:'r1',rentalNumber:'R-1',companyId:'c1',rentalStatus:'approved',startDate:'2026-12-11',endDate:'2026-12-13',
-      items:[{productId:'p1',quantity:2}],contract:{snapshot:{customer:{name:'PRIVATE CUSTOMER',phone:'PRIVATE PHONE'}}}} as Rental;
+      items:[{productId:'p1',productName:'Table',quantity:2}],contract:{snapshot:{customer:{name:'PRIVATE CUSTOMER',phone:'PRIVATE PHONE'}}}} as Rental;
     const sections = equipmentReportSections(product,[rental,{...rental,id:'foreign',companyId:'other'}],text=>text);
     const data = JSON.stringify(sections);
-    expect(data).toContain('Warehouse B'); expect(data).toContain('R-1'); expect(data).toContain('Checked');
+    expect(data).toContain('Warehouse B'); expect(data).toContain('Table'); expect(data).not.toContain('R-1'); expect(data).toContain('Checked');
     expect(data).not.toContain('PRIVATE CUSTOMER'); expect(data).not.toContain('PRIVATE PHONE'); expect(data).not.toContain('foreign');
     expect(sections.find(section=>section.title==='Stock snapshot')?.rows).toContainEqual(['Available stock','6']);
   });

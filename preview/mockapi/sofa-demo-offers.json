@@ -1,0 +1,91 @@
+[
+  {
+    "id": "66",
+    "name": "Charcoal Two Seater Lounge Sofa",
+    "companyId": "5",
+    "company": "Cycle Equipment Demo",
+    "categoryId": "1",
+    "category": "Furniture",
+    "offerType": "rent",
+    "status": "active",
+    "description": "Charcoal Two Seater Lounge Sofa for conferences, receptions and event lounge setups. Demo listing for testing; the real equipment photo is illustrative.",
+    "location": "Amman, Jordan",
+    "condition": "good",
+    "images": [
+      "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480"
+    ],
+    "imageUrl": "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480",
+    "totalQuantity": 100,
+    "quantity": 100,
+    "soldQuantity": 0,
+    "rentedQuantity": 0,
+    "reservedQuantity": 0,
+    "salePrice": 0,
+    "dailyRentalPrice": 30,
+    "weeklyRentalPrice": 150,
+    "deliveryFee": 20,
+    "availabilityStart": "2026-12-11",
+    "availabilityEnd": "2027-12-31",
+    "rentalTerms": {
+      "minimumDays": 1,
+      "terms": "Return clean and in the recorded condition. The return date is not charged. Deposit and delivery are additional."
+    }
+  },
+  {
+    "id": "71",
+    "name": "Charcoal Two Seater Lounge Sofa",
+    "companyId": "5",
+    "company": "Cycle Equipment Demo",
+    "categoryId": "1",
+    "category": "Furniture",
+    "offerType": "sale",
+    "status": "active",
+    "description": "Charcoal Two Seater Lounge Sofa for conferences, receptions and event lounge setups. Demo purchase listing for rent-versus-buy comparison; photo is illustrative.",
+    "location": "Amman, Jordan",
+    "condition": "good",
+    "images": [
+      "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480"
+    ],
+    "imageUrl": "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480",
+    "totalQuantity": 100,
+    "quantity": 100,
+    "soldQuantity": 0,
+    "rentedQuantity": 0,
+    "salePrice": 240,
+    "dailyRentalPrice": 0,
+    "weeklyRentalPrice": 0,
+    "deliveryFee": 20
+  },
+  {
+    "id": "73",
+    "name": "Charcoal Two Seater Lounge Sofa",
+    "companyId": "1",
+    "company": "Demo Equipment Co.",
+    "categoryId": "1",
+    "category": "Furniture",
+    "offerType": "rent",
+    "status": "active",
+    "description": "Demo rental listing for the same charcoal two-seater lounge sofa.",
+    "location": "Amman, Jordan",
+    "condition": "good",
+    "images": [
+      "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480"
+    ],
+    "imageUrl": "https://conceptcollections.au/cdn/shop/files/Vinny-Lounge-In-Charcoal-Viewed-From-Front-Angle.webp?v=1694134319&width=480",
+    "totalQuantity": 100,
+    "quantity": 100,
+    "soldQuantity": 0,
+    "rentedQuantity": 0,
+    "reservedQuantity": 0,
+    "salePrice": 0,
+    "dailyRentalPrice": 30,
+    "weeklyRentalPrice": 150,
+    "deliveryFee": 20,
+    "availabilityStart": "2026-12-11",
+    "availabilityEnd": "2027-12-31",
+    "rentalTerms": {
+      "minimumDays": 1,
+      "terms": "Return clean and in the recorded condition. The return date is not charged. Deposit and delivery are additional."
+    }
+  }
+]

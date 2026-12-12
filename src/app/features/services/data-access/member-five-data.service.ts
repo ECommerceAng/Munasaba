@@ -1,4 +1,5 @@
 import { AuthService } from '@core/auth/auth.service';
+import { readableName } from '@core/models/display-name';
 import { bookingConflict, serviceBlocked } from './booking-availability';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -13,6 +14,7 @@ export class MemberFiveDataService {
   private readonly api = inject(MemberFiveApiService);
   private readonly companyRequests = new Map<string, Promise<TeamCompany | undefined>>();
   private readonly auth = inject(AuthService);
+  private readonly customerRequests = new Map<string, Promise<TeamUser>>();
 
   async getOfferings(kind?: OfferingKind): Promise<Offering[]> {
     return (await this.getMarketplaceOfferings(kind)).offerings;
@@ -68,7 +70,15 @@ export class MemberFiveDataService {
 
   async getCustomer(userId: string): Promise<TeamUser> {
     this.requireId(userId, 'users.id');
-    return firstValueFrom(this.api.getUser(userId).pipe(timeout({ first: 5000 })));
+    const key = `${this.auth.profile()?.id || ''}:${userId}`;
+    let request = this.customerRequests.get(key);
+    if (!request) {
+      request = firstValueFrom(this.api.getUser(userId).pipe(timeout({ first: 5000 }))).catch(error => {
+        this.customerRequests.delete(key); throw error;
+      });
+      this.customerRequests.set(key, request);
+    }
+    return request;
   }
 
   private getCompanyRecord(companyId: string): Promise<TeamCompany | undefined> {
@@ -227,9 +237,16 @@ export class MemberFiveDataService {
   }
 
   async getSellerBookings(companyId: string): Promise<Booking[]> {
+    const actorId = this.auth.requireAccount(['serviceProvider']).id;
     await this.ownedServiceCompany(companyId);
     const bookings = await this.listBookingViews({ companyId });
-    return bookings.filter((booking) => booking.companyId === companyId);
+    const owned = bookings.filter((booking) => booking.companyId === companyId);
+    const named = await Promise.all(owned.map(async booking => {
+      const customer = await this.getCustomer(booking.userId).catch(() => undefined);
+      return { ...booking, customerName: readableName(customer?.fullName) || 'Customer' };
+    }));
+    if (this.auth.requireAccount(['serviceProvider']).id !== actorId) throw new Error('The signed-in account changed.');
+    return named;
   }
 
   async updateBookingStatus(id: string, update: BookingStatusUpdate, changedBy: string): Promise<Booking | undefined> {
@@ -291,14 +308,14 @@ export class MemberFiveDataService {
     }));
     const byId = new Map(relatedServices.filter((service): service is ApiService => Boolean(service)).map((service) => [service.id, service]));
     const companyIds = [...new Set(bookings.map((booking) => booking.companyId).filter(Boolean))];
-    const companyNames = await Promise.all(companyIds.map(async (id) => [id, (await this.getCompanyRecord(id))?.name ?? id] as const));
+    const companyNames = await Promise.all(companyIds.map(async (id) => [id, readableName((await this.getCompanyRecord(id))?.name) || 'Company unavailable'] as const));
     const companyNameById = new Map(companyNames);
     return bookings.map((booking) => this.toBooking(booking, byId.get(booking.serviceId), companyNameById.get(booking.companyId)));
   }
 
   private async toOfferingWithCompany(service: ApiService): Promise<Offering> {
     const company = await this.getCompanyRecord(service.companyId);
-    return this.toOffering(service, company?.name ?? service.companyId, company);
+    return this.toOffering(service, readableName(company?.name) || 'Company unavailable', company);
   }
 
   private hasValidServiceShape(service: ApiService): boolean {
@@ -420,7 +437,7 @@ export class MemberFiveDataService {
     };
   }
 
-  private toBooking(booking: ApiBooking, service?: ApiService, companyName = booking.companyId): Booking {
+  private toBooking(booking: ApiBooking, service?: ApiService, companyName = 'Company unavailable'): Booking {
     const packageSnapshot = booking.packageSnapshot;
     const serviceComponents = Array.isArray(packageSnapshot['serviceItems'])
       ? (packageSnapshot['serviceItems'] as { name?: string; price?: number }[]).map(item => `${item.name || 'Service'}${Number(item.price) > 0 ? ` · ${Number(item.price).toFixed(2)} JOD` : ''}`)
@@ -431,8 +448,8 @@ export class MemberFiveDataService {
     return {
       id: booking.id,
       serviceId: booking.serviceId,
-      bookingType: service?.type === 'package' ? 'package' : service ? this.toViewKind(service.type) : 'service',
-      offeringTitle: service?.name ?? booking.serviceId,
+      bookingType: service?.type === 'package' ? 'package' : service ? this.toViewKind(service.type) : booking.bookingType,
+      offeringTitle: readableName(service?.name) || readableName(packageSnapshot['name']) || 'Booking',
       companyId: booking.companyId,
       companyName,
       bookingDate: booking.bookingDate,

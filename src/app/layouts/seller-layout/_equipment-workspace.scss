@@ -1,4 +1,4 @@
-/* Scoped to equipment workspaces and the three dedicated provider pages. */
+/* Shared visual identity for equipment and provider workspaces. */
 .site-shell.equipment-shell,
 .site-shell.provider-shell {
   h1,
@@ -587,18 +587,18 @@
     padding: 20px;
   }
   .equipment-ai .sakura-label {
-    background: radial-gradient(ellipse at center, var(--color-bg), var(--color-secondary));
-    color: var(--color-text);
-    border-color: var(--color-border);
+    background: radial-gradient(ellipse at center, var(--card-soft), var(--scene-tint));
+    color: var(--card-text);
+    border-color: var(--card-border);
     box-shadow: var(--shadow);
   }
   .equipment-ai .sakura-heading,
   .equipment-ai .scene-hint {
-    color: var(--color-muted);
+    color: var(--accent);
   }
   .equipment-ai .scene-hint {
-    background: var(--color-bg);
-    border-color: var(--color-border);
+    background: var(--card-soft);
+    border-color: var(--card-border);
   }
   @media (max-width: 540px) {
     .content .rental .agreement-dialog-toolbar {
@@ -621,33 +621,33 @@
 
 .site-shell.equipment-shell .equipment-ai {
   .sakura-product h3 {
-    color: var(--color-text);
+    color: var(--card-text);
   }
   .sakura-product code {
     color: var(--color-muted);
   }
   .sakura-controls {
-    background: var(--color-secondary);
+    background: var(--card-border);
     box-shadow: none;
     flex-wrap: wrap;
   }
   .sakura-controls button {
     min-height: 44px;
-    color: var(--color-primary-hover);
+    color: var(--accent);
   }
   .sakura-controls button.active {
-    background: var(--color-bg);
-    color: var(--color-primary);
+    background: var(--card-soft);
+    color: var(--accent);
     box-shadow: none;
   }
   .sakura-download {
-    background: var(--color-bg);
-    color: var(--color-primary);
-    border: 1px solid var(--color-border);
+    background: var(--card-soft);
+    color: var(--accent);
+    border: 1px solid var(--card-border);
     box-shadow: none;
   }
   .sakura-download:hover {
-    background: var(--color-secondary);
-    color: var(--color-primary-hover);
+    background: var(--scene-tint);
+    color: var(--card-text);
   }
 }

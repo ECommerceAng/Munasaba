@@ -1,4 +1,4 @@
-<main class="page-shell cycle-page">
+<main class="page-shell cycle-page" [class.order-detail-page]="view === 'detail' || view === 'payment'">
   <ol class="checkout-steps" *ngIf="step() as current" [attr.aria-label]="'Checkout steps' | translate">
     <li *ngFor="let item of steps; let i = index" [class.done]="i + 1 < current" [class.current]="i + 1 === current" [attr.aria-current]="i + 1 === current ? 'step' : null">
       <span class="step-dot">{{ i + 1 < current ? '✓' : i + 1 }}</span>{{ item | translate }}
@@ -157,7 +157,7 @@
                   <strong class="item-total">{{ (row.quote?.total || 0) | money }}</strong>
                   <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
                     <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || cart.busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
-                    <input #rentalQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, rentalQuantity)" (keydown.enter)="$event.preventDefault(); rentalQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || row.productId)" />
+                    <input #rentalQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, rentalQuantity)" (keydown.enter)="$event.preventDefault(); rentalQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || ('Product unavailable' | translate))" />
                     <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy() || cart.busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
@@ -192,7 +192,7 @@
                   <strong class="item-total">{{ (row.product?.salePrice || 0) * row.quantity | money }}</strong>
                   <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
                     <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
-                    <input #saleQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, saleQuantity)" (keydown.enter)="$event.preventDefault(); saleQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || row.productId)" />
+                    <input #saleQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, saleQuantity)" (keydown.enter)="$event.preventDefault(); saleQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || ('Product unavailable' | translate))" />
                     <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
@@ -231,46 +231,59 @@
       }
     } @else if (view === 'detail' || view === 'payment') {
       @if (selected(); as order) {
-        <div class="cart-layout">
+        <div class="order-detail-toolbar">
+          <a [routerLink]="seller ? '/seller/orders' : '/shop/orders'">← {{ 'Back to orders' | translate }}</a>
+          <time *ngIf="order.createdAt" [attr.datetime]="order.createdAt">{{ order.createdAt | date:'medium' }}</time>
+        </div>
+        <div class="cart-layout order-detail-layout">
           <div class="cart-main">
-            <section class="cart-block">
-              <div class="order-head">
+            <section class="cart-block order-detail-card">
+              <header class="order-detail-heading">
                 <div>
-                  <h2>{{ order.orderNumber }}</h2>
-                  <p class="item-meta">{{ order.createdAt | date: 'medium' }}</p>
+                  <p class="order-detail-label">{{ 'Order' | translate }}</p>
+                  <h2 class="order-reference"><bdi>{{ order | recordName: 'Order' | translate }}</bdi></h2>
                 </div>
-                <div class="filter-chips">
-                  <span class="status-pill" [ngClass]="statusTone(order.orderStatus)">{{ order.orderStatus | translate }}</span>
-                  <span class="status-pill" [ngClass]="order.payment?.status === 'paid' ? 'success' : 'warning'">{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</span>
+                <div class="order-detail-badges">
+                  <span class="detail-status" [ngClass]="statusTone(order.orderStatus)">{{ orderStatusLabel(order.orderStatus) | translate }}</span>
+                  <span class="detail-status" [ngClass]="order.payment?.status === 'paid' ? 'success' : 'warning'">{{ 'Payment' | translate }}: {{ orderStatusLabel(order.payment?.status || 'pending') | translate }}</span>
                 </div>
-              </div>
-              <article class="cart-item compact" *ngFor="let item of order.items">
-                <div class="item-info"><span class="item-name">{{ item.productName }}</span><span class="item-meta">× {{ item.quantity }}</span></div>
-                <strong class="item-total">{{ item.total | money }}</strong>
+              </header>
+              <h3 class="order-items-title">{{ 'Items in this order' | translate }} <span>{{ order.items.length }}</span></h3>
+              <article class="order-item-row" *ngFor="let item of order.items">
+                <span class="order-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 10 9-5M12 13 3 8m9 5v8M7.5 5.5l9 5" /></svg></span>
+                <div class="order-item-info"><h3>{{ item.productName }}</h3><p>{{ 'Quantity' | translate }}: <strong>{{ item.quantity }}</strong><span *ngIf="item.unitPrice != null"> · {{ 'Unit price' | translate }}: {{ item.unitPrice | money }}</span></p></div>
+                <strong class="order-item-total">{{ item.total | money }}</strong>
               </article>
             </section>
 
-            <section class="cart-block">
+            <section class="cart-block order-detail-card">
               <h2>{{ 'Status history' | translate }}</h2>
-              <ol class="timeline">
+              <ol class="order-status-timeline">
                 <li *ngFor="let history of order.statusHistory; let last = last" [class.current]="last">
-                  <strong>{{ history.status | translate }}</strong>
-                  <small>{{ history.at | date: 'medium' }}</small>
+                  <span class="history-dot" aria-hidden="true">✓</span>
+                  <div><strong>{{ orderStatusLabel(history.status) | translate }}</strong><time [attr.datetime]="history.at">{{ history.at | date: 'medium' }}</time></div>
                 </li>
               </ol>
+              <p class="item-meta" *ngIf="!order.statusHistory.length">{{ 'No status updates recorded yet.' | translate }}</p>
             </section>
 
-            <section class="cart-block" *ngIf="order.deliveryAddress?.city">
+            <section class="cart-block order-detail-card" *ngIf="order.deliveryAddress?.city">
               <h2>{{ 'Delivery details' | translate }}</h2>
-              <p class="item-meta">{{ order.deliveryAddress?.contactName }} · {{ order.deliveryAddress?.phone }}</p>
-              <p class="item-meta">{{ order.deliveryAddress?.city }} · {{ order.deliveryAddress?.street }}</p>
+              <dl class="order-delivery-grid">
+                <div><dt>{{ 'Contact name' | translate }}</dt><dd>{{ order.deliveryAddress?.contactName || '—' }}</dd></div>
+                <div><dt>{{ 'Phone' | translate }}</dt><dd><bdi>{{ order.deliveryAddress?.phone || '—' }}</bdi></dd></div>
+                <div class="delivery-address"><dt>{{ 'Delivery address' | translate }}</dt><dd>{{ order.deliveryAddress?.city }} · {{ order.deliveryAddress?.street }}</dd></div>
+              </dl>
               <p *ngIf="order.eventId" class="item-meta"><a [routerLink]="['/events', order.eventId]">{{ 'Linked event' | translate }}</a></p>
             </section>
           </div>
 
-          <aside class="cart-summary" [attr.aria-label]="'Order summary' | translate">
+          <aside class="cart-summary order-detail-summary" [attr.aria-label]="'Order summary' | translate">
             <h2>{{ 'Order summary' | translate }}</h2>
+            <p *ngIf="order.payment?.status === 'paid'" class="order-payment-confirmed"><span aria-hidden="true">✓</span>{{ 'Payment received' | translate }}</p>
             <dl>
+              <div *ngIf="order.subtotal != null"><dt>{{ 'Subtotal' | translate }}</dt><dd>{{ order.subtotal | money }}</dd></div>
+              <div *ngIf="order.discount > 0"><dt>{{ 'Discount' | translate }}</dt><dd>− {{ order.discount | money }}</dd></div>
               <div><dt>{{ 'Delivery' | translate }}</dt><dd>{{ order.deliveryFee | money }}</dd></div>
               <div class="total"><dt>{{ 'Total' | translate }}</dt><dd>{{ order.totalPrice | money }}</dd></div>
             </dl>
@@ -311,7 +324,7 @@
       <article class="content-panel order-card-row" *ngFor="let order of visibleOrders()">
         <div class="order-head">
           <div>
-            <h2>{{ order.orderNumber }}</h2>
+            <h2>{{ order | recordName: 'Order' | translate }}</h2>
             <p class="item-meta">{{ order.createdAt | date: 'medium' }}</p>
           </div>
           <strong class="item-total">{{ order.totalPrice | money }}</strong>

@@ -3,6 +3,7 @@
 // The model only reads the free text (supplier terms, contract clauses, pasted documents) to pull out
 // extra costs and terms. Its answer is validated here and only displayed: nothing acts on it.
 import { ProductRfq } from '@core/models/rfq.model';
+import { recordName } from '@core/models/display-name';
 import { Booking } from '../../services/data-access/booking.model';
 import { RENTAL_TERMS, Rental } from '../../rentals/data-access/rental-api.models';
 import { Rfq } from '../../shop/data-access/shop-models';
@@ -201,7 +202,7 @@ export function rentalDoc(r: Rental, supplier: string): AnalyzerDoc {
   return {
     id: `rental-${r.id}`,
     kind: 'rental',
-    title: `Rental agreement ${r.rentalNumber}`,
+    title: `Rental agreement · ${recordName(r, 'Equipment rental')}`,
     supplier: r.contract?.snapshot?.company.name || supplier,
     text: `Items: ${r.items?.map((i) => `${i.quantity} × ${i.productName} at ${i.unitDailyPrice} JOD/day`).join(', ')}.
 Period ${r.startDate} to ${r.endDate} (${r.rentalDays} days). Status ${r.rentalStatus}.

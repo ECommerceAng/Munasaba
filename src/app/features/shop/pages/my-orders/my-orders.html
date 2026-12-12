@@ -80,7 +80,7 @@
               <div>
                 <h2>
                   <a [routerLink]="['/shop/orders', order.id]">
-                    <bdi>{{ order.orderNumber }}</bdi>
+                    <bdi>{{ order | recordName: 'Order' | translate }}</bdi>
                   </a>
                 </h2>
                 <p>تاريخ الطلب {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>

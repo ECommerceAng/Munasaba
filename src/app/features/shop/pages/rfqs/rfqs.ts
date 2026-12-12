@@ -114,7 +114,7 @@ export class Rfqs implements OnInit {
     if (needs.length) this.draft.requirements = needs.map((r) => ({ name: r.name, quantity: r.quantity }));
   }
   companyName(id: string): string {
-    return this.companies().find((company) => company.id === id)?.name || 'شركة رقم ' + id;
+    return this.companies().find((company) => company.id === id)?.name || 'الشركة غير متاحة';
   }
   invite(id: string, checked: boolean): void {
     if (checked) {

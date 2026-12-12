@@ -29,7 +29,7 @@
       </div>
       <div class="product-body">
         <h2><a [routerLink]="['/marketplace/products', product.id]">{{ product.name }}</a></h2>
-        <p class="price">{{ (product.offerType === 'rent' ? product.dailyRentalPrice : product.salePrice) | currency:'JOD':'code' }}<small class="muted">{{ product.offerType === 'rent' ? (' / day' | translate) : '' }}</small></p>
+        <p class="price">{{ (product.offerType === 'rent' ? product.dailyRentalPrice : product.salePrice) | money }}<small class="muted">{{ product.offerType === 'rent' ? (' / day' | translate) : '' }}</small></p>
         <div class="card-actions">
           <a class="button" [routerLink]="['/marketplace/products', product.id]">{{ 'View product' | translate }}</a>
         </div>

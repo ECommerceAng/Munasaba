@@ -1,5 +1,6 @@
 import { CompaniesApiService } from '@core/api/companies-api.service';
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
+import { CurrencyService } from '@core/i18n/currency.service';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, signal } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../data-access/product.service';
@@ -27,6 +28,11 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   readonly shareBusy = signal(false);
   readonly shareError = signal('');
   readonly nativeSharing = typeof navigator.share === 'function';
+  readonly photoSharing = computed(() => {
+    const photo = this.sharePhoto();
+    try { return !!photo && this.nativeSharing && navigator.canShare?.({ files: [photo] }) === true; }
+    catch { return false; }
+  });
   readonly localSharing = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   private sharePhotoRequest?: AbortController;
   private shareVersion = 0;
@@ -60,7 +66,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   replyingTo = '';
   rating = 5;
 
-  constructor(private route: ActivatedRoute, private productService: ProductService, private detailsService: ProductDetailsService, readonly auth: AuthService, private router: Router, private cart: CartService, private rentals: RentalService, private companyApi: CompaniesApiService) {}
+  constructor(private route: ActivatedRoute, private productService: ProductService, private detailsService: ProductDetailsService, readonly auth: AuthService, private router: Router, private cart: CartService, private rentals: RentalService, private companyApi: CompaniesApiService, readonly currency: CurrencyService) {}
 
   ngOnInit(): void {
     void this.auth.ready.then(() => {
@@ -375,7 +381,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     this.closeShare();
     const url = `${window.location.origin}/marketplace/products/${encodeURIComponent(productId)}${review?.id ? '#review-' + encodeURIComponent(review.id) : ''}`;
     const title = product?.name || review?.productName || 'Munasaba product';
-    const price = product ? (product.offerType === 'rent' ? `${product.dailyRentalPrice} JOD / day` : `${product.salePrice} JOD`) : '';
+    const price = product ? this.currency.format(product.offerType === 'rent' ? product.dailyRentalPrice : product.salePrice,
+      document.documentElement.lang === 'ar' ? 'ar-JO' : 'en-US') + (product.offerType === 'rent' ? ' / day' : '') : '';
     const text = [title, review ? review.comment : product?.description?.slice(0, 220), price].filter(Boolean).join('\n');
     this.shareData.set({ title, text, url, image: product ? getProductImage(product) : '' });
     this.shareDialog?.nativeElement.showModal();
@@ -383,13 +390,14 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     const image = this.shareData()!.image;
     if (!image) return;
     this.sharePhotoLoading.set(true);
-    this.sharePhotoRequest = new AbortController();
-    const timeout = setTimeout(() => this.sharePhotoRequest?.abort(), 12000);
+    const request = this.sharePhotoRequest = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 12000);
     try {
-      const response = await fetch(image, { signal: this.sharePhotoRequest.signal });
+      const response = await fetch(image, { signal: request.signal });
       if (!response.ok) throw new Error('Image unavailable');
-      const photo = await response.blob();
+      let photo = await response.blob();
       if (!['image/jpeg','image/png','image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024 || !photo.size) throw new Error('Unsupported photo');
+      photo = await this.prepareShareImage(photo);
       if (version !== this.shareVersion) return;
       const extension = photo.type.split('/')[1].replace('jpeg', 'jpg');
       this.sharePhoto.set(new File([photo], `munasaba-product-${productId}.${extension}`, { type: photo.type }));
@@ -402,25 +410,43 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** JPEG attachments work with more sharing apps than catalog WebP images. */
+  private async prepareShareImage(photo: Blob): Promise<Blob> {
+    if (photo.type !== 'image/webp' || typeof createImageBitmap !== 'function') return photo;
+    let bitmap: ImageBitmap | undefined;
+    try {
+      bitmap = await createImageBitmap(photo);
+      const ratio = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+      canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+      const context = canvas.getContext('2d');
+      if (!context) return photo;
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      return jpeg?.size && jpeg.size <= 5 * 1024 * 1024 ? jpeg : photo;
+    } catch { return photo; }
+    finally { bitmap?.close(); }
+  }
+
   async shareWithApps(): Promise<void> {
     const data = this.shareData();
-    if (!data || this.shareBusy()) return;
-    if (!navigator.share) { this.shareError.set('Choose a sharing app below or download the product photo.'); return; }
-    const payload: ShareData = { title: data.title, text: data.text, url: data.url };
+    if (!data || this.shareBusy() || this.sharePhotoLoading()) return;
     const photo = this.sharePhoto();
+    if (!photo) { this.shareError.set('The photo could not be prepared. You can still share the product details.'); return; }
+    if (!this.photoSharing()) { this.shareError.set('Download the photo and attach it in your app.'); return; }
     // The photo is prepared before this click, retaining the required user activation.
-    if (photo && navigator.canShare?.({ files: [photo] })) {
-      payload.files = [photo];
-      payload.text += `\n${data.url}`;
-      delete payload.url;
-    }
+    const payload: ShareData = { title: data.title, text: `${data.text}\n${data.url}`, files: [photo] };
+    const version = this.shareVersion;
     this.shareBusy.set(true);
     this.shareError.set('');
     try {
       await navigator.share(payload);
-      this.closeShare();
+      if (version === this.shareVersion) this.closeShare();
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'name' in error && error.name === 'AbortError')) this.shareError.set('Sharing is unavailable in this browser. Choose an app below.');
+      if (version === this.shareVersion && !(error && typeof error === 'object' && 'name' in error && error.name === 'AbortError')) this.shareError.set('Download the photo and attach it in your app.');
     } finally { this.shareBusy.set(false); }
   }
 

@@ -50,7 +50,7 @@
         </select>
       </label>
       <label>{{ 'Location' | translate }}<input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate"></label>
-      <label>{{ 'Maximum price' | translate }}<input type="number" min="0" [(ngModel)]="maxPrice" [placeholder]="'JOD' | translate"></label>
+      <label>{{ 'Maximum price' | translate }} ({{ currency.currency() }})<input type="number" min="0" step="0.01" [(ngModel)]="displayedMaxPrice" [placeholder]="currency.currency()"></label>
       <label>{{ 'Minimum rating' | translate }}
         <select [(ngModel)]="minRating">
           <option [ngValue]="null">{{ 'Any rating' | translate }}</option>
@@ -92,8 +92,8 @@
                 <span>{{ product.company || ('Eventora supplier' | translate) }}</span>
                 <span *ngIf="product.location">· {{ product.location }}</span>
               </p>
-              <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | currency:'JOD':'code' }}</p>
-              <p class="price" *ngIf="product.offerType === 'rent'">{{ product.dailyRentalPrice | currency:'JOD':'code' }} <small class="muted">/ {{ 'Daily' | translate }}</small></p>
+              <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | money }}</p>
+              <p class="price" *ngIf="product.offerType === 'rent'">{{ product.dailyRentalPrice | money }} <small class="muted">/ {{ 'Daily' | translate }}</small></p>
               <p class="card-meta">
                 <span class="rating">★ {{ getRating(product) ?? ('Not rated' | translate) }}</span>
                 <span *ngIf="product.stockVerified === false">{{ 'Stock temporarily unavailable' | translate }}</span>

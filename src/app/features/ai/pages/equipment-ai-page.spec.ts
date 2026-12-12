@@ -213,6 +213,23 @@ describe('Equipment AI result context', () => {
     );
     expect(fixture.nativeElement.textContent).toContain('Transparent background (PNG)');
   });
+  it('switches tracking cards without losing the selected equipment or showing its identifier', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { fixture, page: p } = await page();
+    const root = fixture.nativeElement as HTMLElement;
+    const selectedId = p.selected()?.id;
+    expect(root.querySelector('select#tracking-product option')?.textContent?.trim()).toBe('Chair');
+    expect(root.querySelector('.tracking-guide')?.hasAttribute('open')).toBe(false);
+    const rentals = Array.from(root.querySelectorAll<HTMLButtonElement>('.tracking-navigation button')).find(button => button.textContent?.includes('Rental requests'))!;
+    rentals.click();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLElement>('.tracking-overview')?.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('.asset-rentals')?.hidden).toBe(false);
+    expect(rentals.getAttribute('aria-pressed')).toBe('true');
+    expect(p.selected()?.id).toBe(selectedId);
+    expect(root.querySelector('.asset-heading')?.textContent).not.toContain('Product #');
+  });
   it('keeps tracking separate from AI tools and explains selection, label download and scanning', async () => {
     session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
     TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';

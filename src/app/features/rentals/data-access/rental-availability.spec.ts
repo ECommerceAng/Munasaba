@@ -130,7 +130,36 @@ describe('Rental calendar range selection', () => {
     const fixture = await open(); const calendar = fixture.componentInstance; const selected = vi.fn(); calendar.periodSelected.subscribe(selected);
     fixture.componentRef.setInput('selectedStart', '2027-01-12'); fixture.componentRef.setInput('selectedEnd', '2027-01-14'); await fixture.whenStable();
     expect(calendar.month()).toBe('2027-01-01'); expect(calendar.selectionAvailable()).toBe(true); expect(selected).not.toHaveBeenCalled();
-    fixture.componentRef.setInput('quantity', 0.75); await fixture.whenStable(); expect(calendar.rows()).toEqual([]); expect(calendar.selectionAvailable()).toBe(false);
+    fixture.componentRef.setInput('quantity', 0.75);
+    await fixture.whenStable();
+    expect(calendar.rows()).toHaveLength(31);
+    expect(calendar.selectedDate()).toBe('2027-01-12');
+    expect(calendar.selectedEndDate()).toBe('2027-01-14');
+    expect(calendar.selectionQuote()).toBeNull();
+    expect(calendar.selectionAvailable()).toBe(false);
+    expect(selected).not.toHaveBeenCalled();
+  });
+  it('keeps the calendar usable and lets customers select a range before entering quantity', async () => {
+    const fixture = await open();
+    const calendar = fixture.componentInstance;
+    const selected = vi.fn();
+    calendar.periodSelected.subscribe(selected);
+    fixture.componentRef.setInput('quantity', null);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[data-date="2026-12-11"]').disabled).toBe(true);
+    fixture.nativeElement.querySelector('[data-date="2026-12-12"]').click();
+    await fixture.whenStable();
+    expect(calendar.choosingEnd()).toBe(true);
+    fixture.nativeElement.querySelector('[data-date="2026-12-14"]').click();
+    await fixture.whenStable();
+    expect(selected).toHaveBeenLastCalledWith({ startDate: '2026-12-12', endDate: '2026-12-14' });
+    expect(calendar.selectionAvailable()).toBe(false);
+
+    fixture.componentRef.setInput('quantity', 4);
+    await fixture.whenStable();
+    expect(calendar.selectionAvailable()).toBe(true);
+    expect(calendar.selectionQuote()?.available).toBe(5);
   });
   it('fails closed on availability API errors', async () => {
     api.loadReservations.mockReturnValue(throwError(() => new Error('Availability API offline')));

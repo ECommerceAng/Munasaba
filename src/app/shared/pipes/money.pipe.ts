@@ -11,10 +11,6 @@ export class MoneyPipe implements PipeTransform {
   transform(amountInJod: number | null | undefined): string {
     if (amountInJod == null) return '';
     const locale = this.language.lang() === 'ar' ? 'ar-JO' : 'en-US';
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: this.currency.currency(),
-      maximumFractionDigits: 2,
-    }).format(this.currency.convert(amountInJod));
+    return this.currency.format(amountInJod, locale);
   }
 }
