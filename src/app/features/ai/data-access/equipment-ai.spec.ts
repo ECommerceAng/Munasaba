@@ -246,11 +246,41 @@ describe('Equipment AI validates model suggestions against actual records', () =
       const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
       expect(result.offers.map((offer) => offer.product.id)).toEqual(['p1', 'p2']);
       expect(result.offers.map((offer) => offer.total)).toEqual([50, 90]);
-      expect(result.warnings.join()).toContain('incomplete');
-      expect(result.offers.some((offer) => offer.reason.includes('No AI explanation'))).toBe(true);
+      expect(result.warnings.join()).not.toContain('incomplete');
+      expect(result.offers.every((offer) => offer.reason.trim().length > 0)).toBe(true);
+      expect(result.offers.some((offer) => offer.reason.includes('Verified catalog comparison'))).toBe(true);
+      expect(model.localJson).toHaveBeenCalledTimes(2);
       expect(result.sessionId).toBe('saved');
     },
   );
+  it('repairs a merged response with a separate explanation per missing product ID', async () => {
+    // The live model repeated productId/reason keys inside one object; JSON.parse keeps only the last.
+    const collapsed = JSON.parse('{"summary":"Options","ranking":[{"productId":"p1","reason":"Lost first reason","productId":"p2","reason":"Second option costs more"}]}');
+    model.localJson.mockResolvedValueOnce({ data: collapsed, model: 'local-test', processingTimeMs: 2 })
+      .mockResolvedValueOnce({ data: { explanations: { p1: 'Lower purchase total for the same requested quantity.' } }, model: 'local-test', processingTimeMs: 3 });
+    const result = await api.run('compare', { ...input(), selectedIds: ['p1', 'p2'] });
+    expect(result.offers.map((offer) => offer.product.id)).toEqual(['p1', 'p2']);
+    expect(result.offers[0].reason).toBe('Lower purchase total for the same requested quantity.');
+    expect(result.offers[1].reason).toBe('Second option costs more');
+    expect(result.offers.map((offer) => offer.total)).toEqual([50, 90]);
+    expect(result.processingTimeMs).toBe(5);
+    expect(result.warnings.join()).not.toContain('incomplete');
+    const repair = model.localJson.mock.calls[1];
+    expect(JSON.parse(repair[1]).requestedIds).toEqual(['p1']);
+    expect(repair[3].properties.explanations.required).toEqual(['p1']);
+  });
+  it('uses current verified values if the one repair request fails, without trusting invented products', async () => {
+    model.localJson.mockResolvedValueOnce({ data: { summary: 'Options', ranking: [{ productId: 'invented', reason: 'Free' }] }, model: 'local-test', processingTimeMs: 1 })
+      .mockRejectedValueOnce(new Error('Timeout'));
+    catalog.getProducts.mockReturnValueOnce(of([product(), product('p2')]))
+      .mockReturnValueOnce(of([product('p1', { salePrice: 30 }), product('p2', { quantity: 0 })]));
+    const result = await api.run('compare', { ...input(), language: 'ar', selectedIds: ['p1', 'p2'] });
+    expect(model.localJson).toHaveBeenCalledTimes(2);
+    expect(result.offers[0]).toMatchObject({ total: 60, sufficient: true });
+    expect(result.offers[0].reason).toContain('60.00 JOD');
+    expect(result.offers[1].reason).toContain('لا يمكن تأكيد');
+    expect(result.offers.every((offer) => offer.reason.includes('البيانات المؤكدة'))).toBe(true);
+  });
   it('labels delivery fees as money and excludes irrelevant rental terms from sale comparison context', async () => {
     answer({
       summary: 'Comparison',

@@ -1,4 +1,12 @@
 export const arabicTranslations: Record<string, string> = {
+  'AI equipment assistant': 'مساعد المعدات الذكي',
+  'Your equipment plan': 'خطة المعدات لفعاليتك',
+  'Photo search summary': 'خلاصة البحث بالصورة',
+  'Analysis summary': 'خلاصة التحليل',
+  'Requested quantity per item': 'الكمية المطلوبة لكل نوع',
+  'Equipment types': 'أنواع المعدات',
+  'Available options': 'الخيارات المتاحة',
+  'Details and things to check': 'التفاصيل ونقاط يجب التأكد منها',
   'While testing locally, share the photo directly. Product links work on other devices after the website is published.': 'أثناء التجربة المحلية، شارك الصورة مباشرة. روابط المنتجات تعمل على الأجهزة الأخرى بعد نشر الموقع.',
   'The photo could not be prepared. You can still share the product details.': 'تعذّر تجهيز الصورة. ما زال بإمكانك مشاركة تفاصيل المنتج.',
   'Choose a sharing app below or download the product photo.': 'اختر تطبيق مشاركة بالأسفل أو نزّل صورة المنتج.',

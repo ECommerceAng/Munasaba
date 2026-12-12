@@ -95,6 +95,18 @@ export class EquipmentAiPage implements OnInit, OnDestroy {
     }));
   });
   readonly analysisInput = signal<EquipmentAiInput | null>(null);
+  readonly analysisOverview = computed(() => {
+    const answer = this.result();
+    const full = answer?.summary.trim() || '';
+    const shortened = full.length > 280;
+    const excerpt = shortened ? full.slice(0, 280).replace(/\s+\S*$/, '') + '…' : full;
+    return {
+      excerpt,
+      shortened,
+      notes: [...new Set(answer?.warnings.filter((note) => note.trim()) || [])],
+      available: answer?.offers.filter((offer) => offer.sufficient).length || 0,
+    };
+  });
   readonly comparisonOverview = computed(() => {
     const answer = this.result();
     const offers = answer?.offers || [];

@@ -36,6 +36,15 @@ describe('Local equipment inference transport', () => {
     request.flush({ message: { content: '{"condition":"unknown"}' } });
     await result;
   });
+  it('sends the comparison JSON schema without changing other model options', async () => {
+    const schema = { type: 'object', required: ['ranking'], properties: { ranking: { type: 'array' } } };
+    const pending = ai.localJson('Compare', 'Selected offers', undefined, schema);
+    const request = http.expectOne(environment.equipmentAi.url + '/chat');
+    expect(request.request.body.format).toEqual(schema);
+    expect(request.request.body.model).toBe(environment.equipmentAi.model);
+    request.flush({ message: { content: '{"ranking":[]}' } });
+    await pending;
+  });
   it.each(['not json', '[]', 'null', '5'])(
     'rejects malformed or non-object output %s',
     async (content) => {
