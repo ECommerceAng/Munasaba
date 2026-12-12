@@ -7,7 +7,7 @@ import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { CartService } from '../../shop/data-access/cart.service';
 
 import { ProductService } from '../../marketplace/data-access/product.service';
-import { RentalAiContext, RentalAiService, RentalAvailabilityAiContext } from '../data-access/rental-ai.service';
+import { RentalAiContext, RentalAiService, RentalAvailabilityRecommendation } from '../data-access/rental-ai.service';
 import {
   compareAvailableEquipmentOffers,
   calculateRentalQuote,
@@ -139,7 +139,7 @@ export class RentalDetails {
       .map(product => ({
         id: product.id!,
         companyId: product.companyId!,
-        companyName: product.company || `Company ${product.companyId}`,
+        companyName: product.company || 'Equipment company',
         name: product.name,
         categoryId: product.categoryId,
         salePrice: Number(product.salePrice),
@@ -148,10 +148,10 @@ export class RentalDetails {
       }));
     const companyByProductId = new Map(marketplaceProducts
       .filter(product => !!product.id)
-      .map(product => [product.id!, product.company || `Company ${product.companyId ?? ''}`]));
+      .map(product => [product.id!, product.company || 'Equipment company']));
     const rentalOffers: RentalOfferForComparison[] = rentalCatalog.map(product => ({
       ...product,
-      companyName: companyByProductId.get(product.id) || `Company ${product.companyId}`,
+      companyName: companyByProductId.get(product.id) || 'Equipment company',
     }));
     return compareAvailableEquipmentOffers(
       equipment,
@@ -220,7 +220,7 @@ export class RentalDetails {
   });
   protected readonly availabilityChatOpen = signal(false);
   protected readonly availabilityAiLoading = signal(false);
-  private readonly availabilityAnswerState = signal<{ key: string; answer: string } | null>(null);
+  private readonly availabilityAnswerState = signal<{ key: string; answer: RentalAvailabilityRecommendation } | null>(null);
   private readonly availabilityErrorKey = signal<string | null>(null);
   protected readonly availabilityChatQuestion = computed(() => {
     const product = this.product();
@@ -236,6 +236,7 @@ export class RentalDetails {
     selection: this.selection(),
     available: this.quote()?.available,
     split: this.multiCompanyPlan()?.offers.map(offer => ({ id: offer.product.id, quantity: offer.quantity })),
+    alternatives: this.alternatives(),
     language: this.locale.language(),
   }));
   protected readonly availabilityAiAnswer = computed(() => {
@@ -294,58 +295,23 @@ export class RentalDetails {
   }
 
   protected async askAiAvailability(): Promise<void> {
-    const product = this.product();
     const quote = this.quote();
-    const selection = this.selection();
-    const quantity = selection.quantity;
-    const question = this.availabilityChatQuestion();
-    if (!product || !quote || quote.canRent || quantity === null || !question) return;
+    const { quantity } = this.selection();
+    if (!quote || quote.canRent || quantity === null) return;
 
     const plan = this.multiCompanyPlan();
     const alternatives = this.alternatives();
-    const marketplaceProducts = this.marketplaceProductsState();
-    const companyByProductId = new Map(Array.isArray(marketplaceProducts)
-      ? marketplaceProducts.filter(item => !!item.id).map(item => [item.id!, item.company || `Company ${item.companyId ?? ''}`])
-      : []);
-    const context: RentalAvailabilityAiContext = {
-      equipment: { name: product.name, totalStock: product.stock },
-      request: {
-        startDate: selection.startDate,
-        endDate: selection.endDate,
-        days: quote.days,
-        quantity,
-      },
-      availability: {
-        canRent: quote.canRent,
-        availableFromThisCompany: quote.available,
-        peakReserved: quote.peakBooked,
-      },
-      alternatives: {
-        reducedQuantity: alternatives?.reducedQuantity ?? null,
-        nextPeriod: alternatives?.nextPeriod ?? null,
-      },
-      companySplit: plan ? {
-        requestedQuantity: plan.requestedQuantity,
-        availableQuantity: plan.availableQuantity,
-        complete: plan.complete,
-        offers: plan.offers.map(offer => ({
-          equipmentName: offer.product.name,
-          companyName: companyByProductId.get(offer.product.id) || `Company ${offer.product.companyId}`,
-          quantity: offer.quantity,
-          rentalCost: offer.rentalCost,
-          deliveryFee: offer.deliveryFee,
-          refundableDeposit: offer.deposit,
-          amountDue: offer.total,
-        })),
-      } : null,
-    };
-
     const key = this.currentAvailabilityRequestKey();
     this.availabilityAiLoading.set(true);
     this.availabilityErrorKey.set(null);
     this.availabilityAnswerState.set(null);
     try {
-      const answer = await this.rentalAi.answerAvailability(question, context);
+      const answer = await this.rentalAi.answerAvailability({
+        requestedQuantity: quantity,
+        splitQuantity: plan?.availableQuantity ?? null,
+        reducedQuantity: alternatives?.reducedQuantity ?? null,
+        nextPeriod: alternatives?.nextPeriod ?? null,
+      });
       if (key === this.currentAvailabilityRequestKey()) this.availabilityAnswerState.set({ key, answer });
     } catch {
       if (key === this.currentAvailabilityRequestKey()) this.availabilityErrorKey.set(key);

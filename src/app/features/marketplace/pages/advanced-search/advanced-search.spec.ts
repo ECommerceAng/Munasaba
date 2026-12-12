@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
+import { CurrencyService } from '@core/i18n/currency.service';
 import { AdvancedSearchComponent } from './advanced-search';
 import { ProductService } from '../../data-access/product.service';
 import { Product } from '../../data-access/marketplace.models';
@@ -34,6 +35,32 @@ describe('Advanced search filters and result tabs', () => {
     expect(page.filteredProducts().map(p => p.id)).toEqual(['2', '5', '1', '4', '3']);
     page.sort.set('price-desc');
     expect(page.filteredProducts().map(p => p.id)).toEqual(['1', '5', '2', '4', '3']);
+  });
+  it('updates displayed amounts and price filters with the selected currency without changing stored prices', () => {
+    const fixture = TestBed.createComponent(AdvancedSearchComponent);
+    fixture.detectChanges();
+    const view = fixture.componentInstance;
+    const currency = TestBed.inject(CurrencyService);
+    const previous = currency.currency();
+    try {
+      currency.apply('JOD');
+      view.products.set([product('1'), product('2', { salePrice: 100 })]);
+      view.sort.set('price');
+      fixture.detectChanges();
+      const price = () => (fixture.nativeElement as HTMLElement).querySelector('.result-price')!.textContent!;
+      expect(price()).toContain('25.00');
+      currency.apply('USD');
+      fixture.detectChanges();
+      expect(price()).toContain('$35.25');
+      view.setPriceFilter('max', 70.5);
+      expect(view.maxPrice()).toBeCloseTo(50);
+      expect(view.filteredProducts().map(p => p.id)).toEqual(['1']);
+      currency.apply('EUR');
+      fixture.detectChanges();
+      expect(price()).toContain('€32.50');
+      expect(view.displayedMaxPrice()).toBeCloseTo(65);
+      expect(view.products()[0].salePrice).toBe(25);
+    } finally { currency.apply(previous); }
   });
   it('defaults every result tab to newest insertion order while preserving explicit price sorting', () => {
     page.services.set([

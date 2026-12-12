@@ -105,6 +105,12 @@ describe('Checkout recovery', () => {
     expect(new Set(orders.map((order) => order.checkoutGroupId)).size).toBe(1);
   });
 
+  it.each([0, -1, NaN])('does not create orders for an invalid product price %s', async price => {
+    products[0].salePrice = price;
+    await expect(service.prepare({ city: 'Amman', street: 'One' })).rejects.toThrow('سعر أحد المنتجات');
+    expect(orderApi.createOrder).not.toHaveBeenCalled();
+  });
+
   it('does not sell unavailable quantities or accept a changed price', async () => {
     user.cart[0].quantity = 100;
     await expect(service.prepare({ city: 'Amman', street: 'One' })).rejects.toThrow();

@@ -72,7 +72,7 @@
           <tr *ngFor="let product of products()">
             <td class="product-cell">
               <strong>{{ product.name || ('Unnamed product' | translate) }}</strong
-              ><small>{{ 'Product #' | translate }}{{ product.id }}</small
+              ><small>{{ product.category || ('Equipment' | translate) }}</small
               ><a routerLink="/ai/inventory-tracking" [queryParams]="{ productId: product.id }"
                 >{{ 'Track this equipment' | translate }} →</a
               >

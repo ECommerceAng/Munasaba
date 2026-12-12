@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../data-access/product.service';
 import { getAverageProductRating, MarketplaceCompany, Product, ProductCategory, ProductReview } from '../../data-access/marketplace.models';
 
-@Component({ selector: 'app-compare-products', standalone: false, templateUrl: './compare-products.html' })
+@Component({ selector: 'app-compare-products', standalone: false, templateUrl: './compare-products.html', styleUrl: './compare-products.scss' })
 export class CompareProductsComponent implements OnInit {
   readonly auth = inject(AuthService);
   allProducts = signal<Product[]>([]);

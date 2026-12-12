@@ -5,11 +5,12 @@
         <span class="eyebrow">{{ 'Provider workspace' | translate }}</span>
         <h1>{{ 'Manage bookings' | translate }}</h1>
         <p>{{ 'Review service, venue and catering reservations.' | translate }}</p>
+        <p>{{ 'Payment status updates automatically.' | translate }}</p>
       </div>
       <button
         class="button button-light refresh-button"
         type="button"
-        [disabled]="loading()"
+        [disabled]="loading() || syncing()"
         (click)="reload()"
       >
         {{ 'Refresh' | translate }}
@@ -119,7 +120,7 @@
           <strong>{{ booking.totalPrice | money }}</strong><small class="payment-info">{{
             (isPaid(booking)
               ? 'Paid'
-              : booking.paymentStatus === 'refunded'
+              : (booking.payment?.status ?? booking.paymentStatus) === 'refunded'
                 ? 'Refunded'
                 : 'Payment required before work starts'
             ) | translate
@@ -285,7 +286,7 @@
       </div>
       <div>
         <dt>{{ 'Linked event' | translate }}</dt>
-        <dd>{{ details.eventId || 'Not linked' | translate }}</dd>
+        <dd>{{ (details.eventId ? 'Linked to the customer’s event' : 'Not linked') | translate }}</dd>
       </div>
       <div>
         <dt>{{ 'Total' | translate }}</dt>

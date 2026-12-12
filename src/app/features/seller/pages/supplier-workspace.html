@@ -78,7 +78,7 @@
               >{{ b.bookingDate | date: 'mediumDate' }} · {{ b.startTime }}–{{ b.endTime }}</strong
             >
             <p>
-              {{ b.bookingNumber }} ·
+              {{ b | recordName: serviceName(b.serviceId) | translate }} ·
               <span class="status-badge" [attr.data-status]="b.status">{{
                 b.status | translate
               }}</span>
@@ -93,7 +93,7 @@
         <p>{{ 'Contracts retain the terms accepted with each rental request.' | translate }}</p>
         <article class="cycle-row" *ngFor="let r of d.rentals">
           <div>
-            <h2>{{ r.rentalNumber }}</h2>
+            <h2>{{ r | recordName: 'Rental request' | translate }}</h2>
             <p>
               {{ r.startDate }} — {{ r.endDate }} · {{ r.securityDeposit | money }}
               {{ 'Refundable deposit' | translate }}
@@ -166,7 +166,7 @@
             <tbody>
               <tr *ngFor="let o of filtered?.orders">
                 <td>
-                  <a [routerLink]="['/seller/orders', o.id]">{{ o.orderNumber }}</a>
+                  <a [routerLink]="['/seller/orders', o.id]">{{ o | recordName: 'Order' | translate }}</a>
                 </td>
                 <td>
                   <span class="status-badge" [attr.data-status]="o.orderStatus">{{
@@ -181,7 +181,7 @@
                 <td>{{ o.totalPrice | money }}</td>
               </tr>
               <tr *ngFor="let r of filtered?.rentals">
-                <td>{{ r.rentalNumber }}</td>
+                <td>{{ r | recordName: 'Rental request' | translate }}</td>
                 <td>
                   <span class="status-badge" [attr.data-status]="r.rentalStatus">{{
                     r.rentalStatus | translate
@@ -195,7 +195,7 @@
                 <td>{{ r.totalPrice | money }}</td>
               </tr>
               <tr *ngFor="let b of filtered?.bookings">
-                <td>{{ b.bookingNumber }}</td>
+                <td>{{ b | recordName: serviceName(b.serviceId) | translate }}</td>
                 <td>
                   <span class="status-badge" [attr.data-status]="b.status">{{
                     b.status | translate

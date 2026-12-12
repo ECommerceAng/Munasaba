@@ -9,7 +9,7 @@ import { ManageServices } from '../pages/manage-services';
 import { ManageBookings } from '../pages/manage-bookings';
 import { SellerHome } from '../pages/seller-home/seller-home';
 import { SellerModule } from '../seller-module';
-import { SupplierWorkspaceService } from './supplier-workspace.service';
+import { SupplierSnapshot, SupplierWorkspaceService } from './supplier-workspace.service';
 import { SharedModule } from '@shared/shared-module';
 import { Navbar } from '@shared/components/navbar/navbar';
 import { accountSession } from '@core/auth/account-access.testing';
@@ -78,6 +78,45 @@ describe('Provider screens refresh after asynchronous API responses', () => {
     expect(card?.textContent).toContain(listing.title);
   });
 
+  it('refreshes paid status in both the booking card and open details when the provider returns', async () => {
+    data.getSellerBookings.mockResolvedValue([{ ...booking, status: 'confirmed', payment: { status: 'unpaid', isMock: true } }]);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/bookings', ManageBookings);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    page.viewDetails(page.bookings()[0]);
+    expect(page.isPaid(page.selectedBooking()!)).toBe(false);
+    data.getSellerBookings.mockResolvedValue([{ ...booking, status: 'confirmed', paymentStatus: 'paid', payment: { status: 'paid', isMock: true } }]);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(page.isPaid(page.bookings()[0])).toBe(true));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.querySelector('.payment-info')?.textContent?.trim()).toBe('Paid');
+    expect(page.selectedBooking()?.payment?.status).toBe('paid');
+    expect(data.getCustomer).toHaveBeenCalledTimes(1);
+    expect(page.loading()).toBe(false);
+  });
+  it('polls payment updates without a manual refresh and stops after leaving the page', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const harness = await RouterTestingHarness.create();
+      const page = await harness.navigateByUrl('/bookings', ManageBookings);
+      await vi.waitFor(() => expect(page.loading()).toBe(false));
+      await harness.fixture.whenStable();
+      data.getSellerBookings.mockResolvedValue([{ ...booking, payment: { status: 'paid', isMock: true } }]);
+      await vi.advanceTimersByTimeAsync(20000);
+      expect(page.bookings()[0].payment?.status).toBe('paid');
+      expect(data.getSellerBookings).toHaveBeenCalledTimes(2);
+      page.ngOnDestroy();
+      await vi.advanceTimersByTimeAsync(40000);
+      expect(data.getSellerBookings).toHaveBeenCalledTimes(2);
+    } finally { vi.useRealTimers(); }
+  });
+  it('does not show an old paid flag when the current payment has been refunded', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/bookings', ManageBookings);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    expect(page.isPaid({ ...booking, paymentStatus: 'paid', payment: { status: 'refunded', isMock: true } })).toBe(false);
+  });
   it('does not delete a listing when its confirmation is cancelled', async () => {
     const removeOffering = vi.fn();
     Object.assign(data, { removeOffering });
@@ -172,6 +211,17 @@ describe('Seller dashboard page access', () => {
     expect(paths).toEqual(expect.arrayContaining([...common, ...(role === 'equipmentOwner' ? equipment : provider)]));
     for (const path of role === 'equipmentOwner' ? provider : equipment) expect(paths).not.toContain(path);
     expect(new Set(paths).size).toBe(paths.length);
+    const createdAt = new Date().toISOString();
+    page.data.set({ ...page.data()!,
+      orders: [{ createdAt, payment: { status: 'paid' }, totalPrice: 100 }, { createdAt, payment: { status: 'pending' }, totalPrice: 900 }, { createdAt: '2000-01-01', payment: { status: 'refunded' }, totalPrice: 400 }],
+      rentals: [{ createdAt, payment: { status: 'paid', paidAmount: 70 }, securityDeposit: 20, totalPrice: 90 }],
+      bookings: [{ createdAt, payment: { status: 'paid' }, totalPrice: 50 }],
+    } as unknown as SupplierSnapshot);
+    expect(page.revenueChart().total).toBe(200);
+    expect(page.revenueChart().parts.map(part => part.value)).toEqual([100, 50, 50]);
+    expect(page.requestChart().total).toBe(4);
+    expect(page.requestChart().months).toHaveLength(6);
+    expect(page.requestChart().months.at(-1)?.count).toBe(4);
   });
 });
 

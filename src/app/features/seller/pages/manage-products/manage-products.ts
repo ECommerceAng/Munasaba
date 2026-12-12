@@ -1,10 +1,8 @@
 import { ActivatedRoute } from '@angular/router';
-import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { firstValueFrom } from 'rxjs';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { aiRecord, aiText, aiTexts } from '../../../ai/data-access/equipment-ai.models';
-import { Component, OnDestroy, OnInit, signal, inject } from '@angular/core';
-import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import {
@@ -15,6 +13,7 @@ import {
 } from '../../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../../marketplace/data-access/product.service';
 import { inventoryCounts } from '../../data-access/inventory.models';
+import { RENTAL_DEPOSIT_RATE } from '../../../rentals/data-access/rental-quote';
 import { SellerProductService } from '../../data-access/seller-product.service';
 import { ProductAiChange } from '../../components/product-ai-tools';
 import {
@@ -28,7 +27,6 @@ const emptyProduct = (): Product => ({
   clientRequestId: crypto.randomUUID(),
   status: 'active',
   deliveryFee: 0,
-  securityDeposit: 0,
   rentalTerms: { minimumDays: 1 },
   name: '',
   company: '',
@@ -57,7 +55,6 @@ const emptyProduct = (): Product => ({
   styleUrls: ['./manage-products.scss'],
 })
 export class ManageProductsComponent implements OnInit, OnDestroy {
-  private readonly confirmation = inject(ConfirmationService);
   protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
@@ -86,7 +83,6 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     private productService: ProductService,
     private route: ActivatedRoute,
     private aiHistory: AiSessionsApiService,
-    private confirmation: ConfirmationService,
   ) {}
   ngOnInit(): void {
     const aiSession = this.route.snapshot.queryParamMap.get('aiSession');
@@ -262,9 +258,18 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   save(productForm?: NgForm): void {
     if (this.saving() || this.photosBusy()) return;
     this.error.set('');
+    if (this.form.status === 'active' && !this.form.condition?.trim()) {
+      this.error.set('Confirm the actual equipment condition before publishing.');
+      return;
+    }
     const company = this.companies().find((item) => item.id === this.form.companyId);
     const category = this.categories().find((item) => item.id === this.form.categoryId);
     const quantity = Number(this.form.quantity);
+    const activePrice = Number(this.form.offerType === 'sale' ? this.form.salePrice : this.form.dailyRentalPrice);
+    if (!Number.isFinite(activePrice) || activePrice <= 0) {
+      this.error.set('Enter a price above zero.');
+      return;
+    }
     const prices =
       this.form.offerType === 'sale'
         ? [this.form.salePrice]
@@ -291,13 +296,12 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
       this.error.set('Use a whole minimum duration of at least one day.');
       return;
     }
+    const deliveryFee = Number(this.form.deliveryFee ?? 0);
     if (
       (this.form.availabilityStart &&
         this.form.availabilityEnd &&
         this.form.availabilityEnd < this.form.availabilityStart) ||
-      [this.form.deliveryFee, this.form.securityDeposit].some(
-        (p) => !Number.isFinite(Number(p)) || Number(p) < 0,
-      )
+      !Number.isFinite(deliveryFee) || deliveryFee < 0
     ) {
       this.error.set('Check the fees and availability dates.');
       return;
@@ -314,8 +318,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
       totalQuantity: quantity + stock.sold + stock.rented + stock.reserved,
       soldQuantity: Number(this.form.soldQuantity || 0),
       rentedQuantity: stock.rented,
-      deliveryFee: Number(this.form.deliveryFee || 0),
-      securityDeposit: Number(this.form.securityDeposit || 0),
+      deliveryFee,
       imageUrl,
       images,
       specifications:

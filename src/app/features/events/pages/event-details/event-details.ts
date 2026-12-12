@@ -55,6 +55,7 @@ export class EventDetails {
   protected readonly rentals = signal<RentalSummary[] | null>(null);
   protected readonly linkedError = signal('');
   protected readonly bookings = signal<ApiBooking[] | null>(null);
+  protected readonly bookingNames = signal<Record<string, string>>({});
   /** Money committed through orders and rentals that were not cancelled or rejected. */
   protected readonly spent = computed(() =>
     [
@@ -258,6 +259,11 @@ export class EventDetails {
       this.orders.set(orders.status === 'fulfilled' ? orders.value.filter(o => o.userId === userId) : []);
       this.rentals.set(rentals.status === 'fulfilled' ? rentals.value.filter(r => r.userId === userId) : []);
       this.bookings.set(bookings.status === 'fulfilled' ? bookings.value.filter(b => b.userId === userId) : []);
+      const names = await Promise.all([...new Set(this.bookings()!.map(b => b.serviceId))].map(async serviceId => {
+        try { return [serviceId, (await firstValueFrom(this.api.getService(serviceId))).name] as const; }
+        catch { return [serviceId, 'Booking'] as const; }
+      }));
+      if (this.event()?.id === id) this.bookingNames.set(Object.fromEntries(names));
       if (results.some(r => r.status === 'rejected')) this.linkedError.set('Some linked transactions could not be loaded. Refresh before using the budget total.');
     } catch { this.error.set('Event not found or does not belong to your account.'); }
   }

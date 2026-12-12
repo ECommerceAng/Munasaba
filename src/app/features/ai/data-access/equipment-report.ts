@@ -1,3 +1,4 @@
+import { recordName } from '@core/models/display-name';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { Rental } from '../../rentals/data-access/rental-api.models';
 import { inventoryCounts } from '../../seller/data-access/inventory.models';
@@ -20,7 +21,6 @@ export function equipmentReportSections(
       title: t('Equipment details'),
       rows: [
         [t('Product name'), product.name],
-        [t('Product ID'), product.id || ''],
         [t('Company'), product.company],
         [t('Category'), product.category],
         [t('Offer type'), t(product.offerType === 'rent' ? 'For rent' : 'For sale')],
@@ -74,7 +74,7 @@ export function equipmentReportSections(
         (r) => r.companyId === product.companyId && r.items.some((i) => i.productId === product.id),
       )
       .map((r) => [
-        r.rentalNumber || r.id,
+        recordName(r, t('Rental request')),
         `${r.startDate} / ${r.endDate} | ${t(r.rentalStatus)} | ${t('Quantity')}: ${r.items.filter((i) => i.productId === product.id).reduce((sum, i) => sum + i.quantity, 0)}`,
       ]),
   });

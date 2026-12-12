@@ -1,130 +1,26 @@
-<main class="page-shell">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">{{ 'Seller workspace' | translate }}</span>
-      <h1>{{ 'Dashboard' | translate }}</h1>
-      <p>{{ 'Welcome' | translate }}, {{ auth.profile()?.fullName }}.</p>
-    </div>
-    <button
-      type="button"
-      *ngIf="auth.canManageEquipment()"
-      class="button"
-      routerLink="/seller/manage-products"
-    >
-      {{ 'Add product' | translate }}
-    </button>
+<main class="page-shell seller-dashboard">
+  <header class="page-heading dashboard-heading">
+    <div><span class="eyebrow">{{ 'Seller workspace' | translate }}</span><h1>{{ 'Dashboard' | translate }}</h1><p>{{ 'Welcome' | translate }}, {{ auth.profile()?.fullName }}.</p></div>
+    <button type="button" *ngIf="auth.canManageEquipment() || auth.canManageServices()" class="button dashboard-add" [routerLink]="auth.canManageEquipment() ? '/seller/manage-products' : '/seller/services'"><span aria-hidden="true">+</span>{{ (auth.canManageEquipment() ? 'Add product' : 'Add new listing') | translate }}</button>
   </header>
-  <p *ngIf="data() as workspace" class="notice">
-    {{ 'Your company' | translate }}: <strong>{{ workspace.company.name }}</strong>
-  </p>
-  <div
-    class="workspace-loading"
-    role="status"
-    *ngIf="loading()"
-    [attr.aria-label]="'Loading…' | translate"
-  >
-    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-  </div>
-  <p *ngIf="error()" class="notice error">{{ error() | translate }}</p>
-  <div class="stats" *ngIf="data() as d" style="margin-block: 24px">
-    <div class="card">
-      <span>{{ 'Received revenue' | translate }}</span
-      ><strong>{{ revenue.total | money }}</strong>
-    </div>
-    <div class="card">
-      <span>{{ 'Pending requests' | translate }}</span
-      ><strong>{{ pending }}</strong>
-    </div>
-    <div class="card" *ngIf="auth.canManageEquipment()">
-      <span>{{ 'Products' | translate }}</span
-      ><strong>{{ d.products.length }}</strong>
-    </div>
-    <div class="card" *ngIf="auth.canManageServices()">
-      <span>{{ 'Services' | translate }}</span
-      ><strong>{{ d.services.length }}</strong>
-    </div>
-    <div class="card" *ngIf="auth.canManageServices()">
-      <span>{{ 'Bookings' | translate }}</span
-      ><strong>{{ d.bookings.length }}</strong>
-    </div>
-    <div class="card" *ngIf="auth.canManageEquipment()">
-      <span>{{ 'Rentals' | translate }}</span
-      ><strong>{{ d.rentals.length }}</strong>
-    </div>
-  </div>
-  <div class="product-grid dashboard-links">
-    <a class="card content-panel" routerLink="/seller/company"
-      ><h2>{{ 'My company' | translate }}</h2>
-      <p>{{ 'Update your company profile and contact details.' | translate }}</p></a
-    >
-    <a
-      *ngIf="auth.canManageEquipment()"
-      class="card content-panel"
-      routerLink="/seller/manage-products"
-      ><h2>{{ 'Manage products' | translate }}</h2>
-      <p>{{ 'Publish products for sale or rental.' | translate }}</p></a
-    >
-    <a
-      *ngIf="auth.canManageEquipment()"
-      class="card content-panel"
-      routerLink="/seller/inventory-management"
-      ><h2>{{ 'Inventory' | translate }}</h2>
-      <p>{{ 'Review available stock and committed units.' | translate }}</p></a
-    >
-    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/orders"
-      ><h2>{{ 'Orders' | translate }}</h2>
-      <p>{{ 'Confirm orders and record shipping and delivery.' | translate }}</p></a
-    >
-    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/quotes"
-      ><h2>{{ 'Price requests' | translate }}</h2>
-      <p>{{ 'Send quotes with a clear price and expiry date.' | translate }}</p></a
-    >
-    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/rentals"
-      ><h2>{{ 'Rentals' | translate }}</h2>
-      <p>{{ 'Approve requests, record delivery, and settle returns.' | translate }}</p></a
-    >
-    <a
-      *ngIf="auth.canManageEquipment()"
-      class="card content-panel"
-      routerLink="/seller/availability"
-      ><h2>{{ 'Availability' | translate }}</h2>
-      <p>{{ 'Block maintenance periods and review reservations.' | translate }}</p></a
-    >
-    <a *ngIf="auth.canManageEquipment()" class="card content-panel" routerLink="/seller/contracts"
-      ><h2>{{ 'Rental contracts' | translate }}</h2>
-      <p>{{ 'Review contracts for your company rentals.' | translate }}</p></a
-    >
-    <a *ngIf="auth.canManageServices()" class="card content-panel" routerLink="/seller/services"
-      ><h2>{{ 'Manage services' | translate }}</h2>
-      <p>{{ 'Manage services, venues and catering.' | translate }}</p></a
-    >
-    <a
-      *ngIf="auth.canManageServices()"
-      class="card content-panel"
-      routerLink="/seller/manage-bookings"
-      ><h2>{{ 'Manage bookings' | translate }}</h2>
-      <p>{{ 'Review requests and record completed bookings.' | translate }}</p></a
-    >
-    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/reports"
-      ><h2>{{ 'Financial reports' | translate }}</h2>
-      <p>{{ 'Review paid orders and sales totals.' | translate }}</p></a
-    >
-    <a
-      *ngIf="auth.canManageServices()"
-      class="card content-panel"
-      routerLink="/seller/service-availability"
-      ><h2>{{ 'Service availability' | translate }}</h2>
-      <p>{{ 'Manage closed slots and review your booking calendar.' | translate }}</p></a
-    >
-    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/packages"
-      ><h2>{{ 'Packages' | translate }}</h2>
-      <p>{{ 'Manage packages offered by your company.' | translate }}</p></a
-    >
-    <a *ngIf="auth.accountActive()" class="card content-panel" routerLink="/seller/rfqs"
-      ><h2>{{ 'RFQs & bidding' | translate }}</h2>
-      <p>
-        {{ 'Review quotation requests addressed to your company and submit offers.' | translate }}
-      </p></a
-    >
-  </div>
+  <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
+  <div class="workspace-loading" role="status" *ngIf="loading()" [attr.aria-label]="'Loading…' | translate"><span></span><span></span><span></span></div>
+  <ng-container *ngIf="data() as d">
+    <div class="dashboard-company"><span class="company-monogram" aria-hidden="true">{{ d.company.name.slice(0,1) }}</span><span><small>{{ 'Your company' | translate }}</small><strong>{{ d.company.name }}</strong></span><span class="company-profile-link" *ngIf="d.company.status === 'approved'">✓ {{ 'Approved' | translate }}</span></div>
+    <section class="dashboard-metrics" [attr.aria-label]="'Business overview' | translate">
+      <article class="metric-card revenue-metric"><span>{{ 'Received revenue' | translate }}</span><strong>{{ revenue.total | money }}</strong><small>{{ 'All time' | translate }}</small></article>
+      <article class="metric-card"><span>{{ 'Pending requests' | translate }}</span><strong>{{ pending }}</strong><small>{{ 'Waiting for the next step' | translate }}</small></article>
+      <article class="metric-card" *ngIf="auth.canManageEquipment()"><span>{{ 'Products' | translate }}</span><strong>{{ d.products.length }}</strong><small>{{ 'In your catalog' | translate }}</small></article>
+      <article class="metric-card" *ngIf="auth.canManageServices()"><span>{{ 'Services' | translate }}</span><strong>{{ d.services.length }}</strong><small>{{ 'In your catalog' | translate }}</small></article>
+      <article class="metric-card" *ngIf="auth.canManageServices()"><span>{{ 'Bookings' | translate }}</span><strong>{{ d.bookings.length }}</strong><small>{{ 'Customer requests' | translate }}</small></article>
+      <article class="metric-card" *ngIf="auth.canManageEquipment()"><span>{{ 'Rentals' | translate }}</span><strong>{{ d.rentals.length }}</strong><small>{{ 'Customer requests' | translate }}</small></article>
+    </section>
+    <section *ngIf="pending > 0" class="dashboard-attention"><span class="attention-symbol" aria-hidden="true">!</span><div><h2>{{ 'Requests need attention' | translate }}</h2><p>{{ (auth.canManageEquipment() ? 'Review incoming orders and rentals.' : 'Review booking requests from your customers.') | translate }}</p></div><div class="attention-links"><a *ngIf="auth.canManageEquipment() && pendingCounts().orders" routerLink="/seller/orders">{{ 'Orders' | translate }} <b>{{ pendingCounts().orders }}</b> →</a><a *ngIf="auth.canManageEquipment() && pendingCounts().rentals" routerLink="/seller/rentals">{{ 'Rentals' | translate }} <b>{{ pendingCounts().rentals }}</b> →</a><a *ngIf="auth.canManageServices() && pendingCounts().bookings" routerLink="/seller/manage-bookings">{{ 'Bookings' | translate }} <b>{{ pendingCounts().bookings }}</b> →</a></div></section>
+    <section class="dashboard-charts">
+      <article class="dashboard-chart"><header><div><h2>{{ 'Revenue mix' | translate }}</h2><p>{{ 'Received revenue by source' | translate }}</p></div><span class="chart-period">{{ 'All time' | translate }}</span></header><div class="revenue-chart-content"><div class="revenue-donut" [style.background]="revenueChart().background" role="img" [attr.aria-label]="('Received revenue' | translate) + ': ' + (revenue.total | money)"><div><small>{{ 'Total' | translate }}</small><strong>{{ revenue.total | money }}</strong></div></div><dl class="revenue-legend"><div *ngFor="let part of revenueChart().parts"><dt><i [style.background]="part.color"></i>{{ part.label | translate }}</dt><dd>{{ part.value | money }}</dd></div></dl></div><p class="chart-note">{{ (revenueChart().total ? 'Refundable rental deposits are excluded.' : 'No received payments yet.') | translate }}</p></article>
+      <article class="dashboard-chart"><header><div><h2>{{ 'Requests over time' | translate }}</h2><p>{{ 'Orders, rentals and bookings received' | translate }}</p></div><span class="chart-period">{{ 'Last 6 months' | translate }}</span></header><svg *ngIf="requestChart().total; else noRequests" class="requests-chart" viewBox="0 0 480 205" role="img" [attr.aria-label]="'Requests received in the last six months' | translate"><path d="M38 40H468M38 98H468M38 156H468" class="chart-grid"/><text x="24" y="44" text-anchor="end" class="axis-label">{{ requestChart().max }}</text><text x="24" y="160" text-anchor="end" class="axis-label">0</text><g *ngFor="let month of requestChart().months; let i=index" [attr.transform]="'translate('+(49+i*69)+',0)'"><rect x="0" [attr.y]="156-month.height" width="34" [attr.height]="month.height" rx="5" class="request-bar"><title>{{ month.label }}: {{ month.count }}</title></rect><text x="17" [attr.y]="146-month.height" text-anchor="middle" class="bar-count">{{ month.count }}</text><text x="17" y="184" text-anchor="middle" class="axis-label">{{ month.label }}</text></g></svg><ng-template #noRequests><div class="chart-empty"><span aria-hidden="true">▥</span><p>{{ 'No requests in this period yet.' | translate }}</p></div></ng-template><p class="chart-note">{{ requestChart().total }} {{ 'Requests received' | translate }}</p></article>
+    </section>
+  </ng-container>
+  <div class="dashboard-section-heading"><h2>{{ 'Your workspace' | translate }}</h2><p>{{ 'Everything you need to manage your business.' | translate }}</p></div>
+  <section class="dashboard-links"><a *ngFor="let link of dashboardLinks()" [routerLink]="link.path" class="dashboard-link"><span class="dashboard-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path [attr.d]="link.icon"/></svg></span><div><h3>{{ link.title | translate }}</h3><p>{{ link.description | translate }}</p></div><span class="dashboard-link-arrow" aria-hidden="true">↗</span></a></section>
 </main>

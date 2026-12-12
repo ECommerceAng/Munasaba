@@ -26,7 +26,7 @@
       <header class="page-heading">
         <div>
           <h1>
-            تفاصيل الطلب <bdi>{{ order.orderNumber }}</bdi>
+            تفاصيل الطلب <bdi>{{ order | recordName: 'Order' | translate }}</bdi>
           </h1>
           <p>تاريخ الطلب {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
         </div>
@@ -52,7 +52,7 @@
                 <li>لا توجد منتجات مسجلة لهذا الطلب.</li>
               }
             </ul>
-            <p class="company-reference">الشركة الموردة {{ companyName || order.companyId }}</p>
+            <p class="company-reference">الشركة الموردة {{ companyName || ('Company unavailable' | translate) }}</p>
           </section>
 
           <section class="panel" aria-labelledby="delivery-heading">

@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
+import { readableName } from '@core/models/display-name';
 import { RfqsApiService } from '@core/api/rfqs-api.service';
 import { RentalService } from '../../rentals/data-access/rental.service';
 import { MemberFiveDataService } from '../../services/data-access/member-five-data.service';
@@ -86,7 +87,7 @@ export class QuoteAnalyzerPage implements OnInit {
       await this.auth.ready;
       const user = this.auth.requireAccount(['customer']);
       const companies = await this.session.getCompanies().catch(() => []);
-      const name = (id: string) => companies.find((c) => c.id === id)?.name || `Company #${id}`;
+      const name = (id: string) => readableName(companies.find((c) => c.id === id)?.name) || 'Company unavailable';
       // Each source loads on its own so one failing API does not hide the others.
       const [bids, quotes, rentals, bookings] = await Promise.all([
         this.bids.getRequests(false).catch(() => []),
@@ -94,6 +95,7 @@ export class QuoteAnalyzerPage implements OnInit {
         firstValueFrom(this.rentals.listRentals({ userId: user.id })).catch(() => []),
         this.services.getMyBookings(user.id).catch(() => []),
       ]);
+      if (this.auth.requireAccount(['customer']).id !== user.id) return;
       this.docs.set([
         ...bids.flatMap((r) => rfqOfferDocs(r, name)),
         ...quotes.map((q) => productQuoteDoc(q, name(q.companyId))).filter((d): d is AnalyzerDoc => !!d),

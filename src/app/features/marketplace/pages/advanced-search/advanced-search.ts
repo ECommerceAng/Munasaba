@@ -1,6 +1,7 @@
 import { newestFirst } from '@core/models/newest-first';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
+import { CurrencyService } from '@core/i18n/currency.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ProductService } from '../../data-access/product.service';
 import {
@@ -41,6 +42,13 @@ export class AdvancedSearchComponent implements OnInit {
     return common.filter(Boolean).length;
   });
   readonly auth = inject(AuthService);
+  readonly currency = inject(CurrencyService);
+  readonly displayedMinPrice = computed(() => this.minPrice() == null ? null : Math.round(this.currency.convert(this.minPrice()!) * 100) / 100);
+  readonly displayedMaxPrice = computed(() => this.maxPrice() == null ? null : Math.round(this.currency.convert(this.maxPrice()!) * 100) / 100);
+  setPriceFilter(which: 'min' | 'max', value: number | null): void {
+    const amount = value == null ? null : this.currency.toJod(value);
+    (which === 'min' ? this.minPrice : this.maxPrice).set(amount);
+  }
   readonly activeTab = signal<ResultTab>('products');
   readonly query = signal('');
   readonly location = signal('');

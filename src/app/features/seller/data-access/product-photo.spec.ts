@@ -1,6 +1,5 @@
 import { of } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
-import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { Product, MarketplaceCompany } from '../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../marketplace/data-access/product.service';
@@ -40,7 +39,6 @@ describe('Product photo upload and form persistence', () => {
       {} as ProductService,
       {} as ActivatedRoute,
       {} as AiSessionsApiService,
-      { confirm: vi.fn(async () => true) } as unknown as ConfirmationService,
     );
     page.companies.set([{ id: '5', name: 'Company' } as MarketplaceCompany]);
     page.categories.set([{ id: '1', name: 'Furniture' }]);
@@ -59,6 +57,16 @@ describe('Product photo upload and form persistence', () => {
     ).toThrow('6 MB');
     const png = new File(['x'], 'photo.png', { type: 'image/png' });
     expect(() => validatePhotoSelection([png, png], 4)).toThrow('up to 5');
+  });
+  it.each(['sale', 'rent'] as const)('rejects a zero %s price before submitting the product', offerType => {
+    const { page, updateProduct } = form();
+    page.form.condition = 'good';
+    page.form.offerType = offerType;
+    if (offerType === 'sale') page.form.salePrice = 0;
+    else page.form.dailyRentalPrice = 0;
+    page.save();
+    expect(updateProduct).not.toHaveBeenCalled();
+    expect(page.error()).toContain('above zero');
   });
   it('rasterizes an uploaded PNG into a small alpha-capable image and releases its bitmap', async () => {
     const bitmap = { width: 1600, height: 800, close: vi.fn() };

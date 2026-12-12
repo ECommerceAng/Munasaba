@@ -18,7 +18,7 @@
         <h2>مراجعة المبلغ</h2>
         @for (order of orders(); track order.id) {
           <p class="row">
-            <bdi>{{ order.orderNumber }}</bdi><strong
+            <bdi>{{ order | recordName: 'Order' | translate }}</bdi><strong
               >{{ order.totalPrice | number: '1.2-2' }} د.أ</strong
             >
           </p>
