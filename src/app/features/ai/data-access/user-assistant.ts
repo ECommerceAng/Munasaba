@@ -4,6 +4,7 @@
 // through the existing services (which re-check ownership and allowed transitions) only after Confirm.
 import { EVENT_TYPES } from '../../events/data-access/event.model';
 import { fieldValue } from '../../admin/data-access/admin-assistant';
+import { ShopNeed } from './shopping-assistant';
 
 export type AssistantRole = 'customer' | 'equipmentOwner' | 'serviceProvider';
 export type UserEntity = 'event' | 'order' | 'rental' | 'booking' | 'product' | 'service' | 'rfq';
@@ -17,7 +18,17 @@ interface RoleCatalog {
   update: Partial<Record<UserEntity, Record<string, FieldRule>>>;
   /** Record types the role can delete (events) or archive (products, services). */
   remove: UserEntity[];
-  extra: ('create-event' | 'add-to-cart' | 'update-cart' | 'request-quote' | 'quote')[];
+  extra: (
+    | 'create-event'
+    | 'add-to-cart'
+    | 'update-cart'
+    | 'request-quote'
+    | 'quote'
+    | 'shop'
+    | 'add-requirement'
+    | 'remove-from-cart'
+    | 'checkout'
+  )[];
 }
 type FieldRule = ['text' | 'money' | 'count' | 'positive' | 'date' | 'type', number];
 
@@ -44,7 +55,16 @@ export const ROLE_CATALOG: Record<AssistantRole, RoleCatalog> = {
     },
     update: { event: EVENT_FIELDS },
     remove: ['event'],
-    extra: ['create-event', 'add-to-cart', 'update-cart', 'request-quote'],
+    extra: [
+      'shop',
+      'create-event',
+      'add-to-cart',
+      'update-cart',
+      'remove-from-cart',
+      'request-quote',
+      'add-requirement',
+      'checkout',
+    ],
   },
   equipmentOwner: {
     find: ['product', 'order', 'rental', 'rfq'],
@@ -107,6 +127,10 @@ export type UserAction =
       expiresOn: string;
       note: string;
     }
+  | { kind: 'shop'; needs: ShopNeed[]; budget: number; event: string }
+  | { kind: 'add-requirement'; item: string; quantity: number; event: string }
+  | { kind: 'remove-from-cart'; product: string; event: string }
+  | { kind: 'checkout' }
   | { kind: 'none'; reply: string };
 
 export interface NewEvent {
@@ -130,6 +154,8 @@ export function userAssistantPrompt(role: AssistantRole, today: string): string 
     .map(([e, f]) => `${e}: ${Object.keys(f!).join(', ')}`)
     .join('; ');
   const shapes = [
+    c.extra.includes('shop') &&
+      `{"action":"shop","needs":[{"item":"what is needed, short","keywords":["item","synonyms","in English and Arabic"],"quantity":1,"type":"product|service|any","maxPrice":0}],"budget":0,"event":"event name, or empty"}  "shop" is for needs in the customer's own words, e.g. "I need 100 chairs, a sound system and a photographer for a wedding, budget 3000" or "ابحث لي عن خيمة". One entry per distinct need (max 8). type "service" for people/venues/catering (photographer, DJ, hall, buffet), "product" for equipment, else "any". maxPrice is the highest unit price the user gave, else 0; budget is the total budget, else 0`,
     `{"action":"find","entity":"${c.find.join('|')}","status":"","search":""}  "find" lists records, e.g. "show my orders" or "my pending bookings"; search is only a name, number or id the user wrote, else empty`,
     statuses &&
       `{"action":"set-status","entity":"...","target":"name, number or id","status":"...","note":""}  statuses: ${statuses}`,
@@ -142,6 +168,12 @@ export function userAssistantPrompt(role: AssistantRole, today: string): string 
       `{"action":"add-to-cart","product":"product name only, singular, without the quantity","quantity":1,"event":"event name, or empty"}`,
     c.extra.includes('update-cart') &&
       `{"action":"update-cart","product":"product name/id, or empty for the last cart item","quantity":5,"operation":"set|increase|decrease","event":"event name, or empty"}. Change customer CART quantities using update-cart, never product update. "make it 5", "increase to 5", "خلي العدد 5", "زيد العدد ل 5" mean set to 5. "add 5 more", "increase by 5", "زيده 5" mean increase by 5. "decrease by 2" means decrease by 2. Use lastCartItem for an unnamed product only when supplied; otherwise leave product empty so the app asks which item. Do not invent a product or event.`,
+    c.extra.includes('remove-from-cart') &&
+      `{"action":"remove-from-cart","product":"product name","event":"event name, or empty"}`,
+    c.extra.includes('add-requirement') &&
+      `{"action":"add-requirement","item":"product or service name","quantity":1,"event":"event name, or empty"}  only when the user explicitly asks to add something to an event's requirements/needs list ("add tent to my wedding requirements"); "I need/want X" or "بدي/أريد X" is "shop"`,
+    c.extra.includes('checkout') &&
+      `{"action":"checkout"}  for "checkout", "pay", "complete my order", "show my cart": the app shows the cart and links to checkout; it never pays`,
     c.extra.includes('request-quote') &&
       `{"action":"request-quote","product":"product name only","quantity":1,"requirements":"","event":""}`,
     c.extra.includes('quote') &&
@@ -151,7 +183,7 @@ export function userAssistantPrompt(role: AssistantRole, today: string): string 
   return `You are the Munasaba assistant of a signed-in ${ROLE_TITLES[role]}. Today is ${today}.
 Turn the request into ONE action from this list, answering with exactly one of these JSON shapes:
 ${shapes.join('\n')}
-Use "none" for anything not in the list (payments, checkout, other accounts' records, admin work); say what the user can do instead.
+Use "none" for anything not in the list (${c.extra.includes('checkout') ? '' : 'payments, checkout, '}other accounts' records, admin work); say what the user can do instead.
 Record types this user has: ${c.find.join(', ')}. If the user names another type (for example rentals or price requests when not listed), answer "none"; never swap it for a listed type.
 Use the status the user asked for: reject = "rejected", cancel = "cancelled", ship = "shipped". If that status is not in the list for this user, answer "none"; never swap it for another status.
 Cancelling an order, rental, booking or event is "set-status" with status "cancelled". Removing a product or service is "delete".
@@ -226,6 +258,48 @@ export function parseUserAssistant(raw: unknown, role: AssistantRole, today: str
   const notHere = `As a ${ROLE_TITLES[role]} I can help with: ${describe(role)}.`;
 
   switch (data['action']) {
+    case 'shop': {
+      if (!c.extra.includes('shop')) break;
+      const needs = (Array.isArray(data['needs']) ? data['needs'] : [])
+        .slice(0, 8)
+        .map(record)
+        .map((n): ShopNeed => {
+          // The model sometimes keeps the quantity in the name ("100 chairs").
+          const item = text(n['item'], 80).replace(/^\d+\s*(x|×)?\s+/i, '');
+          const type = n['type'];
+          const quantity = value(['positive', 100000], n['quantity'] ?? 1);
+          const maxPrice = value(['money', 0], n['maxPrice'] ?? 0);
+          return {
+            item,
+            keywords: (Array.isArray(n['keywords']) ? n['keywords'] : [])
+              .slice(0, 8)
+              .map((k) => text(k, 40))
+              .filter(Boolean),
+            quantity: typeof quantity === 'number' ? quantity : 1,
+            type: type === 'product' || type === 'service' ? type : 'any',
+            maxPrice: typeof maxPrice === 'number' ? maxPrice : 0,
+          };
+        })
+        .filter((n) => n.item);
+      if (!needs.length) return none('Tell me what you need, for example "100 chairs and a sound system".');
+      const budget = value(['money', 0], data['budget'] ?? 0);
+      return { kind: 'shop', needs, budget: typeof budget === 'number' ? budget : 0, event: text(data['event'], 120) };
+    }
+    case 'add-requirement': {
+      if (!c.extra.includes('add-requirement')) break;
+      const item = text(data['item'] ?? data['product'] ?? data['target'], 120).replace(/^\d+\s*(x|×)?\s+/i, '');
+      const quantity = value(['positive', 100000], data['quantity'] ?? 1);
+      if (!item) return none('Say which product or service to add to the requirements.');
+      if (typeof quantity !== 'number') return none('Give a whole quantity of at least 1.');
+      return { kind: 'add-requirement', item, quantity, event: text(data['event'], 120) };
+    }
+    case 'remove-from-cart': {
+      if (!c.extra.includes('remove-from-cart')) break;
+      return { kind: 'remove-from-cart', product: text(data['product'] ?? data['target'], 120), event: text(data['event'], 120) };
+    }
+    case 'checkout':
+      if (!c.extra.includes('checkout')) break;
+      return { kind: 'checkout' };
     case 'find': {
       if (!c.find.includes(entity)) break;
       const search = text(data['search'], 120);
@@ -365,7 +439,7 @@ export function parseUserAssistant(raw: unknown, role: AssistantRole, today: str
 export function describe(role: AssistantRole): string {
   return {
     customer:
-      'find your events, orders, rentals, bookings and price requests; search products and services; create, edit, cancel or delete an event; add a product to your cart and change its cart quantity; request a price quote; cancel an order, rental, booking or price request',
+      'find products and services for your needs with prices, companies and alternatives; add them to your cart or an event requirements list; change or remove cart items and go to checkout; find your events, orders, rentals, bookings and price requests; create, edit, cancel or delete an event; request a price quote; cancel an order, rental, booking or price request',
     equipmentOwner:
       'find your products, orders, rentals and price requests; edit product details and prices; publish or archive a product; confirm, reject, ship or deliver orders; approve, reject, deliver or return rentals; send or reject price quotes',
     serviceProvider:
