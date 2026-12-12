@@ -1,9 +1,9 @@
 <section [id]="'rental-agreement-launcher-' + (rental().id || 'preview')" class="agreement-launcher">
   <div>
     <h3>{{ 'Digital Rental Agreement' | rentalTranslate }}</h3>
-    <p><bdi>{{ snapshot().rentalNumber }}</bdi> · {{ stateLabel() | rentalTranslate }}</p>
+    <p><bdi>{{ allowDraftPrint() ? (snapshot().rentalNumber | rentalTranslate) : snapshot().rentalNumber }}</bdi> · {{ stateLabel() | rentalTranslate }}</p>
   </div>
-  <button type="button" class="primary" (click)="agreementSheet.showModal()">
+  <button type="button" class="button button-light" (click)="agreementSheet.showModal()">
     {{ 'Open agreement sheet' | rentalTranslate }}
   </button>
 </section>
@@ -11,7 +11,7 @@
 <dialog #agreementSheet class="agreement-dialog" aria-labelledby="agreement-dialog-title">
   <header class="agreement-dialog-toolbar">
     <h2 id="agreement-dialog-title">{{ 'Rental agreement report' | rentalTranslate }}</h2>
-    <button type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
+    <button class="button button-light" type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
   </header>
 
   <article class="agreement-document" [id]="'rental-agreement-document-' + (rental().id || 'preview')" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
@@ -20,8 +20,8 @@
       <div>
         <p class="eyebrow">{{ 'Smart Event Planning Platform' | rentalTranslate }}</p>
         <h2>{{ 'Digital Rental Agreement' | rentalTranslate }}</h2>
-        <p>{{ 'Agreement number' | rentalTranslate }} · <bdi>{{ agreement.rentalNumber }}</bdi></p>
-        @if (rental().contract.createdAt; as createdAt) { <p>{{ 'Created at' | rentalTranslate }} · {{ createdAt | date:'medium' }}</p> }
+        <p>{{ 'Agreement number' | rentalTranslate }} · <bdi>{{ allowDraftPrint() ? (agreement.rentalNumber | rentalTranslate) : agreement.rentalNumber }}</bdi></p>
+        @if (rental().contract.createdAt; as createdAt) { <p>{{ 'Created at' | rentalTranslate }} · <bdi>{{ formatTimestamp(createdAt) }}</bdi></p> }
       </div>
       <span class="agreement-state" [class.complete]="signed()">
         {{ stateLabel() | rentalTranslate }}
@@ -89,7 +89,7 @@
         @if (rental().contract.customerSignature; as signature) {
           <img class="signature-image" [src]="signature.signatureImage" [alt]="'Customer signature' | rentalTranslate" />
           <p>{{ signature.signerName }}</p>
-          <small>{{ 'Signed at' | rentalTranslate }} {{ signature.signedAt | date:'medium' }}</small>
+          <small>{{ 'Signed at' | rentalTranslate }} <bdi>{{ formatTimestamp(signature.signedAt) }}</bdi></small>
         } @else { <p>{{ 'Waiting for customer signature.' | rentalTranslate }}</p> }
       </article>
       <article>
@@ -97,7 +97,7 @@
         @if (rental().contract.companySignature; as signature) {
           <img class="signature-image" [src]="signature.signatureImage" [alt]="'Company signature' | rentalTranslate" />
           <p>{{ signature.signerName }}</p>
-          <small>{{ 'Signed at' | rentalTranslate }} {{ signature.signedAt | date:'medium' }}</small>
+          <small>{{ 'Signed at' | rentalTranslate }} <bdi>{{ formatTimestamp(signature.signedAt) }}</bdi></small>
         } @else { <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p> }
       </article>
     </section>
@@ -105,10 +105,10 @@
     <p class="agreement-notice">{{ 'Demo document only; this sample has not been legally validated.' | rentalTranslate }}</p>
     @if (signed() || allowDraftPrint()) {
       <div class="agreement-actions">
-        <button type="button" (click)="printAgreement()">
+        <button class="button" type="button" (click)="printAgreement()">
           {{ (allowDraftPrint() ? 'Print / Save PDF preview' : 'Print / Save as PDF') | rentalTranslate }}
         </button>
-        <button type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
+        <button class="button button-light" type="button" (click)="agreementSheet.close()">{{ 'Close' | rentalTranslate }}</button>
       </div>
     }
   </article>

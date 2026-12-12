@@ -2,6 +2,7 @@ import { formatAdminDetail } from '../components/admin-detail-format';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
+import { RENTAL_DEPOSIT_RATE } from '../../rentals/data-access/rental-quote';
 import { AdminProduct, AdminProductsService } from '../data-access/admin-products.service';
 
 @Component({
@@ -9,6 +10,7 @@ import { AdminProduct, AdminProductsService } from '../data-access/admin-product
   templateUrl: './manage-products.html', styleUrl: './manage-products.scss',
 })
 export class ManageProducts implements OnInit {
+  protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   @ViewChild('productDialog') private dialog?: ElementRef<HTMLDialogElement>;
   private readonly api = inject(AdminProductsService);
   private readonly destroyRef = inject(DestroyRef);

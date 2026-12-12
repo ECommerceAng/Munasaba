@@ -36,6 +36,9 @@ export const environment = {
   testEmailDomain: '', // test shortcut is OFF in production
   // EmailJS (sends the 6-digit email code). From https://dashboard.emailjs.com
   emailjs: {
+    accountServiceId: 'service_tcm82hw',
+    accountPublicKey: 'SeoeZW8ELn8RaNe74',
+    accountTemplateId: 'template_dhi1oq2', // EmailJS account email: to_email, to_name, password, login_url
     serviceId: 'service_icd85hj', // Email Services > your Gmail service
     templateId: 'template_sf6gawa', // Email Templates > your OTP template
     publicKey: '777keLDqXxKg8_EZd', // Account > General > Public Key
@@ -44,7 +47,7 @@ export const environment = {
   // The key below is Google's official TEST key (always passes). Replace it with yours.
   recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
   // AI calls go through the dev proxy (proxy.conf.js), which adds the key from .env.
-  equipmentAi: {url: '/ollama-api', model: 'qwen3.5:4b', visionModel: 'gemma3:4b'},
+  equipmentAi: {url: '/ollama-api', model: 'qwen3:4b', visionModel: 'gemma3:4b'},
   ai: {
     url: '/ai-api',
     model: 'nvidia/nemotron-3.5-lightning-30b-a3b',

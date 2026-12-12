@@ -37,4 +37,5 @@ export interface TeamEvent {
   location: Record<string, unknown>;
   guestsCount: number;
   status: 'draft' | 'planning' | 'confirmed' | 'completed' | 'cancelled';
+  schedule?: { id?: string; title?: string; startTime: string; endTime: string }[];
 }

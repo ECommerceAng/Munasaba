@@ -13,6 +13,71 @@ h1 {
   color: var(--color-muted);
 }
 
+.packages-filter-panel {
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px;
+}
+
+.packages-filter-panel > label {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.packages-search-control {
+  position: relative;
+  width: 100%;
+}
+
+.packages-search-control > svg {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-start: 50%;
+  width: 19px;
+  height: 19px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.packages-filter-panel .packages-search-control > input[type='search'] {
+  appearance: none;
+  width: 100%;
+  min-height: 52px;
+  padding-block: 12px;
+  padding-inline: 48px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  outline: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 15px var(--font-family);
+  box-shadow: none;
+}
+
+.packages-filter-panel .packages-search-control:focus-within > input[type='search'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.packages-filter-panel .packages-search-control > input[type='search']::-webkit-search-decoration {
+  appearance: none;
+}
+
+.packages-filter-panel .packages-search-control > input[type='search']::placeholder {
+  color: var(--color-muted);
+  opacity: .85;
+}
+
+@media (max-width: 600px) {
+  .packages-filter-panel { padding: 16px; }
+  .packages-filter-panel .packages-search-control > input[type='search'] { font-size: 14px; }
+}
+
 textarea {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);

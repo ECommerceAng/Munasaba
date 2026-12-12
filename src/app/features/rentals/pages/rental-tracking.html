@@ -1,132 +1,144 @@
-<main class="rental" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
-  <div class="page-heading">
-  @switch (view) {
-    @case ('list') { <h1>{{ 'My rentals' | rentalTranslate }}</h1> }
-    @case ('confirmation') { <h1>{{ 'Rental request confirmation' | rentalTranslate }}</h1> }
-    @default { <h1>{{ 'Rental request details' | rentalTranslate }}</h1> }
-  }
-    <app-rental-language-toggle />
-  </div>
+<main class="page-shell rental-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+  <header class="page-heading">
+    @switch (view) {
+      @case ('list') { <h1>{{ 'My rentals' | rentalTranslate }}</h1> }
+      @case ('confirmation') { <h1>{{ 'Rental request confirmation' | rentalTranslate }}</h1> }
+      @default { <h1>{{ 'Rental request details' | rentalTranslate }}</h1> }
+    }
+  </header>
   @if (isDemo()) { <p class="company">{{ 'Demo customer requests' | rentalTranslate }}</p> }
   @if (loading()) {
-    <p role="status" class="company">{{ 'Loading rental requests…' | rentalTranslate }}</p>
+    <div class="rental-skeleton" role="status" aria-busy="true" [attr.aria-label]="'Loading rental requests…' | rentalTranslate">
+      <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
+    </div>
   } @else if (error()) {
-    <p role="alert" class="unavailable">{{ error() | rentalTranslate }}</p>
-
+    <div class="notice error" role="alert">
+      <p>{{ error() | rentalTranslate }}</p>
+      <button class="button button-light" type="button" (click)="refresh()">{{ 'Try again' | rentalTranslate }}</button>
+    </div>
   } @else if (order(); as rental) {
     @let payment = paymentSummary(rental);
-    <section>
-      <div class="card-top">
-        <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental.rentalNumber }}</bdi></h2>
-        <span [class]="'status-chip ' + tone(rental.rentalStatus)" role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
-      </div>
-      @if (view === 'details') {
-        <ul>
-          @for (item of rental.items; track $index) {
-            <li>{{ item.productName }} × {{ item.quantity }}</li>
+    <div class="rental-columns">
+      <section class="content-panel">
+        <header class="card-top">
+          <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental.rentalNumber }}</bdi></h2>
+          <span class="status-pill" [ngClass]="tone(rental.rentalStatus)" role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
+        </header>
+        @if (view === 'details') {
+          <ul>
+            @for (item of rental.items; track $index) {
+              <li>{{ item.productName }} × {{ item.quantity }}</li>
+            }
+          </ul>
+          <dl>
+            <div><dt>{{ 'Rental start' | rentalTranslate }}</dt><dd>{{ rental.startDate }}</dd></div>
+            <div><dt>{{ 'Agreed return date' | rentalTranslate }}</dt><dd>{{ rental.endDate }}</dd></div>
+            @if (rental.actualReturnDate) {
+              <div><dt>{{ 'Actual return date' | rentalTranslate }}</dt><dd>{{ rental.actualReturnDate }}</dd></div>
+            }
+            <div>
+              <dt>{{ 'Rental agreement' | rentalTranslate }}</dt>
+              <dd>{{ rental.contract.status === 'rejected' ? ('Agreement rejected' | rentalTranslate) : rental.contract.companySignature ? ('Signed by both parties' | rentalTranslate) : rental.contract.customerSignature ? ('Waiting for company review and signature.' | rentalTranslate) : ('Waiting for customer signature.' | rentalTranslate) }}</dd>
+            </div>
+          </dl>
+          @if (rental.actualReturnDate && rental.actualReturnDate < rental.endDate) {
+            <p class="company">{{ 'The equipment was returned early. The full agreed rental fee still applies.' | rentalTranslate }}</p>
           }
-        </ul>
-        <dl>
-          <div><dt>{{ 'Rental start' | rentalTranslate }}</dt><dd>{{ rental.startDate }}</dd></div>
-          <div><dt>{{ 'Agreed return date' | rentalTranslate }}</dt><dd>{{ rental.endDate }}</dd></div>
-          @if (rental.actualReturnDate) {
-            <div><dt>{{ 'Actual return date' | rentalTranslate }}</dt><dd>{{ rental.actualReturnDate }}</dd></div>
-          }
-          <div><dt>{{ 'Rental fee' | rentalTranslate }}</dt><dd>{{ rental.rentalCost - lateFee(rental) | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-          <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ rental.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-          <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ rental.securityDeposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-          @if (lateFee(rental) > 0) {
-            <div><dt>{{ 'Late fee' | rentalTranslate }}</dt><dd>{{ lateFee(rental) | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-          }
-          <div>
-            <dt>{{ 'Rental agreement' | rentalTranslate }}</dt>
-            <dd>{{ rental.contract.status === 'rejected' ? ('Agreement rejected' | rentalTranslate) : rental.contract.companySignature ? ('Signed by both parties' | rentalTranslate) : rental.contract.customerSignature ? ('Waiting for company review and signature.' | rentalTranslate) : ('Waiting for customer signature.' | rentalTranslate) }}</dd>
-          </div>
-          <div class="total"><dt>{{ (rental.rentalStatus === 'returned' ? 'Total before deposit settlement' : 'Total including deposit') | rentalTranslate }}</dt><dd>{{ rental.totalPrice | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-        </dl>
-        @if (rental.actualReturnDate && rental.actualReturnDate < rental.endDate) {
-          <p class="company">{{ 'The equipment was returned early. The full agreed rental fee still applies.' | rentalTranslate }}</p>
         }
-      }
-      @if (rental.rentalStatus === 'pending') {
-        <p>{{ 'Demo payment becomes available after both parties sign the agreement.' | rentalTranslate }}</p>
-      } @else if (payment.action || payment.initialPaid) {
-        <dl>
-          <div><dt>{{ 'Paid in demo' | rentalTranslate }}</dt><dd>{{ payment.paid | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-          @if (payment.depositApplied > 0) {
-            <div><dt>{{ 'Late fee covered by deposit' | rentalTranslate }}</dt><dd>{{ payment.depositApplied | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+        <app-rental-agreement-document [rental]="rental" />
+        @if (rental.rentalStatus === 'pending' && !rental.contract.customerSignature) {
+          <section class="agreement-signing">
+            <h2>{{ 'Sign the rental agreement' | rentalTranslate }}</h2>
+            <p>{{ 'Read the agreement above. Confirm the terms, draw your signature, and submit it to the company for review.' | rentalTranslate }}</p>
+            <label class="checkbox-option">
+              <input #agreeCurrent type="checkbox" [checked]="acceptedCurrentTerms()" [disabled]="savingAgreement()" (change)="acceptedCurrentTerms.set(agreeCurrent.checked)" />
+              {{ 'I agree to the displayed rental terms.' | rentalTranslate }}
+            </label>
+            <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
+            @if (agreementError()) { <p class="notice error" role="alert">{{ agreementError() | rentalTranslate }}</p> }
+            <button class="button" type="button" [disabled]="savingAgreement() || !acceptedCurrentTerms() || !customerSignature()" (click)="signAgreement(rental)">
+              {{ (savingAgreement() ? 'Saving signature…' : 'Sign and send to company') | rentalTranslate }}
+            </button>
+          </section>
+        }
+        @if (rental.conditionBefore.condition; as before) {
+          <section class="agreement-signing"><h2>{{ 'Condition at delivery' | rentalTranslate }}</h2>
+            <p>{{ before | rentalTranslate }}@if (rental.conditionBefore.recordedAt; as recordedAt) { · <bdi>{{ recordedAt }}</bdi> }</p>
+            @if (rental.conditionBefore.notes) { <p>{{ rental.conditionBefore.notes }}</p> }
+          </section>
+        }
+        @if (rental.conditionAfter.condition; as after) {
+          <section class="agreement-signing"><h2>{{ 'Condition on return' | rentalTranslate }}</h2>
+            <p>{{ after | rentalTranslate }}@if (rental.conditionAfter.recordedAt; as recordedAt) { · <bdi>{{ recordedAt }}</bdi> }</p>
+            @if (rental.conditionAfter.notes) { <p>{{ rental.conditionAfter.notes }}</p> }
+          </section>
+        }
+      </section>
+      <aside class="content-panel rental-summary" [attr.aria-label]="'Payment details' | rentalTranslate">
+        <h2>{{ 'Payment details' | rentalTranslate }}</h2>
+        @if (view === 'details') {
+          <dl>
+            <div><dt>{{ 'Rental fee' | rentalTranslate }}</dt><dd>{{ rental.rentalCost - lateFee(rental) | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ rental.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ rental.securityDeposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            @if (lateFee(rental) > 0) {
+              <div><dt>{{ 'Late fee' | rentalTranslate }}</dt><dd>{{ lateFee(rental) | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            }
+            <div class="total"><dt>{{ (rental.rentalStatus === 'returned' ? 'Total before deposit settlement' : 'Total including deposit') | rentalTranslate }}</dt><dd>{{ rental.totalPrice | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+          </dl>
+        }
+        @if (rental.rentalStatus === 'pending') {
+          <p>{{ 'Demo payment becomes available after both parties sign the agreement.' | rentalTranslate }}</p>
+        } @else if (payment.action || payment.initialPaid) {
+          <dl class="rental-payment-summary">
+            <div><dt>{{ 'Paid in demo' | rentalTranslate }}</dt><dd>{{ payment.paid | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            @if (payment.depositApplied > 0) {
+              <div><dt>{{ 'Late fee covered by deposit' | rentalTranslate }}</dt><dd>{{ payment.depositApplied | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            }
+            @if (payment.depositRefunded > 0) {
+              <div><dt>{{ 'Deposit refunded (demo)' | rentalTranslate }}</dt><dd>{{ payment.depositRefunded | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+            }
+            <div><dt>{{ 'Balance due' | rentalTranslate }}</dt><dd>{{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+          </dl>
+          @if (payment.initialPaid && !payment.outstanding) {
+            <p role="status">{{ 'Demo payment is complete.' | rentalTranslate }}</p>
           }
-          @if (payment.depositRefunded > 0) {
-            <div><dt>{{ 'Deposit refunded (demo)' | rentalTranslate }}</dt><dd>{{ payment.depositRefunded | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
+        }
+        @if (paymentError()) {
+          <p class="notice error" role="alert">{{ paymentError() | rentalTranslate }}</p>
+        }
+        <div class="actions">
+          @if (payment.action; as phase) {
+            <button class="button block" type="button" [disabled]="paying()" (click)="pay(rental, phase)">
+              {{ (paying() ? 'Recording payment…' : phase === 'late' ? 'Pay late fee (demo)' : 'Pay (demo)') | rentalTranslate }}
+            </button>
           }
-          <div><dt>{{ 'Balance due' | rentalTranslate }}</dt><dd>{{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
-        </dl>
-        @if (payment.initialPaid && !payment.outstanding) {
-          <p role="status">{{ 'Demo payment is complete.' | rentalTranslate }}</p>
-        }
-      }
-      @if (paymentError()) {
-        <p class="unavailable" role="alert">{{ paymentError() | rentalTranslate }}</p>
-      }
-      <div class="actions">
-        @if (payment.action; as phase) {
-          <button class="primary" type="button" [disabled]="paying()" (click)="pay(rental, phase)">
-            {{ (paying() ? 'Recording payment…' : phase === 'late' ? 'Pay late fee (demo)' : 'Pay (demo)') | rentalTranslate }}
-          </button>
-        }
-        <a class="action" [class.primary]="!payment.action" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
-        <button type="button" [disabled]="paying()" (click)="refresh()" [attr.aria-label]="'Refresh request status' | rentalTranslate">↻</button>
-        @if (['pending','approved'].includes(rental.rentalStatus)) {
-          <button type="button" class="text-danger" [disabled]="paying()" (click)="cancel(rental)">{{ 'Cancel rental request' | translate }}</button>
-        }
-        <a class="action" routerLink="/rentals/my" queryParamsHandling="preserve">{{ 'View my rentals' | rentalTranslate }}</a>
-      </div>
-      <app-rental-agreement-document [rental]="rental" />
-      @if (rental.rentalStatus === 'pending' && !rental.contract.customerSignature) {
-        <section class="agreement-signing">
-          <h2>{{ 'Sign the rental agreement' | rentalTranslate }}</h2>
-          <p>{{ 'Read the agreement above. Confirm the terms, draw your signature, and submit it to the company for review.' | rentalTranslate }}</p>
-          <label class="checkbox-option">
-            <input #agreeCurrent type="checkbox" [checked]="acceptedCurrentTerms()" [disabled]="savingAgreement()" (change)="acceptedCurrentTerms.set(agreeCurrent.checked)" />
-            {{ 'I agree to the displayed rental terms.' | rentalTranslate }}
-          </label>
-          <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
-          @if (agreementError()) { <p class="unavailable" role="alert">{{ agreementError() | rentalTranslate }}</p> }
-          <button class="primary" type="button" [disabled]="savingAgreement() || !acceptedCurrentTerms() || !customerSignature()" (click)="signAgreement(rental)">
-            {{ (savingAgreement() ? 'Saving signature…' : 'Sign and send to company') | rentalTranslate }}
-          </button>
-        </section>
-      }
-      @if (rental.conditionBefore.condition; as before) {
-        <section class="agreement-signing"><h2>{{ 'Condition at delivery' | rentalTranslate }}</h2>
-          <p>{{ before | rentalTranslate }} · {{ rental.conditionBefore.recordedAt }}</p>
-          @if (rental.conditionBefore.notes) { <p>{{ rental.conditionBefore.notes }}</p> }
-        </section>
-      }
-      @if (rental.conditionAfter.condition; as after) {
-        <section class="agreement-signing"><h2>{{ 'Condition on return' | rentalTranslate }}</h2>
-          <p>{{ after | rentalTranslate }} · {{ rental.conditionAfter.recordedAt }}</p>
-          @if (rental.conditionAfter.notes) { <p>{{ rental.conditionAfter.notes }}</p> }
-        </section>
-      }
-    </section>
+          <a class="button block" [class.button-light]="payment.action || !payment.initialPaid" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
+          <button type="button" class="button button-light refresh-status" [disabled]="paying()" (click)="refresh()" [attr.aria-label]="'Refresh request status' | rentalTranslate">↻</button>
+          @if (['pending','approved'].includes(rental.rentalStatus)) {
+            <button type="button" class="text-danger" [disabled]="paying()" (click)="cancel(rental)">{{ 'Cancel rental request' | translate }}</button>
+          }
+          <a class="button button-light" routerLink="/rentals/my" queryParamsHandling="preserve">{{ 'View my rentals' | rentalTranslate }}</a>
+        </div>
+      </aside>
+    </div>
   } @else {
     @for (rental of orders(); track rental.id) {
-      <section class="order-card">
-        <div class="card-top">
+      <article class="content-panel">
+        <header class="card-top">
           <h2><bdi>{{ rental.rentalNumber }}</bdi></h2>
-          <span [class]="'status-chip ' + tone(rental.rentalStatus)">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
-        </div>
+          <span class="status-pill" [ngClass]="tone(rental.rentalStatus)">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
+        </header>
         <p class="company"><span class="date-range">{{ rental.startDate }} → {{ rental.endDate }}</span></p>
         <div class="actions">
-          <a class="primary action" [routerLink]="['/rentals/orders', rental.id]" queryParamsHandling="preserve">{{ 'Request details' | rentalTranslate }}</a>
-          <a class="action" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
+          <a class="button" [routerLink]="['/rentals/orders', rental.id]" queryParamsHandling="preserve">{{ 'Request details' | rentalTranslate }}</a>
+          <a class="button button-light" [routerLink]="['/shop/delivery', rental.id]" [queryParams]="{type: 'rental'}">{{ 'Track delivery' | translate }}</a>
         </div>
-      </section>
+      </article>
     } @empty {
-      <section class="empty">
+      <section class="empty-state">
         <strong>{{ 'No rental requests found for this account.' | rentalTranslate }}</strong>
-        <a class="primary action" routerLink="/marketplace/products" [queryParams]="{offerType: 'rent'}">{{ 'Browse rentals' | rentalTranslate }}</a>
+        <a class="button" routerLink="/marketplace/products" [queryParams]="{offerType: 'rent'}">{{ 'Browse rentals' | rentalTranslate }}</a>
       </section>
     }
   }

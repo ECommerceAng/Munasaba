@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { SandboxPaymentDialog } from '@shared/components/sandbox-payment-dialog';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { SharedModule } from '@shared/shared-module';
 import { Booking, BookingStatus } from '../data-access/booking.model';
 import { MemberFiveDataService } from '../data-access/member-five-data.service';
@@ -19,6 +20,7 @@ export class MyBookingsPage implements OnInit, OnDestroy {
 
   private readonly auth = inject(AuthService);
   private readonly data = inject(MemberFiveDataService);
+  private readonly confirmation = inject(ConfirmationService);
   private userId: string | null = null;
   private toastTimer?: ReturnType<typeof setTimeout>;
 
@@ -109,6 +111,13 @@ export class MyBookingsPage implements OnInit, OnDestroy {
       this.showToast('Updating bookings requires your customer account profile.');
       return;
     }
+    const confirmed = await this.confirmation.confirm({
+      title: 'Cancel this booking?',
+      message: 'The booking request will be cancelled. This action cannot be undone.',
+      confirmLabel: 'Cancel booking',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     this.working.set(true);
     try {

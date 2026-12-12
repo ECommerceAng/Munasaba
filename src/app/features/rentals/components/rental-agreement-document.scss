@@ -16,24 +16,6 @@
 .agreement-launcher p { margin: 0; }
 .agreement-launcher p { margin-top: 5px; color: var(--color-muted); }
 
-.agreement-launcher button,
-.agreement-dialog-toolbar button {
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.agreement-launcher button.primary {
-  border-color: var(--color-success);
-  background: var(--color-success);
-  color: #fff;
-}
-
 .agreement-dialog {
   box-sizing: border-box;
   width: min(1000px, calc(100vw - 24px));
@@ -48,7 +30,7 @@
   color: var(--color-text);
 }
 
-.agreement-dialog::backdrop { background: rgb(15 23 42 / 66%); }
+.agreement-dialog::backdrop { background: color-mix(in srgb, var(--color-ink) 60%, transparent); }
 
 .agreement-dialog-toolbar {
   position: sticky;
@@ -111,8 +93,8 @@ small,
 }
 
 .agreement-state.complete {
-  background: color-mix(in srgb, var(--color-success) 14%, white);
-  color: var(--color-success);
+  background: var(--color-sky);
+  color: var(--color-ink);
 }
 
 .agreement-parties {
@@ -159,15 +141,15 @@ ol li + li { margin-top: 7px; }
 
 .signature-grid { margin-top: 18px; break-inside: avoid; }
 .signature-grid article { min-width: 0; border-top: 1px solid var(--color-border); padding-top: 12px; }
-.signature-image { display: block; width: min(100%, 260px); height: 88px; object-fit: contain; object-position: left center; background: #fff; border-bottom: 1px solid var(--color-muted); }
+.signature-image { display: block; width: min(100%, 260px); height: 88px; object-fit: contain; object-position: left center; background: var(--color-bg); border-bottom: 1px solid var(--color-muted); }
 .agreement-notice { margin-block: 18px 0; font-size: .9rem; }
-.agreement-actions { margin-top: 12px; }
-.agreement-actions button { min-height: 44px; padding: 7px 14px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-success); color: #fff; font: inherit; }
+.agreement-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 @media (max-width: 560px) {
   .agreement-dialog { width: calc(100vw - 12px); max-height: 96dvh; height: 96dvh; padding: 10px; }
   .agreement-launcher { align-items: stretch; }
-  .agreement-launcher button { width: 100%; justify-content: center; }
+  .agreement-launcher .button,
+  .agreement-actions .button { inline-size: 100%; }
   .agreement-header,
   .agreement-parties,
   .signature-grid { grid-template-columns: 1fr; }

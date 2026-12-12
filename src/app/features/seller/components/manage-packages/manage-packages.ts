@@ -5,6 +5,7 @@ import {
   PackageBuilderProposal,
 } from '../../data-access/package-builder.service';
 import { readEquipmentPhoto } from '../../../ai/data-access/equipment-photo';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 interface PackageDraftSummary {
   serviceId: string;
   id: string;
@@ -28,6 +29,7 @@ interface PackageDraftSummary {
 export class ManagePackages implements OnInit {
   private api = inject(PackagesApiService);
   private builder = inject(PackageBuilderService);
+  private confirmation = inject(ConfirmationService);
   context = signal<Awaited<ReturnType<PackagesApiService['owned']>> | null>(null);
   readonly error = signal('');
   readonly loading = signal(true);
@@ -36,7 +38,7 @@ export class ManagePackages implements OnInit {
   readonly proposal = signal<PackageBuilderProposal | null>(null);
   readonly manualMode = signal(false);
   readonly aiError = signal('');
-  aiRequest = 'Build a birthday package for 100 guests with event photography, a suitable venue, and catering.';
+  aiRequest = '';
   aiGuests = 100;
   aiEventType = 'Wedding / Reception';
   readonly today = new Date().toLocaleDateString('en-CA');
@@ -62,7 +64,7 @@ export class ManagePackages implements OnInit {
     try {
       this.context.set(await this.api.owned());
       for (const service of this.context()?.services ?? [])
-        this.servicePrices[service.id] ??= Number(service.packages?.[0]?.price || service.price || 0);
+        this.servicePrices[service.id] ??= Number(service.price || 0);
       for (const product of this.context()?.products ?? [])
         this.productPrices[product.id!] ??= Number(product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice);
     } catch (e) {
@@ -72,7 +74,11 @@ export class ManagePackages implements OnInit {
     }
   }
   async save() {
-    if (this.busy()) return;
+    if (this.busy() || this.generating()) return;
+    if (this.aiBudget !== null && this.estimatedTotal > Number(this.aiBudget)) {
+      this.error.set('The package total exceeds the budget. Adjust the items or budget before saving.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -88,7 +94,7 @@ export class ManagePackages implements OnInit {
           serviceId: service.id,
           name: service.name,
           type: service.type,
-          price: Number(this.servicePrices[service.id] ?? service.packages?.[0]?.price ?? service.price ?? 0),
+          price: Number(this.servicePrices[service.id] ?? service.price ?? 0),
           pricingType: service.pricingType,
         }));
       const equipmentItems = Object.entries(this.quantities)
@@ -128,17 +134,18 @@ export class ManagePackages implements OnInit {
     }
   }
   async buildPackage() {
-    if (this.generating()) return;
+    if (this.generating() || this.busy()) return;
     this.generating.set(true);
     this.aiError.set('');
-    this.proposal.set(null);
     try {
       const result = await this.builder.generate(
         this.aiRequest,
         Number(this.aiGuests),
         this.aiDate,
         this.aiBudget === null ? null : Number(this.aiBudget),
+        this.aiEventType,
       );
+      this.editDraftId = '';
       this.proposal.set(result);
       this.manualMode.set(false);
       this.name = result.name;
@@ -340,6 +347,9 @@ export class ManagePackages implements OnInit {
   get packageImagesForSave(): string[] {
     return this.imageSelectionCustomized ? [...this.packageImages] : this.coverOptions.slice(0, 1).map(option => option.url);
   }
+  get availableCoverOptions(): { id: string; name: string; source: string; url: string }[] {
+    return this.coverOptions.filter(option => !this.isPackageImageSelected(option.url));
+  }
   async chooseCover(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -488,7 +498,12 @@ export class ManagePackages implements OnInit {
     }
   }
   async discardDraft(draft: { serviceId: string; id: string; equipment: boolean }) {
-    if (this.busy() || !window.confirm('Remove this unpublished package draft?')) return;
+    if (this.busy() || !(await this.confirmation.confirm({
+      title: 'Delete this package draft?',
+      message: 'This unpublished draft will be permanently removed.',
+      confirmLabel: 'Delete draft',
+      tone: 'danger',
+    }))) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -503,6 +518,20 @@ export class ManagePackages implements OnInit {
   }
   async remove(serviceId: string, packageId: string | null) {
     if (this.busy()) return;
+    const confirmed = await this.confirmation.confirm(packageId
+      ? {
+          title: 'Remove this package option?',
+          message: 'This option will be removed from the package. Existing bookings remain unchanged.',
+          confirmLabel: 'Remove option',
+          tone: 'danger',
+        }
+      : {
+          title: 'Archive this published package?',
+          message: 'Customers will no longer see this package. You can publish it again later.',
+          confirmLabel: 'Archive package',
+          tone: 'warning',
+        });
+    if (!confirmed) return;
     this.busy.set(true);
     try {
       await this.api.remove(serviceId, packageId);

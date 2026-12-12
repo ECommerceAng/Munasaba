@@ -395,8 +395,31 @@ describe('Equipment AI validates model suggestions against actual records', () =
       sampleCount: 1,
       confirmedUnits: 0,
       reservedUnits: 0,
+      range: { low: 45, high: 45 },
     });
+    expect(result.warnings.join()).toContain('Fewer than three');
     expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when the model returns no explanation', async () => {
+    owner(); answer({ findings: [] });
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.warnings.join()).toContain('AI explanation is unavailable');
+    expect(history.save.mock.calls[0][0].processingMethod).toBe('local-algorithm');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when model transport fails', async () => {
+    owner(); model.localJson.mockRejectedValue(new Error('Model offline'));
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.findings).toEqual([]);
+  });
+  it('does not invent a price when there are no comparable listings and no model explanation', async () => {
+    owner(); catalog.getProducts.mockReturnValue(of([product()])); answer({});
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: null, sampleCount: 0, explanationAvailable: false });
+    expect(result.pricing?.range).toBeUndefined();
+    expect(result.summary).toContain('not enough');
   });
   it('cannot inspect a foreign product even with a forged product ID', async () => {
     owner();
@@ -425,7 +448,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           dailyRate: 2,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );
@@ -443,7 +465,7 @@ describe('Equipment AI validates model suggestions against actual records', () =
       startDate: '2099-12-11',
       endDate: '2099-12-14',
     });
-    expect(result.budget).toEqual({ limit: 60, estimate: 46, complete: true });
+    expect(result.budget).toEqual({ limit: 60, estimate: 40, complete: true });
   });
   it('creates an unpriced photo draft when optional public catalog data is unavailable', async () => {
     owner();
@@ -513,7 +535,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           weeklyRate: 10,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );
@@ -548,8 +569,8 @@ describe('Equipment AI validates model suggestions against actual records', () =
     expect(rentals.loadRentableProducts).toHaveBeenCalledTimes(1);
     expect(result.offers[0]).toMatchObject({
       product: { id: 'rent2' },
-      total: 23,
-      deposit: 6,
+      total: 20,
+      deposit: 3,
       sufficient: true,
     });
     expect(result.offers.find((o) => o.product.id === 'rent1')).toMatchObject({

@@ -1,6 +1,33 @@
-import { parseUserAssistant, userAssistantPrompt } from './user-assistant';
+import { cartQuantityFollowup, parseUserAssistant, userAssistantPrompt } from './user-assistant';
 
 const today = '2026-12-10';
+
+describe('Cart quantity requests', () => {
+  it('recognizes the exact reported named quantity request', () => {
+    expect(cartQuantityFollowup('update Apex Round Table Quantity to 5')).toEqual({
+      kind: 'update-cart', product: 'apex round table', quantity: 5, operation: 'set', event: '',
+    });
+  });
+  it('interprets customer product quantity edits as cart edits while keeping inventory edits seller-only', () => {
+    const response = { action: 'update', entity: 'product', target: 'Apex Round Table', changes: { quantity: 5 } };
+    expect(parseUserAssistant(response, 'customer', today)).toMatchObject({ kind: 'update-cart', quantity: 5, operation: 'set' });
+    expect(parseUserAssistant(response, 'equipmentOwner', today)).toMatchObject({ kind: 'update', entity: 'product' });
+    expect(parseUserAssistant({ ...response, changes: { salePrice: 5 } }, 'customer', today).kind).toBe('none');
+  });
+  it.each(['make it 5', 'increase the quantity to 5', 'خلي العدد 5', 'زيد العدد ل 5', 'زيد العدد لـ٥'])('sets the total for %s', request => {
+    expect(cartQuantityFollowup(request)).toMatchObject({ kind: 'update-cart', operation: 'set', quantity: 5 });
+  });
+  it.each(['add 5 more', 'increase it by 5', 'زيده 5'])('adds units for %s', request => {
+    expect(cartQuantityFollowup(request)).toMatchObject({ kind: 'update-cart', operation: 'increase', quantity: 5 });
+  });
+  it.each(['make it 0', 'خليه -5', 'make it 1.5'])('rejects invalid units for %s', request => {
+    expect(cartQuantityFollowup(request)?.kind).toBe('none');
+  });
+  it('does not capture unrelated event or seller stock requests', () => {
+    expect(cartQuantityFollowup('change event guests to 5')).toBeNull();
+    expect(parseUserAssistant({ action: 'update-cart', quantity: 5, operation: 'set' }, 'equipmentOwner', today).kind).toBe('none');
+  });
+});
 
 describe('parseUserAssistant', () => {
   it('keeps each role to its own actions', () => {

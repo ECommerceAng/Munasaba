@@ -7,6 +7,23 @@ export function insightFixture(): IntelligenceData {
   return Object.fromEntries(['users', 'companies', 'products', 'services', 'orders', 'rentals', 'bookings', 'events', 'reviews', 'rfqs', 'notifications'].map(key => [key, { data: [], failed: false }])) as unknown as IntelligenceData;
 }
 describe('Admin intelligence calculations', () => {
+  it('identifies cancelled and rejected records individually and includes payment-only refunds', () => {
+    const data = insightFixture();
+    data.orders.data = [{ id: 'o1', orderNumber: 'ORD-1', eventId: 'e', orderStatus: 'cancelled', cancellationReason: 'Customer request', items: [{ productName: 'Round Table', quantity: 5 }] }, { id: 'o2', orderNumber: 'ORD-2', eventId: 'e', orderStatus: 'delivered', payment: { status: 'refunded' }, items: [{ productName: 'Chair', quantity: 10 }] }];
+    data.services.data = [{ id: 's1', name: 'Wedding Hall' }];
+    data.bookings!.data = [{ id: 'b1', bookingNumber: 'BK-1', eventId: 'e', serviceId: 's1', status: 'rejected' }];
+    const issues = analyzeEvent(data, { id: 'e', budget: 100 }, []).issues;
+    expect(issues).toContain('Order ORD-1\nItems: Round Table × 5\nStatus: cancelled\nRecorded reason: Customer request');
+    expect(issues.some(issue => issue.includes('ORD-2') && issue.includes('Payment: refunded'))).toBe(true);
+    expect(issues.some(issue => issue.includes('BK-1') && issue.includes('Wedding Hall') && issue.includes('Status: rejected'))).toBe(true);
+  });
+  it('identifies late rental items and unfinished tasks instead of reporting aggregate counts', () => {
+    const data = insightFixture();
+    data.rentals.data = [{ id: 'r1', rentalNumber: 'RENT-1', eventId: 'e', rentalStatus: 'returned', endDate: '2026-12-01', actualReturnDate: '2026-12-03', items: [{ productName: 'Speaker', quantity: 2 }] }];
+    const issues = analyzeEvent(data, { id: 'e', budget: 100, tasks: [{ id: 't1', title: 'Confirm catering', done: false }] }, []).issues;
+    expect(issues.some(issue => issue.includes('RENT-1') && issue.includes('Speaker × 2') && issue.includes('Actual return: 2026-12-03'))).toBe(true);
+    expect(issues.some(issue => issue.includes('Unfinished task: Confirm catering'))).toBe(true);
+  });
   const now = new Date('2026-12-10T12:00:00Z').getTime();
   it('creates confirmations, explicit payment deadlines, delivery/return and event reminders', () => {
     const data = insightFixture();

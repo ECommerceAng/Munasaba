@@ -49,7 +49,6 @@ interface CatalogProduct {
   availabilityEnd?: string;
   salePrice: number | null;
   deliveryFee: number;
-  securityDeposit: number;
   rentalTerms?: { minimumDays?: number };
 }
 
@@ -92,7 +91,7 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
       product.status !== 'active' || product.offerType !== 'rent' ||
       !Number.isInteger(product.totalQuantity) || product.totalQuantity < 0 ||
       !Number.isInteger(product.soldQuantity) || product.soldQuantity < 0 ||
-      !isAmount(product.dailyRentalPrice) || !isAmount(product.deliveryFee) || !isAmount(product.securityDeposit)) {
+      !isAmount(product.dailyRentalPrice) || !isAmount(product.deliveryFee)) {
     return null;
   }
   const minimumDays = product.rentalTerms?.minimumDays ?? 1;
@@ -106,7 +105,6 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
     salePrice: null,
     weeklyRate: product.weeklyRentalPrice, availabilityStart: product.availabilityStart, availabilityEnd: product.availabilityEnd,
     deliveryFee: product.deliveryFee,
-    depositPerItem: product.securityDeposit,
     minimumDays: Number.isInteger(minimumDays) && minimumDays > 0 ? minimumDays : 1,
   };
 }
