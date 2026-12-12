@@ -13,6 +13,8 @@ import { Company } from '@core/models/user.model';
   styleUrl: '../seller-page.scss',
 })
 export class MyCompany implements OnInit {
+  protected readonly companyStep = signal(0);
+  protected readonly companySteps = ['Business details', 'Contact & location', 'Public profile'] as const;
   private readonly api = inject(CompaniesApiService);
   private readonly auth = inject(AuthService);
 
@@ -21,6 +23,7 @@ export class MyCompany implements OnInit {
   protected readonly saving = signal(false);
   protected readonly message = signal('');
   protected readonly error = signal('');
+  protected readonly formHasErrors = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', Validators.required],
@@ -52,10 +55,13 @@ export class MyCompany implements OnInit {
 
   async save(): Promise<void> {
     if (this.saving()) return;
+    if (this.companyStep() !== this.companySteps.length - 1) return;
     if (this.form.invalid) {
+      this.formHasErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }
+    this.formHasErrors.set(false);
     const v = this.form.getRawValue();
     const data = {
       name: v.name,
@@ -110,6 +116,44 @@ export class MyCompany implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  nextCompanyStep(): void {
+    this.error.set('');
+    const requiredByStep = [
+      ['name', 'description'],
+      ['email', 'phone', 'city'],
+      [],
+    ][this.companyStep()] ?? [];
+    for (const name of requiredByStep) {
+      const control = this.form.get(name);
+      control?.markAsTouched();
+      if (control?.invalid) {
+        this.formHasErrors.set(true);
+        this.error.set('Complete the required fields in this step to continue.');
+        document.querySelector('#company-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    this.formHasErrors.set(false);
+    this.companyStep.update(step => Math.min(step + 1, this.companySteps.length - 1));
+    document.querySelector('#company-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  previousCompanyStep(): void {
+    this.error.set('');
+    this.companyStep.update(step => Math.max(step - 1, 0));
+    document.querySelector('#company-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  goToCompanyStep(step: number): void {
+    if (step > this.companyStep() || this.saving()) return;
+    this.companyStep.set(step);
+    this.error.set('');
+  }
+
+  companySectionVisible(step: number): boolean {
+    return step <= this.companyStep();
   }
 
   private fill(c: Company): void {
