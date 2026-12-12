@@ -425,8 +425,31 @@ describe('Equipment AI validates model suggestions against actual records', () =
       sampleCount: 1,
       confirmedUnits: 0,
       reservedUnits: 0,
+      range: { low: 45, high: 45 },
     });
+    expect(result.warnings.join()).toContain('Fewer than three');
     expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when the model returns no explanation', async () => {
+    owner(); answer({ findings: [] });
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.warnings.join()).toContain('AI explanation is unavailable');
+    expect(history.save.mock.calls[0][0].processingMethod).toBe('local-algorithm');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('preserves calculated pricing when model transport fails', async () => {
+    owner(); model.localJson.mockRejectedValue(new Error('Model offline'));
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, explanationAvailable: false });
+    expect(result.findings).toEqual([]);
+  });
+  it('does not invent a price when there are no comparable listings and no model explanation', async () => {
+    owner(); catalog.getProducts.mockReturnValue(of([product()])); answer({});
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: null, sampleCount: 0, explanationAvailable: false });
+    expect(result.pricing?.range).toBeUndefined();
+    expect(result.summary).toContain('not enough');
   });
   it('cannot inspect a foreign product even with a forged product ID', async () => {
     owner();
@@ -455,7 +478,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           dailyRate: 2,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );
@@ -543,7 +565,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           weeklyRate: 10,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );

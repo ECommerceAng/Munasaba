@@ -7,8 +7,7 @@ import { EventAiToolsPage } from './pages/event-ai-tools-page';
 import { QuoteAnalyzerPage } from './pages/quote-analyzer-page';
 import { EVENT_AI_TOOLS } from './data-access/event-ai-tools';
 import { NgModule } from '@angular/core';
-import { Router, RouterModule, Routes } from '@angular/router';
-import { inject } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'equipment' },
@@ -47,15 +46,8 @@ const routes: Routes = [
     { path: 'photo-enhancer', mode: 'enhance' },
     { path: 'condition-check', mode: 'condition' },
     { path: 'pricing-advisor', mode: 'pricing' },
+    { path: 'inventory-tracking', mode: 'tracking' },
   ].map((route) => ({
-    path: route.path,
-    redirectTo: ({ queryParams }: { queryParams: Record<string, string> }) =>
-      inject(Router).createUrlTree(['/seller/manage-products'], {
-        queryParams,
-        fragment: 'product-ai',
-      }),
-  })),
-  ...[{ path: 'inventory-tracking', mode: 'tracking' }].map((route) => ({
     path: route.path,
     component: EquipmentAiPage,
     canActivate: [roleGuard(['equipmentOwner'])],

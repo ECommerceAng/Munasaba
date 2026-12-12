@@ -91,14 +91,17 @@
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
       <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">
-        <app-rental-availability class="wide" #rentalCalendar [productId]="item.id!" [quantity]="quantity" [selectedStart]="rentalStart" [selectedEnd]="rentalEnd" (periodSelected)="chooseRentalPeriod($event)">
+        <app-rental-availability class="wide" #rentalCalendar [productId]="item.id!" [quantity]="quantity" [selectedStart]="rentalStart" [selectedEnd]="rentalEnd" [allowInsufficientStockSelection]="true" (periodSelected)="chooseRentalPeriod($event)">
           <label availability-controls>{{ 'Quantity' | translate }}<input name="quantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="quantity" (ngModelChange)="invalidateAvailability()" required></label>
         </app-rental-availability>
         <div class="wide">
-          <p>{{ 'Duration:' | translate }} {{ rentalDays }} {{ 'day(s) · Rental estimate:' | translate }} {{ rentalTotal | currency:'JOD':'code' }}</p>
+          <p *ngIf="rentalCalendar.validQuantity()">{{ 'Duration:' | translate }} {{ rentalDays }} {{ 'day(s) · Rental estimate:' | translate }} {{ rentalTotal | currency:'JOD':'code' }}</p>
           <p *ngIf="rentalStart && rentalEnd && rentalDays < minimumDays" class="notice" role="alert">{{ 'Return date must be after the start date and respect the minimum rental duration.' | translate }}</p>
           <p class="muted">{{ 'Weekly pricing applies to complete weeks when it is cheaper. Deposit and delivery are additional.' | translate }}</p>
-          <button class="button" type="submit" [disabled]="rentalForm.invalid || checking() || rentalDays < minimumDays || !rentalCalendar.selectionAvailable()">{{ checking() ? ('Checking…' | translate) : ('Add rental to cart' | translate) }}</button>
+          <div class="actions">
+            <button class="button" type="submit" [disabled]="rentalForm.invalid || checking() || rentalDays < minimumDays || !rentalCalendar.selectionAvailable()">{{ checking() ? ('Checking…' | translate) : ('Add rental to cart' | translate) }}</button>
+            <a class="button button-light" [routerLink]="['/rentals', item.id]" [queryParams]="{startDate: rentalStart || null, endDate: rentalEnd || null, quantity, eventId}">{{ 'Purchase or rental advisor' | translate }}</a>
+          </div>
         </div>
       </form>
       <p class="notice" role="status" *ngIf="availabilityMessage()">{{ availabilityMessage() | translate }}</p>

@@ -14,11 +14,11 @@ h4 { font-size: 1rem; margin: 0; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .weekday { text-align: center; font-size: .72rem; color: var(--color-muted); padding-block: 6px; }
 .calendar-day { min-width: 0; min-height: 44px; aspect-ratio: 1; border: 1px solid transparent; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 1px; font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.25; }
-.available { background: #e59ab7; color: #47182a; }
-.insufficient { background: #fce9f0; color: #86455e; }
-.unavailable { background: #e9e9ed; color: #6a6b73; }
-.calendar-day.available { cursor: pointer; }
-.calendar-day.available:hover { background: #dc82a6; }
+.available { background: color-mix(in srgb, var(--color-primary) 40%, var(--color-bg)); color: var(--color-ink); }
+.insufficient { background: var(--color-accent); color: var(--color-muted); }
+.unavailable { background: color-mix(in srgb, var(--color-muted) 15%, var(--color-bg)); color: var(--color-muted); }
+.calendar-day:not(:disabled) { cursor: pointer; }
+.calendar-day.available:hover { background: color-mix(in srgb, var(--color-primary) 50%, var(--color-bg)); }
 .calendar-day small { font-size: .65rem; font-weight: 400; }
 .calendar-day.selected { outline: 2px solid var(--color-wine, var(--color-primary)); outline-offset: 1px; }
 .calendar-day.today > span { text-decoration: underline; text-underline-offset: 3px; }

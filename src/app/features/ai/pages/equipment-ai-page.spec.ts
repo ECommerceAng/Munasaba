@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { accountSession } from '@core/auth/account-access.testing';
 import { AuthService } from '@core/auth/auth.service';
@@ -113,6 +114,40 @@ describe('Equipment AI result context', () => {
         },
       ],
     });
+  });
+  it.each([
+    ['seller-assistant', 'seller'], ['photo-enhancer', 'enhance'],
+    ['condition-check', 'condition'], ['pricing-advisor', 'pricing'],
+  ] as const)('opens %s directly for the equipment company', async (path, mode) => {
+    session.user.update(user => ({ ...user!, role: 'equipmentOwner' }));
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl(`/${path}?productId=1`, EquipmentAiPage);
+    await vi.waitFor(() => expect(component.loading()).toBe(false));
+    expect(component.mode).toBe(mode);
+    expect(component.input.productId).toBe('1');
+  });
+  it('distinguishes a missing model from an unreachable service', async () => {
+    const { page: p } = await page();
+    api.models.mockReturnValue(of({ models: [{ name: 'another-model' }] }));
+    await p.checkModel();
+    expect(p.modelState()).toBe('missing');
+    api.models.mockReturnValue(of({ models: [{ name: p.requiredModel }] }));
+    await p.checkModel();
+    expect(p.modelState()).toBe('ready');
+    api.models.mockImplementation(() => { throw new Error('offline'); });
+    await p.checkModel();
+    expect(p.modelState()).toBe('offline');
+  });
+  it('explains invalid inspection quantities before allowing a save', async () => {
+    const { page: p } = await page();
+    p.products.set([{ ...product, totalQuantity: 5 }]); p.input.productId = '1';
+    p.inspectionLocation = 'Warehouse';
+    p.inspectionQuantity = 6;
+    expect(p.inspectionValidation).toContain('cannot exceed');
+    p.inspectionQuantity = 1.5;
+    expect(p.inspectionValidation).toContain('whole');
+    p.inspectionQuantity = 1;
+    expect(p.inspectionValidation).toBe('');
   });
   async function page() {
     const fixture = TestBed.createComponent(EquipmentAiPage);
