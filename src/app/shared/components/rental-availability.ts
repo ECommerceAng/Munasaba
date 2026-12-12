@@ -46,6 +46,7 @@ export class RentalAvailability implements OnDestroy {
   readonly days = computed(() => this.selectedDate() && this.selectedEndDate()
     ? Math.max(0, calendarDay(this.selectedEndDate()) - calendarDay(this.selectedDate())) : 0);
   readonly validQuantity = computed(() => Number.isSafeInteger(this.requestedQuantity()) && this.requestedQuantity() > 0);
+  private readonly calendarQuantity = computed(() => this.validQuantity() ? this.requestedQuantity() : 1);
   readonly canGoBack = computed(() => this.month() > monthStart(this.today));
   readonly canGoNext = computed(() => !this.product()?.availabilityEnd || (this.choosingEnd()
     ? shiftMonth(this.month(), 1) <= this.product()!.availabilityEnd!
@@ -67,6 +68,7 @@ export class RentalAvailability implements OnDestroy {
   });
   readonly selectionAvailable = computed(() => this.selectedDate() >= this.today && this.selectionQuote()?.canRent === true);
   @Output() periodSelected = new EventEmitter<RentalPeriod>();
+  @Input() preserveUnavailablePeriod = false;
 
   @Input() set productId(value: string) {
     if (value === this.id()) return;
@@ -95,11 +97,13 @@ export class RentalAvailability implements OnDestroy {
       const startDate = this.selectedDate();
       const endDate = this.selectedEndDate();
       if (!product || !startDate || this.loading() || this.error()) return;
-      const quantity = this.requestedQuantity();
+      // The rental advisor needs the full request to calculate alternatives for the same dates.
+      if (this.preserveUnavailablePeriod && startDate >= this.today && this.days() >= product.minimumDays) return;
+      const quantity = this.calendarQuantity();
       const reservations = this.allReservations();
-      const startQuote = this.validQuantity() && startDate >= this.today
+      const startQuote = startDate >= this.today
         ? calculateRentalQuote(product, reservations, { startDate, endDate: nextCalendarDate(startDate, product.minimumDays) }, quantity) : null;
-      const fullQuote = endDate && this.validQuantity()
+      const fullQuote = endDate
         ? calculateRentalQuote(product, reservations, { startDate, endDate }, quantity) : startQuote;
       if (startDate >= this.today && fullQuote?.canRent) return;
       untracked(() => {
@@ -114,13 +118,14 @@ export class RentalAvailability implements OnDestroy {
 
   readonly rows = computed<AvailabilityDay[]>(() => {
     const product = this.product();
-    if (!product || this.loading() || this.error() || !this.validQuantity()) return [];
+    if (!product || this.loading() || this.error()) return [];
+    const quantity = this.calendarQuantity();
     const monthDays = calendarDay(shiftMonth(this.month(), 1)) - calendarDay(this.month());
     return Array.from({ length: monthDays }, (_, index) => {
       const date = nextCalendarDate(this.month(), index);
       const startDate = this.choosingEnd() ? this.selectedDate() : date;
       const endDate = this.choosingEnd() ? date : nextCalendarDate(date, this.minimumDays());
-      const quote = calculateRentalQuote(product, this.allReservations(), { startDate, endDate }, this.requestedQuantity());
+      const quote = calculateRentalQuote(product, this.allReservations(), { startDate, endDate }, quantity);
       // A closed maintenance period is distinct from stock already rented by customers.
       const blocked = product.stock > 0 && calculateRentalQuote(product, this.reservations().filter(item => item.kind === 'block'), { startDate, endDate }, 1)?.available === 0;
       const unavailable = startDate < this.today || !quote || blocked;

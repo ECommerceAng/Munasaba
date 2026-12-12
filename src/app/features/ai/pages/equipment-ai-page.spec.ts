@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { accountSession } from '@core/auth/account-access.testing';
 import { AuthService } from '@core/auth/auth.service';
@@ -113,6 +114,17 @@ describe('Equipment AI result context', () => {
         },
       ],
     });
+  });
+  it.each([
+    ['seller-assistant', 'seller'], ['photo-enhancer', 'enhance'],
+    ['condition-check', 'condition'], ['pricing-advisor', 'pricing'],
+  ] as const)('opens %s directly for the equipment company', async (path, mode) => {
+    session.user.update(user => ({ ...user!, role: 'equipmentOwner' }));
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl(`/${path}?productId=1`, EquipmentAiPage);
+    await vi.waitFor(() => expect(component.loading()).toBe(false));
+    expect(component.mode).toBe(mode);
+    expect(component.input.productId).toBe('1');
   });
   it('distinguishes a missing model from an unreachable service', async () => {
     const { page: p } = await page();

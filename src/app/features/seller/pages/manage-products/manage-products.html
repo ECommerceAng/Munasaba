@@ -19,6 +19,12 @@
   </nav>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <p class="notice error" role="alert" *ngIf="error()">{{ error() | translate }}</p>
+  <nav class="feature-nav" [attr.aria-label]="'AI seller tools' | translate">
+    <a routerLink="/ai/seller-assistant" [queryParams]="{productId: editingId || null}">{{ 'Seller assistant' | translate }}</a>
+    <a routerLink="/ai/photo-enhancer" [queryParams]="{productId: editingId || null}">{{ 'Product photo enhancer' | translate }}</a>
+    <a routerLink="/ai/condition-check" [queryParams]="{productId: editingId || null}">{{ 'Visible condition check' | translate }}</a>
+    <a routerLink="/ai/pricing-advisor" [queryParams]="{productId: editingId || null}">{{ 'Pricing advisor' | translate }}</a>
+  </nav>
   <app-product-ai-tools
     id="product-ai"
     class="product-ai-panel"
@@ -185,16 +191,10 @@
             [(ngModel)]="form.deliveryFee"
             required
         /></label>
-        <label *ngIf="form.offerType === 'rent'"
-          >{{ 'Deposit per unit (JOD)' | translate
-          }}<input
-            type="number"
-            min="0"
-            step="0.01"
-            name="deposit"
-            [(ngModel)]="form.securityDeposit"
-            required
-        /></label>
+        <p *ngIf="form.offerType === 'rent'">
+          {{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }}
+          {{ 'of the rental fee' | translate }}
+        </p>
         <label class="wide"
           >{{ 'Specifications' | translate
           }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea>

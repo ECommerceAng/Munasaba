@@ -335,7 +335,6 @@ export class EquipmentAiService {
                 salePrice: null,
                 weeklyRate: subject.weeklyRentalPrice,
                 deliveryFee: subject.deliveryFee || 0,
-                depositPerItem: subject.securityDeposit || 0,
                 minimumDays: 1,
               },
               getStockReservations(validRentals, []),
@@ -352,10 +351,16 @@ export class EquipmentAiService {
       result.pricing = {
         suggested: median,
         median,
-        sampleCount: values.filter((v) => v > 0 && Number.isFinite(v)).length,
+        sampleCount: ordered.length,
         confirmedUnits: sold,
         reservedUnits: periodQuote?.peakBooked || 0,
         scope: subject.offerType === 'sale' ? 'sale' : 'daily rental',
+        ...(ordered.length
+          ? { range: {
+              low: ordered[Math.floor((ordered.length - 1) * 0.25)],
+              high: ordered[Math.ceil((ordered.length - 1) * 0.75)],
+            } }
+          : {}),
         ...(periodQuote
           ? { rentalDays: periodQuote.days, currentPeriodRentalCost: periodQuote.rentalCost }
           : {}),

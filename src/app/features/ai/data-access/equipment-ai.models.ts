@@ -102,6 +102,8 @@ export interface EquipmentAiResult {
     confirmedUnits: number;
     reservedUnits: number;
     scope: string;
+    range?: { low: number; high: number };
+    explanationAvailable?: boolean;
     rentalDays?: number;
     currentPeriodRentalCost?: number;
     historicalBookings?: number;

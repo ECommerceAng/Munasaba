@@ -1,6 +1,8 @@
 import { of } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
+import { EquipmentAiService } from '../../ai/data-access/equipment-ai.service';
 import { Product, MarketplaceCompany } from '../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { ManageProductsComponent } from '../pages/manage-products/manage-products';
@@ -34,12 +36,13 @@ describe('Product photo upload and form persistence', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const updateProduct = vi.fn((_id: string, product: Product) => of(product));
     const service = { updateProduct, getProducts: () => of([]) };
-    const page = new ManageProductsComponent(
+    TestBed.configureTestingModule({ providers: [{ provide: EquipmentAiService, useValue: {} }] });
+    const page = TestBed.runInInjectionContext(() => new ManageProductsComponent(
       service as unknown as SellerProductService,
       {} as ProductService,
       {} as ActivatedRoute,
       {} as AiSessionsApiService,
-    );
+    ));
     page.companies.set([{ id: '5', name: 'Company' } as MarketplaceCompany]);
     page.categories.set([{ id: '1', name: 'Furniture' }]);
     page.edit(existing);

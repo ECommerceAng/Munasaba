@@ -38,6 +38,7 @@ describe('AI handoff into the product form', () => {
     expect(page.form.status).toBe('draft');
     expect(page.form.name).toBe('Crossback chair');
     expect(page.form.imageUrl).toBe('data:image/jpeg;base64,AAAA');
+    expect(page.photos()).toEqual(['data:image/jpeg;base64,AAAA']);
     expect(seller.addProduct).not.toHaveBeenCalled();
     expect(photos.takePhoto).toHaveBeenCalledWith('analysis-1', '');
   });
@@ -51,6 +52,7 @@ describe('AI handoff into the product form', () => {
     expect(page.form.salePrice).toBe(20);
     expect(page.form.quantity).toBe(5);
     expect(page.form.imageUrl).toBe('data:image/jpeg;base64,AAAA');
+    expect(page.photos()[0]).toBe('data:image/jpeg;base64,AAAA');
   });
 
   it('rejects handoff to a different product', async () => {
@@ -60,7 +62,9 @@ describe('AI handoff into the product form', () => {
     expect(photos.takePhoto).not.toHaveBeenCalled();
   });
 
-  it('blocks publishing when the actual condition is not confirmed', () => {
+  it('blocks publishing an AI draft when the actual condition is not confirmed', async () => {
+    await page['applyAiSession']('analysis-1');
+    page.form.status = 'active';
     page.save();
     expect(page.error()).toContain('actual equipment condition');
     expect(seller.addProduct).not.toHaveBeenCalled();

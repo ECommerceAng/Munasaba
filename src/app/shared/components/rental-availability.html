@@ -6,9 +6,8 @@
   <p *ngIf="loading()" role="status">{{ 'Loading availability…' | translate }}</p>
   <p *ngIf="error()" role="alert" class="notice">{{ error() | translate }}</p>
   <p *ngIf="selectionNotice()" role="alert" class="notice">{{ selectionNotice() | translate }}</p>
-  <p *ngIf="!validQuantity()" role="alert">{{ 'Enter a positive whole quantity to see available dates.' | translate }}</p>
   <div class="calendar-layout">
-    <div class="calendar" *ngIf="!loading() && !error() && validQuantity()">
+    <div class="calendar" *ngIf="!loading() && !error()">
       <p class="selection-step" role="status">{{ (choosingEnd() ? 'Select return date' : 'Select start date') | translate }}</p>
       <div class="calendar-toolbar">
         <button type="button" class="month-button" (click)="move(-1)" [disabled]="!canGoBack()" [attr.aria-label]="'Previous month' | translate">‹</button>
@@ -34,11 +33,14 @@
         <ng-container *ngIf="selectedEndDate()">
           <p>{{ 'Rental duration' | translate }}: {{ days() }} {{ (days() === 1 ? 'day' : 'days') | translate }}</p>
           <p *ngIf="selectionQuote() as quote">{{ 'Available units' | translate }}: {{ quote.available }}</p>
-          <strong>{{ (selectionAvailable() ? 'Available' : 'The requested rental dates or quantity are not available.') | translate }}</strong>
+          <strong *ngIf="validQuantity()">{{ (selectionAvailable() ? 'Available' : 'The requested rental dates or quantity are not available.') | translate }}</strong>
         </ng-container>
         <button *ngIf="selectedDate()" type="button" class="button button-light clear-dates" (click)="clearSelection()">{{ 'Clear dates' | translate }}</button>
       </div>
-      <div class="availability-inputs"><ng-content select="[availability-controls]"></ng-content></div>
+      <div class="availability-inputs">
+        <ng-content select="[availability-controls]"></ng-content>
+        <p *ngIf="!validQuantity()" role="status">{{ 'Enter a positive whole quantity to check availability for your order.' | translate }}</p>
+      </div>
     </div>
   </div>
   <small class="calendar-note">{{ 'Available units are checked for the whole selected duration, including reservations, maintenance and items already in your cart.' | translate }}</small>
