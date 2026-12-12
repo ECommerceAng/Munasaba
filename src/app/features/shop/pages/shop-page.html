@@ -157,7 +157,7 @@
                   <strong class="item-total">{{ (row.quote?.total || 0) | money }}</strong>
                   <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
                     <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || cart.busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
-                    <span aria-live="polite">{{ row.quantity }}</span>
+                    <input #rentalQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, rentalQuantity)" (keydown.enter)="$event.preventDefault(); rentalQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || row.productId)" />
                     <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy() || cart.busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>
@@ -182,7 +182,7 @@
                   <strong class="item-total">{{ (row.product?.salePrice || 0) * row.quantity | money }}</strong>
                   <div class="qty" *ngIf="view === 'cart'" role="group" [attr.aria-label]="'Quantity' | translate">
                     <button type="button" (click)="quantity(row, row.quantity - 1)" [disabled]="busy() || row.quantity <= 1" [attr.aria-label]="'Decrease quantity' | translate">−</button>
-                    <span aria-live="polite">{{ row.quantity }}</span>
+                    <input #saleQuantity type="number" inputmode="numeric" min="1" step="1" [attr.max]="quantityLimit(row)" [value]="row.quantity" (change)="editQuantity(row, saleQuantity)" (keydown.enter)="$event.preventDefault(); saleQuantity.blur()" [disabled]="busy() || cart.busy()" [attr.aria-label]="('Quantity' | translate) + ': ' + (row.product?.name || row.productId)" />
                     <button type="button" (click)="quantity(row, row.quantity + 1)" [disabled]="busy()" [attr.aria-label]="'Increase quantity' | translate">+</button>
                   </div>
                   <span class="item-meta" *ngIf="view !== 'cart'">× {{ row.quantity }}</span>

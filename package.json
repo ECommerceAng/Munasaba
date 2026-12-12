@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:cycle": "ng test --watch=false --ts-config=tsconfig.cycle-spec.json --include=src/app/core/api/*.spec.ts --include=src/app/core/models/*.spec.ts --include=src/app/features/rentals/**/*.spec.ts --include=src/app/features/marketplace/pages/advanced-search/*.spec.ts --include=src/app/features/shop/**/*.spec.ts --include=src/app/features/seller/data-access/*.spec.ts --include=src/app/features/services/data-access/*.spec.ts --include=src/app/features/events/data-access/budget-planner.spec.ts --include=src/app/shared/validators/date-range.validator.spec.ts --include=src/app/core/auth/*.spec.ts --include=src/app/core/ai/*.spec.ts --include=src/app/features/ai/**/*.spec.ts"
+    "test:cycle": "ng test --watch=false --ts-config=tsconfig.cycle-spec.json --include=src/app/core/api/*.spec.ts --include=src/app/core/models/*.spec.ts --include=src/app/features/rentals/**/*.spec.ts --include=src/app/features/marketplace/pages/advanced-search/*.spec.ts --include=src/app/features/marketplace/pages/product-details/*.spec.ts --include=src/app/features/shop/**/*.spec.ts --include=src/app/features/seller/data-access/*.spec.ts --include=src/app/features/services/data-access/*.spec.ts --include=src/app/features/events/data-access/budget-planner.spec.ts --include=src/app/shared/validators/date-range.validator.spec.ts --include=src/app/core/auth/*.spec.ts --include=src/app/core/ai/*.spec.ts --include=src/app/features/ai/**/*.spec.ts"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
