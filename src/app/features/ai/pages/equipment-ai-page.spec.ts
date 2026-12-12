@@ -6,12 +6,14 @@ import { AuthService } from '@core/auth/auth.service';
 import { AiModule } from '../ai-module';
 import { EquipmentAiPage } from './equipment-ai-page';
 import { EquipmentAiService } from '../data-access/equipment-ai.service';
+import { EquipmentPdfStorageService } from '../data-access/equipment-pdf-storage.service';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { SellerProductService } from '../../seller/data-access/seller-product.service';
 import { EventsService } from '../../events/data-access/events.service';
 import { CartService } from '../../shop/data-access/cart.service';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { EquipmentAiResult } from '../data-access/equipment-ai.models';
+import { environment } from '../../../../environments/environment';
 
 const product = {
   id: '1',
@@ -19,6 +21,12 @@ const product = {
   offerType: 'sale',
   stockVerified: true,
   quantity: 5,
+  companyId: 'c1',
+  company: 'My company',
+  status: 'active',
+  totalQuantity: 5,
+  soldQuantity: 0,
+  condition: 'good',
 } as Product;
 const analysis = (): EquipmentAiResult => ({
   summary: 'Chairs',
@@ -46,6 +54,11 @@ describe('Equipment AI result context', () => {
     models: ReturnType<typeof vi.fn>;
     saveResult: ReturnType<typeof vi.fn>;
     history: { mine: ReturnType<typeof vi.fn> };
+    qr: ReturnType<typeof vi.fn>;
+    assetRentals: ReturnType<typeof vi.fn>;
+    assetReservations: ReturnType<typeof vi.fn>;
+    recordAssetRental: ReturnType<typeof vi.fn>;
+    saveEquipmentPdfLink: ReturnType<typeof vi.fn>;
   };
   let catalog: { getProducts: ReturnType<typeof vi.fn>; getProduct: ReturnType<typeof vi.fn> };
   let cart: { items: ReturnType<typeof vi.fn>; add: ReturnType<typeof vi.fn> };
@@ -53,9 +66,21 @@ describe('Equipment AI result context', () => {
     session = accountSession('customer', '25');
     api = {
       run: vi.fn(async () => analysis()),
-      models: vi.fn(() => of({ models: [] })),
+      models: vi.fn(() =>
+        of({
+          models: [
+            { name: environment.equipmentAi.model },
+            { name: environment.equipmentAi.visionModel },
+          ],
+        }),
+      ),
       saveResult: vi.fn(async () => {}),
       history: { mine: vi.fn(() => of([])) },
+      qr: vi.fn(async () => 'data:image/png;base64,label'),
+      assetRentals: vi.fn(async () => []),
+      assetReservations: vi.fn(async () => []),
+      recordAssetRental: vi.fn(async () => ({})),
+      saveEquipmentPdfLink: vi.fn(async () => product),
     };
     catalog = { getProducts: vi.fn(() => of([product])), getProduct: vi.fn(() => of(product)) };
     cart = { items: vi.fn(() => []), add: vi.fn(async () => {}) };
@@ -64,8 +89,20 @@ describe('Equipment AI result context', () => {
       providers: [
         { provide: AuthService, useValue: session.auth },
         { provide: EquipmentAiService, useValue: api },
+        {
+          provide: EquipmentPdfStorageService,
+          useValue: { publish: vi.fn(async () => 'https://files.example.test/equipment.pdf') },
+        },
         { provide: ProductService, useValue: catalog },
-        { provide: SellerProductService, useValue: {} },
+        {
+          provide: SellerProductService,
+          useValue: {
+            getProducts: () => of([product]),
+            ownedCompany: async () => ({ id: 'c1' }),
+            pdfWarning: () => '',
+            refreshEquipmentPdf: vi.fn(async () => {}),
+          },
+        },
         { provide: EventsService, useValue: { listByUser: () => of([]) } },
         { provide: CartService, useValue: cart },
         {
@@ -108,6 +145,211 @@ describe('Equipment AI result context', () => {
     await fixture.whenStable();
     return { fixture, page };
   }
+  it('summarizes verified comparison availability and keeps the full explanation optional', async () => {
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'compare';
+    const { fixture, page: p } = await page();
+    const answer = analysis();
+    answer.sessionId = 'saved';
+    answer.summary = 'ID 1 has available stock.';
+    answer.warnings = ['ID 2 has zero available quantity.'];
+    answer.offers.unshift({ ...answer.offers[0], product: { ...product, id: '2', name: 'Out-of-stock table' }, sufficient: false, available: 0 });
+    p.result.set(answer);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect([...root.querySelectorAll('.comparison-stats strong')].map((e) => e.textContent)).toEqual(['2', '1', '1']);
+    expect(root.querySelector('.comparison-next h3')?.textContent).toBe('Chair');
+    expect(root.querySelector('.comparison-unavailable')?.textContent).toContain('Out-of-stock table');
+    const explanation = root.querySelector('details.comparison-explanation')!;
+    expect(explanation.hasAttribute('open')).toBe(false);
+    expect(explanation.textContent).toContain('Chair has available stock.');
+    expect(explanation.textContent).toContain('Out-of-stock table has zero available quantity.');
+    expect(explanation.textContent).not.toContain('ID 2');
+  });
+  it('does not highlight unavailable or over-budget offers as ready to choose', async () => {
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'compare';
+    const { fixture, page: p } = await page();
+    const answer = analysis();
+    answer.offers[0].withinBudget = false;
+    p.result.set(answer);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.comparison-next')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No offer meets all availability and budget checks.');
+    answer.offers[0] = { ...answer.offers[0], sufficient: false, withinBudget: true };
+    p.result.set({ ...answer });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.comparison-next')).toBeNull();
+    expect(p.comparisonOverview().available).toBe(0);
+  });
+  it.each(['enhance', 'pricing', 'condition'])(
+    'shows only relevant inputs for %s',
+    async (mode) => {
+      session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+      TestBed.inject(ActivatedRoute).snapshot.data['mode'] = mode;
+      const { fixture } = await page();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('textarea[name="request"]')).toBeNull();
+      expect(element.querySelector('input[name="guests"]')).toBeNull();
+      expect(element.querySelector('input[name="budget"]')).toBeNull();
+      expect(!!element.querySelector('select[name="productId"]')).toBe(mode !== 'enhance');
+      expect(!!element.querySelector('input[type="file"]')).toBe(mode !== 'pricing');
+    },
+  );
+  it('changes the output background without making an unnecessary AI request and uses a PNG download', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'enhance';
+    const { fixture, page: p } = await page();
+    p.image.set('data:image/png;base64,source');
+    await p.changeBackground('transparent');
+    expect(api.run).not.toHaveBeenCalled();
+    expect(p.background()).toBe('transparent');
+    p.result.set({
+      summary: 'Photo',
+      warnings: [],
+      offers: [],
+      needs: [],
+      photo: { brightness: 1, contrast: 1, sharpness: 0, plainBackground: true },
+    });
+    p.enhanced.set('data:image/png;base64,export');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[download]').getAttribute('download')).toBe(
+      'equipment-enhanced.png',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Transparent background (PNG)');
+  });
+  it('keeps tracking separate from AI tools and explains selection, label download and scanning', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { fixture } = await page();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.feature-nav')).toBeNull();
+    expect(root.querySelectorAll('.tracking-guide li')).toHaveLength(4);
+    expect(root.querySelector('label[for="tracking-product"]')?.textContent).toContain(
+      'company products',
+    );
+    expect(root.querySelector('details.existing-label')?.hasAttribute('open')).toBe(false);
+    const liveLink = Array.from(root.querySelectorAll('a')).find((link) =>
+      link.textContent?.includes('Open live equipment details'),
+    );
+    expect(liveLink?.closest('details.existing-label')).not.toBeNull();
+    expect(root.textContent).toContain('Workspace pages → Equipment tracking');
+    expect(root.querySelector('app-equipment-qr-label')).not.toBeNull();
+    expect(root.querySelector('input[type="url"]')).toBeNull();
+    expect(root.textContent).not.toContain('upload it to Drive');
+    expect(root.textContent).toContain('Scan to download the PDF');
+    expect(api.models).not.toHaveBeenCalled();
+    expect(api.history.mine).not.toHaveBeenCalled();
+  });
+  it('keeps the Sakura card before a PDF is hosted and links the uploaded PDF automatically', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    api.qr.mockResolvedValue('');
+    const { fixture, page: p } = await page();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.sakura-tree')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Prepare PDF QR');
+    vi.spyOn(p, 'preparePdf').mockResolvedValue('data:application/pdf;base64,JVBERi0=');
+    await p.generatePdfQr();
+    expect(TestBed.inject(EquipmentPdfStorageService).publish).toHaveBeenCalledWith(
+      '1',
+      'data:application/pdf;base64,JVBERi0=',
+    );
+    expect(api.saveEquipmentPdfLink).toHaveBeenCalledWith(
+      '1',
+      'https://files.example.test/equipment.pdf',
+    );
+    expect(p.notice()).toContain('phone camera');
+  });
+  it('reveals the supplied QR from the tree and restores the hint without regenerating it', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { fixture, page: p } = await page();
+    p.qr.set('data:image/png;base64,label');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const tree = root.querySelector<HTMLButtonElement>('.sakura-scene')!;
+    const generate = vi.spyOn(p, 'generatePdfQr');
+    expect(tree.querySelector('.sakura-tree')?.getAttribute('src')).toBe('equipment-tracking-blossom.webp');
+    expect(tree.querySelector('.scene-hint')?.textContent).toContain('Tap the tree to see QR code');
+    tree.click();
+    fixture.detectChanges();
+    expect(tree.getAttribute('aria-pressed')).toBe('true');
+    expect(tree.querySelector('.sakura-qr')?.getAttribute('src')).toBe('data:image/png;base64,label');
+    tree.click();
+    fixture.detectChanges();
+    expect(tree.getAttribute('aria-pressed')).toBe('false');
+    expect(tree.querySelector('.scene-hint')?.textContent).toContain('Tap the tree to see QR code');
+    expect(generate).not.toHaveBeenCalled();
+  });
+  it('does not generate a QR or claim success when file hosting fails', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { page: p } = await page();
+    vi.spyOn(p, 'preparePdf').mockResolvedValue('data:application/pdf;base64,JVBERi0=');
+    vi.mocked(TestBed.inject(EquipmentPdfStorageService).publish).mockRejectedValue(
+      new Error('File hosting unavailable'),
+    );
+    await p.generatePdfQr();
+    expect(api.saveEquipmentPdfLink).not.toHaveBeenCalled();
+    expect(p.error()).toBe('File hosting unavailable');
+    expect(p.notice()).not.toContain('phone camera');
+  });
+  it('calculates day-specific rental availability including blocks and overdue delivered equipment', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { page: p } = await page();
+    p.products.set([{ ...product, offerType: 'rent', totalQuantity: 10, quantity: 8 }]);
+    const tomorrow = new Date(Date.parse(p.today) + 86400000).toISOString().slice(0, 10);
+    p.assetRentals.set([
+      {
+        id: 'r1',
+        companyId: 'c1',
+        rentalStatus: 'delivered',
+        startDate: '2020-01-01',
+        endDate: '2020-01-02',
+        items: [{ productId: '1', quantity: 2 }],
+      } as any,
+    ]);
+    p.assetReservations.set([
+      {
+        companyId: 'c1',
+        productId: '1',
+        startDate: p.today,
+        endDate: tomorrow,
+        kind: 'block',
+        quantity: 3,
+      },
+    ]);
+    expect(p.assetDays()[0]).toMatchObject({ available: 5, booked: 2, blocked: 3 });
+    p.assetAvailabilityError.set(true);
+    expect(p.assetDays()).toEqual([]);
+  });
+  it('requires a physical confirmation and refreshes tracking after a recorded handover', async () => {
+    session.user.update((user) => ({ ...user!, role: 'equipmentOwner' }));
+    TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'tracking';
+    const { page: p } = await page();
+    const rental = { id: 'r1', rentalStatus: 'approved' } as any;
+    p.setRentalEdit('r1', 'condition', 'good');
+    await p.recordRental(rental);
+    expect(api.recordAssetRental).not.toHaveBeenCalled();
+    p.setRentalEdit('r1', 'confirmed', true);
+    await p.recordRental(rental);
+    expect(api.recordAssetRental).toHaveBeenCalledWith('1', 'r1', {
+      status: 'delivered',
+      condition: 'good',
+      notes: '',
+    });
+    expect(p.notice()).toContain('refreshed');
+  });
+  it('clears irrelevant rental dates when choosing sale equipment', async () => {
+    const { page: p } = await page();
+    p.input.startDate = '2099-12-11';
+    p.input.endDate = '2099-12-14';
+    p.input.offerType = 'sale';
+    p.offerTypeChanged();
+    expect(p.input.startDate).toBe('');
+    expect(p.input.endDate).toBe('');
+    expect(p.hasRentalSelection).toBe(false);
+  });
   it('shows actual item photos under each suggested need without duplicating cards below', async () => {
     const { fixture, page: p } = await page();
     const result = analysis();

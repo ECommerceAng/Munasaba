@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { ServiceReviewsService } from '../../../features/services/data-access/service-reviews.service';
 import { ProductReview } from '../../../features/marketplace/data-access/marketplace.models';
 import { ServiceWishlistService } from '../../../features/services/data-access/service-wishlist.service';
@@ -151,9 +152,9 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   serviceViewMode: 'grid' | 'list' = 'grid';
   private readonly listingPage = signal(1);
   get servicePage(): number {
-    const pageCount = this.kind === 'venue' ? this.venuePageCount
+    const count = this.kind === 'venue' ? this.venuePageCount
       : this.kind === 'catering' ? this.cateringPageCount : this.servicePageCount;
-    return Math.min(Math.max(1, this.listingPage()), pageCount);
+    return Math.min(Math.max(1, this.listingPage()), count);
   }
   set servicePage(page: number) { this.listingPage.set(page); }
   readonly servicePageSize = 6;
@@ -311,7 +312,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.categoryFilter) items = items.filter((item) => item.category === this.categoryFilter);
     if (this.activeFilter === 'Top rated') items = [...items].sort((a, b) => b.rating - a.rating);
     else if (this.activeFilter === 'Lowest price') items = [...items].sort((a, b) => a.priceFrom - b.priceFrom);
-    else items = [...items].sort((a, b) => this.createdAtOf(b) - this.createdAtOf(a));
+    else items = newestFirst(items);
     return items;
   }
 
@@ -341,7 +342,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.providerTypeFilters.length) items = items.filter((item) => this.providerTypeFilters.some((filter) => filter === 'verified' ? item.verifiedProvider : item.providerType === filter));
     if (this.serviceSort === 'rating') items.sort((a, b) => b.rating - a.rating);
     else if (this.serviceSort === 'price') items.sort((a, b) => a.priceFrom - b.priceFrom);
-    else items.sort((a, b) => this.createdAtOf(b) - this.createdAtOf(a));
+    else items = newestFirst(items);
     return items;
   }
 
@@ -358,7 +359,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.venueAmenityFilters.length) items = items.filter((item) => this.venueAmenityFilters.every((amenity) => item.amenities.some((entry) => entry.toLowerCase().includes(amenity.toLowerCase().split(' ')[0]))));
     if (this.venueSort === 'price') items.sort((a,b) => a.priceFrom-b.priceFrom);
     else if (this.venueSort === 'rating') items.sort((a,b) => b.rating-a.rating);
-    else items.sort((a,b) => this.createdAtOf(b) - this.createdAtOf(a));
+    else items = newestFirst(items);
     return items;
   }
   get matchingCatering(): Offering[] {
@@ -373,7 +374,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if(this.cateringDietFilters.length) items=items.filter(item=>this.cateringDietFilters.every(option=>this.cateringFeatureMatch(item,option)));
     if(this.cateringIncludeFilters.length) items=items.filter(item=>this.cateringIncludeFilters.every(option=>this.cateringFeatureMatch(item,option)));
     if(this.cateringGuestsFilter) items=items.filter(item=>(item.minimumGuests ?? 0)<=this.cateringGuestsFilter);
-    if(this.cateringSort==='price') items.sort((a,b)=>a.priceFrom-b.priceFrom); else if(this.cateringSort==='rating') items.sort((a,b)=>b.rating-a.rating); else items.sort((a,b)=>this.createdAtOf(b)-this.createdAtOf(a));
+    if(this.cateringSort==='price') items.sort((a,b)=>a.priceFrom-b.priceFrom); else if(this.cateringSort==='rating') items.sort((a,b)=>b.rating-a.rating); else items = newestFirst(items);
     return items;
   }
   get cateringPageItems(): Offering[] { const start=(this.servicePage-1)*this.servicePageSize; return this.matchingCatering.slice(start,start+this.servicePageSize); }
@@ -382,7 +383,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   private cateringFeatureMatch(item: Offering, feature: string): boolean { return [...item.amenities,...(item.menuItems ?? []).map(m=>m.name+' '+m.description),item.description].join(' ').toLowerCase().includes(feature.toLowerCase().split(' ')[0]); }
   private cateringOrderRangeMatches(minimumGuests: number, range: string): boolean { if(range==='under50')return minimumGuests<50; if(range==='50-100')return minimumGuests>=50&&minimumGuests<=100; if(range==='100-250')return minimumGuests>100&&minimumGuests<=250; return minimumGuests>250; }
   toggleCateringList(list:'category'|'diet'|'include'|'guest', value:string, checked:boolean): void { const target=list==='category'?this.cateringCategoryFilters:list==='diet'?this.cateringDietFilters:list==='include'?this.cateringIncludeFilters:this.cateringGuestRanges; const next=checked?[...new Set([...target,value])]:target.filter(x=>x!==value); if(list==='category')this.cateringCategoryFilters=next;else if(list==='diet')this.cateringDietFilters=next;else if(list==='include')this.cateringIncludeFilters=next;else this.cateringGuestRanges=next; this.servicePage=1; }
-  resetCateringFilters(): void { this.search='';this.selectedArea='';this.serviceEventDate='';this.flexibleEventDate=true;this.cateringCategoryFilters=[];this.cateringDietFilters=[];this.cateringIncludeFilters=[];this.cateringMinPrice=0;this.cateringMaxPrice=0;this.cateringGuestRanges=[];this.cateringMinRating=0;this.cateringGuestsFilter=0;this.servicePage=1; }
+  resetCateringFilters(): void { this.search='';this.selectedArea='';this.serviceEventDate='';this.cateringCategoryFilters=[];this.cateringDietFilters=[];this.cateringIncludeFilters=[];this.cateringMinPrice=0;this.cateringMaxPrice=0;this.cateringGuestRanges=[];this.cateringMinRating=0;this.cateringGuestsFilter=0;this.servicePage=1; }
   get venuePageItems(): Offering[] { const start=(this.servicePage-1)*this.servicePageSize; return this.matchingVenues.slice(start,start+this.servicePageSize); }
   get venuePageCount(): number { return Math.max(1,Math.ceil(this.matchingVenues.length/this.servicePageSize)); }
   private createdAtOf(item: Offering): number {

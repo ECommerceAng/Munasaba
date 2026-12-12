@@ -15,9 +15,10 @@ import { MyCompany } from './pages/my-company/my-company';
 import { SellerHome } from './pages/seller-home/seller-home';
 import { SupplierWorkspace } from './pages/supplier-workspace';
 import { SalesOrders } from './pages/sales-orders';
+import { ProductAiTools } from './components/product-ai-tools';
 
 @NgModule({
-  declarations: [ManageProductsComponent, InventoryManagementComponent, MyCompany, SellerHome, SalesOrders, SupplierWorkspace, ManagePackages],
+  declarations: [ManageProductsComponent, ProductAiTools, InventoryManagementComponent, MyCompany, SellerHome, SalesOrders, SupplierWorkspace, ManagePackages],
   imports: [SandboxPaymentDialog, RfqsModule, SharedModule, SellerRoutingModule, ManageOrders],
 })
 export class SellerModule {}

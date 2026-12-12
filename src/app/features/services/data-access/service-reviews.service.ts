@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, catchError, of, throwError } from 'rxjs';
@@ -19,7 +20,7 @@ export class ServiceReviewsService {
         .get<ProductReview[]>(this.url, { params: { targetType: 'service', targetId: id } })
         .pipe(catchError((e) => (e.status === 404 ? of([]) : throwError(() => e)))),
     );
-    return reviews.filter(
+    return newestFirst(reviews.filter(
       (r) =>
         r.targetType === 'service' &&
         r.targetId === id &&
@@ -27,7 +28,7 @@ export class ServiceReviewsService {
         (!r.status || r.status === 'visible') &&
         Number(r.rating) >= 1 &&
         Number(r.rating) <= 5,
-    );
+    ));
   }
   async save(id: string, rating: number, comment: string) {
     await this.auth.ready;

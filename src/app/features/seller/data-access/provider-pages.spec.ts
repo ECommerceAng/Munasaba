@@ -196,7 +196,9 @@ describe('Supplier pages in the main navbar', () => {
     const nav = harness.routeNativeElement!.querySelector('.nav')!;
     const paths = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     const supplier = ['serviceProvider', 'equipmentOwner'].includes(role) && status === 'active';
-    expect(!!nav.querySelector('.supplier-pages')).toBe(supplier);
+    expect(nav.closest('header')?.getAttribute('data-mode')).toBe(
+      supplier ? role : role === 'serviceProvider' ? 'pendingSupplier' : role,
+    );
     if (supplier) {
       expect(paths).toEqual(expect.arrayContaining(['/seller/packages', '/seller/rfqs', '/seller/reports', '/seller/company']));
       if (role === 'serviceProvider') {

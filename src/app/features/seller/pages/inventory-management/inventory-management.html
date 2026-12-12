@@ -1,7 +1,10 @@
 <main class="page-shell">
+  <p *ngIf="sellerProductService.pdfWarning()" class="notice error" role="alert">
+    {{ sellerProductService.pdfWarning() | translate }}
+  </p>
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'Seller workspace' | translate }}</span>
+      <span class="eyebrow">{{ 'SELLER · PAGE 44' | translate }}</span>
       <h1>{{ 'Inventory management' | translate }}</h1>
       <p>{{ 'View stock quantities and update available units.' | translate }}</p>
     </div>
@@ -12,7 +15,7 @@
   <a class="button button-light" routerLink="/ai/inventory-tracking">{{
     'Equipment tracking' | translate
   }}</a>
-  <nav class="feature-nav">
+  <nav class="feature-nav section-tabs">
     <a routerLink="/seller/manage-products">{{ 'Products' | translate }}</a>
     <a routerLink="/seller/inventory-management" routerLinkActive="active">{{
       'Inventory' | translate
@@ -53,7 +56,7 @@
       class="table-scroll"
       tabindex="0"
       role="region"
-      [attr.aria-label]="'Product inventory' | translate"
+      [attr.aria-label]="'Product inventory' | translate | translate"
     >
       <table>
         <colgroup>
@@ -76,7 +79,10 @@
           <tr *ngFor="let product of products()">
             <td class="product-cell">
               <strong>{{ product.name || ('Unnamed product' | translate) }}</strong
-              ><small>{{ 'Product #' | translate }}{{ product.id }}</small>
+              ><small>{{ 'Product #' | translate }}{{ product.id }}</small
+              ><a routerLink="/ai/inventory-tracking" [queryParams]="{ productId: product.id }"
+                >{{ 'Track this equipment' | translate }} →</a
+              >
             </td>
             <td>{{ counts(product).total | number: '1.0-0' }}</td>
             <td>{{ counts(product).sold | number: '1.0-0' }}</td>
@@ -117,8 +123,7 @@
       </table>
     </div>
   </section>
-  <section class="empty-state" *ngIf="!loading() && !error() && !products().length">
-    <p>{{ 'There are no products in inventory yet.' | translate }}</p>
-    <a class="button" routerLink="/seller/manage-products">{{ 'Add product' | translate }}</a>
-  </section>
+  <p class="empty-state" *ngIf="!loading() && !error() && !products().length">
+    {{ 'There are no products in inventory yet.' | translate }}
+  </p>
 </main>

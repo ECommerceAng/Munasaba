@@ -64,7 +64,7 @@ describe('Transaction consistency', () => {
       calculateRentalQuote(product, [], { startDate: '2026-12-09', endDate: '2026-12-18' }, 1),
     ).toBeNull();
   });
-  it('blocks overlapping service requests while allowing adjacent slots, other resources and cancellations', () => {
+  it('reserves the booking day while allowing other days, resources and cancellations', () => {
     const slot = {
       serviceId: 's1',
       bookingDate: '2026-12-20',
@@ -76,8 +76,9 @@ describe('Transaction consistency', () => {
       true,
     );
     expect(bookingConflict([current], { ...slot, startTime: '11:00', endTime: '12:00' })).toBe(
-      false,
+      true,
     );
+    expect(bookingConflict([current], { ...slot, bookingDate: '2026-12-21' })).toBe(false);
     expect(bookingConflict([current], { ...slot, serviceId: 's2' })).toBe(false);
     expect(bookingConflict([{ ...current, status: 'cancelled' }], slot)).toBe(false);
     expect(bookingConflict([current], slot, 'b1')).toBe(false);

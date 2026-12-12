@@ -1,0 +1,144 @@
+<section class="product-ai" aria-labelledby="product-ai-title">
+  <header class="ai-heading">
+    <div>
+      <span class="eyebrow">{{ 'AI seller tools' | translate }}</span>
+      <h3 id="product-ai-title">{{ 'One product, four smart tools' | translate }}</h3>
+      <p>
+        {{
+          'Upload a photo, analyze it, then approve suggestions to fill the product form below.'
+            | translate
+        }}
+      </p>
+    </div>
+    <button type="button" class="button button-light" (click)="checkConnection()">
+      {{ 'Check connection' | translate }}
+    </button>
+  </header>
+  <p *ngIf="connection()" class="muted" role="status">{{ connection() | translate }}</p>
+  <ng-content></ng-content>
+  <p *ngIf="notice()" class="notice" role="status">{{ notice() | translate }}</p>
+  <div class="ai-grid">
+    <article *ngFor="let tool of tools; let i = index" class="ai-card" [attr.data-tool]="tool.mode">
+      <header>
+        <span class="ai-number">0{{ i + 1 }}</span>
+        <h4>{{ tool.title | translate }}</h4>
+      </header>
+      <p class="tool-description">{{ tool.description | translate }}</p>
+      <label *ngIf="tool.mode === 'enhance'"
+        >{{ 'Output background' | translate }}
+        <select
+          name="aiBackground"
+          [ngModel]="background"
+          (ngModelChange)="changeBackground($event)"
+          [disabled]="!!busy()"
+        >
+          <option value="original">{{ 'Keep original background' | translate }}</option>
+          <option value="white">{{ 'White background' | translate }}</option>
+          <option value="transparent">{{ 'Transparent background' | translate }}</option>
+        </select>
+      </label>
+      <details *ngIf="tool.mode === 'pricing' && product.offerType === 'rent'">
+        <summary>{{ 'Rental period (optional)' | translate }}</summary>
+        <div class="ai-dates">
+          <label
+            >{{ 'Start date' | translate
+            }}<input type="date" name="aiPriceStart" [(ngModel)]="startDate"
+          /></label>
+          <label
+            >{{ 'Return date' | translate
+            }}<input type="date" name="aiPriceEnd" [(ngModel)]="endDate"
+          /></label>
+        </div>
+      </details>
+      <small
+        *ngIf="
+          tool.mode === 'pricing' &&
+          (!pricingProduct().name?.trim() || !pricingProduct().categoryId)
+        "
+        class="muted"
+        >{{ 'Enter a product name and category in the form first.' | translate }}</small
+      >
+      <button
+        type="button"
+        class="button button-light run-tool"
+        (click)="run(tool.mode)"
+        [disabled]="!canRun(tool.mode)"
+      >
+        {{ (busy() === tool.mode ? 'Analyzing…' : tool.action) | translate }}
+      </button>
+      <p *ngIf="errors()[tool.mode]" class="notice error" role="alert">
+        {{ errors()[tool.mode] | translate }}
+      </p>
+      <p
+        *ngIf="tool.mode === 'enhance' && busy() === 'enhance' && photoProgress()"
+        class="muted"
+        role="status"
+      >
+        {{ photoProgress() | translate }}
+      </p>
+      @if (answer(tool.mode); as answer) {
+        <div class="tool-result">
+          <p>{{ answer.result.summary }}</p>
+          @if (answer.result.draft; as draft) {
+            <strong>{{ draft.name }}</strong>
+            <p>{{ draft.description }}</p>
+            <span *ngIf="draft.categoryName" class="tag">{{ draft.categoryName }}</span>
+            <dl>
+              <div *ngFor="let spec of draft.specifications | keyvalue">
+                <dt>{{ spec.key }}</dt>
+                <dd>{{ spec.value }}</dd>
+              </div>
+            </dl>
+            <small *ngIf="draft.keywords.length"
+              >{{ 'Keywords' | translate }}: {{ draft.keywords.join(', ') }}</small
+            >
+          }
+          <img
+            *ngIf="answer.photo"
+            [src]="answer.photo"
+            [alt]="'Enhanced product photo' | translate"
+            class="enhanced-preview"
+          />
+          @if (tool.mode === 'condition') {
+            <strong>{{ answer.result.findings?.[0] | translate }}</strong>
+            <small>{{ 'Confidence' | translate }}: {{ answer.result.confidence | percent }}</small>
+            <ul>
+              <li *ngFor="let finding of answer.result.findings?.slice(1)">{{ finding }}</li>
+            </ul>
+          }
+          @if (answer.result.pricing; as pricing) {
+            <strong *ngIf="pricing.suggested !== null"
+              >{{ pricing.suggested | currency: 'JOD' : 'code'
+              }}{{ product.offerType === 'rent' ? (' / day' | translate) : '' }}</strong
+            >
+            <small>{{ 'Comparable listings' | translate }}: {{ pricing.sampleCount }}</small>
+            <p *ngIf="pricing.suggested === null">
+              {{
+                'No comparable published prices. Enter and verify the price yourself.' | translate
+              }}
+            </p>
+          }
+          <ul class="warnings">
+            <li *ngFor="let warning of answer.result.warnings">{{ warning | translate }}</li>
+          </ul>
+          <button
+            type="button"
+            class="button"
+            [class.approved]="approved(tool.mode)"
+            (click)="apply(tool.mode)"
+            [disabled]="!canApply(tool.mode)"
+          >
+            {{
+              (approved(tool.mode)
+                ? 'Approved ✓'
+                : tool.mode === 'enhance'
+                  ? 'Use as main photo'
+                  : 'Approve and fill form'
+              ) | translate
+            }}
+          </button>
+        </div>
+      }
+    </article>
+  </div>
+</section>

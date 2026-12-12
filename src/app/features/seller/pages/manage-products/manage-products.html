@@ -1,7 +1,10 @@
 <main class="page-shell">
+  <p *ngIf="sellerProductService.pdfWarning()" class="notice error" role="alert">
+    {{ sellerProductService.pdfWarning() | translate }}
+  </p>
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'Seller workspace' | translate }}</span>
+      <span class="eyebrow">{{ 'SELLER · PAGE 42' | translate }}</span>
       <h1>{{ 'Manage products' | translate }}</h1>
       <p>{{ 'Add products and update their prices, stock, and offer type.' | translate }}</p>
     </div>
@@ -9,36 +12,75 @@
       'Inventory management' | translate
     }}</a>
   </header>
-  <nav class="feature-nav">
+  <nav class="feature-nav section-tabs">
     <a routerLink="/seller/manage-products" routerLinkActive="active">{{
       'Products' | translate
-    }}</a
-    ><a routerLink="/seller/inventory-management">{{ 'Inventory' | translate }}</a>
+    }}</a><a routerLink="/seller/inventory-management">{{ 'Inventory' | translate }}</a>
   </nav>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <p class="notice error" role="alert" *ngIf="error()">{{ error() | translate }}</p>
-  <div class="actions" style="margin-bottom: 20px">
-    <a
-      class="button button-light"
-      routerLink="/ai/seller-assistant"
-      [queryParams]="{ productId: editingId || null }"
-      >{{ 'Seller assistant' | translate }}</a
-    ><a class="button button-light" routerLink="/ai/photo-enhancer">{{
-      'Product photo enhancer' | translate
-    }}</a
-    ><a
-      class="button button-light"
-      routerLink="/ai/condition-check"
-      [queryParams]="{ productId: editingId || null }"
-      >{{ 'Visible condition check' | translate }}</a
-    ><a
-      class="button button-light"
-      routerLink="/ai/pricing-advisor"
-      [queryParams]="{ productId: editingId || null }"
-      >{{ 'Pricing advisor' | translate }}</a
-    >
-  </div>
-  <section class="content-panel">
+  <app-product-ai-tools
+    id="product-ai"
+    class="product-ai-panel"
+    [product]="aiProduct()"
+    [categories]="categories()"
+    [specifications]="specificationsText"
+    [photo]="photos()[0] || ''"
+    [context]="aiContext"
+    [disabled]="saving() || photosBusy()"
+    (applyChange)="applyAiChange($event)"
+  >
+    <div class="product-photos">
+      <div class="photo-heading">
+        <h3>{{ 'Product photos' | translate }}</h3>
+        <span>{{ photos().length }} / {{ maxPhotos }}</span>
+      </div>
+      <label class="photo-upload"
+        >{{ 'Select photos from your device' | translate }}
+        <input
+          name="productPhotos"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          (change)="selectPhotos($event)"
+          [disabled]="saving() || photosBusy() || photos().length >= maxPhotos"
+        />
+        <small>{{
+          'Up to 5 JPEG, PNG or WebP photos, 6 MB each. The first photo is the main product image.'
+            | translate
+        }}</small>
+      </label>
+      <p *ngIf="photosBusy()" role="status" class="muted">
+        {{ 'Preparing photos…' | translate }}
+      </p>
+      <p *ngIf="photoError()" class="notice error" role="alert">
+        {{ photoError() | translate }}
+      </p>
+      <div class="photo-gallery" *ngIf="photos().length">
+        <article *ngFor="let photo of photos(); let i = index" class="photo-card">
+          <img [src]="photo" [alt]="('Product photo' | translate) + ' ' + (i + 1)" />
+          <span *ngIf="i === 0" class="main-photo-badge">{{ 'Main photo' | translate }}</span>
+          <div class="photo-actions">
+            <button
+              type="button"
+              *ngIf="i > 0"
+              (click)="makeMainPhoto(i)"
+              [disabled]="saving() || photosBusy()"
+            >
+              {{ 'Make main' | translate }}</button><button
+              type="button"
+              (click)="removePhoto(i)"
+              [disabled]="saving() || photosBusy()"
+              [attr.aria-label]="('Remove photo' | translate) + ' ' + (i + 1)"
+            >
+              {{ 'Remove' | translate }}
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </app-product-ai-tools>
+  <section class="content-panel" id="product-form">
     <h2>{{ editingId ? ('Edit product' | translate) : ('Add product' | translate) }}</h2>
     <form #productForm="ngForm" (ngSubmit)="save(productForm)">
       <fieldset class="form-grid" [disabled]="saving()">
@@ -82,7 +124,6 @@
           }}<input
             name="condition"
             [(ngModel)]="form.condition"
-            [required]="form.status === 'active'"
             [placeholder]="'New, good, or used' | translate"
         /></label>
         <label *ngIf="form.offerType === 'sale'"
@@ -117,13 +158,47 @@
               required
           /></label>
         </ng-container>
-        <label>{{ 'Available quantity' | translate }}<input name="quantity" [(ngModel)]="form.quantity" type="number" min="0" step="1" required></label>
-        <label>{{ 'Publication' | translate }}<select name="status" required [(ngModel)]="form.status"><option value="draft">{{ 'Draft' | translate }}</option><option value="active">{{ 'Published' | translate }}</option></select></label>
-        <label>{{ 'Delivery fee (JOD)' | translate }}<input type="number" min="0" step="0.01" name="deliveryFee" [(ngModel)]="form.deliveryFee" required></label>
-        <p *ngIf="form.offerType === 'rent'">{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }}</p>
-        <label>{{ 'Photo URL'  | translate }}<input name="imageUrl" [(ngModel)]="form.imageUrl" type="url" placeholder="https://example.com/product.jpg"></label>
-        <label class="wide">{{ 'Additional photo URLs (one per line)' | translate }}<textarea name="photos" [(ngModel)]="additionalPhotos" rows="3"></textarea></label>
-        <label class="wide">{{ 'Specifications' | translate }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea></label>
+        <label
+          >{{ 'Available quantity' | translate
+          }}<input
+            name="quantity"
+            [(ngModel)]="form.quantity"
+            type="number"
+            min="0"
+            step="1"
+            required
+        /></label>
+        <label
+          >{{ 'Publication' | translate
+          }}<select name="status" required [(ngModel)]="form.status">
+            <option value="draft">{{ 'Draft' | translate }}</option>
+            <option value="active">{{ 'Published' | translate }}</option>
+          </select></label
+        >
+        <label
+          >{{ 'Delivery fee (JOD)' | translate
+          }}<input
+            type="number"
+            min="0"
+            step="0.01"
+            name="deliveryFee"
+            [(ngModel)]="form.deliveryFee"
+            required
+        /></label>
+        <label *ngIf="form.offerType === 'rent'"
+          >{{ 'Deposit per unit (JOD)' | translate
+          }}<input
+            type="number"
+            min="0"
+            step="0.01"
+            name="deposit"
+            [(ngModel)]="form.securityDeposit"
+            required
+        /></label>
+        <label class="wide"
+          >{{ 'Specifications' | translate
+          }}<textarea name="specifications" [(ngModel)]="specificationsText" rows="3"></textarea>
+        </label>
         <ng-container *ngIf="form.offerType === 'rent'">
           <label
             >{{ 'Minimum rental days' | translate
@@ -158,16 +233,19 @@
           ></textarea>
         </label>
         <div class="wide actions">
-          <button class="button" type="submit" [disabled]="productForm.invalid || saving()">
+          <button
+            class="button"
+            type="submit"
+            [disabled]="productForm.invalid || saving() || photosBusy()"
+          >
             {{
               saving()
                 ? ('Saving…' | translate)
                 : editingId
                   ? ('Save changes' | translate)
                   : ('Add product' | translate)
-            }}</button
-          ><button
-            class="button button-danger"
+            }}</button><button
+            class="button button-light"
             type="button"
             *ngIf="editingId"
             (click)="cancel(productForm)"
@@ -180,15 +258,7 @@
   </section>
   <section class="content-panel">
     <h2>{{ 'Products (' | translate }}{{ products().length }})</h2>
-    <div
-      class="workspace-loading"
-      role="status"
-      *ngIf="loading()"
-      [attr.aria-label]="'Loading…' | translate"
-    >
-      <span aria-hidden="true"></span><span aria-hidden="true"></span
-      ><span aria-hidden="true"></span>
-    </div>
+    <p class="notice" *ngIf="loading()">{{ 'Loading products…' | translate }}</p>
     <div class="table-scroll">
       <table>
         <thead>
@@ -203,10 +273,10 @@
         <tbody>
           <tr *ngFor="let product of products()">
             <td class="product-name">
-              <strong>{{ product.name || ('Unnamed product' | translate) }}</strong
-              ><small class="block muted" *ngIf="!product.name?.trim()">{{
-                'Incomplete record — edit to add a name.' | translate
-              }}</small
+              <strong>{{ product.name || ('Unnamed product' | translate) }}</strong><small
+                class="block muted"
+                *ngIf="!product.name?.trim()"
+                >{{ 'Incomplete record — edit to add a name.' | translate }}</small
               ><small class="block muted"
                 >{{ companyName(product) }} · {{ categoryName(product) }}</small
               >
@@ -233,8 +303,7 @@
                   [disabled]="saving() || !!deletingId()"
                   (click)="edit(product)"
                 >
-                  {{ 'Edit' | translate }}</button
-                ><button
+                  {{ 'Edit' | translate }}</button><button
                   class="button button-danger"
                   type="button"
                   [disabled]="saving() || !!deletingId()"
@@ -252,7 +321,7 @@
         </tbody>
       </table>
     </div>
-    <p class="empty-state" *ngIf="!loading() && !products().length">
+    <p class="muted" *ngIf="!loading() && !products().length">
       {{ 'No products added yet.' | translate }}
     </p>
   </section>

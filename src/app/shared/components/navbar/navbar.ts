@@ -76,6 +76,7 @@ const NAV_LINKS: Record<NavMode, NavItem[]> = {
         { key: 'nav.availability', path: '/seller/availability' },
         { key: 'Price requests', path: '/seller/quotes' },
         { key: 'Rental contracts', path: '/seller/contracts' },
+        { key: 'Equipment tracking', path: '/ai/inventory-tracking' },
         { key: 'Packages', path: '/seller/packages' },
         { key: 'RFQs & bidding', path: '/seller/rfqs' },
         { key: 'Financial reports', path: '/seller/reports' },

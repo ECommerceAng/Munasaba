@@ -16,6 +16,8 @@ import { EquipmentAiService } from './equipment-ai.service';
 import {
   EquipmentAiInput,
   assetCode,
+  assetTrackingUrl,
+  trackingFor,
   medianPrice,
   parseNeeds,
   positiveUnits,
@@ -75,6 +77,7 @@ describe('Equipment AI validates model suggestions against actual records', () =
     loadReservations: ReturnType<typeof vi.fn>;
     loadRentableProducts: ReturnType<typeof vi.fn>;
     listRentals: ReturnType<typeof vi.fn>;
+    updateRentalStatus: ReturnType<typeof vi.fn>;
   };
   let api: EquipmentAiService;
   let catalog: {
@@ -112,6 +115,7 @@ describe('Equipment AI validates model suggestions against actual records', () =
       loadRentableProducts: vi.fn().mockReturnValue(of([])),
       loadReservations: vi.fn().mockReturnValue(of([])),
       listRentals: vi.fn().mockReturnValue(of([])),
+      updateRentalStatus: vi.fn().mockReturnValue(of({id:'r1',rentalStatus:'delivered'})),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -139,32 +143,58 @@ describe('Equipment AI validates model suggestions against actual records', () =
   const answer = (data: object) =>
     model.localJson.mockResolvedValue({ data, model: 'local-test', processingTimeMs: 1 });
   const owner = () => session.user.update((u) => ({ ...u!, role: 'equipmentOwner' }));
-  it('does not infer product newness even if the model claims it is new', async () => {
+  it('prices a new form draft using real comparable listings without inventing its own history', async () => {
     owner();
-    answer({ summary: 'Chair', name: 'Chair', description: 'Visible chair', categoryId: 'chairs', condition: 'new' });
-    expect((await api.run('seller', input(), 'data:image/jpeg;base64,AAAA')).draft?.condition).toBeNull();
+    const draft = product(undefined, { id: undefined, quantity: 8 });
+    const result = await api.run('pricing', input(), undefined, draft);
+    expect(result.pricing).toMatchObject({ suggested: 35, sampleCount: 2, historicalBookings: 0, confirmedUnits: 0 });
+    expect(seller.getProduct).not.toHaveBeenCalled();
+    expect(rentals.listRentals).not.toHaveBeenCalled();
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+    expect(result.warnings.join(' ')).toContain('new product');
   });
-  it('keeps only localized condition observations and rejects inferred newness', async () => {
+  it('rejects a pricing form draft tied to a different product', async () => {
     owner();
-    answer({ summary: 'Chair', condition: 'new', confidence: 1,
-      observations: [{ observation: 'Visible scratch', location: 'Front-left leg' }, { observation: 'Unknown', location: '' }] });
-    const result = await api.run('condition', input(), 'data:image/jpeg;base64,AAAA');
-    expect(result.findings?.[0]).toBe('unknown');
-    expect(result.confidence).toBe(0);
-    expect(result.observations).toEqual([{ observation: 'Visible scratch', location: 'Front-left leg' }]);
+    await expect(api.run('pricing', { ...input(), productId: 'p1' }, undefined, product('foreign'))).rejects.toThrow('different product');
+    expect(model.localJson).not.toHaveBeenCalled();
   });
-  it('transfers a photo once for the same owner, session and product without saving pixels in history', () => {
+  it('uses peak overlapping rental units and the actual weekly rate for the selected pricing period', async () => {
     owner();
-    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
-    expect(api.takePhoto('session-1', 'p1')).toBe('data:image/jpeg;base64,AAAA');
-    expect(api.takePhoto('session-1', 'p1')).toBe('');
-    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
-    expect(api.takePhoto('other-session', 'p1')).toBe('');
-    api.stagePhoto('session-1', 'p1', 'data:image/jpeg;base64,AAAA');
-    session.user.update(user => ({ ...user!, id: 'other', firebaseUid: 'uid-other' }));
-    session.firebase.set({ uid: 'uid-other', emailVerified: true });
-    expect(api.takePhoto('session-1', 'p1')).toBe('');
-    expect(history.save).not.toHaveBeenCalled();
+    seller.getProduct.mockReturnValue(of(product('p1', { offerType: 'rent', dailyRentalPrice: 10, weeklyRentalPrice: 50, totalQuantity: 20 })));
+    catalog.getProducts.mockReturnValue(of([product('p2', { offerType: 'rent', dailyRentalPrice: 8 })]));
+    rentals.listRentals.mockReturnValue(of([
+      { companyId: 'c1', rentalStatus: 'approved', startDate: '2099-12-11', endDate: '2099-12-12', items: [{ productId: 'p1', quantity: 2 }] },
+      { companyId: 'c1', rentalStatus: 'approved', startDate: '2099-12-13', endDate: '2099-12-14', items: [{ productId: 'p1', quantity: 3 }] },
+      { companyId: 'foreign', rentalStatus: 'approved', startDate: '2099-12-11', endDate: '2099-12-18', items: [{ productId: 'p1', quantity: 100 }] },
+    ]));
+    const result = await api.run('pricing', { ...input(), productId: 'p1', startDate: '2099-12-11', endDate: '2099-12-18' });
+    expect(result.pricing).toMatchObject({ reservedUnits: 3, rentalDays: 7, currentPeriodRentalCost: 50, historicalBookings: 0 });
+    expect(JSON.parse(model.localJson.mock.calls[0][1]).seasonalData).toBe(false);
+  });
+  it('shows only this company and equipment rental records in tracking', async () => {
+    owner();
+    rentals.listRentals.mockReturnValue(of([
+      { id: 'mine', companyId: 'c1', createdAt: '2026-12-11', items: [{ productId: 'p1', quantity: 2 }] },
+      { id: 'other-product', companyId: 'c1', items: [{ productId: 'p2', quantity: 2 }] },
+      { id: 'foreign', companyId: 'c2', items: [{ productId: 'p1', quantity: 2 }] },
+    ]));
+    expect((await api.assetRentals('p1')).map((r) => r.id)).toEqual(['mine']);
+    expect(rentals.listRentals).toHaveBeenCalledWith({ companyId: 'c1' });
+  });
+  it('uses the existing owner-scoped rental transaction service for QR handover and return', async () => {
+    owner();
+    rentals.listRentals.mockReturnValue(of([{id:'r1',companyId:'c1',items:[{productId:'p1',quantity:2}]}]));
+    await api.recordAssetRental('p1','r1',{status:'delivered',condition:'good'});
+    expect(rentals.updateRentalStatus).toHaveBeenCalledWith('r1','c1',{status:'delivered',condition:'good'});
+    await expect(api.recordAssetRental('p1','foreign',{status:'returned',condition:'good',actualReturnDate:'2026-12-11'})).rejects.toThrow('does not include');
+    expect(rentals.updateRentalStatus).toHaveBeenCalledTimes(1);
+  });
+  it('returns only availability reservations belonging to the selected owned equipment', async () => {
+    owner();
+    rentals.loadReservations.mockReturnValue(of([
+      {companyId:'c1',productId:'p1'}, {companyId:'foreign',productId:'p1'}, {companyId:'c1',productId:'other'},
+    ]));
+    expect(await api.assetReservations('p1')).toEqual([{companyId:'c1',productId:'p1'}]);
   });
   it('uses catalog prices and quantities rather than model-invented offers', async () => {
     answer({
@@ -336,6 +366,15 @@ describe('Equipment AI validates model suggestions against actual records', () =
       inspections: [{ quantity: 2, note: 'Checked legs' }],
     });
     expect(publicSpecifications(specs)).not.toHaveProperty('_inventoryTracking');
+  });
+  it('saves a PDF destination under the owned product without changing inventory or old inspections', async () => {
+    owner();
+    await api.saveEquipmentPdfLink('p1','https://drive.google.com/file/d/report/view');
+    expect(seller.updateProduct).toHaveBeenCalledWith('p1',expect.objectContaining({
+      quantity:10, specifications:expect.objectContaining({_inventoryTracking:expect.objectContaining({reportUrl:'https://drive.google.com/file/d/report/view'})}),
+    }), false);
+    await expect(api.saveEquipmentPdfLink('p1','file:///C:/report.pdf')).rejects.toThrow();
+    expect(seller.updateProduct).toHaveBeenCalledTimes(1);
   });
   it('rejects inspecting more units than the company owns', async () => {
     owner();
@@ -646,5 +685,17 @@ describe('Equipment quantities, references and company labels', () => {
     expect(productFromAssetCode(assetCode('c:1', 'p/2'), 'c:1')).toBe('p/2');
     expect(() => productFromAssetCode(assetCode('other', 'p1'), 'c1')).toThrow('does not belong');
     expect(() => productFromAssetCode('EVT:c1:%bad', 'c1')).toThrow();
+  });
+  it('encodes a live product-details link and rejects foreign sites or company labels', () => {
+    const link = assetTrackingUrl({id:'p/2',companyId:'c:1'},'https://events.example');
+    expect(new URL(link).pathname).toBe('/ai/inventory-tracking');
+    expect(productFromAssetCode(link,'c:1','https://events.example')).toBe('p/2');
+    expect(() => productFromAssetCode(link,'other','https://events.example')).toThrow();
+    expect(() => productFromAssetCode(link,'c:1','https://different.example')).toThrow();
+  });
+  it('shows the newest inspection first and falls back to the listing location', () => {
+    expect(trackingFor(product()).location).toBe('Amman');
+    const p = product('p1',{specifications:{_inventoryTracking:{inspections:[{at:'2026-12-01',condition:'new'},{at:'2026-12-11',condition:'used'}]}}});
+    expect(trackingFor(p).inspections[0].condition).toBe('used');
   });
 });

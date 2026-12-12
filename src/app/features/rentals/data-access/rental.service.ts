@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, from, forkJoin, map, of, switchMap, throwError } from 'rxjs';
@@ -132,7 +133,7 @@ export class RentalService {
     return this.findEquipmentCompanyId(this.auth.requireAccount(['equipmentOwner']).id).pipe(switchMap(owned => {
       if (owned !== companyId) return throwError(() => new Error('This company does not belong to your account.'));
       return this.http.get<CatalogProduct[]>(this.productsUrl, { params: { companyId } }).pipe(
-      map(products => products
+      map(products => newestFirst(products)
         .filter(product => product.companyId === companyId)
         .map(toRentalProduct)
         .filter(product => product !== null)),
@@ -142,7 +143,7 @@ export class RentalService {
 
   loadRentableProducts() {
     return forkJoin({products: this.http.get<CatalogProduct[]>(this.productsUrl), companies: this.companies.getApproved()}).pipe(
-      map(({products, companies}) => products.flatMap(product => {
+      map(({products, companies}) => newestFirst(products).flatMap(product => {
         const company = companies.find(item => item.id === product.companyId);
         const rentalProduct = toRentalProduct(product);
         return company && rentalProduct ? [{ ...rentalProduct, companyName: company.name }] : [];
@@ -165,7 +166,7 @@ export class RentalService {
   private readRentals(filters: RentalFilters = {}) {
     const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined));
     return this.http.get<Rental[]>(this.rentalsUrl, {params}).pipe(
-      map(items => items.filter(r => (!filters.userId || r.userId === filters.userId) && (!filters.companyId || r.companyId === filters.companyId) && (!filters.eventId || r.eventId === filters.eventId))),
+      map(items => newestFirst(items.filter(r => (!filters.userId || r.userId === filters.userId) && (!filters.companyId || r.companyId === filters.companyId) && (!filters.eventId || r.eventId === filters.eventId)))),
       catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)),
     );
   }

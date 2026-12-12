@@ -35,6 +35,23 @@ describe('Advanced search filters and result tabs', () => {
     page.sort.set('price-desc');
     expect(page.filteredProducts().map(p => p.id)).toEqual(['1', '5', '2', '4', '3']);
   });
+  it('defaults every result tab to newest insertion order while preserving explicit price sorting', () => {
+    page.services.set([
+      { id: '2', name: 'A', company: 'Supplier', category: '', location: '', description: '', price: 5 },
+      { id: '10', name: 'Z', company: 'Supplier', category: '', location: '', description: '', price: 20 },
+    ]);
+    page.companies.set([
+      { id: '2', name: 'A', category: '', description: '', location: '' },
+      { id: '10', name: 'Z', category: '', description: '', location: '' },
+    ]);
+    page.selectTab('services');
+    expect(page.sort()).toBe('newest');
+    expect(page.filteredServices().map((s) => s.id)).toEqual(['10', '2']);
+    page.sort.set('price');
+    expect(page.filteredServices().map((s) => s.id)).toEqual(['2', '10']);
+    page.selectTab('companies');
+    expect(page.filteredCompanies().map((c) => c.id)).toEqual(['10', '2']);
+  });
   it('uses the selected daily or weekly rental rate for sorting and price bounds', () => {
     page.products.set([product('1'), product('2', { offerType: 'rent', dailyRentalPrice: 3, weeklyRentalPrice: 30 })]);
     page.sort.set('price');
