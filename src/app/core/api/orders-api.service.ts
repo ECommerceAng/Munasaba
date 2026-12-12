@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { UserRole } from '../models/user.model';
 import { RfqsApiService } from './rfqs-api.service';
 import { inject, Injectable } from '@angular/core';
@@ -34,7 +35,7 @@ export class OrdersApiService {
     const company = seller ? await firstValueFrom(this.companies.getByOwner(user.id)) : null;
     if (seller && (!company || company.status !== 'approved'))
       throw new Error('An approved company is required.');
-    return (
+    return newestFirst((
       await firstValueFrom(
         this.http
           .get<SalesOrder[]>(this.url, {
@@ -47,8 +48,7 @@ export class OrdersApiService {
           ),
       )
     )
-      .filter((o) => (seller ? o.companyId === company!.id : o.userId === user.id))
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      .filter((o) => (seller ? o.companyId === company!.id : o.userId === user.id)));
   }
   private async user(roles: UserRole[] = ['customer']) {
     await this.auth.ready;

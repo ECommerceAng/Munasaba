@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, from, forkJoin, map, of, switchMap, throwError } from 'rxjs';
@@ -48,7 +49,6 @@ interface CatalogProduct {
   availabilityEnd?: string;
   salePrice: number | null;
   deliveryFee: number;
-  securityDeposit: number;
   rentalTerms?: { minimumDays?: number };
 }
 
@@ -91,7 +91,7 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
       product.status !== 'active' || product.offerType !== 'rent' ||
       !Number.isInteger(product.totalQuantity) || product.totalQuantity < 0 ||
       !Number.isInteger(product.soldQuantity) || product.soldQuantity < 0 ||
-      !isAmount(product.dailyRentalPrice) || !isAmount(product.deliveryFee) || !isAmount(product.securityDeposit)) {
+      !isAmount(product.dailyRentalPrice) || !isAmount(product.deliveryFee)) {
     return null;
   }
   const minimumDays = product.rentalTerms?.minimumDays ?? 1;
@@ -105,7 +105,6 @@ function toRentalProduct(product: CatalogProduct): RentalProduct | null {
     salePrice: null,
     weeklyRate: product.weeklyRentalPrice, availabilityStart: product.availabilityStart, availabilityEnd: product.availabilityEnd,
     deliveryFee: product.deliveryFee,
-    depositPerItem: product.securityDeposit,
     minimumDays: Number.isInteger(minimumDays) && minimumDays > 0 ? minimumDays : 1,
   };
 }
@@ -134,7 +133,7 @@ export class RentalService {
     return this.findEquipmentCompanyId(this.auth.requireAccount(['equipmentOwner']).id).pipe(switchMap(owned => {
       if (owned !== companyId) return throwError(() => new Error('This company does not belong to your account.'));
       return this.http.get<CatalogProduct[]>(this.productsUrl, { params: { companyId } }).pipe(
-      map(products => products
+      map(products => newestFirst(products)
         .filter(product => product.companyId === companyId)
         .map(toRentalProduct)
         .filter(product => product !== null)),
@@ -144,7 +143,7 @@ export class RentalService {
 
   loadRentableProducts() {
     return forkJoin({products: this.http.get<CatalogProduct[]>(this.productsUrl), companies: this.companies.getApproved()}).pipe(
-      map(({products, companies}) => products.flatMap(product => {
+      map(({products, companies}) => newestFirst(products).flatMap(product => {
         const company = companies.find(item => item.id === product.companyId);
         const rentalProduct = toRentalProduct(product);
         return company && rentalProduct ? [{ ...rentalProduct, companyName: company.name }] : [];
@@ -167,7 +166,7 @@ export class RentalService {
   private readRentals(filters: RentalFilters = {}) {
     const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined));
     return this.http.get<Rental[]>(this.rentalsUrl, {params}).pipe(
-      map(items => items.filter(r => (!filters.userId || r.userId === filters.userId) && (!filters.companyId || r.companyId === filters.companyId) && (!filters.eventId || r.eventId === filters.eventId))),
+      map(items => newestFirst(items.filter(r => (!filters.userId || r.userId === filters.userId) && (!filters.companyId || r.companyId === filters.companyId) && (!filters.eventId || r.eventId === filters.eventId)))),
       catchError((error: HttpErrorResponse) => error.status === 404 ? of([]) : throwError(() => error)),
     );
   }

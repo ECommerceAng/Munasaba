@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { publicSpecifications } from './marketplace.models';
 import { ReviewService } from '../../account/data-access/review.service';
 import { ApiService } from '../../services/data-access/member-five-api.contract';
@@ -34,7 +35,7 @@ export class ProductService {
       return product;
     }));
   }
-  getReviews(): Observable<ProductReview[]> { return this.http.get<ProductReview[]>(this.reviewsUrl); }
+  getReviews(): Observable<ProductReview[]> { return this.http.get<ProductReview[]>(this.reviewsUrl).pipe(map(newestFirst)); }
   addReview(review: ProductReview): Observable<ProductReview> {
     return from(this.auth.ready).pipe(switchMap(() => {
       const user = this.auth.requireAccount(['customer','equipmentOwner']);
@@ -62,11 +63,11 @@ export class ProductService {
   getWishlist(): Observable<WishlistItem[]> {
     return from(this.auth.ready).pipe(switchMap(() => {
       const userId = this.auth.requireAccount(['customer']).id;
-      return this.http.get<WishlistItem[]>(this.wishlistUrl,{params:{customerId:userId}}).pipe(map(items => items.filter(i => i.customerId === userId)),catchError((e: HttpErrorResponse) => e.status === 404 ? of([]) : throwError(() => e)));
+      return this.http.get<WishlistItem[]>(this.wishlistUrl,{params:{customerId:userId}}).pipe(map(items => newestFirst(items.filter(i => i.customerId === userId))),catchError((e: HttpErrorResponse) => e.status === 404 ? of([]) : throwError(() => e)));
     }));
   }
-  getServices(): Observable<MarketplaceService[]> { return forkJoin({services: this.http.get<ApiService[]>(this.servicesUrl), companies: this.companies.getApproved(), categories: this.getCategories()}).pipe(map(({services,companies,categories}) => services.filter(s => ['service','venue','catering'].includes(s.type) && s.status === 'active' && companies.some(c => c.id === s.companyId)).map(s => ({id:s.id, companyId:s.companyId, categoryId:s.categoryId, pricingType:s.pricingType, name:s.name, company: companies.find(c => c.id === s.companyId)!.name, category: categories.find(c => c.id === s.categoryId)?.name || '', location: s.location?.city || '', description: s.description, price: s.price, type: s.type})))); }
-  getCompanies(): Observable<MarketplaceCompany[]> { return this.companies.getApproved().pipe(map(items => items.map(c => ({id: c.id, name: c.name, category: c.businessType, description: c.description, location: [c.location?.city,c.location?.address].filter(Boolean).join(', ')})))); }
+  getServices(): Observable<MarketplaceService[]> { return forkJoin({services: this.http.get<ApiService[]>(this.servicesUrl), companies: this.companies.getApproved(), categories: this.getCategories()}).pipe(map(({services,companies,categories}) => services.filter(s => ['service','venue','catering'].includes(s.type) && s.status === 'active' && companies.some(c => c.id === s.companyId)).map(s => ({id:s.id, createdAt:s.createdAt, companyId:s.companyId, categoryId:s.categoryId, pricingType:s.pricingType, name:s.name, company: companies.find(c => c.id === s.companyId)!.name, category: categories.find(c => c.id === s.categoryId)?.name || '', location: s.location?.city || '', description: s.description, price: s.price, type: s.type})))); }
+  getCompanies(): Observable<MarketplaceCompany[]> { return this.companies.getApproved().pipe(map(items => items.map(c => ({id: c.id, createdAt:c.createdAt, name: c.name, category: c.businessType, description: c.description, location: [c.location?.city,c.location?.address].filter(Boolean).join(', ')})))); }
   getCategories(): Observable<ProductCategory[]> { return this.http.get<ProductCategory[]>(this.categoriesUrl).pipe(map(items => items.filter(c => c.isActive !== false))); }
   addToWishlist(item: WishlistItem): Observable<WishlistItem> {
     const user = this.auth.requireAccount(['customer']);

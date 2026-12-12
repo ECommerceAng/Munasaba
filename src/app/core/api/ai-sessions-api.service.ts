@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, from, map, of, switchMap, throwError, Observable } from 'rxjs';
@@ -58,9 +59,7 @@ export class AiSessionsApiService {
             map((items) => {
               if (this.actor(feature).id !== userId)
                 throw new Error('The account changed. Please try again.');
-              return items
-                .filter((s) => s.userId === userId && s.featureType === feature)
-                .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+              return newestFirst(items.filter((s) => s.userId === userId && s.featureType === feature))
                 .slice(0, 10);
             }),
             catchError((e: HttpErrorResponse) => (e.status === 404 ? of([]) : throwError(() => e))),

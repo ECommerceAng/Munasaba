@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, catchError, of, throwError } from 'rxjs';
@@ -22,7 +23,7 @@ export class RfqsApiService {
     const company = seller ? await firstValueFrom(this.companies.getByOwner(userId)) : null;
     if (seller && company?.status !== 'approved')
       throw new Error('An approved company is required.');
-    return (
+    return newestFirst((
       await firstValueFrom(
         this.http
           .get<ProductRfq[]>(this.url, { params: seller ? { companyId: company!.id } : { userId } })
@@ -33,8 +34,7 @@ export class RfqsApiService {
           ),
       )
     )
-      .filter((r) => r.productId && (seller ? r.companyId === company!.id : r.userId === userId))
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      .filter((r) => r.productId && (seller ? r.companyId === company!.id : r.userId === userId)));
   }
   async request(productId: string, quantity: number, requirements: string, eventId: string | null) {
     const userId = this.userId();

@@ -54,3 +54,25 @@ The feature modules and components use Angular NgModules; the components are not
 - لم تضاف نماذج أو أدوات AI جديدة. أدوات أمل السابقة باقية. التصاريح في تطبيق MockAPI واجهة تجريبية؛ الإنتاج يحتاج فحص الملكية والصلاحيات على خادم موثوق.
 
 التحقق: بناء الإنتاج و170 اختباراً للدورة والصلاحيات، وفحص الهوم والخدمات ووجود ناف واحد وعرض الموبايل عند 390px. لا يجري الفحص الآلي معاملات حقيقية على MockAPI.
+
+
+## Product photo processing
+
+- Product photos are uploaded as files, encoded as WebP with alpha support, and saved in the existing MockAPI JSON records. Browsers decode them natively for display. The full product request uses a conservative 90,000-byte budget including UTF-8 text, all gallery images, and the main-image copy; oversized images are recompressed once before writing. This budget is an application limit, not a documented MockAPI guarantee.
+- Seller AI suggestions require explicit approval before filling product fields. Approval is marked per tool and resets when the relevant values change. Product creation still requires the normal Save/Add action.
+- Background removal uses the lazy-loaded `@imgly/background-removal` 1.7.0 (AGPL-3.0) and `onnxruntime-web` 1.21.0. The small ISNet model runs on-device; its model/WASM assets download from IMG.LY on first use and are cached by the browser. Image pixels are not sent to that CDN. Ollama remains the analysis provider. Review the dependency license when distributing the application.
+
+
+## Equipment PDF labels
+
+The equipment tracking page can generate and download an Arabic or English PDF using the selected owned product, its inventory snapshot, relevant rental statuses, and inspection history. PDF creation runs in the browser through lazy-loaded jsPDF; the bundled Amiri font supports Arabic. Customer contact details, addresses, signatures and payment details are excluded from the PDF.
+
+The Sakura card's **Prepare PDF QR** action generates the report with PDF compression enabled, uploads it to Cloudinary as a raw PDF, and saves its HTTPS attachment URL in MockAPI under `_inventoryTracking`. The QR uses Cloudinary's `fl_attachment` delivery flag so opening it requests a PDF download; the user then opens the downloaded file with their phone's PDF viewer. Mobile browsers and QR scanner apps control their final download/open behavior. No ZIP extraction, manual file upload or link entry is required. Anyone holding the QR/download URL can read the report; customer contact details and payment information are excluded. The Sakura tree design is unchanged.
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the ignored local `.env` (see `.env.example`), enable **Allow delivery of PDF and ZIP files** in your Cloudinary account's Security settings, then restart `npm start`. Firebase Storage and Firebase project administrator access are not needed. The existing Firebase sign-in remains unchanged: the server verifies the user's current token through Google's account lookup API, then checks the MockAPI equipment-owner role and approved company ownership before uploading. Reports are limited to 5 MB and 10 upload attempts per account per minute, with one upload per account at a time. Upload signing and the Cloudinary secret stay server-side; no unsigned upload preset is used. The download response is checked before returning a QR URL.
+
+`proxy.conf.js` mounts the server-only handler in `features/ai/data-access/equipment-pdf-proxy.cjs` at `/equipment-pdf-api` during development. A production deployment needs that same authenticated handler mounted at the same path on a Node backend; an Angular static build alone cannot run it. PDF links already uploaded to Cloudinary work from phones even while Angular is only on localhost.
+
+After a report has been created, equipment edits, inventory saves, inspections, and handover/returns recorded on the tracking page automatically regenerate it. Cloudinary overwrites the same raw asset with `invalidate=true`. New labels use a fixed `/v1/` alias; an existing managed Cloudinary report URL is retained byte-for-byte, including a versioned URL already printed. URL metadata writes explicitly skip regeneration to prevent a loop. The page warns if the equipment save succeeds but the PDF refresh fails; **Refresh equipment PDF** retries without replacing the QR. Unrelated or external report URLs are not silently redirected. CDN invalidation may take a few seconds to a few minutes; PDFs already downloaded to a phone remain dated snapshots and must be downloaded again. Printed legacy EVT labels remain usable within the equipment owner's account.
+
+Verify report uploads with `node --test src/app/features/ai/data-access/equipment-pdf-proxy.test.cjs` and the equipment AI Angular specs.

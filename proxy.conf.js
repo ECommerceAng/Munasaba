@@ -9,7 +9,16 @@ try {
   );
 }
 
+const {
+  createEquipmentPdfHandler,
+} = require('./src/app/features/ai/data-access/equipment-pdf-proxy.cjs');
+const { environment } = require('./src/environments/environment.ts');
+
 module.exports = {
+  '/equipment-pdf-api': {
+    target: 'http://127.0.0.1',
+    bypass: createEquipmentPdfHandler({ environment }),
+  },
   '/ollama-api': {
     target: 'http://127.0.0.1:11434',
     changeOrigin: true,

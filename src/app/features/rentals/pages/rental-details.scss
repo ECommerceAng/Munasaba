@@ -1,57 +1,47 @@
-.rental {
-  box-sizing: border-box;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: clamp(16px, 5vw, 48px);
-  color: var(--color-success);
-  font-family: var(--font-family);
-}
-
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.page-heading h1 {
+.page-heading h1,
+.page-heading .actions,
+.page-heading .button {
   margin: 0;
 }
 
 .rental-columns {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
   align-items: start;
+  margin-block-end: 24px;
 }
 
-section {
-  padding: 18px;
-  border: 1px solid var(--color-surface);
-  border-radius: 14px;
-  background: var(--color-bg);
+.rental-columns > .content-panel {
+  margin-block-end: 0;
+}
+
+.rental-summary {
+  position: sticky;
+  inset-block-start: 96px;
+}
+
+.rental-summary dd {
+  text-align: end;
+  white-space: normal;
 }
 
 h1 {
-  margin: 0 0 20px;
+  margin: 0 0 22px;
 }
 
 h2 {
-  margin: 0 0 6px;
-  font-size: 1.1rem;
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+}
+
+.rental-skeleton {
+  max-inline-size: 640px;
 }
 
 .company {
   margin: 0;
   color: var(--color-muted);
-}
-
-.fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 16px;
 }
 
 label {
@@ -67,9 +57,9 @@ select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding: 6px;
-  border: 1px solid var(--color-muted);
-  border-radius: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 12px);
   background: var(--color-bg);
   color: inherit;
   font: inherit;
@@ -80,8 +70,23 @@ textarea {
 }
 
 .availability {
+  display: grid;
+  gap: 4px;
   margin: 14px 0 0;
-  color: var(--color-success);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm, 12px);
+  background: var(--color-sky);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.availability.unavailable {
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg));
+}
+
+.availability small {
+  color: var(--color-muted);
+  font-weight: 400;
 }
 
 .unavailable {
@@ -91,7 +96,7 @@ textarea {
 .availability-alternatives {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--color-surface);
+  border-top: 1px solid var(--color-border);
 }
 
 .availability-alternatives h3,
@@ -130,7 +135,7 @@ textarea {
 
 .comparison-summary article {
   padding: 12px;
-  border: 1px solid var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-bg);
 }
@@ -146,18 +151,18 @@ textarea {
 
 .comparison-option {
   padding: 12px;
-  border: 1px solid var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-bg);
 }
 
 .comparison-option.recommended {
-  border-color: var(--color-success);
-  box-shadow: 0 0 0 1px var(--color-success);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .recommendation {
-  color: var(--color-success);
+  color: var(--color-wine);
 }
 
 .comparison-option p {
@@ -178,7 +183,7 @@ textarea {
   gap: 12px;
   margin-top: 16px;
   padding: 14px;
-  border: 1px solid var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-bg);
 }
@@ -200,18 +205,18 @@ textarea {
 
 .chat-user {
   justify-self: end;
-  background: var(--color-success);
-  color: var(--color-bg);
+  background: var(--color-secondary);
+  color: var(--color-wine, var(--color-text));
 }
 
 .chat-assistant {
   justify-self: start;
-  border: 1px solid var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
 .offer-details {
   margin-top: 4px;
-  border-top: 1px solid var(--color-surface);
+  border-top: 1px solid var(--color-border);
   padding-top: 12px;
 }
 
@@ -223,7 +228,7 @@ textarea {
 .ai-answer {
   margin-top: 14px;
   padding: 12px;
-  border-inline-start: 3px solid var(--color-success);
+  border-inline-start: 3px solid var(--color-primary);
   background: var(--color-bg);
 }
 
@@ -236,30 +241,19 @@ textarea {
   margin-top: 6px;
 }
 
-button,
-.action {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
+.button,
+.text-danger {
   margin-top: 8px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-muted);
-  border-radius: 7px;
-  background: var(--color-bg);
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
 }
 
-.primary {
-  background: var(--color-success);
-  color: var(--color-bg);
+.block {
+  width: 100%;
+  justify-content: center;
 }
 
-.primary:disabled {
-  opacity: .55;
-  cursor: not-allowed;
+.refresh-status {
+  min-inline-size: 44px;
+  padding-inline: 12px;
 }
 
 .actions {
@@ -267,21 +261,6 @@ button,
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
-}
-
-.rental-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-}
-
-.rental-navigation .action {
-  margin: 0;
-}
-
-.order-card {
-  margin-top: 14px;
 }
 
 .agreement-signing {
@@ -296,26 +275,21 @@ button,
 .agreement-signing h3 { margin-top: 0; }
 
 .customer-signature-section {
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
+  margin-block-start: 24px;
 }
 
-
-.order-card table {
+.calendar-panel table {
   width: 100%;
   margin-top: 12px;
   border-collapse: collapse;
   text-align: start;
 }
 
-.order-card th,
-.order-card td {
+.calendar-panel th,
+.calendar-panel td {
   padding: 8px 4px;
   text-align: start;
-  border-bottom: 1px solid var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 fieldset {
@@ -339,26 +313,6 @@ fieldset {
   min-height: auto;
 }
 
-.terms-dialog {
-  box-sizing: border-box;
-  width: min(35rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-  padding: clamp(16px, 4vw, 28px);
-  border: 1px solid var(--color-surface);
-  border-radius: 14px;
-  background: var(--color-bg);
-  color: inherit;
-}
-
-.terms-dialog::backdrop {
-  background: rgb(20 34 26 / 55%);
-}
-
-.terms-dialog li + li {
-  margin-top: 8px;
-}
-
 dl {
   margin: 12px 0 0;
 }
@@ -375,20 +329,101 @@ dd {
   white-space: nowrap;
 }
 
+.rental-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px 24px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-text);
+}
+
+.rental-payment-summary > div {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.rental-payment-summary dt {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.rental-payment-summary dd {
+  font-weight: 600;
+  text-align: start;
+  white-space: normal;
+}
+
 .total {
-  border-top: 1px solid var(--color-surface);
-  padding-top: 8px;
+  border-top: 1px dashed var(--color-border);
+  padding-top: 10px;
   font-weight: 700;
 }
 
-@media (max-width: 720px) {
+.total dd {
+  font-family: var(--font-display, inherit);
+  font-size: 26px;
+  color: var(--color-wine, var(--color-primary));
+}
+
+dt {
+  color: var(--color-muted);
+}
+
+.total dt {
+  color: var(--color-text);
+}
+
+/* Rental list / status cards */
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-top h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.date-range {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
   .rental-columns {
     grid-template-columns: 1fr;
   }
+
+  .rental-summary {
+    position: static;
+  }
 }
 
-@media (max-width: 420px) {
-  .fields {
-    grid-template-columns: 1fr;
+@media (max-width: 640px) {
+  .page-heading .actions,
+  .rental-page .button:not(.refresh-status) {
+    inline-size: 100%;
   }
+}
+
+.text-danger {
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

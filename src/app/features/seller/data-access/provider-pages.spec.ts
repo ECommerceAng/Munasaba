@@ -78,6 +78,49 @@ describe('Provider screens refresh after asynchronous API responses', () => {
     expect(card?.textContent).toContain(listing.title);
   });
 
+  it('does not delete a listing when its confirmation is cancelled', async () => {
+    const removeOffering = vi.fn();
+    Object.assign(data, { removeOffering });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/services', ManageServices);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    const confirmation = root.querySelector<HTMLDialogElement>('dialog.provider-confirm')!;
+    // jsdom does not implement the native dialog top-layer methods.
+    confirmation.showModal = () => { confirmation.open = true; };
+    confirmation.close = () => { confirmation.open = false; };
+    root.querySelector<HTMLButtonElement>('[aria-label="Delete listing Cycle Test Photography"]')!.click();
+    await harness.fixture.whenStable();
+    expect(confirmation.open).toBe(true);
+    expect(removeOffering).not.toHaveBeenCalled();
+    confirmation.querySelector<HTMLButtonElement>('button')!.click();
+    expect(confirmation.open).toBe(false);
+    expect(removeOffering).not.toHaveBeenCalled();
+  });
+
+  it('does not reject a booking when its confirmation is cancelled', async () => {
+    const updateBookingStatus = vi.fn();
+    Object.assign(data, { updateBookingStatus });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/bookings', ManageBookings);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    const rejectButton = [...root.querySelectorAll<HTMLButtonElement>('.workflow-actions button')]
+      .find(button => button.textContent?.trim() === 'Reject')!;
+    const confirmation = root.querySelector<HTMLDialogElement>('dialog.provider-confirm')!;
+    confirmation.showModal = () => { confirmation.open = true; };
+    confirmation.close = () => { confirmation.open = false; };
+    rejectButton.click();
+    await harness.fixture.whenStable();
+    expect(confirmation.open).toBe(true);
+    expect(updateBookingStatus).not.toHaveBeenCalled();
+    confirmation.querySelector<HTMLButtonElement>('button')!.click();
+    expect(confirmation.open).toBe(false);
+    expect(updateBookingStatus).not.toHaveBeenCalled();
+  });
+
   it('shows an API failure instead of leaving the loading screen displayed', async () => {
     data.getManageableOfferings.mockRejectedValue(new Error('Services API unavailable'));
     const harness = await RouterTestingHarness.create();
@@ -153,7 +196,9 @@ describe('Supplier pages in the main navbar', () => {
     const nav = harness.routeNativeElement!.querySelector('.nav')!;
     const paths = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     const supplier = ['serviceProvider', 'equipmentOwner'].includes(role) && status === 'active';
-    expect(!!nav.querySelector('.supplier-pages')).toBe(supplier);
+    expect(nav.closest('header')?.getAttribute('data-mode')).toBe(
+      supplier ? role : role === 'serviceProvider' ? 'pendingSupplier' : role,
+    );
     if (supplier) {
       expect(paths).toEqual(expect.arrayContaining(['/seller/packages', '/seller/rfqs', '/seller/reports', '/seller/company']));
       if (role === 'serviceProvider') {

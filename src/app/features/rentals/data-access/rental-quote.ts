@@ -1,5 +1,7 @@
 import type { AvailabilityBlock, Rental } from './rental-api.models';
 
+export const RENTAL_DEPOSIT_RATE = 0.25;
+
 export interface RentalPeriod {
   startDate: string;
   endDate: string;
@@ -22,7 +24,6 @@ export interface RentalProduct {
   availabilityEnd?: string;
   salePrice: number | null;
   deliveryFee: number;
-  depositPerItem: number;
   minimumDays: number;
 }
 
@@ -160,15 +161,11 @@ export function suggestMultiCompanyRental(
     if (remaining <= 0) break;
     const quantity = Math.min(remaining, candidate.available);
     if (quantity < 1) continue;
-    const rentalCost = rentalUnitCost(candidate.product, candidate.days) * quantity;
-    const deposit = candidate.product.depositPerItem * quantity;
     offers.push({
       product: candidate.product,
       quantity,
-      rentalCost,
       deliveryFee: candidate.product.deliveryFee,
-      deposit,
-      total: rentalCost + deposit + candidate.product.deliveryFee,
+      ...rentalPriceBreakdown(candidate.product, candidate.days, quantity),
     });
     remaining -= quantity;
   }
@@ -267,6 +264,17 @@ export function rentalUnitCost(product: {dailyRate: number; weeklyRate?: number}
   return Math.round(Math.min(daily, weekly) * 1000) / 1000;
 }
 
+function rentalPriceBreakdown(product: RentalProduct, days: number, quantity: number) {
+  const rentalCostInFils = Math.round(rentalUnitCost(product, days) * 1000) * quantity;
+  const depositInFils = Math.round(rentalCostInFils * RENTAL_DEPOSIT_RATE);
+  const deliveryInFils = Math.round(product.deliveryFee * 1000);
+  return {
+    rentalCost: rentalCostInFils / 1000,
+    deposit: depositInFils / 1000,
+    total: (rentalCostInFils + deliveryInFils + depositInFils) / 1000,
+  };
+}
+
 export function calculateRentalQuote(
   product: RentalProduct,
   bookings: readonly StockReservation[],
@@ -304,16 +312,12 @@ export function calculateRentalQuote(
 
   const days = end - start;
   const available = Math.max(0, product.stock - peakBooked);
-  const rentalCost = rentalUnitCost(product, days) * quantity;
-  const deposit = product.depositPerItem * quantity;
   return {
     days,
     peakBooked,
     available,
     canRent: quantity <= available,
-    rentalCost,
-    deposit,
-    total: rentalCost + product.deliveryFee + deposit,
+    ...rentalPriceBreakdown(product, days, quantity),
   };
 }
 

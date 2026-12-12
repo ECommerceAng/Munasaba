@@ -1,39 +1,47 @@
-<main class="rental" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
-  <div class="page-heading">
-    <h1>{{ 'Review rental request' | rentalTranslate }}</h1>
-    <app-rental-language-toggle />
-  </div>
-  @if (submitted(); as saved) {
-    <section role="status">
+<main class="page-shell rental-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+  @let confirmation = submitted();
+  <ol class="checkout-steps" [attr.aria-label]="'Checkout steps' | translate">
+    <li [class.done]="confirmation" [class.current]="!confirmation" [attr.aria-current]="!confirmation ? 'step' : null">
+      <span class="step-dot" aria-hidden="true">{{ confirmation ? '✓' : '1' }}</span>{{ 'Checkout' | translate }}
+    </li>
+    <li [class.current]="confirmation" [attr.aria-current]="confirmation ? 'step' : null">
+      <span class="step-dot" aria-hidden="true">2</span>{{ 'Rental request confirmation' | rentalTranslate }}
+    </li>
+  </ol>
+  <h1>{{ (confirmation ? 'Rental request confirmation' : 'Review rental request') | rentalTranslate }}</h1>
+  @if (confirmation; as saved) {
+    <section class="confirm-hero" role="status">
+      <span class="confirm-icon" aria-hidden="true">✓</span>
       <h2>{{ 'Request submitted' | rentalTranslate }}</h2>
-      <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi></p>
-      <p>{{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      <p>{{ 'Request number' | rentalTranslate }} <bdi>{{ saved.rentalNumber }}</bdi> · {{ 'Waiting for company review and signature.' | rentalTranslate }}</p>
+      <div class="actions">
+        <a class="button" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
+        <a class="button button-light" routerLink="/marketplace/products">{{ 'Continue shopping' | rentalTranslate }}</a>
+      </div>
       @if (error()) {
-        <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
-        <button type="button" (click)="finishCartCheckout()">{{ 'Update cart' | rentalTranslate }}</button>
+        <p class="notice error" role="alert">{{ error() | rentalTranslate }}</p>
+        <button class="button button-light" type="button" (click)="finishCartCheckout()">{{ 'Update cart' | rentalTranslate }}</button>
       }
     </section>
   } @else if (product(); as equipment) {
     @let result = quote();
     <form (ngSubmit)="submit()">
       <div class="rental-columns">
-        <section [attr.aria-label]="'Delivery details' | rentalTranslate">
+        <section class="content-panel" [attr.aria-label]="'Delivery details' | rentalTranslate">
           <h2>{{ 'Delivery details' | rentalTranslate }}</h2>
-          <fieldset [formGroup]="address" [disabled]="submitting()">
+          <fieldset class="form-grid" [formGroup]="address" [disabled]="submitting()">
             <label>{{ 'Name' | rentalTranslate }}<input formControlName="contactName" autocomplete="name" required /></label>
             <label>{{ 'City' | rentalTranslate }}<input formControlName="city" autocomplete="address-level2" required /></label>
-            <label>{{ 'Delivery address' | rentalTranslate }}<input formControlName="streetAddress" autocomplete="street-address" required /></label>
+            <label class="wide">{{ 'Delivery address' | rentalTranslate }}<input formControlName="streetAddress" autocomplete="street-address" required /></label>
           </fieldset>
-          <p class="company">{{ 'Demo payment becomes available after company approval.' | rentalTranslate }}</p>
 
         </section>
-        <section [attr.aria-label]="'Rental summary' | rentalTranslate">
+        <section class="content-panel rental-summary" [attr.aria-label]="'Rental summary' | rentalTranslate">
           <h2>{{ equipment.name }}</h2>
           @if (result) {
             <dl>
               <div><dt>{{ 'Quantity' | rentalTranslate }}</dt><dd>{{ selection().quantity }}</dd></div>
-              <div><dt>{{ 'Rental start' | rentalTranslate }}</dt><dd>{{ selection().startDate }}</dd></div>
-              <div><dt>{{ 'Return date' | rentalTranslate }}</dt><dd>{{ selection().endDate }}</dd></div>
+              <div><dt>{{ 'Dates' | rentalTranslate }}</dt><dd class="date-range">{{ selection().startDate }} → {{ selection().endDate }}</dd></div>
               <div><dt>{{ 'Rental fee' | rentalTranslate }}</dt><dd>{{ result.rentalCost | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
               <div><dt>{{ 'Delivery' | rentalTranslate }}</dt><dd>{{ equipment.deliveryFee | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
               <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ result.deposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
@@ -44,7 +52,7 @@
             }
           } @else if (reservations() === null) {
             <p class="unavailable" role="status">{{ 'Could not load availability data.' | rentalTranslate }}</p>
-            <button type="button" (click)="retry()">{{ 'Try again' | rentalTranslate }}</button>
+            <button class="button button-light" type="button" (click)="retry()">{{ 'Try again' | rentalTranslate }}</button>
           } @else if (reservations() === undefined) {
             <p role="status">{{ 'Loading availability…' | rentalTranslate }}</p>
           } @else {
@@ -55,42 +63,44 @@
       @if (agreementPreview(); as draft) {
         <app-rental-agreement-document [rental]="draft" [allowDraftPrint]="true" />
       }
-      <div class="actions">
+      <section class="content-panel customer-signature-section">
+        <h2>{{ 'Customer signature' | rentalTranslate }}</h2>
         <label class="checkbox-option">
           <input #terms type="checkbox" [checked]="acceptedTerms()" [disabled]="submitting()" (change)="acceptedTerms.set(terms.checked)" />
           {{ 'I agree to the demo rental terms' | rentalTranslate }}
         </label>
-      </div>
-      <section class="customer-signature-section">
-        <h2>{{ 'Customer signature' | rentalTranslate }}</h2>
         <p>{{ 'Draw your signature to attach it to this agreement.' | rentalTranslate }}</p>
         <app-rental-signature-pad (signatureChange)="setCustomerSignature($event)" />
         <label class="checkbox-option">
           <input #signatureConfirm type="checkbox" [checked]="confirmedSignature()" [disabled]="submitting()" (change)="confirmedSignature.set(signatureConfirm.checked)" />
           {{ 'I reviewed this agreement and confirm this is my electronic signature.' | rentalTranslate }}
-          <a href="#rental-agreement-launcher-preview">{{ 'Open agreement sheet' | rentalTranslate }}</a>
         </label>
       </section>
       @if (error()) {
-        <p class="unavailable" role="alert">{{ error() | rentalTranslate }}</p>
+        <p class="notice error" role="alert">{{ error() | rentalTranslate }}</p>
       }
       <div class="actions">
-        <button class="primary action" type="submit" [disabled]="!result?.canRent || submitting() || !acceptedTerms() || !customerSignature() || !confirmedSignature()">
+        <button class="button block" type="submit" [disabled]="!result?.canRent || submitting() || !acceptedTerms() || !customerSignature() || !confirmedSignature()">
           {{ (submitting() ? 'Submitting request…' : 'Send request to company') | rentalTranslate }}
         </button>
         @if (!submitting()) {
-          <a *ngIf="!cartItemId()" class="action" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
+          <a *ngIf="!cartItemId()" class="button button-light" [routerLink]="['/rentals', equipment.id]" [queryParams]="selection()" queryParamsHandling="merge">
             {{ 'Change dates or quantity' | rentalTranslate }}
           </a>
-          <a *ngIf="cartItemId()" class="action" routerLink="/shop/cart">{{ 'Back to cart' | rentalTranslate }}</a>
+          <a *ngIf="cartItemId()" class="button button-light" routerLink="/shop/cart">{{ 'Back to cart' | rentalTranslate }}</a>
         }
       </div>
     </form>
   } @else if (productState() === undefined) {
-    <p role="status">{{ 'Loading equipment details…' | rentalTranslate }}</p>
+    <div class="rental-skeleton" role="status" aria-busy="true" [attr.aria-label]="'Loading equipment details…' | rentalTranslate">
+      <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
+    </div>
   } @else if (productState() === 'error') {
-    <p role="alert">{{ 'Could not load equipment details. Please reload the page.' | rentalTranslate }}</p>
+    <p class="notice error" role="alert">{{ 'Could not load equipment details. Please reload the page.' | rentalTranslate }}</p>
   } @else {
-    <p role="status">{{ 'This item is not available for rental.' | rentalTranslate }}</p>
+    <section class="empty-state">
+      <strong>{{ 'This item is not available for rental.' | rentalTranslate }}</strong>
+      <a class="button" routerLink="/marketplace/products" [queryParams]="{offerType: 'rent'}">{{ 'Browse rentals' | rentalTranslate }}</a>
+    </section>
   }
 </main>

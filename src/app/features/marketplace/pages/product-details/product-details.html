@@ -1,31 +1,61 @@
 <main class="page-shell">
-  <a class="back-link" routerLink="/marketplace/products">{{ '← Back to products' | translate }}</a>
-  <p class="notice" *ngIf="loading()">{{ 'Loading product…' | translate }}</p>
+  <nav class="breadcrumb" [attr.aria-label]="'Breadcrumb' | translate">
+    <a routerLink="/home">{{ 'Home' | translate }}</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/marketplace/products">{{ 'Marketplace' | translate }}</a>
+    <ng-container *ngIf="product() as item"><span aria-hidden="true">/</span><span aria-current="page">{{ item.name }}</span></ng-container>
+  </nav>
+  <div class="detail-layout detail-skeleton" *ngIf="loading()" aria-busy="true" [attr.aria-label]="'Loading product…' | translate">
+    <span class="skeleton media"></span>
+    <div><span class="skeleton line short"></span><span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span></div>
+  </div>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
 
   <section class="detail-layout" *ngIf="product() as item">
-    <div>
+    <div class="detail-gallery">
       <img class="detail-image" [src]="imageUrl" [alt]="item.name">
-      <div class="photo-thumbnails" *ngIf="photos.length > 1" [attr.aria-label]="('Product photos' | translate) | translate">
+      <div class="photo-thumbnails" *ngIf="photos.length > 1" [attr.aria-label]="'Product photos' | translate">
         <button type="button" *ngFor="let photo of photos; let i = index" (click)="selectedImage.set(photo)" [class.selected]="imageUrl === photo" [attr.aria-pressed]="imageUrl === photo" [attr.aria-label]="(('View photo' | translate) + ' ') + (i + 1)">
           <img [src]="photo" [alt]="item.name + (' ' + ('photo' | translate) + ' ') + (i + 1)">
         </button>
       </div>
     </div>
-    <div>
-      <span class="eyebrow">{{ 'PAGE 07 · PRODUCT DETAILS' | translate }}</span>
+    <div class="detail-info">
+      <div class="filter-chips">
+        <span class="tag">{{ canRent ? ('For rent' | translate) : ('For sale' | translate) }}</span>
+        <span class="tag" *ngIf="categoryName">{{ categoryName | translate }}</span>
+      </div>
       <h1>{{ item.name }}</h1>
-      <p class="muted">{{ companyName | translate }} · {{ item.location }} · {{ categoryName | translate }}</p>
-      <p>{{ item.description }}</p>
-      <p class="price" *ngIf="canBuy">{{ 'Sale price:' | translate }} {{ item.salePrice | currency:'JOD':'code' }}</p>
-      <p *ngIf="canRent">{{ 'Daily rental:' | translate }} {{ item.dailyRentalPrice | currency:'JOD':'code' }} {{ '· Weekly:' | translate }} {{ item.weeklyRentalPrice | currency:'JOD':'code' }}</p>
-      <p>{{ 'Rating: ★' | translate }} {{ averageRating ?? ('Not rated yet' | translate) }} {{ '· Condition:' | translate }} {{ item.condition | translate }}</p>
-      <p>{{ canBuy ? ('Available stock' | translate) : ('Stock after sales' | translate) }}: {{ availableQuantity }} {{ 'units' | translate }}</p>
-      <div class="actions">
-        <button class="button button-light" type="button" *ngIf="auth.canUseCustomerFeatures()" (click)="addToWishlist()" [disabled]="savingWishlist()">{{ 'Add to wishlist' | translate }}</button>
-        <a *ngIf="canBuy && auth.canUseCustomerFeatures()" class="button button-light" routerLink="/shop/quotes" [queryParams]="{productId: item.id, eventId: eventId}">{{ 'Request a price quote' | translate }}</a>
-        <a class="button button-light" routerLink="/marketplace/compare" [queryParams]="{ids: item.id}">{{ 'Compare' | translate }}</a>
-        <button class="button button-light" type="button" (click)="share()">{{ 'Share product' | translate }}</button>
+      <p class="muted">{{ companyName | translate }}<ng-container *ngIf="item.location"> · {{ item.location }}</ng-container></p>
+
+      <div class="price-box">
+        <ng-container *ngIf="canBuy">
+          <small>{{ 'Sale price:' | translate }}</small>
+          <strong>{{ item.salePrice | currency:'JOD':'code' }}</strong>
+        </ng-container>
+        <ng-container *ngIf="canRent">
+          <small>{{ 'Daily rental:' | translate }}</small>
+          <strong>{{ item.dailyRentalPrice | currency:'JOD':'code' }}</strong>
+          <span class="muted">{{ '· Weekly:' | translate }} {{ item.weeklyRentalPrice | currency:'JOD':'code' }}</span>
+        </ng-container>
+      </div>
+
+      <ul class="fact-list">
+        <li><span>{{ 'Rating' | translate }}</span><strong>★ {{ averageRating ?? ('Not rated yet' | translate) }}</strong></li>
+        <li *ngIf="item.condition"><span>{{ 'Condition' | translate }}</span><strong>{{ item.condition | translate }}</strong></li>
+        <li><span>{{ canBuy ? ('Available stock' | translate) : ('Stock after sales' | translate) }}</span><strong [class.out]="availableQuantity < 1">{{ availableQuantity }} {{ 'units' | translate }}</strong></li>
+      </ul>
+
+      <p class="description">{{ item.description }}</p>
+
+      <div class="actions primary-actions">
+        <a *ngIf="auth.canUseCustomerFeatures() && (canBuy || canRent)" class="button" [href]="'#' + (canBuy ? 'buy' : 'rent')" (click)="scrollTo($event, canBuy ? 'buy' : 'rent')">{{ canBuy ? ('Add to cart' | translate) : ('Choose rental dates' | translate) }}</a>
+        <button class="button button-light" type="button" *ngIf="auth.canUseCustomerFeatures()" (click)="addToWishlist()" [disabled]="savingWishlist()">♡ {{ 'Add to wishlist' | translate }}</button>
+      </div>
+      <div class="actions secondary-actions">
+        <a *ngIf="canBuy && auth.canUseCustomerFeatures()" class="text-link" routerLink="/shop/quotes" [queryParams]="{productId: item.id, eventId: eventId}">{{ 'Request a price quote' | translate }}</a>
+        <a class="text-link" routerLink="/marketplace/compare" [queryParams]="{ids: item.id}">{{ 'Compare' | translate }}</a>
+        <button class="text-link" type="button" (click)="share()">{{ 'Share product' | translate }}</button>
       </div>
     </div>
   </section>
@@ -42,7 +72,7 @@
       <p class="muted" *ngIf="!entries(item.specifications).length && !item.material && !entries(item.dimensions).length">{{ 'No specifications provided by the supplier.' | translate }}</p>
     </section>
 
-    <section class="content-panel" *ngIf="canBuy && auth.canUseCustomerFeatures()">
+    <section class="content-panel" id="buy" *ngIf="canBuy && auth.canUseCustomerFeatures()">
       <h2>{{ 'Buy this product' | translate }}</h2>
       <form class="form-grid" #purchaseForm="ngForm" (ngSubmit)="buyNow()">
         <label>{{ 'Quantity' | translate }}<input name="purchaseQuantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="purchaseQuantity" required [disabled]="purchasing()"></label>
@@ -51,13 +81,13 @@
       </form>
     </section>
 
-    <section class="content-panel" *ngIf="canRent && auth.canUseCustomerFeatures()">
+    <section class="content-panel" id="rent" *ngIf="canRent && auth.canUseCustomerFeatures()">
       <h2>{{ 'Rent this product' | translate }}</h2>
       <h3>{{ 'Rental terms' | translate }}</h3>
       <dl class="detail-facts"><ng-container *ngFor="let term of entries(item.rentalTerms)"><dt>{{ term.label | translate }}</dt><dd>{{ term.value }}</dd></ng-container></dl>
       <p class="muted" *ngIf="!entries(item.rentalTerms).length">{{ 'No additional rental terms provided by the supplier.' | translate }}</p>
       <p>{{ 'Minimum duration:' | translate }} {{ minimumDays }} {{ 'day(s). End date is the return date and is not charged.' | translate }}</p>
-      <p>{{ 'Security deposit per unit:' | translate }} {{ (item.securityDeposit || 0) | currency:'JOD':'code' }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
+      <p>{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
       <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">
@@ -100,8 +130,11 @@
     <section class="content-panel">
       <h2>{{ 'Similar products' | translate }}</h2>
       <div class="product-grid"><article class="product-card" *ngFor="let similar of similarProducts">
-        <img [src]="getImage(similar)" [alt]="similar.name">
-        <div class="product-body"><h3>{{ similar.name }}</h3><p>{{ (similar.offerType === 'rent' ? similar.dailyRentalPrice : similar.salePrice) | currency:'JOD':'code' }}{{ similar.offerType === 'rent' ? (' / day' | translate) : '' }}</p><a class="button" [routerLink]="['/marketplace/products', similar.id]">{{ 'View details' | translate }}</a></div>
+        <div class="media">
+          <a [routerLink]="['/marketplace/products', similar.id]" tabindex="-1" aria-hidden="true"><img [src]="getImage(similar)" [alt]="similar.name" loading="lazy"></a>
+          <span class="tag">{{ similar.offerType === 'rent' ? ('For rent' | translate) : ('For sale' | translate) }}</span>
+        </div>
+        <div class="product-body"><h3><a [routerLink]="['/marketplace/products', similar.id]">{{ similar.name }}</a></h3><p class="price">{{ (similar.offerType === 'rent' ? similar.dailyRentalPrice : similar.salePrice) | currency:'JOD':'code' }}{{ similar.offerType === 'rent' ? (' / day' | translate) : '' }}</p><a class="button button-light" [routerLink]="['/marketplace/products', similar.id]">{{ 'View details' | translate }}</a></div>
       </article></div>
       <p class="muted" *ngIf="!similarProducts.length">{{ 'No similar products in this category yet.' | translate }}</p>
     </section>

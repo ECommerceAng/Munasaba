@@ -1,63 +1,318 @@
 <section class="manage-services-shell">
-
   <main class="manage-main">
-    <header class="manage-header">
-      <div class="heading-copy"><span class="eyebrow">PROVIDER STUDIO</span><div class="title-line"><h1>Manage Services &amp; Listings</h1><span class="summary-pill"><b>{{ activeCount }}</b> Active <i>•</i> <b>{{ draftCount }}</b> Draft{{ draftCount === 1 ? '' : 's' }}</span></div><p>Keep your services, spaces, and catering offers up to date.</p></div>
-      <div class="header-actions"><button type="button" class="add-button" (click)="openCreate()"><span>＋</span> Add New Listing</button></div>
+    <header class="manage-header page-heading">
+      <div>
+        <span class="eyebrow">{{ 'Provider workspace' | translate }}</span>
+        <h1>{{ 'Manage services and listings' | translate }}</h1>
+        <p>{{ 'Keep your services, spaces, and catering offers up to date.' | translate }}</p>
+      </div>
+      <button type="button" class="button" (click)="openCreate()">
+        {{ 'Add new listing' | translate }}
+      </button>
     </header>
-
-
+    <nav class="feature-nav" [attr.aria-label]="'Provider pages' | translate">
+      <a routerLink="/seller/services" routerLinkActive="active">{{ 'Listings' | translate }}</a><a
+        routerLink="/seller/manage-bookings"
+        >{{ 'Bookings' | translate }}</a
+      ><a routerLink="/seller/service-availability">{{ 'Availability' | translate }}</a>
+    </nav>
+    <div class="listing-summary">
+      <span class="status-pill active">{{ activeCount }} {{ 'Active' | translate }}</span
+      ><span class="status-pill draft">{{ draftCount }} {{ 'Drafts' | translate }}</span>
+    </div>
     <section class="manager-card">
       <div class="listing-toolbar">
-        <div class="listing-tabs" role="tablist" aria-label="Filter listings by type">
-          <button *ngFor="let tab of tabs" type="button" role="tab" [class.active]="selectedTab === tab.id" [attr.aria-selected]="selectedTab === tab.id" (click)="setTab(tab.id)">{{ tab.label }} <span>{{ countFor(tab.id) }}</span></button>
+        <div class="listing-tabs" [attr.aria-label]="'Filter listings by type' | translate">
+          <button
+            *ngFor="let tab of tabs"
+            type="button"
+            [class.active]="selectedTab === tab.id"
+            [attr.aria-pressed]="selectedTab === tab.id"
+            (click)="setTab(tab.id)"
+          >
+            {{ tab.label | translate }} <span>{{ countFor(tab.id) }}</span>
+          </button>
         </div>
-        <div class="table-filters"><label class="table-search"><span>⌕</span><input type="search" name="listingSearch" [(ngModel)]="search" (ngModelChange)="changeFilter()" placeholder="Search listings..." aria-label="Search listings"></label><label class="category-select"><span class="sr-only">Category</span><select name="listingCategory" [(ngModel)]="categoryFilter" (ngModelChange)="changeFilter()"><option value="">All categories</option><option *ngFor="let category of listingCategories" [value]="category">{{ category }}</option></select></label></div>
+        <div class="table-filters">
+          <label
+            >{{ 'Search listings' | translate
+            }}<input
+              type="search"
+              name="listingSearch"
+              [(ngModel)]="search"
+              (ngModelChange)="changeFilter()"
+              [placeholder]="'Search by name or location' | translate"
+          /></label>
+          <label
+            >{{ 'Category' | translate
+            }}<select
+              name="listingCategory"
+              [(ngModel)]="categoryFilter"
+              (ngModelChange)="changeFilter()"
+            >
+              <option value="">{{ 'All categories' | translate }}</option>
+              <option *ngFor="let category of listingCategories" [value]="category">
+                {{ category | translate }}
+              </option>
+            </select></label
+          >
+        </div>
       </div>
-
-      <div class="munasaba-loading" *ngIf="loading()" role="status" aria-live="polite"><span class="munasaba-loading-spinner" aria-hidden="true"></span><div class="munasaba-loading-copy"><strong>Getting your listings ready</strong><p>Your services, venues, and catering offers will appear here shortly.</p><div class="munasaba-loading-track" aria-hidden="true"><i></i></div></div></div>
-      <div class="error-state" *ngIf="!loading() && error()"><p>{{ error() }}</p><button type="button" (click)="reload()">Try again</button></div>
-
-      <div class="table-scroll" *ngIf="!loading() && !error()">
+      <div
+        class="loading-state workspace-loading"
+        *ngIf="loading()"
+        role="status"
+        [attr.aria-label]="'Loading listings…' | translate"
+      >
+        <span aria-hidden="true"></span><span aria-hidden="true"></span
+        ><span aria-hidden="true"></span>
+      </div>
+      <div class="error-state empty-state" *ngIf="!loading() && error()" role="alert">
+        <p>{{ error() | translate }}</p>
+        <button type="button" class="button button-light" (click)="reload()">
+          {{ 'Try again' | translate }}
+        </button>
+      </div>
+      <div
+        class="table-scroll"
+        *ngIf="!loading() && !error()"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'Company listings' | translate"
+      >
         <table>
-          <thead><tr><th>Image</th><th>Listing Name</th><th>Type / Category</th><th>Pricing &amp; Capacity</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'Image' | translate }}</th>
+              <th scope="col">{{ 'Listing name' | translate }}</th>
+              <th scope="col">{{ 'Type and category' | translate }}</th>
+              <th scope="col">{{ 'Price and capacity' | translate }}</th>
+              <th scope="col">{{ 'Status' | translate }}</th>
+              <th scope="col">{{ 'Actions' | translate }}</th>
+            </tr>
+          </thead>
           <tbody>
             <tr *ngFor="let item of pageItems; trackBy: trackById">
-              <td><img class="listing-thumb" [src]="imageOf(item)" [alt]="item.title"></td>
-              <td><div class="listing-name"><strong>{{ item.title }}</strong><small>{{ item.city }}<span *ngIf="item.area"> · {{ item.area }}</span></small></div></td>
-              <td><div class="listing-type"><span>{{ typeLabels[item.kind] }}</span><small>{{ item.category }}</small></div></td>
-              <td><span class="price-summary">{{ priceLabel(item) }}</span></td>
-              <td><span class="status-pill" [ngClass]="statusOf(item)"><i></i>{{ statusLabel(item) }}</span></td>
-              <td><div class="row-actions"><button type="button" class="edit-action" (click)="openEdit(item)">✎ <span>Edit</span></button><button *ngIf="statusOf(item) === 'active'" type="button" class="availability-action" (click)="showAvailability()">▦ <span>Availability</span></button><button *ngIf="statusOf(item) !== 'active'" type="button" class="publish-action" (click)="publish(item)">↗ <span>Publish</span></button><button type="button" class="delete-action" (click)="delete(item)" [attr.aria-label]="'Delete ' + item.title">⌫ <span>Delete</span></button></div></td>
+              <td><img class="listing-thumb" [src]="imageOf(item)" [alt]="item.title" /></td>
+              <td>
+                <div class="listing-name">
+                  <strong>{{ item.title }}</strong><small
+                    >{{ item.city }}<span *ngIf="item.area"> · {{ item.area }}</span></small
+                  >
+                </div>
+              </td>
+              <td>
+                <div class="listing-type">
+                  <span>{{ typeLabels[item.kind] | translate }}</span><small>{{
+                    item.category | translate
+                  }}</small>
+                </div>
+              </td>
+              <td class="price-summary">
+                <strong>{{
+                  (item.kind === 'service'
+                    ? item.packages[0]?.price || item.priceFrom
+                    : item.priceFrom
+                  ) | money
+                }}</strong><small>{{
+                  (item.kind === 'catering'
+                    ? 'Per guest'
+                    : item.kind === 'venue'
+                      ? 'Per day'
+                      : (item.packages[0]?.priceUnit || item.priceUnit) === 'person'
+                        ? 'Per guest'
+                        : (item.packages[0]?.priceUnit || item.priceUnit) === 'hour'
+                          ? 'Per hour'
+                          : (item.packages[0]?.priceUnit || item.priceUnit) === 'day'
+                            ? 'Per day'
+                            : 'Per event'
+                  ) | translate
+                }}</small
+                ><small *ngIf="item.capacity"
+                  >{{ 'Capacity' | translate }}: {{ item.capacity }}</small
+                ><small *ngIf="item.minimumGuests"
+                  >{{ 'Minimum guests' | translate }}: {{ item.minimumGuests }}</small
+                >
+              </td>
+              <td>
+                <span class="status-pill" [ngClass]="statusOf(item)">{{
+                  statusLabel(item) | translate
+                }}</span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="button button-light" (click)="openEdit(item)">
+                    {{ 'Edit' | translate }}</button><a
+                    *ngIf="statusOf(item) === 'active'"
+                    class="button button-light"
+                    routerLink="/seller/service-availability"
+                    >{{ 'Availability' | translate }}</a
+                  ><button
+                    *ngIf="statusOf(item) !== 'active'"
+                    type="button"
+                    class="button button-light"
+                    (click)="publish(item)"
+                  >
+                    {{ 'Publish' | translate }}</button
+                  ><button
+                    type="button"
+                    class="button button-danger"
+                    (click)="pendingDelete = item; deleteDialog.showModal()"
+                    [attr.aria-label]="('Delete listing' | translate) + ' ' + item.title"
+                  >
+                    {{ 'Delete' | translate }}
+                  </button>
+                </div>
+              </td>
             </tr>
-            <tr *ngIf="pageItems.length === 0"><td colspan="6"><div class="empty-state"><span>▤</span><strong>No listings match these filters</strong><small>Try another search or add a listing for your company.</small><button type="button" (click)="openCreate()">＋ Add New Listing</button></div></td></tr>
+            <tr *ngIf="pageItems.length === 0">
+              <td colspan="6">
+                <div class="empty-state">
+                  <h2>{{ 'No listings match these filters' | translate }}</h2>
+                  <p>{{ 'Try another search or add a listing.' | translate }}</p>
+                  <button type="button" class="button button-light" (click)="openCreate()">
+                    {{ 'Add new listing' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
-
-      <footer class="table-footer" *ngIf="!loading() && !error()"><span>Showing {{ filteredListings.length ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, filteredListings.length) }} of {{ filteredListings.length }} listings</span><nav class="pagination" aria-label="Listing pages"><button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">Previous</button><button *ngFor="let number of [].constructor(pageCount); let i = index" type="button" [class.current]="page === i + 1" (click)="goToPage(i + 1)">{{ i + 1 }}</button><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">Next</button></nav></footer>
+      <footer class="table-footer" *ngIf="!loading() && !error()">
+        <span>{{ 'Listings' | translate }}: {{ filteredListings.length }}</span>
+        <nav class="pagination" [attr.aria-label]="'Listing pages' | translate">
+          <button type="button" [disabled]="page === 1" (click)="goToPage(page - 1)">
+            {{ 'Previous' | translate }}</button><button
+            *ngFor="let number of [].constructor(pageCount); let i = index"
+            type="button"
+            [class.current]="page === i + 1"
+            [attr.aria-current]="page === i + 1 ? 'page' : null"
+            (click)="goToPage(i + 1)"
+          >
+            {{ i + 1 }}</button
+          ><button type="button" [disabled]="page === pageCount" (click)="goToPage(page + 1)">
+            {{ 'Next' | translate }}
+          </button>
+        </nav>
+      </footer>
     </section>
   </main>
 </section>
-
-<div class="modal-backdrop" *ngIf="modalOpen" (click)="modalOpen = false">
-  <section class="listing-modal" role="dialog" aria-modal="true" aria-labelledby="listing-modal-title" (click)="$event.stopPropagation()">
-    <button class="modal-close" type="button" aria-label="Close" (click)="modalOpen = false">×</button>
-    <span class="eyebrow">{{ editingId ? 'UPDATE YOUR CATALOG' : 'ADD TO YOUR CATALOG' }}</span><h2 id="listing-modal-title">{{ editingId ? 'Edit listing' : 'Add new listing' }}</h2><p>Changes are saved to your company’s Services API record.</p>
-    <div class="listing-form">
-      <label>Listing type<select name="kind" [ngModel]="form.kind" (ngModelChange)="changeKind($event)"><option value="service">Event Service</option><option value="venue">Venue</option><option value="catering">Catering</option></select></label>
-      <label>Category<select name="categoryId" [(ngModel)]="form.categoryId"><option value="">Select category</option><option *ngFor="let category of categoriesForKind" [value]="category.id">{{ category.name }}</option></select></label>
-      <label class="wide">Listing name<input name="title" [(ngModel)]="form.title" required maxlength="100" placeholder="e.g. Luxury Floral Kosha & Venue Styling"></label>
-      <label class="wide">Short description<input name="subtitle" [(ngModel)]="form.subtitle" placeholder="A short description customers will see"></label>
-      <label class="wide">Full description<textarea name="description" [(ngModel)]="form.description" required rows="3" placeholder="Describe what your listing includes"></textarea></label>
-      <label>City<input name="city" [(ngModel)]="form.city" required placeholder="Amman"></label><label>Area<input name="area" [(ngModel)]="form.area" placeholder="Abdoun"></label>
-      <label>Starting price (JOD)<input type="number" name="price" [(ngModel)]="form.priceFrom" min="1" required></label><label>Price basis<select name="priceUnit" [(ngModel)]="form.priceUnit"><option value="event">Per event</option><option value="person">Per guest</option><option value="hour">Per hour</option><option value="day">Per day</option></select></label>
-      <label *ngIf="form.kind === 'venue'">Guest capacity<input type="number" name="capacity" [(ngModel)]="form.capacity" min="1"></label><label *ngIf="form.kind === 'catering'">Minimum order (guests)<input type="number" name="minimumGuests" [(ngModel)]="form.minimumGuests" min="1"></label>
-      <label>Package name<input name="packageName" [(ngModel)]="form.packageName" placeholder="Optional package"></label><label>Package price (JOD)<input type="number" name="packagePrice" [(ngModel)]="form.packagePrice" min="1"></label>
-      <label class="wide">Listing image URLs <small>Enter one URL per line</small><textarea name="images" [(ngModel)]="form.imageUrls" rows="2" placeholder="https://..."></textarea></label>
+<dialog
+  #listingDialog
+  class="listing-modal"
+  aria-labelledby="listing-modal-title"
+  (close)="modalOpen = false"
+>
+  <header class="modal-heading">
+    <div>
+      <span class="eyebrow">{{ 'Your company catalog' | translate }}</span>
+      <h2 id="listing-modal-title">
+        {{ (editingId ? 'Edit listing' : 'Add new listing') | translate }}
+      </h2>
+      <p>{{ 'Review the details before publishing.' | translate }}</p>
     </div>
-    <div class="modal-actions"><button type="button" class="draft-button" [disabled]="saving()" (click)="save('draft')">{{ saving() ? 'Saving…' : 'Save as Draft' }}</button><button type="button" class="add-button" [disabled]="saving()" (click)="save('active')">{{ saving() ? 'Saving…' : editingId ? 'Save & Publish' : 'Publish Listing' }}</button></div>
-  </section>
-</div>
-
-<div class="toast" *ngIf="toast()" role="status">{{ toast() }}</div>
+    <button
+      class="modal-close"
+      type="button"
+      [attr.aria-label]="'Close' | translate"
+      (click)="closeListing()"
+    >
+      ×
+    </button>
+  </header>
+  <p class="modal-feedback notice error" *ngIf="toast()" role="alert">{{ toast() | translate }}</p>
+  <div class="listing-form-scroll">
+    <fieldset class="listing-form" [disabled]="saving()">
+      <label
+        >{{ 'Listing type' | translate
+        }}<select name="kind" [ngModel]="form.kind" (ngModelChange)="changeKind($event)">
+          <option value="service">{{ 'Event Service' | translate }}</option>
+          <option value="venue">{{ 'Venue' | translate }}</option>
+          <option value="catering">{{ 'Catering' | translate }}</option>
+        </select></label
+      >
+      <label
+        >{{ 'Category' | translate
+        }}<select name="categoryId" [(ngModel)]="form.categoryId">
+          <option value="">{{ 'Select category' | translate }}</option>
+          <option *ngFor="let category of categoriesForKind" [value]="category.id">
+            {{ category.name | translate }}
+          </option>
+        </select></label
+      >
+      <label class="wide"
+        >{{ 'Listing name' | translate
+        }}<input name="title" [(ngModel)]="form.title" required maxlength="100"
+      /></label>
+      <label class="wide"
+        >{{ 'Short description' | translate }}<input name="subtitle" [(ngModel)]="form.subtitle"
+      /></label>
+      <label class="wide"
+        >{{ 'Full description' | translate
+        }}<textarea name="description" [(ngModel)]="form.description" required rows="3"></textarea>
+      </label>
+      <label>{{ 'City' | translate }}<input name="city" [(ngModel)]="form.city" required /></label
+      ><label>{{ 'Area' | translate }}<input name="area" [(ngModel)]="form.area" /></label>
+      <label
+        >{{ 'Starting price (JOD)' | translate
+        }}<input type="number" name="price" [(ngModel)]="form.priceFrom" min="1" required /></label
+      ><label
+        >{{ 'Price basis' | translate
+        }}<select name="priceUnit" [(ngModel)]="form.priceUnit">
+          <option value="event">{{ 'Per event' | translate }}</option>
+          <option value="person">{{ 'Per guest' | translate }}</option>
+          <option value="hour">{{ 'Per hour' | translate }}</option>
+          <option value="day">{{ 'Per day' | translate }}</option>
+        </select></label
+      >
+      <label *ngIf="form.kind === 'venue'"
+        >{{ 'Guest capacity' | translate
+        }}<input type="number" name="capacity" [(ngModel)]="form.capacity" min="1" /></label
+      ><label *ngIf="form.kind === 'catering'"
+        >{{ 'Minimum guests' | translate
+        }}<input type="number" name="minimumGuests" [(ngModel)]="form.minimumGuests" min="1"
+      /></label>
+      <label
+        >{{ 'Package name' | translate
+        }}<input name="packageName" [(ngModel)]="form.packageName" /></label
+      ><label
+        >{{ 'Package price (JOD)' | translate
+        }}<input type="number" name="packagePrice" [(ngModel)]="form.packagePrice" min="1"
+      /></label>
+      <label class="wide"
+        >{{ 'Listing image URLs' | translate
+        }}<small>{{ 'Enter one URL per line' | translate }}</small
+        ><textarea name="images" [(ngModel)]="form.imageUrls" rows="2"></textarea>
+      </label>
+    </fieldset>
+  </div>
+  <footer class="modal-actions">
+    <button type="button" class="button button-light" [disabled]="saving()" (click)="save('draft')">
+      {{ (saving() ? 'Saving…' : 'Save as Draft') | translate }}</button><button
+      type="button"
+      class="button"
+      [disabled]="saving()"
+      (click)="save('active')"
+    >
+      {{ (saving() ? 'Saving…' : editingId ? 'Save & Publish' : 'Publish Listing') | translate }}
+    </button>
+  </footer>
+</dialog>
+<dialog #deleteDialog class="provider-confirm" aria-labelledby="delete-listing-title">
+  <h2 id="delete-listing-title">{{ 'Delete listing?' | translate }}</h2>
+  <p>{{ pendingDelete?.title }}</p>
+  <p>{{ 'This listing will be removed from your company catalog.' | translate }}</p>
+  <div class="actions">
+    <button type="button" class="button button-light" (click)="deleteDialog.close()">
+      {{ 'Keep listing' | translate }}</button><button
+      type="button"
+      class="button button-danger"
+      (click)="delete(pendingDelete); deleteDialog.close()"
+    >
+      {{ 'Delete listing' | translate }}
+    </button>
+  </div>
+</dialog>
+<div class="toast" *ngIf="toast()" role="status">{{ toast() | translate }}</div>

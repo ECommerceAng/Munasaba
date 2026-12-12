@@ -1,15 +1,12 @@
-<main class="rental" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
-  <div class="page-heading">
+<main class="page-shell rental-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+  <header class="page-heading">
     <h1>{{ 'Rental details' | rentalTranslate }}</h1>
-    <app-rental-language-toggle />
-  </div>
-  <nav class="rental-navigation" [attr.aria-label]="'Rental navigation' | rentalTranslate">
-    <a *ngIf="auth.canUseCustomerFeatures()" class="action" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
-  </nav>
+    <a *ngIf="auth.canUseCustomerFeatures()" class="button button-light" routerLink="/rentals/my">{{ 'My rentals' | rentalTranslate }}</a>
+  </header>
   @if (product(); as equipment) {
     @let result = quote();
     <div class="rental-columns">
-      <section [attr.aria-label]="'Rental dates and quantity' | rentalTranslate">
+      <section class="content-panel" [attr.aria-label]="'Rental dates and quantity' | rentalTranslate">
         <h2>{{ equipment.name }}</h2>
         <p class="company">{{ 'Equipment company {companyId} · {dailyRate} JOD per item/day' | rentalTranslate:{companyId: equipment.companyId, dailyRate: equipment.dailyRate} }}</p>
         <p class="company">{{ 'Total item stock: {stock}' | rentalTranslate:{stock: equipment.stock} }}</p>
@@ -19,26 +16,15 @@
           } @else if (reservations().status === 'error') {
             {{ 'Could not load reservations. Please try again.' | rentalTranslate }}
           } @else if (result) {
-            @if (result.canRent) {
-              {{ 'The requested quantity is available for the full period.' | rentalTranslate }}
-            } @else {
-              {{ 'The requested quantity is not available for the full period.' | rentalTranslate }}
-            }
-            {{ 'Peak quantity reserved on a day in this period: {quantity}.' | rentalTranslate:{quantity: result.peakBooked} }}
-            {{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result.available} }}
+            <span>{{ (result.canRent ? '✓ Available for your dates' : '✕ Not available for your dates') | rentalTranslate }}</span>
+            <small>{{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result.available} }}</small>
           } @else {
             {{ 'Choose a rental period of at least {days} day(s) and enter a positive whole-number quantity.' | rentalTranslate:{days: equipment.minimumDays} }}
           }
         </p>
         @if (reservations().status === 'error') {
-          <button type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
+          <button class="button button-light" type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
-        @if (result?.canRent) {
-          <button *ngIf="auth.canUseCustomerFeatures()" type="button" class="primary action" (click)="addToCart()" [disabled]="adding() || !rentalCalendar.selectionAvailable()">
-            {{ (adding() ? 'Saving…' : 'Add rental to cart') | rentalTranslate }}
-          </button>
-        }
-        <p *ngIf="cartError()" role="alert" class="unavailable">{{ cartError() | rentalTranslate }}</p>
         <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" (periodSelected)="useAlternativesPeriod($event)">
           <div availability-controls [formGroup]="form"><label>{{ 'Quantity' | rentalTranslate }}<input type="number" formControlName="quantity" min="1" step="1" required /></label></div>
         </app-rental-availability>
@@ -47,7 +33,7 @@
             <h3 id="rental-alternatives-title">{{ 'AI Availability Assistant' | rentalTranslate }}</h3>
             @if (option.nextPeriod; as period) {
               <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
-              <button class="primary" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
+              <button class="button button-light" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
             } @else if (option.exceedsStock) {
               <p>{{ 'The requested quantity exceeds the equipment\'s total stock ({stock}). Changing dates will not add stock.' | rentalTranslate:{stock: equipment.stock} }}</p>
             } @else {
@@ -55,7 +41,7 @@
             }
             @if (option.reducedQuantity; as quantity) {
               <p>{{ 'Or rent {quantity} of this item for the selected dates.' | rentalTranslate:{quantity: quantity} }}</p>
-              <button type="button" (click)="useAlternativesQuantity(quantity)">{{ 'Use available quantity' | rentalTranslate }}</button>
+              <button class="button button-light" type="button" (click)="useAlternativesQuantity(quantity)">{{ 'Use available quantity' | rentalTranslate }}</button>
             }
             @if (multiCompanyPlan(); as plan) {
               <div class="multi-company-plan">
@@ -85,7 +71,7 @@
               </div>
             }
             @if (!availabilityChatOpen()) {
-              <button class="primary" type="button" (click)="openAvailabilityChat()"
+              <button class="button button-light" type="button" (click)="openAvailabilityChat()"
                 [disabled]="availabilityAiLoading() || reservations().status !== 'ready'">
                 {{ 'Ask AI to explain these availability options' | rentalTranslate }}
               </button>
@@ -104,7 +90,7 @@
                   <div class="chat-message chat-assistant" role="alert">
                     <strong>{{ 'AI Availability Assistant' | rentalTranslate }}</strong>
                     <p>{{ 'The AI availability assistant is unavailable right now.' | rentalTranslate }}</p>
-                    <button type="button" (click)="askAiAvailability()">{{ 'Try again' | rentalTranslate }}</button>
+                    <button class="button button-light" type="button" (click)="askAiAvailability()">{{ 'Try again' | rentalTranslate }}</button>
                   </div>
                 } @else if (availabilityAiAnswer(); as answer) {
                   <div class="chat-message chat-assistant">
@@ -112,15 +98,15 @@
                     <p>{{ answer }}</p>
                   </div>
                 } @else {
-                  <button type="button" (click)="askAiAvailability()">{{ 'Get updated availability advice' | rentalTranslate }}</button>
+                  <button class="button button-light" type="button" (click)="askAiAvailability()">{{ 'Get updated availability advice' | rentalTranslate }}</button>
                 }
-                <button type="button" class="chat-close" (click)="closeAvailabilityChat()">{{ 'Close chat' | rentalTranslate }}</button>
+                <button type="button" class="button button-light" (click)="closeAvailabilityChat()">{{ 'Close chat' | rentalTranslate }}</button>
               </div>
             }
           </div>
         }
       </section>
-      <section [attr.aria-label]="'Estimated cost' | rentalTranslate">
+      <section class="content-panel rental-summary" [attr.aria-label]="'Estimated cost' | rentalTranslate">
         <h2>{{ 'Estimated cost' | rentalTranslate }}</h2>
         @if (result) {
           <dl>
@@ -129,6 +115,12 @@
             <div><dt>{{ 'Refundable deposit' | rentalTranslate }}</dt><dd>{{ result.deposit | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
             <div class="total"><dt>{{ 'Total' | rentalTranslate }}</dt><dd>{{ result.total | number }} {{ 'JOD' | rentalTranslate }}</dd></div>
           </dl>
+          @if (result.canRent && auth.canUseCustomerFeatures()) {
+            <button type="button" class="button block" (click)="addToCart()" [disabled]="adding() || !rentalCalendar.selectionAvailable()">
+              {{ (adding() ? 'Saving…' : 'Add rental to cart') | rentalTranslate }}
+            </button>
+          }
+          <p *ngIf="cartError()" role="alert" class="unavailable">{{ cartError() | rentalTranslate }}</p>
         } @else if (reservations().status === 'ready') {
           <p class="company">{{ 'The price appears after you select dates and quantity.' | rentalTranslate }}</p>
         } @else {
@@ -136,9 +128,8 @@
         }
       </section>
     </div>
-    <section class="order-card ai-advisor" aria-labelledby="should-i-buy-title">
+    <section class="content-panel ai-advisor" aria-labelledby="should-i-buy-title">
       <h2 id="should-i-buy-title">{{ 'Should I buy it?' | rentalTranslate }}</h2>
-      <p>{{ 'Get an AI recommendation comparing available purchase and rental offers for your selected dates and quantity.' | rentalTranslate }}</p>
       <p class="selection-summary">{{ '{quantity} item(s) · {days} day(s)' | rentalTranslate:{quantity: selection().quantity, days: result?.days} }}</p>
       @if (marketplaceProductsState() === 'error' || catalogState() === 'error' || reservations().status === 'error') {
         <p class="unavailable" role="alert">{{ 'Could not load purchase and rental offers.' | rentalTranslate }}</p>
@@ -153,7 +144,7 @@
           @if (!canCompareBuyRent()) {
             <p class="company">{{ (priceRecommendation()?.kind === 'purchase-only' ? 'Only a matching purchase offer is available. Add a matching rental offer for these dates to compare.' : 'Only a rental offer is available for the selected dates. Add a matching purchase offer to compare.') | rentalTranslate }}</p>
           } @else {
-            <button class="primary" type="button" (click)="openBuyAdvisorChat()"
+            <button class="button button-light" type="button" (click)="openBuyAdvisorChat()"
               [disabled]="aiLoading()">
               {{ (aiLoading() ? 'Thinking…' : 'Ask AI for a recommendation') | rentalTranslate }}
             </button>
@@ -219,17 +210,22 @@
                   }
                 </div>
               </details>
-              <button type="button" class="chat-close" (click)="closeBuyAdvisorChat()">{{ 'Close chat' | rentalTranslate }}</button>
+              <button type="button" class="button button-light" (click)="closeBuyAdvisorChat()">{{ 'Close chat' | rentalTranslate }}</button>
             </div>
           }
         }
       }
     </section>
   } @else if (productState() === undefined) {
-    <p role="status">{{ 'Loading equipment details…' | rentalTranslate }}</p>
+    <div class="rental-skeleton" role="status" aria-busy="true" [attr.aria-label]="'Loading equipment details…' | rentalTranslate">
+      <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
+    </div>
   } @else if (productState() === 'error') {
-    <p role="alert">{{ 'Could not load equipment details. Please reload the page.' | rentalTranslate }}</p>
+    <p class="notice error" role="alert">{{ 'Could not load equipment details. Please reload the page.' | rentalTranslate }}</p>
   } @else {
-    <p role="status">{{ 'This item is not available for rental.' | rentalTranslate }}</p>
+    <section class="empty-state">
+      <strong>{{ 'This item is not available for rental.' | rentalTranslate }}</strong>
+      <a class="button" routerLink="/marketplace/products" [queryParams]="{offerType: 'rent'}">{{ 'Browse rentals' | rentalTranslate }}</a>
+    </section>
   }
 </main>

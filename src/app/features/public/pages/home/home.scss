@@ -92,7 +92,7 @@ h2 { font-size: clamp(34px, 4.3vw, 62px); font-weight: 300; line-height: 1.02; l
 .portal { position: relative; height: 100vh; margin-top: 24px; view-timeline: --portal block; }
 .portal-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
 .portal-arch {
-  position: relative; width: min(64vw, 820px); height: 92vh;
+  position: relative; width: 64%; height: 92vh;
   border-radius: 999px 999px 0 0; background: var(--red); transform-origin: 50% 100%;
 }
 .win { position: absolute; top: 34%; width: 6.5%; height: 15%; border-radius: 999px 999px 0 0; }

@@ -1,7 +1,9 @@
+import { newestFirst } from '@core/models/newest-first';
 import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { EventsService } from '../../data-access/events.service';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import {
   EventItem,
   EventStatus,
@@ -20,6 +22,7 @@ import {
 export class MyEvents {
   private readonly api = inject(EventsService);
   protected readonly auth = inject(AuthService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly events = signal<EventItem[]>([]);
   protected readonly loading = signal(true);
@@ -59,7 +62,7 @@ export class MyEvents {
         return;
       }
       const list = await firstValueFrom(this.api.listAccessible(userId));
-      this.events.set(list.sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      this.events.set(newestFirst(list));
     } catch {
       this.error.set('Could not load your events. Try again later.');
     } finally {
@@ -67,6 +70,12 @@ export class MyEvents {
     }
   }
 
+  protected statusTone(status: string): string {
+    if (['confirmed', 'completed'].includes(status)) return 'success';
+    if (status === 'cancelled') return 'danger';
+    if (status === 'planning') return 'info';
+    return 'warning';
+  }
   protected role(e: EventItem) {
     return eventAccess(e, this.auth.profile()?.id || '') ?? 'invited';
   }
@@ -90,8 +99,8 @@ export class MyEvents {
       : 0;
   }
 
-  protected remove(e: EventItem): void {
-    if (!confirm(`Delete "${e.name}"? This cannot be undone.`)) return;
+  protected async remove(e: EventItem): Promise<void> {
+    if (!(await this.confirmation.confirm({ title: `Delete “${e.name}”?`, message: 'This event will be permanently deleted.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     this.api.remove(e.id).subscribe({
       next: () => this.events.update((list) => list.filter((x) => x.id !== e.id)),
       error: () => this.error.set('Could not delete the event.'),

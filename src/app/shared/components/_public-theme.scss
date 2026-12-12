@@ -1,19 +1,34 @@
+:root,
 .site-shell {
-  --color-primary: #6d1f3b;
-  --color-primary-hover: #4a1027;
+  /* Palette taken from the home page: cream paper, soft pink and cherry/wine. */
+  --color-primary: #c91845;
+  --color-primary-hover: #8e1032;
   --color-on-primary: #fff;
+  --color-wine: #8e1032;
+  --color-ink: #5a0b22;
   --color-bg: #fff;
-  --color-surface: #fff8fa;
-  --color-text: #2e1a22;
-  --color-muted: #79646d;
-  --color-border: #ecd6de;
-  --color-danger: #b33445;
-  --color-success: #32735a;
-  --color-secondary: #f9dce6;
-  --color-accent: #f4c7d7;
-  --font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-  --radius: 14px;
-  --shadow: 0 8px 30px rgba(74, 16, 39, 0.05);
+  --color-surface: #fff8e9;
+  --color-text: #4a1426;
+  --color-muted: #8c5a68;
+  --color-border: #f1dccf;
+  --color-danger: #b3263a;
+  --color-overlay: #1f1d1e;
+  --color-success: var(--color-primary-hover);
+  --color-warning: #8a5a00;
+  --color-secondary: #f8dce5;
+  --color-accent: #fcebf0;
+  --color-beige: #fcefd6;
+  --color-sand: #f6e4c4;
+  --color-sky: #dceef9;
+  --font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-display: 'Fraunces', 'Amiri', Georgia, serif;
+  --radius: 22px;
+  --radius-sm: 12px;
+  --shadow: 0 10px 30px rgba(201, 24, 69, 0.07);
+  --shadow-hover: 0 18px 44px rgba(201, 24, 69, 0.14);
+}
+
+.site-shell {
   color: var(--color-text);
   background: var(--color-surface);
   font-family: var(--font-family);
@@ -31,10 +46,11 @@
   h2,
   h3,
   h4 {
-    color: var(--color-text);
-    line-height: 1.25;
-    font-family: inherit;
-    letter-spacing: -0.025em;
+    color: var(--color-wine);
+    line-height: 1.15;
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
   h1 {
     font-size: clamp(1.9rem, 3vw, 2.8rem);
@@ -164,8 +180,8 @@
     color: var(--color-text);
     background: var(--color-bg);
     border: 1px solid var(--color-border);
-    border-radius: 9px;
-    padding: 11px 13px;
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
     min-height: 44px;
     max-width: 100%;
     box-sizing: border-box;
@@ -198,8 +214,8 @@
     justify-content: center;
     gap: 8px;
     min-height: 44px;
-    padding: 11px 20px;
-    border-radius: 9px;
+    padding: 11px 22px;
+    border-radius: 999px;
     border: 1px solid var(--color-primary);
     background: var(--color-primary);
     color: #fff;
@@ -257,13 +273,32 @@
   .full-field {
     grid-column: 1/-1;
   }
-  .notice,
-  .empty-state {
-    padding: 20px;
-    border-radius: 12px;
-    background: var(--color-secondary);
-    color: var(--color-primary);
+  .notice {
+    padding: 16px 20px;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-wine);
     margin-block: 16px;
+  }
+  .empty-state {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 56px 24px;
+    text-align: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    color: var(--color-muted);
+    margin-block: 16px;
+  }
+  .empty-state strong {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--color-wine);
   }
   .error,
   .error-text,
@@ -428,9 +463,10 @@
     display: none;
   }
   .service-listing-hero h1 {
-    font-family: var(--font-family);
-    font-size: clamp(30px, 3vw, 42px);
-    color: var(--color-text);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(32px, 3.4vw, 48px);
+    color: var(--color-wine);
   }
   .service-listing-hero p {
     color: var(--color-muted);
@@ -454,4 +490,499 @@
 .site-shell .workspace .venue-listing-page,
 .site-shell .workspace .catering-listing-page {
   padding-top: 0;
+}
+
+/* ---------------------------------------------------------------
+   Shared customer UI pieces (phase 0). Use these class names in any
+   customer page so cards, chips, badges and loading states match.
+   --------------------------------------------------------------- */
+.site-shell {
+  .page-heading h1,
+  .page-head h1 {
+    font-size: clamp(32px, 3.6vw, 52px);
+    margin-bottom: 8px;
+  }
+  .page-heading p,
+  .page-head p {
+    color: var(--color-muted);
+    margin: 0;
+    max-width: 60ch;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    letter-spacing: 0.16em;
+  }
+
+  /* Cards lift slightly on hover */
+  .product-card,
+  .offer-card,
+  .service-card,
+  .venue-card,
+  .catering-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .product-card:hover,
+  .offer-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+  }
+  .product-card .media {
+    position: relative;
+    margin: 12px 12px 0;
+    aspect-ratio: 4 / 3;
+    border-radius: calc(var(--radius) - 6px);
+    overflow: hidden;
+    background: var(--color-secondary);
+  }
+  .product-card .media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .product-card:hover .media img {
+    transform: scale(1.04);
+  }
+  .product-card .media .tag {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    background: #fff;
+    color: var(--color-wine);
+    font-weight: 700;
+  }
+  .product-card .price {
+    margin: 10px 0 4px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-wine);
+  }
+  .product-card .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 13px;
+    color: var(--color-muted);
+  }
+  .product-card .rating {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+  .product-card .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .product-card .card-actions .button {
+    flex: 1;
+  }
+
+  /* Heart (wishlist) button on top of an image */
+  .heart-button {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--color-primary);
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(90, 11, 34, 0.12);
+    transition: transform 0.2s ease;
+  }
+  .heart-button:hover {
+    transform: scale(1.08);
+  }
+  .heart-button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .heart-button.saved svg {
+    fill: currentColor;
+  }
+
+  /* Filter chips and segmented choice */
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filter-chip:hover {
+    border-color: var(--color-primary);
+  }
+  .filter-chip.active,
+  .filter-chip[aria-pressed='true'] {
+    background: var(--color-wine);
+    border-color: var(--color-wine);
+    color: #fff;
+  }
+  .filter-chip .remove {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  /* Section tabs: switch between the pages of one section (e.g. marketplace) */
+  .section-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 22px;
+  }
+  .section-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .section-bar-actions:empty {
+    display: none;
+  }
+  .section-bar-actions .button {
+    padding: 9px 18px;
+    font-size: 14px;
+  }
+  .section-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 6px;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    background: var(--color-accent);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    scrollbar-width: none;
+  }
+  .section-tabs a {
+    flex: 0 0 auto;
+    padding: 9px 18px;
+    border-radius: 999px;
+    color: var(--color-wine, #8e1032);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s, color 0.2s;
+  }
+  .section-tabs a:hover {
+    background: var(--color-secondary);
+  }
+  .section-tabs a.active {
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  /* Listing page: filters on the side, results on the main column */
+  .listing-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .listing-layout .filter-panel {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 14px;
+    margin: 0;
+  }
+  .listing-layout .filter-panel > * {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .filter-panel label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .listing-layout .filter-panel .advanced-link {
+    text-align: center;
+  }
+  .filter-panel h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .listing-layout .product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+  .listing-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-bottom: 18px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .advanced-link {
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .product-body h2 a {
+    color: inherit;
+  }
+  .listing-toolbar .search-input {
+    flex: 1 1 260px;
+  }
+  .listing-toolbar .search-input input {
+    width: 100%;
+    border-radius: 999px;
+    padding-inline: 18px;
+  }
+  .result-count {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+  .filter-toggle {
+    display: none;
+  }
+
+  /* Checkout progress and confirmation */
+  .checkout-steps { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 0 0 18px; padding: 0; counter-reset: none; }
+  .checkout-steps li { display: flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: 14px; font-weight: 600; }
+  .checkout-steps li + li::before { content: ''; width: 26px; height: 1px; background: var(--color-border); margin-inline-end: 6px; }
+  .checkout-steps .step-dot { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-bg); font-size: 13px; }
+  .checkout-steps li.current { color: var(--color-wine); }
+  .checkout-steps li.current .step-dot { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .checkout-steps li.done .step-dot { background: var(--color-secondary); border-color: var(--color-secondary); color: var(--color-wine); }
+
+  .confirm-hero { display: grid; justify-items: center; gap: 8px; padding: 36px 20px; margin-bottom: 20px; text-align: center; border-radius: var(--radius); background: var(--color-accent); }
+  .confirm-hero h2 { margin: 0; }
+  .confirm-hero p { margin: 0; color: var(--color-muted); }
+  .confirm-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-size: 26px; }
+
+  /* Status badges for orders, bookings and rentals */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--color-accent);
+    color: var(--color-wine);
+  }
+  .status-pill::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status-pill.success {
+    background: #e3f1ea;
+    color: var(--color-success);
+  }
+  .status-pill.warning {
+    background: var(--color-beige);
+    color: var(--color-warning);
+  }
+  .status-pill.danger {
+    background: #fbe3e6;
+    color: var(--color-danger);
+  }
+  .status-pill.info {
+    background: var(--color-sky);
+    color: #1f4c66;
+  }
+
+  /* Loading skeletons */
+  .skeleton-card {
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    padding: 12px;
+  }
+  .skeleton {
+    display: block;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--color-accent) 0%, #fff 50%, var(--color-accent) 100%);
+    background-size: 200% 100%;
+    animation: site-shimmer 1.3s ease-in-out infinite;
+  }
+  .skeleton.media {
+    aspect-ratio: 4 / 3;
+    border-radius: calc(var(--radius) - 6px);
+  }
+  .skeleton.line {
+    height: 14px;
+    margin-top: 12px;
+  }
+  .skeleton.line.short {
+    width: 55%;
+  }
+
+  @media (max-width: 900px) {
+    .listing-layout {
+      grid-template-columns: 1fr;
+    }
+    .listing-layout .filter-panel {
+      position: static;
+      display: none;
+    }
+    .listing-layout .filter-panel.open {
+      display: flex;
+    }
+    .filter-toggle {
+      display: inline-flex;
+    }
+  }
+}
+
+@keyframes site-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-shell .skeleton {
+    animation: none;
+  }
+  .site-shell .product-card,
+  .site-shell .product-card .media img {
+    transition: none;
+  }
+}
+
+/* Services, venues and catering share the offering workspace; map its local tokens to the home palette. */
+.site-shell .workspace {
+  --line: var(--color-border);
+  --teal-dark: var(--color-wine);
+  --serif: var(--font-display);
+}
+
+/* Compare page: product options look like selectable cards */
+.site-shell .compare-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.site-shell .compare-options label:hover {
+  border-color: var(--color-primary);
+}
+.site-shell .compare-options label:has(input:checked) {
+  border-color: var(--color-wine);
+  background: var(--color-accent);
+}
+.site-shell .detail-layout {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+}
+.site-shell .back-link {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* Phase 5/6: shared small pieces and finishing touches */
+.site-shell {
+  .text-danger {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-danger);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .notification-row {
+    align-items: center;
+    color: var(--color-text);
+    border-radius: var(--radius-sm);
+    padding-inline: 12px;
+  }
+  .notification-row:hover {
+    background: var(--color-surface);
+  }
+  .notification-row.unread strong {
+    color: var(--color-wine);
+  }
+  .unread-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    vertical-align: middle;
+  }
+  .notification-row p {
+    margin: 6px 0 0;
+  }
+
+  /* Comfortable touch targets on phones */
+  @media (max-width: 640px) {
+    .button,
+    .btn,
+    .filter-chip {
+      min-height: 44px;
+    }
+    .actions .button {
+      flex: 1 1 auto;
+    }
+    .page-heading .actions {
+      width: 100%;
+    }
+  }
+}
+
+/* Arrows and chevrons point the reading direction */
+[dir='rtl'] .site-shell .back-link::before {
+  content: '› ';
 }

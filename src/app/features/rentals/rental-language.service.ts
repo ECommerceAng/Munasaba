@@ -6,5 +6,4 @@ export class RentalLanguageService {
   private shared = inject(LanguageService);
   readonly language = this.shared.language;
   readonly direction = computed(() => this.language() === 'ar' ? 'rtl' : 'ltr');
-  toggle(): void { this.shared.toggle(); }
 }

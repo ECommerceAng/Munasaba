@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import * as QRCode from 'qrcode';
@@ -11,11 +12,13 @@ import { SellerProductService } from '../../seller/data-access/seller-product.se
 import { RentalService } from '../../rentals/data-access/rental.service';
 import {
   calculateRentalQuote,
+  getStockReservations,
   calendarDay,
   nextCalendarDate,
   RentalProduct,
   StockReservation,
 } from '../../rentals/data-access/rental-quote';
+import { Rental } from '../../rentals/data-access/rental-api.models';
 import { CartService } from '../../shop/data-access/cart.service';
 import { EventsService } from '../../events/data-access/events.service';
 import { newAiSession } from '../../events/data-access/event.model';
@@ -34,10 +37,26 @@ import {
   parseNeeds,
   positiveUnits,
   trackingFor,
+  equipmentPdfUrl,
 } from './equipment-ai.models';
 
 @Injectable({ providedIn: 'root' })
 export class EquipmentAiService {
+  private photoDraft: { actorId: string; sessionId: string; productId: string; image: string } | null = null;
+
+  stagePhoto(sessionId: string, productId: string, image: string) {
+    const actorId = this.auth.requireAccount(['equipmentOwner']).id;
+    if (!/^data:image\/jpeg;base64,/.test(image) || image.length > 4 * 1024 * 1024)
+      throw new Error('Choose a JPEG preview smaller than 3 MB.');
+    this.photoDraft = { actorId, sessionId, productId, image };
+  }
+
+  takePhoto(sessionId: string, productId: string): string {
+    const photo = this.photoDraft;
+    this.photoDraft = null;
+    const actorId = this.auth.requireAccount(['equipmentOwner']).id;
+    return photo?.actorId === actorId && photo.sessionId === sessionId && photo.productId === productId ? photo.image : '';
+  }
   private ai = inject(AiService);
   private auth = inject(AuthService);
   private catalog = inject(ProductService);
@@ -50,11 +69,47 @@ export class EquipmentAiService {
   models() {
     return this.ai.localModels();
   }
+  async assetRentals(productId: string): Promise<Rental[]> {
+    await this.auth.ready;
+    const user = this.auth.requireAccount(['equipmentOwner']);
+    const company = await this.seller.ownedCompany();
+    await firstValueFrom(this.seller.getProduct(productId));
+    const rentals = await firstValueFrom(this.rentals.listRentals({ companyId: company.id }));
+    this.assertActor(user.id, true);
+    return newestFirst(
+      rentals.filter(
+        (r) =>
+          r.companyId === company.id &&
+          Array.isArray(r.items) &&
+          r.items.some((item) => item.productId === productId),
+      ),
+    );
+  }
+  async assetReservations(productId: string): Promise<StockReservation[]> {
+    const user = this.auth.requireAccount(['equipmentOwner']);
+    const product = await firstValueFrom(this.seller.getProduct(productId));
+    const reservations = await firstValueFrom(this.rentals.loadReservations());
+    this.assertActor(user.id, true);
+    return reservations.filter(r => r.companyId === product.companyId && r.productId === product.id);
+  }
+  async recordAssetRental(productId: string, rentalId: string,
+    change: import('../../rentals/data-access/rental-api.models').RentalStatusChange): Promise<Rental> {
+    const user = this.auth.requireAccount(['equipmentOwner']);
+    const company = await this.seller.ownedCompany();
+    const rentals = await this.assetRentals(productId);
+    if (!rentals.some(r => r.id === rentalId)) throw new Error('This rental does not include your selected equipment.');
+    if (!['delivered', 'returned'].includes(change.status)) throw new Error('Use rental management for approval or rejection.');
+    this.assertActor(user.id, true);
+    const saved = await firstValueFrom(this.rentals.updateRentalStatus(rentalId, company.id, change));
+    this.assertActor(user.id, true);
+    return saved;
+  }
 
   async run(
     mode: EquipmentAiMode,
     input: EquipmentAiInput,
     image?: string,
+    pricingDraft?: Product,
   ): Promise<EquipmentAiResult> {
     input = { ...input, selectedIds: [...input.selectedIds] };
     const tool = EQUIPMENT_TOOLS.find((t) => t.mode === mode);
@@ -98,7 +153,7 @@ export class EquipmentAiService {
             return [] as Product[];
           })
         : Promise.resolve([] as Product[]),
-      ['recommend', 'visual', 'seller'].includes(mode)
+      ['recommend', 'visual', 'seller'].includes(mode) || (mode === 'pricing' && !!pricingDraft)
         ? firstValueFrom(this.catalog.getCategories()).catch(() => {
             result.warnings.push(
               'Product categories could not be loaded. Choose the category manually before publishing.',
@@ -118,10 +173,31 @@ export class EquipmentAiService {
     let products = catalog;
     const productCategories = categories.filter((c) => !c.type || c.type === 'product');
     const categoryContext = productCategories.map((c) => ({ id: c.id, name: c.name }));
-    const subject =
+    let subject =
       tool.seller && input.productId
         ? await firstValueFrom(this.seller.getProduct(input.productId))
         : null;
+    if (mode === 'pricing' && pricingDraft) {
+      const company = await this.seller.ownedCompany();
+      if (!pricingDraft.name?.trim() || !productCategories.some(c => c.id === pricingDraft.categoryId) ||
+        !['sale', 'rent'].includes(pricingDraft.offerType) ||
+        !Number.isSafeInteger(Number(pricingDraft.quantity)) || Number(pricingDraft.quantity) < 0)
+        throw new Error('Enter a product name, category and whole available quantity first.');
+      if (pricingDraft.id && pricingDraft.id !== subject?.id)
+        throw new Error('This draft belongs to a different product.');
+      subject = {
+        ...pricingDraft, ...subject,
+        name: pricingDraft.name.trim(), categoryId: pricingDraft.categoryId,
+        offerType: pricingDraft.offerType, condition: pricingDraft.condition,
+        salePrice: Number(pricingDraft.salePrice) || 0,
+        dailyRentalPrice: Number(pricingDraft.dailyRentalPrice) || 0,
+        weeklyRentalPrice: Number(pricingDraft.weeklyRentalPrice) || 0,
+        quantity: Number(pricingDraft.quantity),
+        totalQuantity: subject?.totalQuantity ?? Number(pricingDraft.quantity),
+        companyId: company.id, id: subject?.id,
+      };
+      if (!subject.id) result.warnings.push('This new product has no sales or rental history yet. The estimate uses comparable published listings.');
+    }
     this.assertActor(user.id, tool.seller);
     let system = '';
     let context: unknown;
@@ -132,7 +208,7 @@ export class EquipmentAiService {
       system = `${instruction} Identify required equipment${mode === 'visual' ? ' visible in the photo. Do not infer hidden specifications. Use the requested quantity for each visible product type' : ' for the request and guest count. Requested quantity is the minimum per equipment type, not a multiplier of the guest count'}. Use only supplied category IDs or null. Keywords should include useful English and Arabic product terms. JSON: {"summary":"...","needs":[{"name":"...","quantity":1,"categoryId":null,"keywords":["chair","كرسي"]}],"warnings":["..."]}. Maximum 8 needs.`;
       context = {
         request: input.request.slice(0, 2000),
-        guests: input.guests,
+        ...(mode === 'recommend' ? { guests: input.guests } : {}),
         quantity: input.quantity,
         categories: categoryContext,
       };
@@ -173,14 +249,14 @@ export class EquipmentAiService {
         })),
       };
     } else if (mode === 'seller') {
-      system = `${instruction} Describe ONLY the photographed equipment. Suggest an accurate commercial name, description, category and visible specifications. Material, dimensions and capacity must be omitted unless visible or explicitly supplied. Do not suggest a price. Condition is one of new/good/used/worn/unknown and is preliminary. JSON: {"summary":"...","name":"...","description":"...","categoryId":null,"keywords":["..."],"specifications":{"visibleAttribute":"value"},"condition":"unknown","warnings":["..."]}. Category must be a supplied ID or null.`;
+      system = `${instruction} Describe ONLY the photographed equipment. Suggest a factual name, description, category and visible specifications. Do not claim comfort, support, durability, quality, safety, certification, brand, dimensions or capacity from appearance. Material must be omitted unless unmistakably visible or explicitly supplied. Do not suggest a price. Condition MUST be unknown: a photo cannot establish whether equipment is new or previously used. The seller must select actual condition. JSON: {"summary":"...","name":"...","description":"...","categoryId":null,"keywords":["..."],"specifications":{"visibleAttribute":"value"},"condition":"unknown","warnings":["..."]}. Category must be a supplied ID or null.`;
       context = {
         notes: input.request.slice(0, 1500),
         categories: categoryContext,
         offerType: input.offerType || subject?.offerType || 'sale',
       };
     } else if (mode === 'condition') {
-      system = `${instruction} Assess visible equipment wear only. Do not identify people, infer hidden damage, certify safety or claim inspection of internals. If the photo is unclear use unknown. JSON: {"summary":"...","condition":"new|good|used|worn|unknown","findings":["visible observation"],"confidence":0.5,"warnings":["limitations"]}. Confidence is between 0 and 1.`;
+      system = `${instruction} Assess visible equipment wear only. Do not identify people, infer hidden damage, certify safety, determine age/newness, or claim inspection of internals. Do not invent wear from wood grain or shadows. Every finding must name a visible location (e.g. front-left leg), and distinguish observation from uncertainty. If unclear use unknown; no visible damage does not establish structural safety. JSON: {"summary":"...","condition":"good|used|worn|unknown","observations":[{"observation":"specific visible evidence","location":"visible part of equipment"}],"findings":[],"confidence":0.5,"warnings":["limitations and additional views needed"]}. Confidence is an uncalibrated model estimate between 0 and 1. Never output new.`;
       context = {
         notes: input.request.slice(0, 1500),
         product: subject ? { name: subject.name, condition: subject.condition } : null,
@@ -190,7 +266,7 @@ export class EquipmentAiService {
       context = { notes: input.request.slice(0, 1000) };
     } else {
       if (!subject) throw new Error('Select one of your company’s products.');
-      const comparable = matchEquipment(
+      const candidates = matchEquipment(
         { name: subject.name, keywords: [], categoryId: subject.categoryId || null, quantity: 1 },
         products,
       ).filter(
@@ -199,19 +275,23 @@ export class EquipmentAiService {
           !!subject.categoryId &&
           p.categoryId === subject.categoryId &&
           p.offerType === subject.offerType &&
-          (!subject.condition || p.condition === subject.condition) &&
           (!subject.material ||
             !p.material ||
             p.material.toLowerCase() === subject.material.toLowerCase()),
       );
+      const sameCondition = candidates.filter(p => !subject.condition || p.condition === subject.condition);
+      const comparable = sameCondition.length ? sameCondition : candidates;
+      if (!sameCondition.length && candidates.length)
+        result.warnings.push('No matching prices for this condition. The reference uses similar equipment in other conditions; review the difference before approving.');
       const values = comparable.map((p) =>
         Number(p.offerType === 'sale' ? p.salePrice : p.dailyRentalPrice),
       );
       const median = medianPrice(values);
+      const ordered = values.filter(value => Number.isFinite(value) && value > 0).sort((a,b) => a-b);
       const company = await this.seller.ownedCompany();
       const [orders, rentals] = await Promise.all([
-        this.orders.mine(true),
-        firstValueFrom(this.rentals.listRentals({ companyId: company.id })),
+        subject.id ? this.orders.mine(true) : Promise.resolve([]),
+        subject.id ? firstValueFrom(this.rentals.listRentals({ companyId: company.id })) : Promise.resolve([]),
       ]);
       const cutoff = Date.now() - 30 * 86400000;
       const recent = orders.filter(
@@ -230,33 +310,58 @@ export class EquipmentAiService {
       );
       const referenceStart = input.startDate || new Date().toLocaleDateString('en-CA');
       const referenceEnd = input.endDate || nextCalendarDate(referenceStart, 1);
-      const rented = rentals
+      const validRentals = rentals
         .filter(
           (r) =>
-            ['approved', 'delivered'].includes(r.rentalStatus) &&
+            r.companyId === company.id &&
             Array.isArray(r.items) &&
-            r.startDate < referenceEnd &&
-            r.endDate > referenceStart,
+            Number.isFinite(calendarDay(r.startDate)) &&
+            Number.isFinite(calendarDay(r.endDate)) &&
+            r.endDate > r.startDate,
         )
-        .reduce(
-          (sum, r) =>
-            sum +
-            r.items
-              .filter(
-                (i) =>
-                  i.productId === subject.id && Number.isSafeInteger(i.quantity) && i.quantity > 0,
-              )
-              .reduce((n, i) => n + i.quantity, 0),
-          0,
-        );
+        .map((r) => ({
+          ...r,
+          items: r.items.filter((i) => Number.isSafeInteger(i.quantity) && i.quantity > 0),
+        }));
+      const periodQuote =
+        subject.offerType === 'rent'
+          ? calculateRentalQuote(
+              {
+                id: subject.id!,
+                companyId: company.id,
+                name: subject.name,
+                stock: subject.totalQuantity ?? subject.quantity,
+                dailyRate: subject.dailyRentalPrice,
+                salePrice: null,
+                weeklyRate: subject.weeklyRentalPrice,
+                deliveryFee: subject.deliveryFee || 0,
+                depositPerItem: subject.securityDeposit || 0,
+                minimumDays: 1,
+              },
+              getStockReservations(validRentals, []),
+              { startDate: referenceStart, endDate: referenceEnd },
+              1,
+            )
+          : null;
+      const historicalBookings = validRentals.filter(
+        (r) =>
+          ['approved', 'delivered', 'returned'].includes(r.rentalStatus) &&
+          r.startDate <= new Date().toLocaleDateString('en-CA') &&
+          r.items.some((i) => i.productId === subject.id),
+      ).length;
       result.pricing = {
         suggested: median,
         median,
         sampleCount: values.filter((v) => v > 0 && Number.isFinite(v)).length,
         confirmedUnits: sold,
-        reservedUnits: rented,
+        reservedUnits: periodQuote?.peakBooked || 0,
         scope: subject.offerType === 'sale' ? 'sale' : 'daily rental',
+        ...(periodQuote
+          ? { rentalDays: periodQuote.days, currentPeriodRentalCost: periodQuote.rentalCost }
+          : {}),
+        historicalBookings,
       };
+      if (ordered.length < 3) result.warnings.push('Fewer than three comparable listings. Treat the price reference as weak evidence, not a market valuation.');
       system = `${instruction} Explain the supplied pricing calculation and data limitations. Amounts are already calculated; do not replace them. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices.`;
       context = {
         product: { name: subject.name, condition: subject.condition, available: subject.quantity },
@@ -266,19 +371,39 @@ export class EquipmentAiService {
           rentalReservations: { start: referenceStart, end: referenceEnd },
         },
         seasonalData: false,
+        seasonalDataLimitation:
+          'No verified external demand or multi-season market history is available. Do not invent seasonal uplifts.',
         duration:
           input.startDate && input.endDate ? { start: input.startDate, end: input.endDate } : null,
       };
     }
-    const answer = await this.ai.localJson(system, JSON.stringify(context), image);
+    let answer;
+    try {
+      answer = await this.ai.localJson(system, JSON.stringify(context), image);
+    } catch (error) {
+      if (mode !== 'pricing') throw error;
+      answer = { data: {}, model: '', processingTimeMs: 0 };
+    }
     if (this.auth.requireAccount(tool.seller ? ['equipmentOwner'] : ['customer']).id !== user.id)
       throw new Error('The account changed. Please try again.');
-    const raw = aiRecord(answer.data);
+    let raw: Record<string, unknown>;
+    try { raw = aiRecord(answer.data); }
+    catch (error) { if (mode !== 'pricing') throw error; raw = {}; }
     result.summary = aiText(raw['summary'], 1200);
     result.warnings.push(...aiTexts(raw['warnings']));
     if (mode === 'compare' && !result.summary)
       result.summary =
         'Comparison of your selected products using verified prices and availability.';
+    if (mode === 'pricing' && result.pricing) {
+      result.pricing.explanationAvailable = !!result.summary;
+      if (!result.summary) {
+        result.summary = result.pricing.suggested === null
+          ? 'There is not enough comparable price data for an estimate.'
+          : 'Price reference calculated from comparable published listings.';
+        result.warnings.push('The AI explanation is unavailable. The displayed prices are calculated from platform data, not generated by the model.');
+        raw = {};
+      }
+    }
     if (!result.summary)
       throw new Error('The model did not return a usable explanation. Try again.');
     if (mode === 'recommend' || mode === 'visual') {
@@ -415,6 +540,10 @@ export class EquipmentAiService {
           'Available offers are shown before offers that cannot fulfill the requested quantity and dates.',
         );
       }
+      result.offers = result.offers.map((offer) => ({
+        ...offer,
+        rating: getAverageProductRating(offer.product.id, reviews, offer.product.rating),
+      }));
     } else if (mode === 'seller') {
       const category = productCategories.find((c) => c.id === String(raw['categoryId']));
       const specifications: Record<string, string> = {};
@@ -448,16 +577,14 @@ export class EquipmentAiService {
             p.id !== subject?.id,
         )
         .map((p) => Number(offerType === 'sale' ? p.salePrice : p.dailyRentalPrice));
-      const condition = ['new', 'good', 'used', 'worn'].includes(String(raw['condition']))
-        ? String(raw['condition'])
-        : null;
       result.draft = {
         name: aiText(raw['name'], 120),
         description: aiText(raw['description'], 1800),
         categoryId: category?.id || null,
+        categoryName: category?.name || null,
         keywords: aiTexts(raw['keywords']),
         specifications,
-        condition,
+        condition: null,
         suggestedPrice: medianPrice(prices),
         offerType,
       };
@@ -468,12 +595,16 @@ export class EquipmentAiService {
           'No comparable published prices. Enter and verify the price yourself.',
         );
     } else if (mode === 'condition') {
-      const condition = ['new', 'good', 'used', 'worn', 'unknown'].includes(
+      const condition = ['good', 'used', 'worn', 'unknown'].includes(
         String(raw['condition']),
       )
         ? String(raw['condition'])
         : 'unknown';
       result.findings = [condition, ...aiTexts(raw['findings'])];
+      result.observations = (Array.isArray(raw['observations']) ? raw['observations'] : [])
+        .slice(0, 8).filter(item => item && typeof item === 'object')
+        .map(item => ({ observation: aiText(item.observation, 400), location: aiText(item.location, 120) }))
+        .filter(item => !!item.observation && !!item.location);
       result.confidence =
         condition !== 'unknown' &&
         typeof raw['confidence'] === 'number' &&
@@ -495,7 +626,7 @@ export class EquipmentAiService {
         plainBackground: raw['plainBackground'] === true,
       };
       result.warnings.push(
-        'Adjustments run locally. Inspect the result; background cleanup is suitable only for a plain backdrop.',
+        'Photo processing runs locally. Review the cutout edges before approving the result.',
       );
     } else result.findings = aiTexts(raw['findings']);
     result.model = answer.model;
@@ -730,8 +861,8 @@ export class EquipmentAiService {
               selectedIds: input.selectedIds,
             },
             output: { ...result, sessionId: undefined },
-            processingMethod: 'local-model',
-            provider: 'ollama',
+            processingMethod: result.pricing?.explanationAvailable === false ? 'local-algorithm' : 'local-model',
+            provider: result.pricing?.explanationAvailable === false ? 'angular' : 'ollama',
             modelName: result.model || null,
             promptVersion: 'amal-1.1',
             processingTimeMs: result.processingTimeMs || null,
@@ -773,11 +904,27 @@ export class EquipmentAiService {
     return firstValueFrom(this.events.update(eventId, { requirements }));
   }
   qr(product: Product) {
-    return QRCode.toDataURL(trackingFor(product).code, {
-      width: 240,
-      margin: 2,
+    const report = trackingFor(product).reportUrl;
+    if (!report) return Promise.resolve('');
+    return QRCode.toDataURL(equipmentPdfUrl(report), {
+      width: 320,
+      margin: 4,
       errorCorrectionLevel: 'M',
     });
+  }
+  async saveEquipmentPdfLink(productId: string, reportUrl: string): Promise<Product> {
+    const user = this.auth.requireAccount(['equipmentOwner']);
+    const url = equipmentPdfUrl(reportUrl);
+    const product = await firstValueFrom(this.seller.getProduct(productId));
+    const tracking = { ...trackingFor(product), reportUrl: url, reportLinkedAt: new Date().toISOString() };
+    const specifications = typeof product.specifications === 'object' && product.specifications
+      ? product.specifications : { details: typeof product.specifications === 'string' ? product.specifications : '' };
+    this.assertActor(user.id, true);
+    const saved = await firstValueFrom(this.seller.updateProduct(productId, {
+      ...product, specifications: { ...specifications, _inventoryTracking: tracking },
+    }, false));
+    this.assertActor(user.id, true);
+    return saved;
   }
   async inspect(
     productId: string,
@@ -791,12 +938,11 @@ export class EquipmentAiService {
     if (!location.trim() || !['new', 'good', 'used', 'worn'].includes(condition))
       throw new Error('Enter the equipment location and confirmed condition.');
     const product = await firstValueFrom(this.seller.getProduct(productId));
-    if (quantity > Number(product.totalQuantity || 0))
+    if (quantity > Math.max(0, Number(product.totalQuantity || 0) - Number(product.soldQuantity || 0)))
       throw new Error('The inspected quantity exceeds total stock.');
     const tracking: AssetTracking = trackingFor(product);
     tracking.location = location.trim().slice(0, 150);
     tracking.inspections = [
-      ...tracking.inspections,
       {
         at: new Date().toISOString(),
         location: location.trim().slice(0, 150),
@@ -804,7 +950,8 @@ export class EquipmentAiService {
         quantity,
         note: note.trim().slice(0, 500),
       },
-    ].slice(-50);
+      ...tracking.inspections,
+    ].slice(0, 50);
     const specs =
       typeof product.specifications === 'object' && product.specifications
         ? product.specifications

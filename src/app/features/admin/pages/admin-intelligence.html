@@ -1,5 +1,5 @@
-<section [attr.aria-busy]="monitoring.loading()">
-  <header class="page-heading"><div><p class="eyebrow">{{ view === 'alerts' ? 'My account' : 'PLATFORM QUALITY CONTROL' }}</p><h1>{{ title }}</h1><p class="muted">Live platform records · refreshes every 30 seconds while this tab is visible.</p></div></header>
+<section [class.event-analytics]="view === 'events'" [attr.aria-busy]="monitoring.loading()">
+  <header class="page-heading"><div><p class="eyebrow">{{ view === 'alerts' ? 'My account' : 'PLATFORM QUALITY CONTROL' }}</p><h1>{{ title }}</h1><p class="muted">{{ view === 'events' ? 'Review event spending, supplier performance and the details that need attention.' : 'Live platform records · refreshes every 30 seconds while this tab is visible.' }}</p></div>@if (view === 'events') { <span class="live-label"><span aria-hidden="true">●</span> Live records · updates every 30s</span> }</header>
   @if (monitoring.updatedAt()) { <p class="muted">Last successful update: {{ monitoring.updatedAt() | date:'medium' }} · local time</p> }
   @if (monitoring.error()) { <p class="notice error-text" role="alert">{{ monitoring.error() }}</p> }
   @if (monitoring.failedSources().length) { <details class="notice"><summary>Some sources are unavailable ({{ monitoring.failedSources().length }})</summary>@for (issue of monitoring.failedSources(); track issue) { <p>{{ issue }}</p> }</details> }
@@ -15,6 +15,13 @@
       } @empty { @if (monitoring.data()) { <p class="muted">No account updates yet.</p> } }
     </section>
   } @else {
+    @if (view === 'events' && monitoring.data()) {
+      <dl class="event-overview" aria-label="Event overview">
+        <div><dt>Total events</dt><dd>{{ analyses().length }}</dd><span>Across available records</span></div>
+        <div><dt>Ready for post-event review</dt><dd>{{ eventSummary().ready }}</dd><span>Completed or ended events</span></div>
+        <div><dt>With review flags</dt><dd>{{ eventSummary().flagged }}</dd><span>Operational or data quality issues</span></div>
+      </dl>
+    }
     <div class="filters"><label>Search<input type="search" [ngModel]="query()" (ngModelChange)="search($event)" placeholder="Search by reference, name, or owner"></label>
       @if (view === 'events') {
         <label>Event completion
@@ -34,13 +41,35 @@
     } @empty { @if (monitoring.data()) { <p class="muted">No suppliers found in the available company data.</p> } }</div>
   }
   @if (view === 'events') {
-    <p class="notice">Reports combine the event's plan, linked transactions and event-specific feedback. Finalized spend excludes refundable rental deposits and cancelled/rejected transactions. Incomplete or unallocated multi-event charges remain Unavailable.</p>
+    <details class="notice report-method">
+      <summary>
+        <span class="guide-icon" aria-hidden="true">i</span>
+        <span class="guide-heading"><strong>How to read these reports</strong><span>A quick guide to spending, missing data and report readiness.</span></span>
+        <svg class="guide-chevron" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="guide-content">
+        <div class="guide-intro">Each report brings together the event plan, linked transactions and event-specific feedback.</div>
+        <div class="guide-topics">
+          <section><span class="guide-number" aria-hidden="true">01</span><h3>Understand the spend</h3><p>Finalized spend excludes refundable rental deposits and cancelled or rejected transactions. Amounts use recorded values; a currency is not inferred.</p></section>
+          <section><span class="guide-number" aria-hidden="true">02</span><h3>Check missing evidence</h3><p>Incomplete charges and charges shared across events without a verified allocation appear as <strong>Unavailable</strong>.</p></section>
+          <section><span class="guide-number" aria-hidden="true">03</span><h3>Look for report readiness</h3><p>Events that have not ended show a preview. Completed or ended events are ready for post-event review.</p></section>
+        </div>
+      </div>
+    </details>
+    <div class="results-heading"><h2>Event reports</h2><span>{{ filteredEvents().length }} matching events · page {{ currentPage() }} of {{ pageCount() }}</span></div>
     <div class="cards">@for (analysis of visible(filteredEvents()); track analysis.event['id']) {
-      <article class="panel"><header><h2>{{ text(analysis.event['name']) }}</h2><span class="badge">{{ text(analysis.event['status']) | titlecase }}</span></header><p class="muted">{{ text(analysis.event['startDate']) }} → {{ text(analysis.event['endDate']) }}</p><dl><div><dt>Planned</dt><dd>{{ money(analysis.planned) }}</dd></div><div><dt>Finalized spend</dt><dd>{{ money(analysis.actual) }}</dd></div></dl><p>{{ analysis.bookings.length }} bookings · {{ analysis.suppliers.length }} suppliers · {{ analysis.issues.length }} review flags</p><button class="btn btn-outline" type="button" (click)="open(text(analysis.event['id']))">View analysis</button></article>
+      <article class="panel event-card">
+        <header><div><span class="event-reference">EVENT #{{ text(analysis.event['id']) }}</span><h3>{{ text(analysis.event['name']) || 'Untitled event' }}</h3></div><span class="badge">{{ text(analysis.event['status']) | titlecase }}</span></header>
+        <p class="event-dates">{{ eventDate(analysis.event['startDate']) }} <span aria-hidden="true">→</span> {{ eventDate(analysis.event['endDate']) }}</p>
+        <span class="report-state" [class.ready]="analysis.eligible">{{ analysis.eligible ? 'Ready for post-event review' : 'Preview · event has not ended' }}</span>
+        <dl class="event-budget"><div><dt>Planned budget</dt><dd>{{ money(analysis.planned) }}</dd></div><div><dt>Finalized spend</dt><dd>{{ money(analysis.actual) }}</dd></div></dl>
+        <div class="event-counts"><span><strong>{{ analysis.bookings.length }}</strong> bookings</span><span><strong>{{ analysis.suppliers.length }}</strong> suppliers</span><span [class.flagged]="analysis.issues.length > 0"><strong>{{ analysis.issues.length }}</strong> review flags</span></div>
+        <footer><span class="muted">{{ analysis.issues.length ? 'Review the flagged details' : 'No flags in available records' }}</span><button class="btn btn-outline" type="button" (click)="open(text(analysis.event['id']))" [attr.aria-label]="'View analysis for ' + text(analysis.event['name'])">View analysis <span aria-hidden="true">↗</span></button></footer>
+      </article>
     } @empty { @if (monitoring.data()) { <p class="muted">No events match your filters.</p> } }</div>
   }
   @if (pageCount() > 1) { <nav class="pagination" aria-label="Insight pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav> }
-  <dialog #detailDialog aria-labelledby="insight-detail-title" (cancel)="$event.preventDefault(); close()">
+  <dialog #detailDialog [class.event-detail]="view === 'events'" aria-labelledby="insight-detail-title" (cancel)="$event.preventDefault(); close()">
     <header class="dialog-heading"><h2 id="insight-detail-title">{{ view === 'quality' ? selectedScore()?.name : text(selectedEvent()?.event?.['name']) }}</h2><button class="btn btn-outline modal-close" type="button" (click)="close()" aria-label="Close dialog">×</button></header>
     @if (view === 'quality') { @if (selectedScore(); as supplier) {
       <p>Composite {{ score(supplier.score) }} · coverage {{ supplier.coverage | number:'1.0-0' }}%</p>
@@ -50,10 +79,18 @@
     } }
     @if (view === 'events') { @if (selectedEvent(); as analysis) {
       <dl><div><dt>Planned budget</dt><dd>{{ money(analysis.planned) }}</dd></div><div><dt>Committed recorded spend</dt><dd>{{ money(analysis.committed) }}</dd></div><div><dt>Finalized recorded spend</dt><dd>{{ money(analysis.actual) }}</dd></div><div><dt>Finalized spend minus plan</dt><dd>{{ money(analysis.variance) }}</dd></div><div><dt>Booking completion</dt><dd>{{ score(analysis.completion) }}</dd></div><div><dt>Linked reviews</dt><dd>{{ analysis.reviews.length }}</dd></div></dl>
-      <h3>Customer feedback</h3><p class="feedback">{{ details(analysis.event['feedback']) }}</p>
+      <h3>Customer feedback</h3><p class="feedback">{{ details(analysis.event['feedback']) || 'No event feedback recorded yet.' }}</p>
       <h3>Suppliers (current all-time evidence)</h3>@for (supplier of analysis.suppliers; track supplier.id) { <p>{{ supplier.name }} · {{ score(supplier.score) }} · coverage {{ supplier.coverage | number:'1.0-0' }}%</p> } @empty { <p class="muted">No supplier could be linked by a verified company ID.</p> }
-      <h3>Operational issues &amp; data quality</h3>@for (issue of analysis.issues; track $index) { <p class="notice">{{ issue }}</p> } @empty { <p class="muted">No issue detected from available evidence.</p> }
-      <h3>Improvement insights</h3>@for (insight of analysis.insights; track insight) { <p>{{ insight }}</p> }
+      <section class="review-findings" aria-labelledby="review-findings-title">
+        <div class="findings-heading"><h3 id="review-findings-title">Operational issues &amp; data quality</h3><span class="findings-count">{{ analysis.issues.length }} {{ analysis.issues.length === 1 ? 'item' : 'items' }} to review</span></div>
+        <p class="findings-description">Review these recorded exceptions and evidence gaps before drawing conclusions about the event.</p>
+        @if (analysis.issues.length) {
+          <ol class="findings-list">
+            @for (issue of analysis.issues; track $index) { <li><span class="finding-index" aria-hidden="true">{{ $index + 1 }}</span><p>{{ issue }}</p></li> }
+          </ol>
+        } @else { <p class="findings-empty">No issue detected from available evidence.</p> }
+      </section>
+      <section class="improvement-section"><h3>Improvement insights</h3><ul>@for (insight of analysis.insights; track insight) { <li>{{ insight }}</li> }</ul></section>
       @if (analysis.eligible) { <button class="btn" type="button" (click)="download()" [disabled]="exporting()">{{ exporting() ? 'Preparing...' : 'Download full post-event PDF' }}</button> } @else { <p class="notice">This event is not completed or ended. Analysis is a preview; post-event PDF is unavailable.</p> }
     } }
     @if (exportError()) { <p class="error-text" role="alert">{{ exportError() }}</p> }

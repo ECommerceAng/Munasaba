@@ -3,30 +3,30 @@
     <a [routerLink]="['/events', e.id]">← {{ e.name }}</a>
 
     <div class="page-head">
-      <h1>Event Requirements</h1>
+      <h1>{{ 'Event Requirements' | translate }}</h1>
       <span class="muted" aria-live="polite">{{ saving() ? 'Saving…' : 'All changes saved' }}</span>
     </div>
 
     <form class="card section" [formGroup]="form" (ngSubmit)="add()" novalidate>
-      <h2>Add a requirement</h2>
+      <h2>{{ 'Add something to your event plan' | translate }}</h2>
       <div class="add-row">
         <div class="form-field">
-          <label for="reqName">Item</label>
-          <input id="reqName" formControlName="name" placeholder="e.g. Chairs" />
+          <label for="reqName">{{ 'What do you need?' | translate }}</label>
+          <input id="reqName" formControlName="name" placeholder="e.g. Venue, Catering, Photography" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <span class="error-text">Item name is required.</span>
+            <span class="error-text">{{ 'Item name is required.' | translate }}</span>
           }
         </div>
         <div class="form-field">
-          <label for="reqQty">Quantity</label>
+          <label for="reqQty">{{ 'Quantity or guests' | translate }}</label>
           <input id="reqQty" type="number" min="1" step="1" formControlName="quantity" />
           @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
-            <span class="error-text">Whole number, 1 or more.</span>
+            <span class="error-text">{{ 'Whole number, 1 or more.' | translate }}</span>
           }
         </div>
         <div class="form-field">
           <label>&nbsp;</label>
-          <button class="btn" type="submit">Add</button>
+          <button class="btn" type="submit">{{ 'Add to event plan' | translate }}</button>
         </div>
       </div>
       <div class="actions">
@@ -34,6 +34,12 @@
           <button class="btn btn-outline" type="button" (click)="suggest(s)">{{ s }}</button>
         }
       </div>
+      <p class="muted requirement-hint">
+        {{ 'Choose a suggestion or type your own. You can add a venue, service, catering, or equipment.' | translate }}
+      </p>
+      <p class="muted requirement-hint">
+        {{ 'Adding a requirement plans it for your event. Use Find a listing to link a provider; this does not send a booking request.' | translate }}
+      </p>
     </form>
 
     @if (error()) {
@@ -46,11 +52,11 @@
           <table>
             <thead>
               <tr>
-                <th>Item</th>
-                <th>Product / service</th>
-                <th>Quantity</th>
-                <th>Status</th>
-                <th><span class="sr-only">Actions</span></th>
+                <th>{{ 'Item' | translate }}</th>
+                <th>{{ 'Provider listing' | translate }}</th>
+                <th>{{ 'Quantity' | translate }}</th>
+                <th>{{ 'Status' | translate }}</th>
+                <th><span class="sr-only">{{ 'Actions' | translate }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -60,13 +66,13 @@
                   <td>
                     @if (r.productId) {
                       <span>{{ productNames()[r.productId] ?? 'Product #' + r.productId }}</span>
-                      <button class="link-btn" type="button" (click)="unlink(r)">Unlink</button>
+                      <button class="link-btn" type="button" (click)="unlink(r)">{{ 'Unlink' | translate }}</button>
                     } @else if (r.serviceId) {
                       <span>{{ serviceNames()[r.serviceId] ?? 'Service #' + r.serviceId }}</span>
-                      <button class="link-btn" type="button" (click)="unlink(r)">Unlink</button>
+                      <button class="link-btn" type="button" (click)="unlink(r)">{{ 'Unlink' | translate }}</button>
                     } @else {
                       <button class="btn btn-outline" type="button" (click)="openLink(r)">
-                        Find
+                        {{ 'Find a listing' | translate }}
                       </button>
                     }
                   </td>
@@ -92,7 +98,7 @@
                     </select>
                   </td>
                   <td>
-                    <button class="btn btn-danger" type="button" (click)="remove(r)">Remove</button>
+                    <button class="btn btn-danger" type="button" (click)="remove(r)">{{ 'Remove' | translate }}</button>
                   </td>
                 </tr>
               }
@@ -103,17 +109,18 @@
         @if (linking(); as item) {
           <div class="card link-panel">
             <div class="row">
-              <h2>Products and services for "{{ item.name }}"</h2>
-              <button class="link-btn" type="button" (click)="linking.set(null)">Close</button>
+              <h2>{{ 'Find a provider for' | translate }} “{{ item.name }}”</h2>
+              <button class="link-btn" type="button" (click)="linking.set(null)">{{ 'Close' | translate }}</button>
             </div>
+            <p class="muted">{{ 'Choose a listing to add it to this event plan. This does not book it.' | translate }}</p>
             <form class="add-row" (submit)="$event.preventDefault(); search(q.value)">
               <input #q [value]="item.name" aria-label="Search products and services" />
-              <button class="btn" type="submit">Search</button>
+              <button class="btn" type="submit">{{ 'Search' | translate }}</button>
             </form>
             @if (searching()) {
-              <p class="muted">Searching…</p>
+              <p class="muted">{{ 'Searching…' | translate }}</p>
             } @else if (results(); as found) {
-              <h3>Equipment and products</h3>
+              <h3>{{ 'Equipment and products' | translate }}</h3>
               @for (p of found.products; track p.id) {
                 <div class="row product-row">
                   <div>
@@ -139,7 +146,7 @@
                   <div class="actions">
                     @if (p.offerType !== 'rent') {
                       <button class="btn" type="button" (click)="buyOrRent(item, p, 'buy')">
-                        Buy
+                        {{ 'Buy' | translate }}
                       </button>
                     }
                     @if (p.offerType !== 'sale') {
@@ -148,16 +155,16 @@
                         type="button"
                         (click)="buyOrRent(item, p, 'rent')"
                       >
-                        Rent
+                        {{ 'Rent' | translate }}
                       </button>
                     }
                   </div>
                 </div>
               } @empty {
-                <p class="muted">No products match.</p>
+                <p class="muted">{{ 'No products match.' | translate }}</p>
               }
 
-              <h3>Services, venues and catering</h3>
+              <h3>{{ 'Venues, event services and catering' | translate }}</h3>
               @for (s of found.services; track s.id) {
                 <div class="row product-row">
                   <div>
@@ -170,21 +177,21 @@
                       {{ s.pricingType === 'perPerson' ? 'per person' : '' }}
                     </div>
                   </div>
-                  <button class="btn" type="button" (click)="book(item, s)">Book</button>
+                  <button class="btn" type="button" (click)="book(item, s)">{{ 'Add to plan and view listing' | translate }}</button>
                 </div>
               } @empty {
-                <p class="muted">No services match.</p>
+                <p class="muted">{{ 'No services match.' | translate }}</p>
               }
             }
           </div>
         }
       } @else {
-        <p class="muted">No requirements yet. Add the first one above.</p>
+        <p class="muted">{{ 'No requirements yet. Add the first one above.' | translate }}</p>
       }
     </div>
   } @else if (error()) {
     <p class="error-text">{{ error() }}</p>
   } @else {
-    <p class="muted">Loading…</p>
+    <p class="muted">{{ 'Loading…' | translate }}</p>
   }
 </section>

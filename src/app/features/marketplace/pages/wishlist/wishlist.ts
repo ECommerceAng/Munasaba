@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
 import { ServiceWishlistService } from '../../../services/data-access/service-wishlist.service';
 import { Offering } from '../../../services/data-access/offering.model';
@@ -39,7 +40,7 @@ export class WishlistComponent implements OnInit {
   private loadProducts(): void {
     this.productService.getProducts().subscribe({
       next: (allProducts) => {
-        this.products.set(allProducts.filter((product) => this.items().some((item) => item.productId === product.id)));
+        this.products.set(newestFirst(this.items()).flatMap((item) => allProducts.filter((product) => product.id === item.productId)));
         this.loading.set(false);
       },
       error: () => {

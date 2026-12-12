@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 export interface Product {
   id?: string;
   createdAt?: string;
@@ -65,8 +66,8 @@ export interface WishlistItem {
   customerId: string;
 }
 
-export interface MarketplaceService { id?: string; companyId?: string; categoryId?: string; pricingType?: 'fixed'|'perPerson'|'perHour'|'perDay'; type?: 'service'|'venue'|'catering'|'package'; name: string; company: string; category: string; location: string; description: string; price: number; }
-export interface MarketplaceCompany { id?: string; name: string; category: string; location: string; description: string; }
+export interface MarketplaceService { createdAt?: string; id?: string; companyId?: string; categoryId?: string; pricingType?: 'fixed'|'perPerson'|'perHour'|'perDay'; type?: 'service'|'venue'|'catering'|'package'; name: string; company: string; category: string; location: string; description: string; price: number; }
+export interface MarketplaceCompany { createdAt?: string; id?: string; name: string; category: string; location: string; description: string; }
 export interface ProductCategory { id?: string; name: string; nameAr?: string; type?: string; isActive?: boolean; }
 
 export function getProductImage(product: Product): string {
@@ -100,14 +101,7 @@ export function hasWholeProductQuantities(product: Product): boolean {
 }
 
 export function newestProducts(products: Product[]): Product[] {
-  // MockAPI assigns increasing numeric IDs; Faker-generated dates can be older than insertion.
-  const hasSequentialIds = products.every((product) => /^\d+$/.test(product.id || '') && Number.isSafeInteger(Number(product.id)));
-  return [...products].sort((a, b) => {
-    if (hasSequentialIds) return Number(b.id) - Number(a.id);
-    const dateA = Date.parse(a.createdAt || '') || 0;
-    const dateB = Date.parse(b.createdAt || '') || 0;
-    return dateB - dateA;
-  });
+  return newestFirst(products);
 }
 
 export function getAverageProductRating(productId: string | undefined, reviews: ProductReview[], fallback?: number): number | null {

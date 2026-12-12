@@ -1,3 +1,4 @@
+import { newestFirst } from '@core/models/newest-first';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
@@ -16,7 +17,7 @@ export class CompaniesApiService {
   /** Approved companies only (public listing). */
   getApproved(): Observable<Company[]> {
     return this.http.get<Company[]>(this.url, { params: { status: 'approved' } }).pipe(
-      map((list) => list.filter((c) => c.status === 'approved')),
+      map((list) => newestFirst(list.filter((c) => c.status === 'approved'))),
       catchError(emptyOn404<Company>),
     );
   }

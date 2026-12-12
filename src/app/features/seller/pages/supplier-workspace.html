@@ -18,7 +18,15 @@
       {{ 'Refresh' | translate }}
     </button>
   </header>
-  <p *ngIf="loading()" class="notice">{{ 'Loading…' | translate }}</p>
+  <nav *ngIf="view === 'calendar'" class="feature-nav" [attr.aria-label]="'Provider pages' | translate"><a routerLink="/seller/services">{{ 'Listings' | translate }}</a><a routerLink="/seller/manage-bookings">{{ 'Bookings' | translate }}</a><a routerLink="/seller/service-availability" routerLinkActive="active">{{ 'Availability' | translate }}</a></nav>
+  <div
+    class="workspace-loading"
+    role="status"
+    *ngIf="loading()"
+    [attr.aria-label]="'Loading…' | translate"
+  >
+    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+  </div>
   <p *ngIf="error()" class="notice error" role="alert">{{ error() | translate }}</p>
   <p *ngIf="notice()" class="notice">{{ notice() | translate }}</p>
   @if (data(); as d) {
@@ -53,14 +61,14 @@
         <h2>{{ 'Closed time slots' | translate }}</h2>
         <article class="cycle-row" *ngFor="let b of d.blocks">
           <div>
-            <strong>{{ b.resourceId }} · {{ b.startDate }} — {{ b.endDate }}</strong>
+            <strong>{{ serviceName(b.resourceId) | translate }} · {{ b.startDate }} — {{ b.endDate }}</strong>
             <p>{{ b.startTime }} — {{ b.endTime }}</p>
           </div>
           <button class="button button-light" [disabled]="busy()" (click)="unblock(b.id)">
             {{ 'Reopen time slot' | translate }}
           </button>
         </article>
-        <p *ngIf="!d.blocks.length">{{ 'No closed time slots.' | translate }}</p>
+        <div class="empty-state" *ngIf="!d.blocks.length"><p>{{ 'No closed time slots.' | translate }}</p><a class="button button-light" routerLink="/seller/services">{{ 'View my company listings' | translate }}</a></div>
       </section>
       <section class="content-panel">
         <h2>{{ 'Booking calendar' | translate }}</h2>
@@ -69,11 +77,16 @@
             <strong
               >{{ b.bookingDate | date: 'mediumDate' }} · {{ b.startTime }}–{{ b.endTime }}</strong
             >
-            <p>{{ b.bookingNumber }} · {{ b.status | translate }}</p>
+            <p>
+              {{ b.bookingNumber }} ·
+              <span class="status-badge" [attr.data-status]="b.status">{{
+                b.status | translate
+              }}</span>
+            </p>
           </div>
           <a routerLink="/seller/manage-bookings">{{ 'Manage bookings' | translate }}</a>
         </article>
-        <p *ngIf="!d.bookings.length">{{ 'No bookings yet.' | translate }}</p>
+        <div class="empty-state" *ngIf="!d.bookings.length"><p>{{ 'No bookings yet.' | translate }}</p><a class="button button-light" routerLink="/seller/manage-bookings">{{ 'Manage bookings' | translate }}</a></div>
       </section>
     } @else if (view === 'contracts') {
       <section class="content-panel">
@@ -87,14 +100,21 @@
             </p>
             <p>
               {{ 'Accepted terms' | translate }}: {{ r.contract?.termsVersion }} ·
-              {{ r.rentalStatus | translate }}
+              <span class="status-badge" [attr.data-status]="r.rentalStatus">{{
+                r.rentalStatus | translate
+              }}</span>
             </p>
           </div>
           <a class="button button-light" [routerLink]="['/seller/rentals']">{{
             'View contract and rental' | translate
           }}</a>
         </article>
-        <p *ngIf="!d.rentals.length">{{ 'No rental contracts yet.' | translate }}</p>
+        <section class="empty-state" *ngIf="!d.rentals.length">
+          <p>{{ 'No rental contracts yet.' | translate }}</p>
+          <a class="button button-light" routerLink="/seller/rentals">{{
+            'Rental management' | translate
+          }}</a>
+        </section>
       </section>
     } @else {
       <section class="content-panel form-grid">
@@ -102,26 +122,28 @@
         ><label
           >{{ 'Until date' | translate
           }}<input type="date" [(ngModel)]="until" [min]="from" /></label
-        ><button class="button button-light" (click)="exportReport()">
+        ><button class="button" (click)="exportReport()">
           {{ 'Export CSV' | translate }}
         </button>
       </section>
       <div class="stats">
         <div class="card">
-          <span>{{ 'Received revenue' | translate }}</span
-          ><strong>{{ revenue.total | money }}</strong>
+          <span>{{ 'Received revenue' | translate }}</span><strong>{{
+            revenue.total | money
+          }}</strong>
         </div>
         <div class="card" *ngIf="!provider">
-          <span>{{ 'Sales revenue' | translate }}</span
-          ><strong>{{ revenue.sales | money }}</strong>
+          <span>{{ 'Sales revenue' | translate }}</span><strong>{{ revenue.sales | money }}</strong>
         </div>
         <div class="card" *ngIf="!provider">
-          <span>{{ 'Rental revenue' | translate }}</span
-          ><strong>{{ revenue.rentals | money }}</strong>
+          <span>{{ 'Rental revenue' | translate }}</span><strong>{{
+            revenue.rentals | money
+          }}</strong>
         </div>
         <div class="card" *ngIf="provider">
-          <span>{{ 'Booking revenue' | translate }}</span
-          ><strong>{{ revenue.bookings | money }}</strong>
+          <span>{{ 'Booking revenue' | translate }}</span><strong>{{
+            revenue.bookings | money
+          }}</strong>
         </div>
       </div>
       <section class="content-panel" style="margin-top: 24px">
@@ -146,20 +168,44 @@
                 <td>
                   <a [routerLink]="['/seller/orders', o.id]">{{ o.orderNumber }}</a>
                 </td>
-                <td>{{ o.orderStatus | translate }}</td>
-                <td>{{ o.payment?.status | translate }}</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="o.orderStatus">{{
+                    o.orderStatus | translate
+                  }}</span>
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="o.payment?.status">{{
+                    o.payment?.status | translate
+                  }}</span>
+                </td>
                 <td>{{ o.totalPrice | money }}</td>
               </tr>
               <tr *ngFor="let r of filtered?.rentals">
                 <td>{{ r.rentalNumber }}</td>
-                <td>{{ r.rentalStatus | translate }}</td>
-                <td>{{ r.payment?.status | translate }}</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="r.rentalStatus">{{
+                    r.rentalStatus | translate
+                  }}</span>
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="r.payment?.status">{{
+                    r.payment?.status | translate
+                  }}</span>
+                </td>
                 <td>{{ r.totalPrice | money }}</td>
               </tr>
               <tr *ngFor="let b of filtered?.bookings">
                 <td>{{ b.bookingNumber }}</td>
-                <td>{{ b.status | translate }}</td>
-                <td>{{ b.payment?.status | translate }}</td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="b.status">{{
+                    b.status | translate
+                  }}</span>
+                </td>
+                <td>
+                  <span class="status-badge" [attr.data-status]="b.payment?.status">{{
+                    b.payment?.status | translate
+                  }}</span>
+                </td>
                 <td>{{ b.totalPrice | money }}</td>
               </tr>
             </tbody>
