@@ -9,6 +9,7 @@ interface AvailabilityDay extends RentalPeriod {
   day: number;
   available: number | null;
   canRent: boolean;
+  selectable: boolean;
   state: 'available' | 'insufficient' | 'unavailable';
 }
 
@@ -68,7 +69,7 @@ export class RentalAvailability implements OnDestroy {
   });
   readonly selectionAvailable = computed(() => this.selectedDate() >= this.today && this.selectionQuote()?.canRent === true);
   @Output() periodSelected = new EventEmitter<RentalPeriod>();
-  @Input() preserveUnavailablePeriod = false;
+  @Input() allowInsufficientStockSelection = false;
 
   @Input() set productId(value: string) {
     if (value === this.id()) return;
@@ -97,19 +98,18 @@ export class RentalAvailability implements OnDestroy {
       const startDate = this.selectedDate();
       const endDate = this.selectedEndDate();
       if (!product || !startDate || this.loading() || this.error()) return;
-      // The rental advisor needs the full request to calculate alternatives for the same dates.
-      if (this.preserveUnavailablePeriod && startDate >= this.today && this.days() >= product.minimumDays) return;
       const quantity = this.calendarQuantity();
       const reservations = this.allReservations();
       const startQuote = startDate >= this.today
         ? calculateRentalQuote(product, reservations, { startDate, endDate: nextCalendarDate(startDate, product.minimumDays) }, quantity) : null;
       const fullQuote = endDate
         ? calculateRentalQuote(product, reservations, { startDate, endDate }, quantity) : startQuote;
-      if (startDate >= this.today && fullQuote?.canRent) return;
+      // The rental advisor uses a valid date range even when the current supplier has too little stock.
+      if (startDate >= this.today && fullQuote && (fullQuote.canRent || this.allowInsufficientStockSelection)) return;
       untracked(() => {
         this.selectionNotice.set('The requested quantity is not available throughout these dates. Please select another available period.');
         this.selectedEndDate.set('');
-        if (!startQuote?.canRent) this.selectedDate.set('');
+        if (!startQuote || (!startQuote.canRent && !this.allowInsufficientStockSelection)) this.selectedDate.set('');
         this.choosingEnd.set(!!this.selectedDate());
         this.periodSelected.emit({ startDate: this.selectedDate(), endDate: '' });
       });
@@ -129,8 +129,9 @@ export class RentalAvailability implements OnDestroy {
       // A closed maintenance period is distinct from stock already rented by customers.
       const blocked = product.stock > 0 && calculateRentalQuote(product, this.reservations().filter(item => item.kind === 'block'), { startDate, endDate }, 1)?.available === 0;
       const unavailable = startDate < this.today || !quote || blocked;
-      return { startDate: date, endDate, day: index + 1, available: unavailable ? null : quote.available,
-        canRent: !unavailable && quote.canRent,
+      const canRent = !unavailable && quote.canRent;
+      return { startDate: date, endDate, day: index + 1, available: unavailable ? null : quote.available, canRent,
+        selectable: !unavailable && (canRent || this.allowInsufficientStockSelection),
         state: unavailable ? 'unavailable' : quote.canRent ? 'available' : 'insufficient' };
     });
   });
@@ -148,11 +149,11 @@ export class RentalAvailability implements OnDestroy {
   dayLabel(day: AvailabilityDay): string {
     return `${day.startDate} · ${this.language.translate(this.status(day))}` +
       (day.available == null ? '' : ` · ${this.language.translate('Available units')}: ${day.available}`) +
-      (day.canRent ? ` · ${this.language.translate(this.choosingEnd() ? 'Select return date' : 'Select start date')}` : '');
+      (day.selectable ? ` · ${this.language.translate(this.choosingEnd() ? 'Select return date' : 'Select start date')}` : '');
   }
   pick(row: AvailabilityDay): void {
     // Re-read availability so stale day objects cannot select an invalid range.
-    if (!this.rows().find(day => day.startDate === row.startDate)?.canRent) return;
+    if (!this.rows().find(day => day.startDate === row.startDate)?.selectable) return;
     this.selectionNotice.set('');
     if (this.choosingEnd()) {
       this.selectedEndDate.set(row.startDate);

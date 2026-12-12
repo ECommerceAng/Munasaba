@@ -91,7 +91,7 @@
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
       <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">
-        <app-rental-availability class="wide" #rentalCalendar [productId]="item.id!" [quantity]="quantity" [selectedStart]="rentalStart" [selectedEnd]="rentalEnd" (periodSelected)="chooseRentalPeriod($event)">
+        <app-rental-availability class="wide" #rentalCalendar [productId]="item.id!" [quantity]="quantity" [selectedStart]="rentalStart" [selectedEnd]="rentalEnd" [allowInsufficientStockSelection]="true" (periodSelected)="chooseRentalPeriod($event)">
           <label availability-controls>{{ 'Quantity' | translate }}<input name="quantity" type="number" min="1" step="1" [max]="availableQuantity" [(ngModel)]="quantity" (ngModelChange)="invalidateAvailability()" required></label>
         </app-rental-availability>
         <div class="wide">

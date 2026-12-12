@@ -25,7 +25,7 @@
         @if (reservations().status === 'error') {
           <button class="button button-light" type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
-        <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" [preserveUnavailablePeriod]="true" (periodSelected)="useAlternativesPeriod($event)">
+        <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" [allowInsufficientStockSelection]="true" (periodSelected)="useAlternativesPeriod($event)">
           <div availability-controls [formGroup]="form"><label>{{ 'Quantity' | rentalTranslate }}<input type="number" formControlName="quantity" min="1" step="1" required /></label></div>
         </app-rental-availability>
         @if (alternatives(); as option) {
