@@ -1,0 +1,220 @@
+<main class="page-shell equipment-ai">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">{{ 'SHOPPING · AI' | translate }}</span>
+      <h1>{{ 'AI Contract & Quote Analyzer' | translate }}</h1>
+      <p>
+        {{
+          'Pick supplier offers, quotes, rental agreements or service bookings, or paste any contract. The AI pulls out key facts, extra and hidden costs and risky terms, then compares the offers.'
+            | translate
+        }}
+      </p>
+    </div>
+    <a class="button button-light" routerLink="/shop/rfqs">{{ 'Quote requests' | translate }}</a>
+  </header>
+
+  @if (loading()) {
+    <p class="notice" role="status">{{ 'Loading…' | translate }}</p>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() | translate }}</p>
+  }
+
+  @if (!loading()) {
+    <section class="content-panel">
+      <h2>{{ 'Choose documents' | translate }} ({{ picked().size }}/{{ maxDocs }})</h2>
+      @for (g of groups; track g.kind) {
+        @if (docsOf(g.kind).length) {
+          <fieldset class="doc-group" [disabled]="busy()">
+            <legend>{{ g.label | translate }}</legend>
+            @for (d of docsOf(g.kind); track d.id) {
+              <label class="doc">
+                <input
+                  type="checkbox"
+                  [checked]="picked().has(d.id)"
+                  (change)="toggle(d.id, box.checked)"
+                  #box
+                />
+                <span>
+                  <strong>{{ d.title }}</strong>
+                  <small class="muted">
+                    {{ d.supplier }}
+                    @if (d.knownCosts.length) {
+                      · {{ knownTotal(d) | number: '1.0-2' }} {{ 'JOD' | translate }}
+                    }
+                  </small>
+                </span>
+                @if (d.kind === 'pasted') {
+                  <button class="text-button" type="button" (click)="removePasted(d.id)">
+                    {{ 'Remove' | translate }}
+                  </button>
+                }
+              </label>
+            }
+          </fieldset>
+        }
+      }
+      @if (!docs().length) {
+        <p class="muted">
+          {{ 'You have no offers, quotes, rentals or bookings yet. Paste a document below.' | translate }}
+        </p>
+      }
+
+      <details class="paste">
+        <summary>{{ 'Paste a quotation or contract' | translate }}</summary>
+        <form class="form-grid" (ngSubmit)="addPasted()">
+          <label
+            >{{ 'Title' | translate }}
+            <input name="title" maxlength="120" [(ngModel)]="paste.title" />
+          </label>
+          <label
+            >{{ 'Supplier' | translate }}
+            <input name="supplier" maxlength="120" [(ngModel)]="paste.supplier" />
+          </label>
+          <label class="wide"
+            >{{ 'Document text' | translate }}
+            <textarea name="body" rows="6" maxlength="6000" [(ngModel)]="paste.body"></textarea>
+          </label>
+          <label class="wide"
+            >{{ 'Or a photo of the page (PNG, JPEG, WebP)' | translate }}
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseImage($event)" />
+          </label>
+          <div class="wide">
+            <button class="button button-light" type="submit">{{ 'Add document' | translate }}</button>
+          </div>
+        </form>
+      </details>
+
+      <button class="button" type="button" [disabled]="busy() || !picked().size" (click)="analyze()">
+        {{ (busy() ? 'Analyzing…' : picked().size > 1 ? 'Analyze and compare' : 'Analyze') | translate }}
+      </button>
+    </section>
+  }
+
+  @if (analysis(); as a) {
+    <section class="content-panel" aria-live="polite">
+      <h2>{{ 'Comparison' | translate }}</h2>
+      @if (a.recommendation) {
+        <p class="recommendation">{{ a.recommendation }}</p>
+      }
+      <div class="table-wrap">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ 'Document' | translate }}</th>
+              <th>{{ 'Stated amount' | translate }}</th>
+              <th>{{ 'Extra costs found' | translate }}</th>
+              <th>{{ 'Estimated total' | translate }}</th>
+              <th>{{ 'Warnings' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.doc.id; let i = $index) {
+              <tr [class.best]="i === 0 && rows().length > 1">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <strong>{{ r.doc.title }}</strong><br /><small class="muted">{{ r.doc.supplier }}</small>
+                </td>
+                <td>{{ r.cost.known | number: '1.0-2' }} {{ 'JOD' | translate }}</td>
+                <td>
+                  {{ r.cost.extra | number: '1.0-2' }} {{ 'JOD' | translate }}
+                  @if (r.cost.unpriced) {
+                    <small class="muted">+ {{ r.cost.unpriced }} {{ 'without a price' | translate }}</small>
+                  }
+                </td>
+                <td>
+                  <strong>{{ r.cost.total | number: '1.0-2' }} {{ 'JOD' | translate }}</strong>
+                </td>
+                <td>
+                  @for (f of r.cost.flags; track f) {
+                    <span class="flag">{{ f }}</span>
+                  } @empty {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">
+        {{
+          'Amounts from your records are calculated by the app. Extra costs are read from the text by the AI; check them in the document before you decide.'
+            | translate
+        }}
+        {{ 'Model' | translate }}: {{ model() }}
+      </p>
+    </section>
+
+    @for (r of rows(); track r.doc.id) {
+      <article class="content-panel doc-result">
+        <h2>{{ r.doc.title }} <small class="muted">· {{ r.doc.supplier }}</small></h2>
+        @if (r.reason) {
+          <p><strong>{{ 'Ranking' | translate }}:</strong> {{ r.reason }}</p>
+        }
+        @if (r.result; as d) {
+          @if (d.summary) {
+            <p>{{ d.summary }}</p>
+          }
+          <div class="doc-columns">
+            <section>
+              <h3>{{ 'Key information' | translate }}</h3>
+              <dl>
+                @for (c of r.doc.knownCosts; track c.label) {
+                  <div><dt>{{ c.label }}</dt><dd>{{ c.amount | number: '1.0-2' }} JOD</dd></div>
+                }
+                @for (f of d.keyFacts; track $index) {
+                  <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+                }
+              </dl>
+            </section>
+            <section>
+              <h3>{{ 'Extra and hidden costs' | translate }}</h3>
+              <ul>
+                @for (c of d.extraCosts; track $index) {
+                  <li [class.hidden-cost]="c.hidden">
+                    <strong>{{ c.item }}</strong>:
+                    {{ c.amount === null ? ('no amount stated' | translate) : (c.amount | number: '1.0-2') + ' JOD' }}
+                    @if (c.hidden) {
+                      <span class="flag">{{ 'hidden' | translate }}</span>
+                    }
+                    @if (c.note) {
+                      <br /><small class="muted">{{ c.note }}</small>
+                    }
+                  </li>
+                } @empty {
+                  <li class="muted">{{ 'None found.' | translate }}</li>
+                }
+              </ul>
+            </section>
+          </div>
+          <h3>{{ 'Contract terms' | translate }}</h3>
+          <ul class="terms">
+            @for (t of d.terms; track $index) {
+              <li [attr.data-risk]="t.risk">
+                <span class="risk">{{ t.risk | translate }}</span>
+                <strong>{{ t.term }}</strong>
+                @if (t.note) {
+                  — {{ t.note }}
+                }
+              </li>
+            } @empty {
+              <li class="muted">{{ 'No notable terms found.' | translate }}</li>
+            }
+          </ul>
+          @if (d.missing.length) {
+            <h3>{{ 'Ask the supplier about' | translate }}</h3>
+            <ul>
+              @for (m of d.missing; track $index) {
+                <li>{{ m }}</li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="muted">{{ 'The AI returned no details for this document.' | translate }}</p>
+        }
+      </article>
+    }
+  }
+</main>

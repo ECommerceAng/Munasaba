@@ -11,6 +11,7 @@ import { shopConfig } from '../../features/shop/data-access/shop-config';
   styleUrl: './sandbox-payment-dialog.scss',
 })
 export class SandboxPaymentDialog implements OnDestroy {
+  readonly simulation = shopConfig.simulatePayments;
   @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   readonly active = signal(false);
   readonly entering = signal(false);

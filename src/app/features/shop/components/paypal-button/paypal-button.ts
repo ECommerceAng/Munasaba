@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   ViewChild,
+  signal,
 } from '@angular/core';
 import { shopConfig } from '../../data-access/shop-config';
 
@@ -50,7 +51,7 @@ export interface PaypalSdk {
 
 let sdkPromise: Promise<PaypalSdk> | null = null;
 
-@Component({ selector: 'app-paypal-button', standalone: true, templateUrl: './paypal-button.html' })
+@Component({ selector: 'app-paypal-button', standalone: true, templateUrl: './paypal-button.html', styleUrl: './paypal-button.scss' })
 export class PaypalButton implements AfterViewInit, OnDestroy {
   @Input({ required: true }) prepare!: () => Promise<number>;
   @Input() fundingSource: 'card' | 'paypal' = 'paypal';
@@ -61,8 +62,34 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
   private buttons: PaypalButtons | null = null;
   private expectedAmount: number = 0;
   private destroyed: boolean = false;
+  readonly simulation = shopConfig.simulatePayments;
+  readonly simulationBusy = signal(false);
+  readonly simulationDone = signal(false);
+  readonly simulationError = signal('');
+
+  async simulate(event: Event): Promise<void> {
+    event.preventDefault();
+    if (!this.simulation || this.simulationBusy() || this.simulationDone() || this.destroyed) return;
+    this.simulationBusy.set(true);
+    this.simulationError.set('');
+    try {
+      const amount = await this.prepare();
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('مبلغ الدفع التجريبي غير صالح.');
+      if (this.destroyed) return;
+      this.simulationDone.set(true);
+      // Card fields deliberately remain unbound: they are neither checked nor persisted.
+      this.approved.emit({ transactionId: `SIM-${crypto.randomUUID()}`, amountUsd: amount });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'تعذّر إتمام المحاكاة.';
+      this.simulationError.set(message);
+      this.failed.emit(message);
+    } finally {
+      this.simulationBusy.set(false);
+    }
+  }
 
   async ngAfterViewInit(): Promise<void> {
+    if (this.simulation) return;
     try {
       const paypal = await this.loadSdk();
       if (this.destroyed) {

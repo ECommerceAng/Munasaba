@@ -4,6 +4,7 @@ import { EventDesignerPage } from './pages/event-designer-page';
 import { RoomScannerPage } from './pages/room-scanner-page';
 import { UserAssistantPage } from './pages/user-assistant';
 import { EventAiToolsPage } from './pages/event-ai-tools-page';
+import { QuoteAnalyzerPage } from './pages/quote-analyzer-page';
 import { EVENT_AI_TOOLS } from './data-access/event-ai-tools';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
@@ -18,6 +19,12 @@ const routes: Routes = [
   },
   { path: 'designer', component: EventDesignerPage, canActivate: [customerGuard] },
   { path: 'room-scanner', component: RoomScannerPage, canActivate: [customerGuard] },
+  {
+    path: 'quote-analyzer',
+    component: QuoteAnalyzerPage,
+    canActivate: [customerGuard],
+    title: 'AI Contract & Quote Analyzer | Munasaba',
+  },
   ...EVENT_AI_TOOLS.map((t) => ({
     path: t.path,
     component: EventAiToolsPage,

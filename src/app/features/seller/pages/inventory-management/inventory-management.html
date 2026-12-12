@@ -21,14 +21,7 @@
       'Inventory' | translate
     }}</a>
   </nav>
-  <div
-    class="workspace-loading"
-    role="status"
-    *ngIf="loading()"
-    [attr.aria-label]="'Loading…' | translate"
-  >
-    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-  </div>
+  <p class="notice" role="status" *ngIf="loading()">{{ 'Loading inventory…' | translate }}</p>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <div class="notice error" role="alert" *ngIf="error()">
     {{ error() | translate }}
