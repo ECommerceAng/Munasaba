@@ -9,10 +9,10 @@ import { ManageUsers } from './manage-users';
 describe('ManageUsers', () => {
   const customer = { id: '1', fullName: 'Alice Customer', email: 'alice@example.com', phone: '+962 790000000', role: 'customer', status: 'active', createdAt: '2026-01-01' } as AppUser;
   const supplier = { ...customer, id: '2', role: 'serviceProvider' } as AppUser;
-  let api: { list: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
+  let api: { list: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; createCustomer: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    api = { list: vi.fn(() => of([customer, supplier])), update: vi.fn(), create: vi.fn(), remove: vi.fn() };
+    api = { list: vi.fn(() => of([customer, supplier])), update: vi.fn(), createCustomer: vi.fn(), remove: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [SharedModule, FormsModule, ReactiveFormsModule], declarations: [ManageUsers],
       providers: [{ provide: UsersApiService, useValue: api }],
@@ -92,14 +92,14 @@ describe('ManageUsers', () => {
     const page = create().componentInstance;
     page.startCreate();
     page.form.setValue({ fullName: 'New Customer', phone: '' });
-    page.identityForm.setValue({ email: customer.email, firebaseUid: 'new-uid' });
+    page.identityForm.setValue({ email: customer.email });
     page.create();
-    expect(api.create).not.toHaveBeenCalled();
-    page.identityForm.setValue({ email: 'new@example.com', firebaseUid: 'new-uid' });
-    api.create.mockImplementation((body) => of({ ...body, id: '3' }));
+    expect(api.createCustomer).not.toHaveBeenCalled();
+    page.identityForm.setValue({ email: 'new@example.com' });
+    api.createCustomer.mockImplementation((body) => of({ ...body, id: '3' }));
     page.create();
-    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({
-      email: 'new@example.com', firebaseUid: 'new-uid', role: 'customer', addresses: [], cart: [], wishlist: [],
+    expect(api.createCustomer).toHaveBeenCalledWith(expect.objectContaining({
+      email: 'new@example.com', fullName: 'New Customer', phone: '',
     }));
     expect(page.users().length).toBe(2);
     expect(page.creating()).toBe(false);

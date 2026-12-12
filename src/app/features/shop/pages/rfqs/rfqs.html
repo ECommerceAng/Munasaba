@@ -1,4 +1,4 @@
-<app-shop-layout title="طلبات عروض الأسعار">
+<app-shop-layout [title]="'Quote requests' | translate">
   <div class="actions">
     <button
       class="btn btn-outline"
@@ -6,27 +6,38 @@
       (click)="switchMode()"
       [disabled]="isBusy() || isLoading()"
     >
-      {{ supplierMode() ? 'واجهة العميل' : 'واجهة المورد' }}</button><span class="muted">{{
-      supplierMode() ? 'طلبات موجهة لشركتك وعروضك عليها' : 'أنشئ طلبًا وقارن عروض الموردين'
-    }}</span>
+      {{ (supplierMode() ? 'Customer view' : 'Supplier view') | translate }}</button><span
+      class="muted"
+      >{{
+        (supplierMode()
+          ? 'Requests for your company and your offers'
+          : 'Create a request and compare supplier offers'
+        ) | translate
+      }}</span
+    >
   </div>
   @if (errorMessage()) {
-    <p class="error notice" role="alert">{{ errorMessage() }}</p>
+    <p class="error notice" role="alert">{{ errorMessage() | translate }}</p>
   }
   @if (successMessage()) {
-    <p class="success" role="status">{{ successMessage() }}</p>
+    <p class="success" role="status">{{ successMessage() | translate }}</p>
   }
   @if (isLoading()) {
-    <p role="status">جاري التحميل...</p>
+    <p role="status">{{ 'Loading…' | translate }}</p>
   } @else {
     @if (!supplierMode()) {
       <details class="panel">
-        <summary>إنشاء طلب عرض سعر</summary>
+        <summary>{{ 'Create a quote request' | translate }}</summary>
         <form (ngSubmit)="create()" #rfqForm="ngForm">
-          <label for="rfq-title">عنوان الطلب</label
-          ><input id="rfq-title" name="title" required maxlength="150" [(ngModel)]="draft.title" />
-          <label for="rfq-description">وصف الاحتياجات</label
-          ><textarea
+          <label for="rfq-title"> {{ 'Request title' | translate }} </label><input
+            id="rfq-title"
+            name="title"
+            required
+            maxlength="150"
+            [(ngModel)]="draft.title"
+          />
+          <label for="rfq-description">
+            {{ 'Requirements description' | translate }} </label><textarea
             id="rfq-description"
             name="description"
             required
@@ -35,12 +46,15 @@
           ></textarea>
           <div class="fields">
             <div>
-              <label for="event-type">نوع الفعالية</label
-              ><input id="event-type" name="eventType" required [(ngModel)]="draft.eventType" />
+              <label for="event-type"> {{ 'Event type' | translate }} </label><input
+                id="event-type"
+                name="eventType"
+                required
+                [(ngModel)]="draft.eventType"
+              />
             </div>
             <div>
-              <label for="budget">الميزانية بالدينار</label
-              ><input
+              <label for="budget"> {{ 'Budget (JOD)' | translate }} </label><input
                 id="budget"
                 name="budget"
                 type="number"
@@ -53,8 +67,7 @@
           </div>
           <div class="fields">
             <div>
-              <label for="event-date">تاريخ الفعالية</label
-              ><input
+              <label for="event-date"> {{ 'Event date' | translate }} </label><input
                 id="event-date"
                 name="eventDate"
                 type="date"
@@ -64,8 +77,7 @@
               />
             </div>
             <div>
-              <label for="deadline">آخر موعد للعروض</label
-              ><input
+              <label for="deadline"> {{ 'Offer deadline' | translate }} </label><input
                 id="deadline"
                 name="deadline"
                 type="date"
@@ -76,14 +88,18 @@
               />
             </div>
           </div>
-          <label for="location">الموقع</label
-          ><input id="location" name="location" required [(ngModel)]="draft.location" />
-          <h3>قائمة الاحتياجات</h3>
+          <label for="location"> {{ 'Location' | translate }} </label><input
+            id="location"
+            name="location"
+            required
+            [(ngModel)]="draft.location"
+          />
+          <h3>{{ 'Requirements list' | translate }}</h3>
           @for (requirement of draft.requirements; track $index) {
             <div class="fields">
               <div>
-                <label [for]="'requirement-' + $index">الاحتياج</label
-                ><input
+                <label [for]="'requirement-' + $index">
+                  {{ 'Requirement' | translate }} </label><input
                   [id]="'requirement-' + $index"
                   [name]="'requirement-' + $index"
                   required
@@ -91,8 +107,8 @@
                 />
               </div>
               <div>
-                <label [for]="'required-quantity-' + $index">الكمية</label
-                ><input
+                <label [for]="'required-quantity-' + $index">
+                  {{ 'Quantity' | translate }} </label><input
                   [id]="'required-quantity-' + $index"
                   [name]="'required-quantity-' + $index"
                   type="number"
@@ -109,7 +125,7 @@
                 type="button"
                 (click)="draft.requirements.splice($index, 1)"
               >
-                حذف الاحتياج
+                {{ 'Remove requirement' | translate }}
               </button>
             }
           }
@@ -118,9 +134,9 @@
             type="button"
             (click)="draft.requirements.push({ name: '', quantity: 1 })"
           >
-            إضافة احتياج
+            {{ 'Add requirement' | translate }}
           </button>
-          <h3>الشركات المدعوة</h3>
+          <h3>{{ 'Invited companies' | translate }}</h3>
           @for (company of companies(); track company.id) {
             <label class="check"
               ><input
@@ -128,12 +144,12 @@
                 [checked]="draft.invitedCompanyIds.includes(company.id)"
                 (change)="invite(company.id, invitation.checked)"
                 #invitation
-              />{{ company.name }}</label
+              />{{ company.name | translate }}</label
             >
           }
           <div class="actions">
             <button class="btn" type="submit" [disabled]="isBusy() || rfqForm.invalid">
-              إرسال طلب عروض الأسعار
+              {{ 'Send quote request' | translate }}
             </button>
           </div>
         </form>
@@ -142,12 +158,12 @@
     <div class="grid">
       <section>
         <div class="panel">
-          <h2>الطلبات</h2>
+          <h2>{{ 'Requests' | translate }}</h2>
           @for (request of requests(); track request.id) {
             <div class="list-item">
               <div>
-                <h3>{{ request.title }}</h3>
-                <span class="badge">{{ labels[request.status] || request.status }}</span>
+                <h3>{{ request.title | translate }}</h3>
+                <span class="badge">{{ request.status | translate }}</span>
               </div>
               <button
                 type="button"
@@ -155,64 +171,82 @@
                 (click)="selected.set(request)"
                 [disabled]="isBusy()"
               >
-                فتح
+                {{ 'Open' | translate }}
               </button>
             </div>
           } @empty {
-            <p>لا توجد طلبات عروض أسعار.</p>
+            <section class="empty-state">
+              <p>{{ 'No quote requests yet.' | translate }}</p>
+              <button
+                class="btn btn-outline"
+                type="button"
+                (click)="load()"
+                [disabled]="isLoading()"
+              >
+                {{ 'Refresh' | translate }}
+              </button>
+            </section>
           }
         </div>
         @if (selected(); as currentRequest) {
           <section class="panel">
-            <h2>{{ currentRequest.title }}</h2>
-            <p>{{ currentRequest.description }}</p>
-            <p>{{ currentRequest.location }} — {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}</p>
+            <h2>{{ currentRequest.title | translate }}</h2>
+            <p>{{ currentRequest.description | translate }}</p>
             <p>
-              الميزانية {{ currentRequest.budget | number: '1.2-2' }} د.أ — آخر موعد
+              {{ currentRequest.location | translate }} —
+              {{ currentRequest.eventDate | date: 'dd/MM/yyyy' }}
+            </p>
+            <p>
+              {{ 'Budget' | translate }} {{ currentRequest.budget | number: '1.2-2' }}
+              {{ 'JOD' | translate }} — {{ 'Offer deadline' | translate }}
               {{ currentRequest.deadline | date: 'dd/MM/yyyy' }}
             </p>
             <ul>
               @for (requirement of currentRequest.requirements; track $index) {
-                <li>{{ requirement.name }} × {{ requirement.quantity }}</li>
+                <li>{{ requirement.name | translate }} × {{ requirement.quantity | translate }}</li>
               }
             </ul>
             @if (!supplierMode() && currentRequest.status === 'open') {
               <button class="text-button" type="button" (click)="cancel()" [disabled]="isBusy()">
-                إلغاء الطلب
+                {{ 'Cancel request' | translate }}
               </button>
             }
           </section>
-          <h2>{{ supplierMode() ? 'عروض شركتك' : 'مقارنة العروض، مرتبة حسب السعر' }}</h2>
+          <h2>
+            {{ (supplierMode() ? 'Your company offers' : 'Compare offers by price') | translate }}
+          </h2>
           @for (offer of offers; track offer.id) {
             <article class="panel">
               <div class="row">
-                <h3>{{ companyName(offer.companyId) }}</h3>
-                <strong>{{ offer.totalPrice | number: '1.2-2' }} د.أ</strong>
+                <h3>{{ companyName(offer.companyId) | translate }}</h3>
+                <strong>{{ offer.totalPrice | number: '1.2-2' }} {{ 'JOD' | translate }}</strong>
               </div>
-              <span class="badge">{{ labels[offer.status] || offer.status }}</span>
-              <p>{{ offer.terms }}</p>
+              <span class="badge">{{ offer.status | translate }}</span>
+              <p>{{ offer.terms | translate }}</p>
               @if (currentRequest.selectedOfferId === offer.id) {
-                <p class="success">هذا هو العرض الذي اخترته.</p>
+                <p class="success">{{ 'This is your selected offer.' | translate }}</p>
               }
               @if (!supplierMode() && currentRequest.status === 'open') {
                 <button class="btn" type="button" (click)="select(offer)" [disabled]="isBusy()">
-                  اختيار هذا العرض
+                  {{ 'Select this offer' | translate }}
                 </button>
               }
               <details>
-                <summary>التفاوض والمراسلات</summary>
+                <summary>{{ 'Messages and negotiation' | translate }}</summary>
                 @for (message of offer.messages; track $index) {
                   <div class="message">
-                    <strong>{{ message.senderRole === 'supplier' ? 'المورد' : 'العميل' }}</strong>
-                    <p>{{ message.text }}</p>
+                    <strong>{{
+                      (message.senderRole === 'supplier' ? 'Supplier' : 'Customer') | translate
+                    }}</strong>
+                    <p>{{ message.text | translate }}</p>
                     <small>{{ message.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
                   </div>
                 } @empty {
-                  <p class="muted">لا توجد رسائل بعد.</p>
+                  <p class="muted">{{ 'No messages yet.' | translate }}</p>
                 }
                 @if (currentRequest.status === 'open') {
-                  <label [for]="'message-' + offer.id">رسالتك</label
-                  ><textarea
+                  <label [for]="'message-' + offer.id">
+                    {{ 'Your message' | translate }} </label><textarea
                     [id]="'message-' + offer.id"
                     maxlength="2000"
                     [(ngModel)]="messages[offer.id]"
@@ -224,7 +258,7 @@
                     (click)="send(offer)"
                     [disabled]="isBusy()"
                   >
-                    إرسال
+                    {{ 'Send' | translate }}
                   </button>
                 }
               </details>
@@ -234,10 +268,10 @@
       </section>
       <aside class="panel">
         @if (supplierMode() && selected()?.status === 'open') {
-          <h2>تقديم عرض أو تحديثه</h2>
+          <h2>{{ 'Submit or update an offer' | translate }}</h2>
           <form (ngSubmit)="submitOffer()" #offerForm="ngForm">
-            <label for="offer-price">السعر النهائي شامل الرسوم بالدينار</label
-            ><input
+            <label for="offer-price">
+              {{ 'Total price including fees (JOD)' | translate }} </label><input
               id="offer-price"
               name="price"
               type="number"
@@ -246,8 +280,8 @@
               required
               [(ngModel)]="offerPrice"
             />
-            <label for="offer-terms">الشروط والتكاليف والتوصيل</label
-            ><textarea
+            <label for="offer-terms">
+              {{ 'Terms, costs and delivery' | translate }} </label><textarea
               id="offer-terms"
               name="terms"
               required
@@ -256,15 +290,14 @@
             ></textarea>
             <div class="actions">
               <button class="btn" type="submit" [disabled]="isBusy() || offerForm.invalid">
-                حفظ العرض
+                {{ 'Save offer' | translate }}
               </button>
             </div>
           </form>
         } @else {
-          <h2>مراجعة الشروط</h2>
+          <h2>{{ 'Review terms' | translate }}</h2>
           <p>
-            قارن السعر والتوصيل والشروط قبل اختيار العرض. اختيار العرض يحفظ قرارك، وتنفيذ الحجز أو
-            الشراء يتم عبر المسار المناسب.
+            {{ 'Compare price, delivery and terms before choosing an offer.' | translate }}
           </p>
         }
       </aside>

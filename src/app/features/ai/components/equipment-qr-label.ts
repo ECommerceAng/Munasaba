@@ -108,7 +108,7 @@ export class EquipmentQrLabel {
   }));
   readonly colors = [
     { value: 'rose', label: 'Pink blossoms' },
-    { value: 'lilac', label: 'Lilac blossoms' },
-    { value: 'peach', label: 'Peach blossoms' },
+    { value: 'sky', label: 'Sky blossoms' },
+    { value: 'cherry', label: 'Cherry blossoms' },
   ];
 }

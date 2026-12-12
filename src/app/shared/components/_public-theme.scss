@@ -1,3 +1,4 @@
+:root,
 .site-shell {
   /* Palette taken from the home page: cream paper, soft pink and cherry/wine. */
   --color-primary: #c91845;
@@ -11,7 +12,8 @@
   --color-muted: #8c5a68;
   --color-border: #f1dccf;
   --color-danger: #b3263a;
-  --color-success: #2f6f55;
+  --color-overlay: #1f1d1e;
+  --color-success: var(--color-primary-hover);
   --color-warning: #8a5a00;
   --color-secondary: #f8dce5;
   --color-accent: #fcebf0;
@@ -24,6 +26,9 @@
   --radius-sm: 12px;
   --shadow: 0 10px 30px rgba(201, 24, 69, 0.07);
   --shadow-hover: 0 18px 44px rgba(201, 24, 69, 0.14);
+}
+
+.site-shell {
   color: var(--color-text);
   background: var(--color-surface);
   font-family: var(--font-family);

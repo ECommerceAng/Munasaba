@@ -38,6 +38,21 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class EquipmentAiService {
+  private photoDraft: { actorId: string; sessionId: string; productId: string; image: string } | null = null;
+
+  stagePhoto(sessionId: string, productId: string, image: string) {
+    const actorId = this.auth.requireAccount(['equipmentOwner']).id;
+    if (!/^data:image\/jpeg;base64,/.test(image) || image.length > 4 * 1024 * 1024)
+      throw new Error('Choose a JPEG preview smaller than 3 MB.');
+    this.photoDraft = { actorId, sessionId, productId, image };
+  }
+
+  takePhoto(sessionId: string, productId: string): string {
+    const photo = this.photoDraft;
+    this.photoDraft = null;
+    const actorId = this.auth.requireAccount(['equipmentOwner']).id;
+    return photo?.actorId === actorId && photo.sessionId === sessionId && photo.productId === productId ? photo.image : '';
+  }
   private ai = inject(AiService);
   private auth = inject(AuthService);
   private catalog = inject(ProductService);
@@ -173,14 +188,14 @@ export class EquipmentAiService {
         })),
       };
     } else if (mode === 'seller') {
-      system = `${instruction} Describe ONLY the photographed equipment. Suggest an accurate commercial name, description, category and visible specifications. Material, dimensions and capacity must be omitted unless visible or explicitly supplied. Do not suggest a price. Condition is one of new/good/used/worn/unknown and is preliminary. JSON: {"summary":"...","name":"...","description":"...","categoryId":null,"keywords":["..."],"specifications":{"visibleAttribute":"value"},"condition":"unknown","warnings":["..."]}. Category must be a supplied ID or null.`;
+      system = `${instruction} Describe ONLY the photographed equipment. Suggest a factual name, description, category and visible specifications. Do not claim comfort, support, durability, quality, safety, certification, brand, dimensions or capacity from appearance. Material must be omitted unless unmistakably visible or explicitly supplied. Do not suggest a price. Condition MUST be unknown: a photo cannot establish whether equipment is new or previously used. The seller must select actual condition. JSON: {"summary":"...","name":"...","description":"...","categoryId":null,"keywords":["..."],"specifications":{"visibleAttribute":"value"},"condition":"unknown","warnings":["..."]}. Category must be a supplied ID or null.`;
       context = {
         notes: input.request.slice(0, 1500),
         categories: categoryContext,
         offerType: input.offerType || subject?.offerType || 'sale',
       };
     } else if (mode === 'condition') {
-      system = `${instruction} Assess visible equipment wear only. Do not identify people, infer hidden damage, certify safety or claim inspection of internals. If the photo is unclear use unknown. JSON: {"summary":"...","condition":"new|good|used|worn|unknown","findings":["visible observation"],"confidence":0.5,"warnings":["limitations"]}. Confidence is between 0 and 1.`;
+      system = `${instruction} Assess visible equipment wear only. Do not identify people, infer hidden damage, certify safety, determine age/newness, or claim inspection of internals. Do not invent wear from wood grain or shadows. Every finding must name a visible location (e.g. front-left leg), and distinguish observation from uncertainty. If unclear use unknown; no visible damage does not establish structural safety. JSON: {"summary":"...","condition":"good|used|worn|unknown","observations":[{"observation":"specific visible evidence","location":"visible part of equipment"}],"findings":[],"confidence":0.5,"warnings":["limitations and additional views needed"]}. Confidence is an uncalibrated model estimate between 0 and 1. Never output new.`;
       context = {
         notes: input.request.slice(0, 1500),
         product: subject ? { name: subject.name, condition: subject.condition } : null,
@@ -208,6 +223,7 @@ export class EquipmentAiService {
         Number(p.offerType === 'sale' ? p.salePrice : p.dailyRentalPrice),
       );
       const median = medianPrice(values);
+      const ordered = values.filter(value => Number.isFinite(value) && value > 0).sort((a,b) => a-b);
       const company = await this.seller.ownedCompany();
       const [orders, rentals] = await Promise.all([
         this.orders.mine(true),
@@ -256,7 +272,9 @@ export class EquipmentAiService {
         confirmedUnits: sold,
         reservedUnits: rented,
         scope: subject.offerType === 'sale' ? 'sale' : 'daily rental',
+        ...(ordered.length ? { range: { low: ordered[Math.floor((ordered.length - 1) * .25)], high: ordered[Math.ceil((ordered.length - 1) * .75)] } } : {}),
       };
+      if (ordered.length < 3) result.warnings.push('Fewer than three comparable listings. Treat the price reference as weak evidence, not a market valuation.');
       system = `${instruction} Explain the supplied pricing calculation and data limitations. Amounts are already calculated; do not replace them. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices.`;
       context = {
         product: { name: subject.name, condition: subject.condition, available: subject.quantity },
@@ -270,15 +288,33 @@ export class EquipmentAiService {
           input.startDate && input.endDate ? { start: input.startDate, end: input.endDate } : null,
       };
     }
-    const answer = await this.ai.localJson(system, JSON.stringify(context), image);
+    let answer;
+    try {
+      answer = await this.ai.localJson(system, JSON.stringify(context), image);
+    } catch (error) {
+      if (mode !== 'pricing') throw error;
+      answer = { data: {}, model: '', processingTimeMs: 0 };
+    }
     if (this.auth.requireAccount(tool.seller ? ['equipmentOwner'] : ['customer']).id !== user.id)
       throw new Error('The account changed. Please try again.');
-    const raw = aiRecord(answer.data);
+    let raw: Record<string, unknown>;
+    try { raw = aiRecord(answer.data); }
+    catch (error) { if (mode !== 'pricing') throw error; raw = {}; }
     result.summary = aiText(raw['summary'], 1200);
     result.warnings.push(...aiTexts(raw['warnings']));
     if (mode === 'compare' && !result.summary)
       result.summary =
         'Comparison of your selected products using verified prices and availability.';
+    if (mode === 'pricing' && result.pricing) {
+      result.pricing.explanationAvailable = !!result.summary;
+      if (!result.summary) {
+        result.summary = result.pricing.suggested === null
+          ? 'There is not enough comparable price data for an estimate.'
+          : 'Price reference calculated from comparable published listings.';
+        result.warnings.push('The AI explanation is unavailable. The displayed prices are calculated from platform data, not generated by the model.');
+        raw = {};
+      }
+    }
     if (!result.summary)
       throw new Error('The model did not return a usable explanation. Try again.');
     if (mode === 'recommend' || mode === 'visual') {
@@ -448,16 +484,13 @@ export class EquipmentAiService {
             p.id !== subject?.id,
         )
         .map((p) => Number(offerType === 'sale' ? p.salePrice : p.dailyRentalPrice));
-      const condition = ['new', 'good', 'used', 'worn'].includes(String(raw['condition']))
-        ? String(raw['condition'])
-        : null;
       result.draft = {
         name: aiText(raw['name'], 120),
         description: aiText(raw['description'], 1800),
         categoryId: category?.id || null,
         keywords: aiTexts(raw['keywords']),
         specifications,
-        condition,
+        condition: null,
         suggestedPrice: medianPrice(prices),
         offerType,
       };
@@ -468,12 +501,16 @@ export class EquipmentAiService {
           'No comparable published prices. Enter and verify the price yourself.',
         );
     } else if (mode === 'condition') {
-      const condition = ['new', 'good', 'used', 'worn', 'unknown'].includes(
+      const condition = ['good', 'used', 'worn', 'unknown'].includes(
         String(raw['condition']),
       )
         ? String(raw['condition'])
         : 'unknown';
       result.findings = [condition, ...aiTexts(raw['findings'])];
+      result.observations = (Array.isArray(raw['observations']) ? raw['observations'] : [])
+        .slice(0, 8).filter(item => item && typeof item === 'object')
+        .map(item => ({ observation: aiText(item.observation, 400), location: aiText(item.location, 120) }))
+        .filter(item => !!item.observation && !!item.location);
       result.confidence =
         condition !== 'unknown' &&
         typeof raw['confidence'] === 'number' &&
@@ -730,8 +767,8 @@ export class EquipmentAiService {
               selectedIds: input.selectedIds,
             },
             output: { ...result, sessionId: undefined },
-            processingMethod: 'local-model',
-            provider: 'ollama',
+            processingMethod: result.pricing?.explanationAvailable === false ? 'local-algorithm' : 'local-model',
+            provider: result.pricing?.explanationAvailable === false ? 'angular' : 'ollama',
             modelName: result.model || null,
             promptVersion: 'amal-1.1',
             processingTimeMs: result.processingTimeMs || null,

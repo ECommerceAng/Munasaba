@@ -4,7 +4,7 @@ import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
 import { OrdersApiService } from '@core/api/orders-api.service';
 import { RfqsApiService } from '@core/api/rfqs-api.service';
-import { nextOrderStatuses, SalesOrder } from '@core/models/order.model';
+import { CartItem, sameCartItem, nextOrderStatuses, SalesOrder } from '@core/models/order.model';
 import { ProductRfq } from '@core/models/rfq.model';
 import { matchRecords } from '../../admin/data-access/admin-assistant';
 import { EventsService } from '../../events/data-access/events.service';
@@ -28,6 +28,8 @@ import {
   describe,
   parseUserAssistant,
   userAssistantPrompt,
+  cartQuantityFollowup,
+  UserAction,
 } from '../data-access/user-assistant';
 
 interface Row {
@@ -171,6 +173,26 @@ export class UserAssistantPage {
   readonly labels = LABELS;
   private lastFind: { entity: UserEntity; status: string; search: string } | null = null;
   private cache = new Map<UserEntity, Row[]>();
+  private actorId = '';
+  private lastCartItem: CartItem | null = null;
+
+  private currentActor() {
+    const actor = this.auth.requireAccount([this.role()]);
+    if (this.actorId !== actor.id) {
+      this.actorId = actor.id;
+      this.lastCartItem = null;
+      this.cache.clear();
+      this.chat.set([]);
+      this.pending.set(null);
+      this.choices.set(null);
+    }
+    return actor.id;
+  }
+
+  private assertActor(id: string) {
+    if (this.auth.requireAccount([this.role()]).id !== id)
+      throw new Error('The account changed. Please ask again.');
+  }
 
   page(entity: UserEntity) {
     return PAGES[this.role()]?.[entity] ?? null;
@@ -179,18 +201,24 @@ export class UserAssistantPage {
   async ask() {
     const request = this.request.trim();
     const role = this.role();
-    if (request && !this.busy()) {
+    if (request && !this.busy() && role) {
+      this.currentActor();
       this.say('you', request);
       if (this.compact) this.request = '';
     }
     if (!request || this.busy() || !role) return;
     this.lastFind = null;
     await this.work(async () => {
-      const res = await this.ai.json(
+      const actorId = this.currentActor();
+      const followup = role === 'customer' ? cartQuantityFollowup(request) : null;
+      const res = followup ? null : await this.ai.json(
         userAssistantPrompt(role, today()),
-        JSON.stringify({ request: request.slice(0, 1000) }),
+        JSON.stringify({ request: request.slice(0, 1000),
+          lastCartItem: role === 'customer' && this.lastCartItem
+            ? { productId: this.lastCartItem.productId, eventId: this.lastCartItem.eventId } : null }),
       );
-      const action = parseUserAssistant(res.data, role, today());
+      this.assertActor(actorId);
+      const action = followup ?? parseUserAssistant(res!.data, role, today());
       switch (action.kind) {
         case 'none':
           this.reply.set(action.reply);
@@ -219,6 +247,9 @@ export class UserAssistantPage {
           break;
         case 'create-event':
           this.proposeEvent(action.event);
+          break;
+        case 'update-cart':
+          await this.proposeCartQuantity(action);
           break;
         case 'add-to-cart':
         case 'request-quote': {
@@ -499,14 +530,28 @@ export class UserAssistantPage {
         this.reply.set(`${p.name} is for rent. Rent it from its product page.`);
         return;
       }
-      if (a.quantity > p.quantity) {
+      const selection: CartItem = { productId: row.id, eventId: event?.id ?? null, offerType: 'sale', quantity: a.quantity };
+      const existing = this.cart.items().find(item => sameCartItem(item, selection));
+      const total = this.cart.items().filter(item => item.offerType !== 'rent' && item.productId === row.id)
+        .reduce((sum, item) => sum + item.quantity, a.quantity);
+      if (p.stockVerified === false || total > p.quantity) {
         this.reply.set(`Only ${p.quantity} of ${p.name} are available.`);
         return;
       }
       this.pending.set({
         entity: 'product',
         title: `Add ${a.quantity} × ${p.name} (${p.salePrice} JOD each, ${p.company}) to your cart${forEvent}`,
-        run: () => this.cart.add(row.id, a.quantity, event?.id ?? null),
+        run: async () => {
+          const actor = this.currentActor();
+          const product = await firstValueFrom(this.catalog.getProduct(row.id));
+          this.assertActor(actor);
+          this.checkCartStock(product, selection, (existing?.quantity ?? 0) + a.quantity);
+          const current = this.cart.items().find(item => sameCartItem(item, selection));
+          if ((current?.quantity ?? 0) !== (existing?.quantity ?? 0))
+            throw new Error('The cart changed. Ask again to review the new quantity.');
+          await this.cart.add(row.id, a.quantity, event?.id ?? null);
+          this.lastCartItem = { ...selection, quantity: (existing?.quantity ?? 0) + a.quantity };
+        },
       });
     } else
       this.pending.set({
@@ -517,6 +562,9 @@ export class UserAssistantPage {
   }
 
   async confirm() {
+    if (this.busy()) return;
+    const originalActor = this.actorId;
+    if (this.currentActor() !== originalActor) return;
     const p = this.pending();
     if (!p) return;
     this.say('you', 'Confirm');
@@ -533,6 +581,67 @@ export class UserAssistantPage {
     if (this.pending() || this.choices()) this.say('you', 'Cancel');
     this.pending.set(null);
     this.choices.set(null);
+  }
+
+  private checkCartStock(product: Product, target: CartItem, quantity: number) {
+    if (product.offerType !== 'sale' || product.stockVerified === false)
+      throw new Error('This product is unavailable for purchase or its stock could not be verified.');
+    const otherUnits = this.cart.items()
+      .filter(item => item.offerType !== 'rent' && item.productId === target.productId && !sameCartItem(item, target))
+      .reduce((sum, item) => sum + item.quantity, 0);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000)
+      throw new Error('Use a whole cart quantity from 1 to 10,000.');
+    if (!Number.isFinite(product.quantity) || quantity + otherUnits > product.quantity)
+      throw new Error(`Only ${product.quantity} of ${product.name} are available; ${otherUnits} are already in other cart lines.`);
+  }
+
+  private async proposeCartQuantity(action: Extract<UserAction, { kind: 'update-cart' }>) {
+    const actor = this.currentActor();
+    this.auth.requireAccount(['customer']);
+    const products = await firstValueFrom(this.catalog.getProducts());
+    this.assertActor(actor);
+    let items = this.cart.items().filter(item => item.offerType !== 'rent');
+    if (action.event) {
+      const event = await this.findEvent(action.event);
+      this.assertActor(actor);
+      if (!event) return;
+      items = items.filter(item => item.eventId === event.id);
+    }
+    if (!action.product && !action.event && this.lastCartItem && items.some(item => sameCartItem(item, this.lastCartItem!)))
+      items = items.filter(item => sameCartItem(item, this.lastCartItem!));
+    const rows: Row[] = items.map((item, index) => {
+      const product = products.find(product => product.id === item.productId);
+      return { id: `cart-line-${index + 1}`, name: product?.name ?? item.productId,
+        detail: `Product #${item.productId} · quantity ${item.quantity} · event ${item.eventId ?? 'none'}`,
+        status: 'in cart', raw: { item, product } };
+    });
+    const found = action.product ? matchRecords(rows, action.product, row => [row.name, (row.raw as { item: CartItem }).item.productId]) : rows;
+    this.choose(found, 'No matching purchase item is in your cart. Say which product to change.',
+      'Which cart item should I change? Choose the product and linked event.', row => {
+        this.assertActor(actor);
+        const { item, product } = row.raw as { item: CartItem; product?: Product };
+        if (!product) { this.reply.set('This product is no longer available.'); return; }
+        const quantity = action.operation === 'set' ? action.quantity
+          : item.quantity + (action.operation === 'increase' ? action.quantity : -action.quantity);
+        try { this.checkCartStock(product, item, quantity); }
+        catch (error) { this.reply.set((error as Error).message); return; }
+        if (quantity === item.quantity) { this.reply.set('The cart item already has this quantity.'); return; }
+        this.pending.set({ entity: 'product',
+          title: `Change cart quantity of "${product.name}" from ${item.quantity} to ${quantity} (event ${item.eventId ?? 'none'})`,
+          run: async () => {
+            this.assertActor(actor);
+            const fresh = await firstValueFrom(this.catalog.getProduct(item.productId));
+            this.assertActor(actor);
+            const current = this.cart.items().find(current => sameCartItem(current, item));
+            if (!current || current.quantity !== item.quantity)
+              throw new Error('The cart changed. Ask again to review the new quantity.');
+            this.checkCartStock(fresh, item, quantity);
+            await this.cart.save(this.cart.items().map(current => sameCartItem(current, item) ? { ...current, quantity } : current));
+            this.lastCartItem = { ...item, quantity };
+          },
+        });
+        if (!this.busy()) this.logOutcome();
+      });
   }
 
   // ----- running the change through the feature services -----

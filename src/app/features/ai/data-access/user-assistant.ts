@@ -17,7 +17,7 @@ interface RoleCatalog {
   update: Partial<Record<UserEntity, Record<string, FieldRule>>>;
   /** Record types the role can delete (events) or archive (products, services). */
   remove: UserEntity[];
-  extra: ('create-event' | 'add-to-cart' | 'request-quote' | 'quote')[];
+  extra: ('create-event' | 'add-to-cart' | 'update-cart' | 'request-quote' | 'quote')[];
 }
 type FieldRule = ['text' | 'money' | 'count' | 'positive' | 'date' | 'type', number];
 
@@ -44,7 +44,7 @@ export const ROLE_CATALOG: Record<AssistantRole, RoleCatalog> = {
     },
     update: { event: EVENT_FIELDS },
     remove: ['event'],
-    extra: ['create-event', 'add-to-cart', 'request-quote'],
+    extra: ['create-event', 'add-to-cart', 'update-cart', 'request-quote'],
   },
   equipmentOwner: {
     find: ['product', 'order', 'rental', 'rfq'],
@@ -91,6 +91,7 @@ export type UserAction =
   | { kind: 'delete'; entity: UserEntity; target: string }
   | { kind: 'create-event'; event: NewEvent }
   | { kind: 'add-to-cart'; product: string; quantity: number; event: string }
+  | { kind: 'update-cart'; product: string; quantity: number; operation: 'set' | 'increase' | 'decrease'; event: string }
   | {
       kind: 'request-quote';
       product: string;
@@ -139,6 +140,8 @@ export function userAssistantPrompt(role: AssistantRole, today: string): string 
       `{"action":"create-event","event":{"name":"","eventType":"${EVENT_TYPES.join('|')}","startDate":"yyyy-mm-dd","endDate":"yyyy-mm-dd","city":"","guestsCount":0,"budget":0,"description":""}}`,
     c.extra.includes('add-to-cart') &&
       `{"action":"add-to-cart","product":"product name only, singular, without the quantity","quantity":1,"event":"event name, or empty"}`,
+    c.extra.includes('update-cart') &&
+      `{"action":"update-cart","product":"product name/id, or empty for the last cart item","quantity":5,"operation":"set|increase|decrease","event":"event name, or empty"}. Change customer CART quantities using update-cart, never product update. "make it 5", "increase to 5", "خلي العدد 5", "زيد العدد ل 5" mean set to 5. "add 5 more", "increase by 5", "زيده 5" mean increase by 5. "decrease by 2" means decrease by 2. Use lastCartItem for an unnamed product only when supplied; otherwise leave product empty so the app asks which item. Do not invent a product or event.`,
     c.extra.includes('request-quote') &&
       `{"action":"request-quote","product":"product name only","quantity":1,"requirements":"","event":""}`,
     c.extra.includes('quote') &&
@@ -250,6 +253,15 @@ export function parseUserAssistant(raw: unknown, role: AssistantRole, today: str
       };
     }
     case 'update': {
+      // Customer quantity edits refer to their cart, never the seller's product inventory.
+      if (role === 'customer' && entity === 'product') {
+        const changes = record(data['changes']);
+        if (Object.keys(changes).length === 1 && Object.hasOwn(changes, 'quantity')) {
+          const quantity = value(['positive', 10000], changes['quantity']);
+          if (typeof quantity !== 'number') return none('Give a whole quantity of at least 1.');
+          return { kind: 'update-cart', product: target, quantity, operation: 'set', event: text(data['event'], 120) };
+        }
+      }
       const rules = c.update[entity];
       if (!rules) break;
       if (!target) return none(`Say which ${entity} to change.`);
@@ -301,6 +313,16 @@ export function parseUserAssistant(raw: unknown, role: AssistantRole, today: str
         },
       };
     }
+    case 'update-cart': {
+      if (!c.extra.includes('update-cart')) break;
+      const quantity = value(['positive', 10000], data['quantity']);
+      const operation = data['operation'];
+      if (typeof quantity !== 'number') return none('Give a whole quantity of at least 1.');
+      if (operation !== 'set' && operation !== 'increase' && operation !== 'decrease')
+        return none('Say whether to set the quantity, increase it by an amount, or decrease it.');
+      return { kind: 'update-cart', product: text(data['product'] ?? data['target'], 120),
+        quantity, operation, event: text(data['event'], 120) };
+    }
     case 'add-to-cart':
     case 'request-quote': {
       const kind = data['action'];
@@ -343,10 +365,35 @@ export function parseUserAssistant(raw: unknown, role: AssistantRole, today: str
 export function describe(role: AssistantRole): string {
   return {
     customer:
-      'find your events, orders, rentals, bookings and price requests; search products and services; create, edit, cancel or delete an event; add a product to your cart; request a price quote; cancel an order, rental, booking or price request',
+      'find your events, orders, rentals, bookings and price requests; search products and services; create, edit, cancel or delete an event; add a product to your cart and change its cart quantity; request a price quote; cancel an order, rental, booking or price request',
     equipmentOwner:
       'find your products, orders, rentals and price requests; edit product details and prices; publish or archive a product; confirm, reject, ship or deliver orders; approve, reject, deliver or return rentals; send or reject price quotes',
     serviceProvider:
       'find your services and bookings; confirm, reject, start, complete or cancel bookings; archive a service',
   }[role];
+}
+
+/** Short follow-ups have deterministic arithmetic; product selection stays in the page. */
+export function cartQuantityFollowup(request: string): UserAction | null {
+  const input = request.trim().toLowerCase().replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[أإآ]/g, 'ا').replace(/[.!؟?]+$/, '').trim();
+  const number = '(-?\\d+(?:\\.\\d+)?)';
+  const named = input.match(new RegExp(`^(?:update|change|set)\\s+(?:the\\s+)?(.+?)\\s+quantity\\s+to\\s+${number}$`))
+    ?? input.match(new RegExp(`^(?:update|change|set)\\s+(?:the\\s+)?quantity\\s+of\\s+(.+?)\\s+to\\s+${number}$`));
+  if (named) return parseUserAssistant({ action: 'update-cart', product: named[1].replace(/^product\s+/, '').replace(/^["']|["']$/g, ''),
+    quantity: Number(named[2]), operation: 'set' }, 'customer', '');
+  const patterns: [RegExp, 'set' | 'increase' | 'decrease'][] = [
+    [new RegExp(`^(?:make it|set (?:it|the quantity)(?: to)?|(?:increase|raise|change) (?:it|the quantity) to)\\s+${number}$`), 'set'],
+    [new RegExp(`^(?:خلي|خليه|خليها|خلّي|غير|غيّر|زيد|زود|زوّد)\\s*(?:العدد|الكمية|الكميه)?\\s*(?:الى|ل|لـ)\\s*${number}$`), 'set'],
+    [new RegExp(`^(?:خلي|خليه|خليها|خلّي)\\s*(?:العدد|الكمية|الكميه)?\\s*${number}$`), 'set'],
+    [new RegExp(`^(?:add|increase (?:it|the quantity) by)\\s+${number}(?: more)?$`), 'increase'],
+    [new RegExp(`^(?:زيده|زيدها|زوده|زودها|زيد|زود)\\s*(?:العدد|الكمية|الكميه)?\\s*${number}$`), 'increase'],
+    [new RegExp(`^(?:decrease|reduce) (?:it|the quantity) by\\s+${number}$`), 'decrease'],
+    [new RegExp(`^(?:نقصه|نقصها|نقص|قلله)\\s*${number}$`), 'decrease'],
+  ];
+  for (const [pattern, operation] of patterns) {
+    const match = input.match(pattern);
+    if (match) return parseUserAssistant({ action: 'update-cart', quantity: Number(match[1]), operation }, 'customer', '');
+  }
+  return null;
 }

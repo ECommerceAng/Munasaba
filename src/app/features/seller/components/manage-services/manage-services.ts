@@ -1,6 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { SharedModule } from '@shared/shared-module';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { CreateOfferingInput, Offering, OfferingKind } from '../../../services/data-access/offering.model';
 import { MemberFiveDataService } from '../../../services/data-access/member-five-data.service';
@@ -35,13 +34,14 @@ const EMPTY_FORM = (): ListingForm => ({
 @Component({
   selector: 'app-manage-services',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [SharedModule],
   templateUrl: './manage-services.html',
   styleUrl: './manage-services.css',
 })
 export class ManageServices implements OnInit {
   readonly Math = Math;
   private readonly auth = inject(AuthService);
+  @ViewChild('listingDialog') private listingDialog?: ElementRef<HTMLDialogElement>;
   private readonly data = inject(MemberFiveDataService);
 
   readonly tabs: { id: ListingFilter; label: string }[] = [
@@ -61,12 +61,14 @@ export class ManageServices implements OnInit {
   selectedTab: ListingFilter = 'all';
   search = '';
   categoryFilter = '';
+  categoryMenuOpen = false;
   page = 1;
   readonly pageSize = 6;
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly toast = signal('');
+  pendingDelete: Offering | null = null;
   modalOpen = false;
   packageBuilderOpen = false;
   editingId = '';
@@ -148,12 +150,14 @@ export class ManageServices implements OnInit {
   priceUnit(unit: Offering['priceUnit']): string { return { event: 'event', person: 'guest', hour: 'hour', day: 'day' }[unit]; }
   setTab(tab: ListingFilter): void { this.selectedTab = tab; this.page = 1; }
   changeFilter(): void { this.page = 1; }
+  setCategoryFilter(category: string): void { this.categoryFilter = category; this.changeFilter(); this.categoryMenuOpen = false; }
   changeKind(kind: OfferingKind): void { this.form.kind = kind; this.form.categoryId = ''; }
   goToPage(page: number): void { this.page = Math.min(this.pageCount, Math.max(1, page)); }
   trackById(_index: number, item: Offering): string { return item.id; }
 
-  openCreate(): void { this.editingId = ''; this.form = EMPTY_FORM(); this.modalOpen = true; }
+  openCreate(): void { this.toast.set(''); this.editingId = ''; this.form = EMPTY_FORM(); this.modalOpen = true; this.listingDialog?.nativeElement.showModal(); }
   openEdit(item: Offering): void {
+    this.toast.set('');
     this.editingId = item.id;
     this.form = {
       kind: item.kind, categoryId: item.categoryId, title: item.title, subtitle: item.subtitle, description: item.description,
@@ -162,7 +166,10 @@ export class ManageServices implements OnInit {
       packageName: item.packages[0]?.name ?? '', packagePrice: item.packages[0]?.price ?? null,
     };
     this.modalOpen = true;
+    this.listingDialog?.nativeElement.showModal();
   }
+
+  closeListing(): void { this.modalOpen = false; this.listingDialog?.nativeElement.close(); }
 
   async save(status: 'active' | 'draft'): Promise<void> {
     if (this.saving()) return;
@@ -195,7 +202,7 @@ export class ManageServices implements OnInit {
     this.saving.set(true);
     try {
       await this.data.saveOffering(input);
-      this.modalOpen = false;
+      this.closeListing();
       await this.reload();
       this.notify(status === 'active' ? 'Listing published.' : 'Draft saved.');
     } catch (error) {
@@ -210,12 +217,16 @@ export class ManageServices implements OnInit {
       this.notify('Listing published and available to customers.');
     } catch (error) { this.notify(error instanceof Error ? error.message : 'Could not publish the listing.'); }
   }
-  async delete(item: Offering): Promise<void> {
-    if (!window.confirm(`Delete “${item.title}” from your company listings?`)) return;
+  async delete(item: Offering | null): Promise<void> {
+    if (!item) return;
     try { await this.data.removeOffering(item.id); await this.reload(); this.notify('Listing deleted.'); }
     catch (error) { this.notify(error instanceof Error ? error.message : 'Could not delete the listing.'); }
   }
-  showAvailability(): void { this.notify('Service and venue availability is confirmed with the provider; the shared availability API is not connected to these listings yet.'); }
+  @HostListener('document:click', ['$event']) closeCategoryMenuOnOutsideClick(event: MouseEvent): void {
+    const target = event.target;
+    if (target instanceof Element && !target.closest('.category-select')) this.categoryMenuOpen = false;
+  }
+  @HostListener('document:keydown.escape') closeOverlaysOnEscape(): void { this.categoryMenuOpen = false; }
   async reload(): Promise<void> {
     this.loading.set(true);
     try { this.offerings.set(await this.data.getManageableOfferings(this.companyId())); this.error.set(''); }

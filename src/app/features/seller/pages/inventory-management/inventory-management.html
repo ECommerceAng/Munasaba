@@ -1,40 +1,124 @@
 <main class="page-shell">
   <header class="page-heading">
-    <div><span class="eyebrow">{{ 'SELLER · PAGE 44' | translate }}</span><h1>{{ 'Inventory management' | translate }}</h1><p>{{ 'View stock quantities and update available units.' | translate }}</p></div>
-    <a class="button button-light" routerLink="/seller/manage-products">{{ 'Manage products' | translate }}</a>
+    <div>
+      <span class="eyebrow">{{ 'Seller workspace' | translate }}</span>
+      <h1>{{ 'Inventory management' | translate }}</h1>
+      <p>{{ 'View stock quantities and update available units.' | translate }}</p>
+    </div>
+    <a class="button button-light" routerLink="/seller/manage-products">{{
+      'Manage products' | translate
+    }}</a>
   </header>
-  <a class="button button-light" routerLink="/ai/inventory-tracking">{{ 'Equipment tracking' | translate }}</a>
+  <a class="button button-light" routerLink="/ai/inventory-tracking">{{
+    'Equipment tracking' | translate
+  }}</a>
   <nav class="feature-nav">
     <a routerLink="/seller/manage-products">{{ 'Products' | translate }}</a>
-    <a routerLink="/seller/inventory-management" routerLinkActive="active">{{ 'Inventory' | translate }}</a>
+    <a routerLink="/seller/inventory-management" routerLinkActive="active">{{
+      'Inventory' | translate
+    }}</a>
   </nav>
-  <p class="notice" role="status" *ngIf="loading()">{{ 'Loading inventory…' | translate }}</p>
+  <div
+    class="workspace-loading"
+    role="status"
+    *ngIf="loading()"
+    [attr.aria-label]="'Loading…' | translate"
+  >
+    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+  </div>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <div class="notice error" role="alert" *ngIf="error()">
     {{ error() | translate }}
-    <button *ngIf="!products().length && !loading()" class="button button-light" type="button" (click)="load()">{{ 'Retry' | translate }}</button>
+    <button
+      *ngIf="!products().length && !loading()"
+      class="button button-light"
+      type="button"
+      (click)="load()"
+    >
+      {{ 'Retry' | translate }}
+    </button>
   </div>
   <section class="content-panel inventory-panel" *ngIf="!loading() && products().length">
-    <div class="inventory-heading"><h2>{{ 'Product inventory' | translate }}</h2><span class="inventory-count">{{ products().length }} {{ 'products' | translate }}</span></div>
-    <p class="muted inventory-help">{{ 'Available = total − previous sales − current rentals − committed orders. Cancelled orders release their units.' | translate }}</p>
-    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="('Product inventory' | translate) | translate"><table>
-      <colgroup><col class="product-column"><col span="5" class="quantity-column"><col class="edit-column"></colgroup>
-      <thead><tr><th scope="col">{{ 'Product' | translate }}</th><th scope="col">{{ 'Total units' | translate }}</th><th scope="col">{{ 'Sold' | translate }}</th><th scope="col">{{ 'Rented' | translate }}</th><th scope="col">{{ 'Committed sales' | translate }}</th><th scope="col">{{ 'Available' | translate }}</th><th scope="col">{{ 'Update stock' | translate }}</th></tr></thead>
-      <tbody><tr *ngFor="let product of products()">
-        <td class="product-cell"><strong>{{ product.name || ('Unnamed product' | translate) }}</strong><small>{{ 'Product #' | translate }}{{ product.id }}</small></td>
-        <td>{{ counts(product).total | number:'1.0-0' }}</td>
-        <td>{{ counts(product).sold | number:'1.0-0' }}</td>
-        <td>{{ counts(product).rented | number:'1.0-0' }}</td>
-        <td>{{ counts(product).reserved | number:'1.0-0' }}</td><td><strong class="stock-badge" [class.out-of-stock]="counts(product).available === 0">{{ counts(product).available | number:'1.0-0' }}</strong></td>
-        <td>
-          <div class="stock-editor">
-          <input #stock type="number" min="0" step="1" [value]="counts(product).available" [disabled]="!!savingId()" [attr.aria-label]="(('Available quantity for' | translate) + ' ') + (product.name || ('unnamed product' | translate))">
-          <button class="button button-light" type="button" [disabled]="!!savingId()" (click)="updateQuantity(product, stock.value)">{{ savingId() === product.id ? ('Saving…' | translate) : ('Save' | translate) }}</button>
-          </div>
-        </td>
-      </tr></tbody>
-    </table></div>
+    <div class="inventory-heading">
+      <h2>{{ 'Product inventory' | translate }}</h2>
+      <span class="inventory-count">{{ products().length }} {{ 'products' | translate }}</span>
+    </div>
+    <p class="muted inventory-help">
+      {{
+        'Available = total − previous sales − current rentals − committed orders. Cancelled orders release their units.'
+          | translate
+      }}
+    </p>
+    <div
+      class="table-scroll"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'Product inventory' | translate"
+    >
+      <table>
+        <colgroup>
+          <col class="product-column" />
+          <col span="5" class="quantity-column" />
+          <col class="edit-column" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'Product' | translate }}</th>
+            <th scope="col">{{ 'Total units' | translate }}</th>
+            <th scope="col">{{ 'Sold' | translate }}</th>
+            <th scope="col">{{ 'Rented' | translate }}</th>
+            <th scope="col">{{ 'Committed sales' | translate }}</th>
+            <th scope="col">{{ 'Available' | translate }}</th>
+            <th scope="col">{{ 'Update stock' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let product of products()">
+            <td class="product-cell">
+              <strong>{{ product.name || ('Unnamed product' | translate) }}</strong
+              ><small>{{ 'Product #' | translate }}{{ product.id }}</small>
+            </td>
+            <td>{{ counts(product).total | number: '1.0-0' }}</td>
+            <td>{{ counts(product).sold | number: '1.0-0' }}</td>
+            <td>{{ counts(product).rented | number: '1.0-0' }}</td>
+            <td>{{ counts(product).reserved | number: '1.0-0' }}</td>
+            <td>
+              <strong class="stock-badge" [class.out-of-stock]="counts(product).available === 0">{{
+                counts(product).available | number: '1.0-0'
+              }}</strong>
+            </td>
+            <td>
+              <div class="stock-editor">
+                <input
+                  #stock
+                  type="number"
+                  min="0"
+                  step="1"
+                  [value]="counts(product).available"
+                  [disabled]="!!savingId()"
+                  [attr.aria-label]="
+                    ('Available quantity for' | translate) +
+                    ' ' +
+                    (product.name || ('unnamed product' | translate))
+                  "
+                />
+                <button
+                  class="button button-light"
+                  type="button"
+                  [disabled]="!!savingId()"
+                  (click)="updateQuantity(product, stock.value)"
+                >
+                  {{ savingId() === product.id ? ('Saving…' | translate) : ('Save' | translate) }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
-  <p class="empty-state" *ngIf="!loading() && !error() && !products().length">{{ 'There are no products in inventory yet.' | translate }}</p>
+  <section class="empty-state" *ngIf="!loading() && !error() && !products().length">
+    <p>{{ 'There are no products in inventory yet.' | translate }}</p>
+    <a class="button" routerLink="/seller/manage-products">{{ 'Add product' | translate }}</a>
+  </section>
 </main>
-

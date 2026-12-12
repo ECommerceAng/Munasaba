@@ -4,3 +4,4 @@ table { min-width: 760px; text-align: start; }
 .product-name small { margin-top: 5px; line-height: 1.5; }
 .row-actions { display: flex; gap: 8px; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+.attached-photo img { display: block; width: 100%; max-width: 440px; max-height: 320px; object-fit: contain; margin-block: 12px; }

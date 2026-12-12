@@ -1,3 +1,5 @@
+import { defer } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { CompaniesApiService } from '@core/api/companies-api.service';
@@ -11,6 +13,10 @@ export class AdminUsersApiService {
   private readonly http = inject(HttpClient);
   private readonly users = inject(UsersApiService);
   private readonly url = `${environment.api.accounts}/users`;
+  private readonly auth = inject(AuthService);
+  createCustomer(data: { fullName: string; email: string; phone: string }) {
+    return defer(() => this.auth.createCustomer(data));
+  }
   list() { return this.http.get<AppUser[]>(this.url); }
   get(id: string) { return this.http.get<AppUser>(`${this.url}/${encodeURIComponent(id)}`); }
   remove(id: string) { return this.http.delete<AppUser>(`${this.url}/${encodeURIComponent(id)}`); }

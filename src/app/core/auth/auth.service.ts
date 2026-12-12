@@ -1,12 +1,18 @@
+import { EmailOtpService } from './email-otp.service';
+import { FormControl, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { initializeApp } from 'firebase/app';
+import { deleteApp, initializeApp } from 'firebase/app';
 import {
   Auth,
   GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
   getAuth,
+  initializeAuth,
+  inMemoryPersistence,
+  deleteUser,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -36,6 +42,56 @@ export class AuthService {
   private readonly auth: Auth = getAuth(initializeApp(environment.firebase));
   private readonly usersApi = inject(UsersApiService);
   private registering = false;
+  private readonly emailOtp = inject(EmailOtpService);
+
+  /** Provision an identity without replacing the administrator session. */
+  async createCustomer(data: { fullName: string; email: string; phone: string }): Promise<AppUser & { deliveryWarning?: string }> {
+    const admin = this.requireAccount(['admin']);
+    data = { ...data, email: data.email.trim() };
+    if (!data.email || Validators.email(new FormControl(data.email)))
+      throw new Error('Enter a valid customer email address. No account was created.');
+    if (!this.emailOtp.accountEmailConfigured)
+      throw new Error('Configure the EmailJS customer account template before creating customers.');
+    const password = 'M!' + Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('');
+    // Do not provision either identity or profile until EmailJS accepts the message.
+    try {
+      await this.emailOtp.sendCustomerPassword(data.email, data.fullName, password);
+    } catch (error) {
+      const response = error as { status?: number; text?: string; message?: string } | null;
+      const status = typeof response?.status === 'number' ? ' (' + response.status + ')' : '';
+      const detail = String(response?.text || response?.message || 'No response from email service.')
+        .replaceAll(password, '[redacted]').replaceAll(environment.emailjs.publicKey, '[redacted]').replaceAll(environment.emailjs.accountPublicKey, '[redacted]').slice(0, 500);
+      throw new Error('No account was created. EmailJS could not send the password' + status + ': ' + detail);
+    }
+    if (this.requireAccount(['admin']).id !== admin.id)
+      throw new Error('The administrator account changed. No customer account was created.');
+    const app = initializeApp(environment.firebase, 'customer-' + crypto.randomUUID());
+    try {
+      const isolatedAuth = initializeAuth(app, { persistence: inMemoryPersistence });
+      const credential = await createUserWithEmailAndPassword(isolatedAuth, data.email, password);
+      try { this.requireAccount(['admin']); }
+      catch (error) { await deleteUser(credential.user); throw error; }
+      let customer: AppUser;
+      try {
+        customer = await firstValueFrom(this.usersApi.create({
+          ...data, firebaseUid: credential.user.uid, role: 'customer', status: 'active', emailVerified: false,
+          avatar: '', addresses: [], wishlist: [], cart: [],
+          preferences: { language: 'en', currency: 'JOD' }, createdAt: new Date().toISOString(),
+        }));
+      } catch (error) {
+        // Undo definite rejections only: a lost response may follow a successful profile write.
+        if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429)
+          await deleteUser(credential.user);
+        throw new Error('Customer creation could not be confirmed. Refresh accounts before retrying.');
+      }
+      return customer;
+    } catch (error) {
+      if ((error as { code?: string })?.code) throw new Error(authErrorMessage(error));
+      throw error;
+    } finally {
+      await deleteApp(app);
+    }
+  }
 
   /** Firebase user (null when signed out). */
   readonly firebaseUser = signal<User | null>(null);

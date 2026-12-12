@@ -25,7 +25,8 @@
       <section class="content-panel calendar-panel">
         <h2>{{ equipment.name }} · {{ 'Stock {stock}' | rentalTranslate:{stock: equipment.stock} }}</h2>
         @if (products().length > 1) {
-          <label>{{ 'Equipment' | rentalTranslate }}
+          <label
+            >{{ 'Equipment' | translate }}
             <select [ngModel]="selectedProduct()" (ngModelChange)="selectedProduct.set($event)">
               @for (product of products(); track product.id) {
                 <option [value]="product.id">{{ product.name }}</option>
@@ -33,15 +34,32 @@
             </select>
           </label>
         }
-        <label>{{ 'Week starting' | rentalTranslate }} <input #start type="date" [value]="weekStart()" (change)="weekStart.set(start.value)" /></label>
-        <table>
-          <thead><tr><th scope="col">{{ 'Date' | rentalTranslate }}</th><th scope="col">{{ 'Rented' | rentalTranslate }}</th><th scope="col">{{ 'Blocked' | rentalTranslate }}</th><th scope="col">{{ 'Available' | rentalTranslate }}</th></tr></thead>
-          <tbody>
-            @for (day of days(); track day.date) {
-              <tr><th scope="row">{{ day.date }}</th><td>{{ day.booked }}</td><td>{{ day.blocked }}</td><td>{{ day.available }}</td></tr>
-            }
-          </tbody>
-        </table>
+        <label
+          >{{ 'Week starting' | translate }}
+          <input #start type="date" [value]="weekStart()" (change)="weekStart.set(start.value)"
+        /></label>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'Date' | translate }}</th>
+                <th scope="col">{{ 'Rented' | translate }}</th>
+                <th scope="col">{{ 'Blocked' | translate }}</th>
+                <th scope="col">{{ 'Available' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (day of days(); track day.date) {
+                <tr>
+                  <th scope="row">{{ day.date }}</th>
+                  <td>{{ day.booked }}</td>
+                  <td>{{ day.blocked }}</td>
+                  <td>{{ day.available }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     } @else {
       <section class="empty-state"><strong>{{ 'This company has no equipment listed for rental.' | rentalTranslate }}</strong></section>
@@ -72,19 +90,36 @@
         </dl>
         <app-rental-agreement-document [rental]="rental" />
         <ul>
-          @for (item of rental.items; track $index) { <li>{{ item.productName }} × {{ item.quantity }}</li> }
+          @for (item of rental.items; track $index) {
+            <li>{{ item.productName }} × {{ item.quantity }}</li>
+          }
         </ul>
         @switch (rental.rentalStatus) {
           @case ('pending') {
             @if (rental.contract.customerSignature) {
               <section class="agreement-signing">
-                <h3>{{ 'Review and countersign the agreement' | rentalTranslate }}</h3>
-                <p>{{ 'Review the agreed equipment, dates, prices, and terms above before signing.' | rentalTranslate }}</p>
+                <h3>{{ 'Review and countersign the agreement' | translate }}</h3>
+                <p>
+                  {{
+                    'Review the agreed equipment, dates, prices, and terms above before signing.'
+                      | translate
+                  }}
+                </p>
                 <label class="checkbox-option">
-                  <input #reviewed type="checkbox" [checked]="agreementReviewed()[rental.id] ?? false" [disabled]="busy() !== null" (change)="setAgreementReviewed(rental.id, reviewed.checked)" />
-                  {{ 'I reviewed this agreement and approve its details for my company.' | rentalTranslate }}
+                  <input
+                    #reviewed
+                    type="checkbox"
+                    [checked]="agreementReviewed()[rental.id] ?? false"
+                    [disabled]="busy() !== null"
+                    (change)="setAgreementReviewed(rental.id, reviewed.checked)"
+                  />
+                  {{
+                    'I reviewed this agreement and approve its details for my company.' | translate
+                  }}
                 </label>
-                <app-rental-signature-pad (signatureChange)="setCompanySignature(rental.id, $event)" />
+                <app-rental-signature-pad
+                  (signatureChange)="setCompanySignature(rental.id, $event)"
+                />
                 <div class="actions">
                   <button class="button" type="button" [disabled]="busy() !== null || !agreementReviewed()[rental.id] || !companySignatures()[rental.id]" (click)="approveAgreement(rental)">{{ 'Sign and approve agreement' | rentalTranslate }}</button>
                   <button class="text-danger" type="button" [disabled]="busy() !== null" (click)="changeStatus(rental, {status: 'rejected'})">{{ 'Reject request' | rentalTranslate }}</button>
@@ -108,17 +143,31 @@
               <label>{{ 'Condition notes' | rentalTranslate }} <textarea #deliveryNote [value]="deliveryNotes()[rental.id] ?? ''" (input)="setConditionNotes('delivery', rental.id, deliveryNote.value)"></textarea></label>
               <button class="button" type="button" [disabled]="busy() !== null || !deliveryConditions()[rental.id]" (click)="changeStatus(rental, {status: 'delivered', condition: conditionValue(delivery.value), notes: deliveryNote.value})">{{ 'Record delivery' | rentalTranslate }}</button>
             } @else {
-              <p>{{ 'Waiting for the customer to pay before delivery.' | rentalTranslate }}</p>
+              <p>{{ 'Waiting for the customer to pay before delivery.' | translate }}</p>
             }
           }
           @case ('delivered') {
-            <label>{{ 'Actual return date' | rentalTranslate }} <input #returned type="date" [min]="rental.startDate" [value]="returnDates()[rental.id] ?? ''" (input)="setReturnDate(rental.id, returned.value)" /></label>
-            <label>{{ 'Condition on return' | rentalTranslate }}
-              <select #returnedCondition [value]="returnConditions()[rental.id] ?? ''" [disabled]="busy() !== null" (change)="setCondition('return', rental.id, returnedCondition.value)">
-                <option value="">{{ 'Select a condition' | rentalTranslate }}</option>
-                <option value="good">{{ 'Good condition' | rentalTranslate }}</option>
-                <option value="wear">{{ 'Normal wear' | rentalTranslate }}</option>
-                <option value="damage">{{ 'Damage noted' | rentalTranslate }}</option>
+            <label
+              >{{ 'Actual return date' | translate }}
+              <input
+                #returned
+                type="date"
+                [min]="rental.startDate"
+                [value]="returnDates()[rental.id] ?? ''"
+                (input)="setReturnDate(rental.id, returned.value)"
+            /></label>
+            <label
+              >{{ 'Condition on return' | translate }}
+              <select
+                #returnedCondition
+                [value]="returnConditions()[rental.id] ?? ''"
+                [disabled]="busy() !== null"
+                (change)="setCondition('return', rental.id, returnedCondition.value)"
+              >
+                <option value="">{{ 'Select a condition' | translate }}</option>
+                <option value="good">{{ 'Good condition' | translate }}</option>
+                <option value="wear">{{ 'Normal wear' | translate }}</option>
+                <option value="damage">{{ 'Damage noted' | translate }}</option>
               </select>
             </label>
             <label>{{ 'Condition notes' | rentalTranslate }} <textarea #returnNote [value]="returnNotes()[rental.id] ?? ''" (input)="setConditionNotes('return', rental.id, returnNote.value)"></textarea></label>
@@ -126,15 +175,28 @@
               (click)="changeStatus(rental, {status: 'returned', actualReturnDate: returned.value, condition: conditionValue(returnedCondition.value), notes: returnNote.value})">{{ 'Record return' | rentalTranslate }}</button>
           }
           @case ('returned') {
-            <p>{{ 'Actual return: {date}' | rentalTranslate:{date: rental.actualReturnDate} }}</p>
-            @if (lateFee(rental) > 0) { <p>{{ 'Late fee' | rentalTranslate }} {{ lateFee(rental) | number }} {{ 'JOD' | rentalTranslate }}</p> }
-            <p>{{ 'Total before deposit settlement {total} JOD' | rentalTranslate:{total: rental.totalPrice | number} }}</p>
+            <p>{{ 'Actual return' | translate }}: {{ rental.actualReturnDate }}</p>
+            @if (lateFee(rental) > 0) {
+              <p>
+                {{ 'Late fee' | translate }} {{ lateFee(rental) | number }} {{ 'JOD' | translate }}
+              </p>
+            }
+            <p>
+              {{ 'Total before deposit settlement' | translate }} {{ rental.totalPrice | number }}
+              {{ 'JOD' | translate }}
+            </p>
             @if (payment.initialPaid) {
               @if (payment.depositApplied > 0) {
-                <p>{{ 'Late fee covered by deposit' | rentalTranslate }} {{ payment.depositApplied | number }} {{ 'JOD' | rentalTranslate }}</p>
+                <p>
+                  {{ 'Late fee covered by deposit' | translate }}
+                  {{ payment.depositApplied | number }} {{ 'JOD' | translate }}
+                </p>
               }
               @if (payment.depositRefunded > 0) {
-                <p>{{ 'Deposit refunded (demo)' | rentalTranslate }} {{ payment.depositRefunded | number }} {{ 'JOD' | rentalTranslate }}</p>
+                <p>
+                  {{ 'Deposit refunded (demo)' | translate }} {{ payment.depositRefunded | number }}
+                  {{ 'JOD' | translate }}
+                </p>
               }
             }
           }

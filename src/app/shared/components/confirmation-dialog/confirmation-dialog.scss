@@ -1,0 +1,111 @@
+.confirmation-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--color-primary-hover) 10%, transparent);
+  backdrop-filter: blur(1px);
+}
+
+.confirmation-dialog {
+  width: min(460px, 100%);
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.confirmation-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+.confirmation-icon.warning {
+  color: var(--color-primary-hover);
+}
+
+.confirmation-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.confirmation-dialog .eyebrow {
+  color: var(--color-primary-hover);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.confirmation-dialog h2 {
+  margin: 8px 0 10px;
+  color: var(--color-text);
+  font: 600 25px/1.25 var(--font-display);
+}
+
+.confirmation-dialog p {
+  margin: 0;
+  color: var(--color-muted);
+  font: 14px/1.6 var(--font-family);
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 24px;
+}
+
+.confirmation-actions .button {
+  min-width: 112px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+.confirmation-actions .button-light {
+  border: 1px solid var(--color-border);
+  background: var(--color-accent);
+  color: var(--color-primary-hover);
+}
+
+.confirmation-actions .button-light:hover {
+  background: var(--color-secondary);
+}
+
+.confirmation-submit {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.confirmation-submit:hover {
+  filter: brightness(.92);
+}
+
+.confirmation-submit.warning {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+@media (max-width: 480px) {
+  .confirmation-dialog { padding: 26px 20px; }
+  .confirmation-actions { align-items: stretch; flex-direction: column-reverse; }
+  .confirmation-actions .button { width: 100%; }
+}

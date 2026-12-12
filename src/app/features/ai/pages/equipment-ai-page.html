@@ -1,11 +1,11 @@
 <main class="page-shell equipment-ai">
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'AMAL · EQUIPMENT TOOLS' | translate }}</span>
+      <span class="eyebrow">{{ (mode === 'tracking' ? 'EQUIPMENT REGISTER' : 'AMAL · EQUIPMENT TOOLS') | translate }}</span>
       <h1>{{ tool.title | translate }}</h1>
       <p>
         {{
-          'Suggestions use your live catalog. Review every result before taking action.' | translate
+          (mode === 'tracking' ? 'Track stock records, locations and inspections. This tool does not use an AI model.' : 'Suggestions use your live catalog. Review every result before taking action.') | translate
         }}
       </p>
     </div>
@@ -28,14 +28,15 @@
       <section class="content-panel">
         <p class="model-status">
           <span [class.ready]="modelReady()"></span
-          >{{ (modelReady() ? 'Local AI is ready' : 'Local AI is not connected') | translate }}
+          >{{ (modelState() === 'checking' ? 'Checking the local model…' : modelState() === 'missing' ? 'The local service is connected, but the required model is not installed.' : modelState() === 'offline' ? 'Could not reach the local AI service.' : 'Local AI is ready') | translate }}
           <button type="button" class="button button-light" (click)="checkModel()">
             {{ 'Check connection' | translate }}
           </button>
         </p>
+        <p class="muted">{{ 'Required model' | translate }}: <code>{{ requiredModel }}</code></p>
         <p class="muted">
           {{
-            'Photo analysis runs locally. Uploaded photo pixels are not saved to MockAPI.'
+            'Analysis runs locally. History does not store photos; a photo is stored only if you save it with a product.'
               | translate
           }}
         </p>
@@ -75,14 +76,14 @@
               [alt]="'Selected equipment photo' | translate"
             />
             <label *ngIf="tool.seller"
-              >{{ 'Your product (optional for a new draft)' | translate
+              >{{ (mode === 'pricing' ? 'Choose your product' : 'Your product (optional for a new draft)') | translate
               }}<select
                 name="productId"
                 [(ngModel)]="input.productId"
                 (ngModelChange)="selectProduct()"
                 [required]="mode === 'pricing'"
               >
-                <option value="">{{ 'New product' | translate }}</option>
+                <option value="">{{ (mode === 'pricing' ? 'Choose a product' : 'New product') | translate }}</option>
                 <option *ngFor="let product of products()" [value]="product.id">
                   {{ product.name }} · #{{ product.id }}
                 </option>
@@ -197,7 +198,7 @@
           <ul>
             <li *ngFor="let warning of answer.warnings">{{ warning | translate }}</li>
           </ul>
-          <p class="muted">
+          <p class="muted" *ngIf="mode !== 'condition' && mode !== 'enhance'">
             {{
               'Catalog prices and availability can change. Checkout verifies them again.'
                 | translate
@@ -293,6 +294,7 @@
               'The model has not measured dimensions or verified hidden specifications.' | translate
             }}
           </p>
+          <p class="notice">{{ 'Select the actual condition yourself. A photo does not establish age, comfort, durability or safety.' | translate }}</p>
         </section>
         <section *ngIf="answer.pricing as price" class="content-panel">
           <h2>{{ 'Data-based price reference' | translate }}</h2>
@@ -309,6 +311,9 @@
           <p *ngIf="price.suggested === null">
             {{ 'There is not enough comparable price data for an estimate.' | translate }}
           </p>
+          <p *ngIf="price.range">{{ 'Comparable price range (middle 50%)' | translate }}:
+            {{ price.range.low | money }} – {{ price.range.high | money }}
+            {{ (price.scope === 'sale' ? ' / item' : ' / day') | translate }}</p>
           <p *ngFor="let finding of answer.findings">{{ finding }}</p>
           <p class="muted">
             {{
@@ -322,16 +327,31 @@
           <ul>
             <li *ngFor="let finding of answer.findings">{{ finding | translate }}</li>
           </ul>
+          <ul *ngIf="answer.observations?.length">
+            <li *ngFor="let entry of answer.observations"><strong>{{ entry.location }}</strong>: {{ entry.observation }}</li>
+          </ul>
           <p>{{ 'Model confidence' | translate }}: {{ answer.confidence | percent: '1.0-0' }}</p>
+          <p class="muted">{{ 'Confidence is a model estimate, not a calibrated accuracy or safety score. No visible damage does not mean the equipment is structurally sound.' | translate }}</p>
+          <p class="muted">{{ 'For a fuller assessment, inspect the equipment physically and provide close-ups of the back, joints and any suspected damage.' | translate }}</p>
         </section>
         <section *ngIf="answer.photo" class="content-panel">
           <h2>{{ 'Photo preview' | translate }}</h2>
+          <div class="form-grid">
+            <label>{{ 'Brightness' | translate }}: {{ photoSettings.brightness | number:'1.2-2' }}
+              <input type="range" min="0.8" max="1.3" step="0.01" [(ngModel)]="photoSettings.brightness" (ngModelChange)="previewDirty = true" [disabled]="busy()" /></label>
+            <label>{{ 'Contrast' | translate }}: {{ photoSettings.contrast | number:'1.2-2' }}
+              <input type="range" min="0.8" max="1.3" step="0.01" [(ngModel)]="photoSettings.contrast" (ngModelChange)="previewDirty = true" [disabled]="busy()" /></label>
+            <label>{{ 'Sharpness' | translate }}: {{ photoSettings.sharpness | number:'1.2-2' }}
+              <input type="range" min="0" max="0.35" step="0.01" [(ngModel)]="photoSettings.sharpness" (ngModelChange)="previewDirty = true" [disabled]="busy()" /></label>
+          </div>
           <label
-            ><input type="checkbox" [(ngModel)]="cleanBackground" [disabled]="busy()" />
+            ><input type="checkbox" [(ngModel)]="cleanBackground" (ngModelChange)="previewDirty = true" [disabled]="busy() || !photoSettings.plainBackground" />
             {{ 'Clean a plain background' | translate }}</label
           ><button class="button button-light" (click)="regeneratePhoto()" [disabled]="busy()">
             {{ 'Update preview' | translate }}
           </button>
+          <button class="button button-light" (click)="resetPhotoSettings()" [disabled]="busy()">{{ 'Reset to suggested adjustments' | translate }}</button>
+          <p *ngIf="previewDirty" role="status">{{ 'Update the preview to apply your changes before using the image.' | translate }}</p>
           <div class="photo-pair">
             <div>
               <h3>{{ 'Original' | translate }}</h3>
@@ -343,7 +363,7 @@
             </div>
           </div>
           <a
-            *ngIf="enhanced()"
+            *ngIf="enhanced() && !previewDirty"
             class="button"
             [href]="enhanced()"
             download="equipment-enhanced.jpg"
@@ -351,16 +371,18 @@
           >
           <p class="muted">
             {{
-              'Upload the downloaded photo to your image host, then paste its link into the product form.'
+              'Review the adjusted image before using it. Saving the product will store the attached photo.'
                 | translate
             }}
           </p>
+          <label><input type="checkbox" [(ngModel)]="reviewed" /> {{ 'I reviewed the adjusted image and want to attach it to the product draft.' | translate }}</label>
+          <button class="button" (click)="useDraft(true)" [disabled]="busy() || previewDirty || !reviewed || !enhanced() || !answer.sessionId">{{ 'Use image in product form' | translate }}</button>
         </section>
         <section
           *ngIf="
             tool.seller &&
             (answer.draft ||
-              mode === 'pricing' ||
+              (mode === 'pricing' && answer.pricing?.suggested != null) ||
               (mode === 'condition' && (answer.confidence || 0) >= 0.5))
           "
           class="content-panel"
@@ -469,13 +491,15 @@
               'I confirm these observations. This does not change sold or rented quantities.'
                 | translate
             }}</label
-          ><button class="button" [disabled]="busy() || inspection.invalid || !reviewed">
+          ><p *ngIf="inspectionValidation" class="notice error wide" role="alert">{{ inspectionValidation | translate }} {{ 'Total units' | translate }}: {{ product.totalQuantity || 0 }}</p>
+          <button class="button" [disabled]="busy() || inspection.invalid || !reviewed || !!inspectionValidation">
             {{ 'Save inspection' | translate }}
           </button>
         </form>
         <section class="content-panel">
           <h2>{{ 'Inspection history' | translate }}</h2>
-          <article class="cycle-row" *ngFor="let entry of tracking()?.inspections">
+          <label>{{ 'Search inspection history' | translate }}<input type="search" [(ngModel)]="historySearch" /></label>
+          <article class="cycle-row" *ngFor="let entry of inspectionEntries()">
             <div>
               <strong>{{ entry.location }} · {{ entry.condition | translate }}</strong>
               <p>{{ entry.note }}</p>
@@ -485,6 +509,7 @@
           <p *ngIf="!tracking()?.inspections?.length">
             {{ 'No inspections recorded yet.' | translate }}
           </p>
+          <p *ngIf="tracking()?.inspections?.length && !inspectionEntries().length">{{ 'No inspections match your search.' | translate }}</p>
         </section>
       }
     }
