@@ -25,7 +25,9 @@ export class AiService {
   }
 
   /** Equipment tools run locally; the existing NVIDIA integration remains available to other features. */
-  async localJson(system: string, user: string, image?: string): Promise<AiResult<unknown>> {
+  async localJson(
+    system: string, user: string, image?: string, schema?: Record<string, unknown>,
+  ): Promise<AiResult<unknown>> {
     if (image && !/^data:image\/(png|jpeg|webp);base64,/.test(image))
       throw new Error('Choose a PNG, JPEG or WebP photo.');
     const model = image ? environment.equipmentAi.visionModel : environment.equipmentAi.model;
@@ -35,7 +37,7 @@ export class AiService {
         .post<{ message?: { content?: string } }>(`${environment.equipmentAi.url}/chat`, {
           model,
           stream: false,
-          format: 'json',
+          format: schema || 'json',
           ...(model.startsWith('qwen') ? { think: false } : {}),
           options: { temperature: 0.1, num_predict: 1600 },
           keep_alive: '5m',

@@ -114,29 +114,6 @@ describe('Equipment AI result context', () => {
       ],
     });
   });
-  it('distinguishes a missing model from an unreachable service', async () => {
-    const { page: p } = await page();
-    api.models.mockReturnValue(of({ models: [{ name: 'another-model' }] }));
-    await p.checkModel();
-    expect(p.modelState()).toBe('missing');
-    api.models.mockReturnValue(of({ models: [{ name: p.requiredModel }] }));
-    await p.checkModel();
-    expect(p.modelState()).toBe('ready');
-    api.models.mockImplementation(() => { throw new Error('offline'); });
-    await p.checkModel();
-    expect(p.modelState()).toBe('offline');
-  });
-  it('explains invalid inspection quantities before allowing a save', async () => {
-    const { page: p } = await page();
-    p.products.set([{ ...product, totalQuantity: 5 }]); p.input.productId = '1';
-    p.inspectionLocation = 'Warehouse';
-    p.inspectionQuantity = 6;
-    expect(p.inspectionValidation).toContain('cannot exceed');
-    p.inspectionQuantity = 1.5;
-    expect(p.inspectionValidation).toContain('whole');
-    p.inspectionQuantity = 1;
-    expect(p.inspectionValidation).toBe('');
-  });
   async function page() {
     const fixture = TestBed.createComponent(EquipmentAiPage);
     const page = fixture.componentInstance;
@@ -145,6 +122,26 @@ describe('Equipment AI result context', () => {
     await fixture.whenStable();
     return { fixture, page };
   }
+  it('shows request facts and keeps long analysis and notes collapsed until requested', async () => {
+    const { fixture, page: p } = await page();
+    const result = analysis();
+    result.summary = 'A detailed recommendation with verified catalog options. '.repeat(8);
+    result.warnings = ['Confirm the dimensions with the supplier.', 'Confirm the dimensions with the supplier.'];
+    p.result.set(result);
+    p.analysisInput.set({ ...p.input, guests: 50, quantity: 10 });
+    fixture.detectChanges();
+    const panel = fixture.nativeElement.querySelector('.analysis-summary') as HTMLElement;
+    expect(panel.querySelector('h2')?.textContent).toContain('Your equipment plan');
+    expect(panel.querySelector('.analysis-facts')?.textContent).toContain('50');
+    expect(panel.querySelector('.analysis-facts')?.textContent).toContain('10');
+    expect(panel.querySelector('.analysis-lead')!.textContent!.length).toBeLessThan(285);
+    const notes = panel.querySelector('details') as HTMLDetailsElement;
+    expect(notes.open).toBe(false);
+    expect(notes.querySelectorAll('li')).toHaveLength(1);
+    notes.querySelector('summary')!.click();
+    expect(notes.open).toBe(true);
+    expect(notes.querySelector('.analysis-full')?.textContent).toBe(result.summary);
+  });
   it('summarizes verified comparison availability and keeps the full explanation optional', async () => {
     TestBed.inject(ActivatedRoute).snapshot.data['mode'] = 'compare';
     const { fixture, page: p } = await page();

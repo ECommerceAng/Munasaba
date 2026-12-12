@@ -193,7 +193,10 @@ export class ShopPage implements OnInit {
   }
   async quantity(target: CartItem, quantity: number) {
     await this.action(async () => {
+      if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Use positive whole quantities.');
       if (this.isRental(target)) { await this.cart.updateRental(target, Number(quantity)); return; }
+      const available = this.quantityLimit(target);
+      if (available !== undefined && quantity > available) throw new Error('The requested quantity is not available.');
       await this.cart.save(
         this.cart
           .items()
@@ -204,6 +207,18 @@ export class ShopPage implements OnInit {
           ),
       );
     });
+  }
+  quantityLimit(target: CartItem): number | undefined {
+    if (this.isRental(target)) return this.rentalRows().find((row) => sameCartItem(row, target))?.quote?.available;
+    const product = this.products().find((item) => item.id === target.productId);
+    if (!product || !Number.isFinite(product.quantity)) return undefined;
+    const otherQuantities = this.cart.items().filter((item) => item.productId === target.productId && !this.isRental(item) && !sameCartItem(item, target)).reduce((sum, item) => sum + item.quantity, 0);
+    return Math.max(0, product.quantity - otherQuantities);
+  }
+  async editQuantity(target: CartItem, input: HTMLInputElement): Promise<void> {
+    const quantity = input.value.trim() ? Number(input.value) : NaN;
+    if (quantity !== target.quantity) await this.quantity(target, quantity);
+    input.value = String(this.cart.items().find((item) => sameCartItem(item, target))?.quantity ?? target.quantity);
   }
   async remove(target: CartItem) {
     await this.action(() => this.cart.remove(target));

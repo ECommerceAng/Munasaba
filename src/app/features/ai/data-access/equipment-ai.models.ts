@@ -93,7 +93,6 @@ export interface EquipmentAiResult {
   draft?: ProductDraftSuggestion;
   findings?: string[];
   confidence?: number;
-  observations?: { observation: string; location: string }[];
   photo?: PhotoAdjustments;
   pricing?: {
     suggested: number | null;

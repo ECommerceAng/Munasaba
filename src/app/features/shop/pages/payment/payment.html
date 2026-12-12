@@ -1,6 +1,6 @@
-<app-shop-layout title="الدفع عبر PayPal Sandbox">
+<app-shop-layout [title]="simulation ? 'الدفع التجريبي بالمحاكاة' : 'الدفع عبر PayPal Sandbox'">
   <p class="notice">
-    تجربة Sandbox فقط. يستخدم الزر حسابات PayPal التجريبية، وتُحفظ النتيجة في الطلب كدفع تجريبي.
+    {{ simulation ? 'محاكاة فقط: استخدم أي بيانات وهمية لإكمال الطلب. لا يتم خصم أموال أو حفظ بيانات البطاقة.' : 'تجربة Sandbox فقط. يستخدم الزر حسابات PayPal التجريبية، وتُحفظ النتيجة في الطلب كدفع تجريبي.' }}
   </p>
   @if (errorMessage()) {
     <p class="error notice" role="alert">{{ errorMessage() }}</p>
@@ -37,11 +37,11 @@
         />
         <p class="muted">المعامل قابل للتعديل للعرض التجريبي، وليس سعر صرف مباشرًا.</p>
         <p class="row total">
-          <span>مبلغ PayPal التجريبي</span><span>{{ amountUsd | number: '1.2-2' }} USD</span>
+          <span>مبلغ الدفع التجريبي</span><span>{{ amountUsd | number: '1.2-2' }} USD</span>
         </p>
       </section>
       <section class="panel">
-        <h2>إتمام تجربة PayPal</h2>
+        <h2>{{ simulation ? 'إتمام الدفع التجريبي' : 'إتمام تجربة PayPal' }}</h2>
         @if (isBusy()) {
           <p role="status">جاري حفظ الدفع وتحديث الطلب والمخزون...</p>
         } @else if (canRecover) {
@@ -49,7 +49,7 @@
             إكمال تحديث الطلب دون دفع جديد
           </button>
         } @else if (paymentConfirmed()) {
-          <p>اضغط زر البطاقة أدناه لإدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان داخل نموذج PayPal، ثم راجع المبلغ وأكّد الدفع هناك. لا تُدخل بطاقة حقيقية.</p>
+          <p>{{ simulation ? 'أدخل أي بيانات وهمية ثم اضغط تأكيد الدفع التجريبي. رقم البطاقة وتاريخ الانتهاء لا يخضعان للتحقق في المحاكاة.' : 'اضغط زر البطاقة أدناه لإدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان داخل نموذج PayPal، ثم راجع المبلغ وأكّد الدفع هناك. لا تُدخل بطاقة حقيقية.' }}</p>
           <app-paypal-button
             [prepare]="preparePaypal"
             [fundingSource]="paymentMethod"
@@ -62,16 +62,16 @@
           <label for="payment-method">طريقة الدفع التجريبي</label>
           <select id="payment-method" [(ngModel)]="paymentMethod">
             <option value="card">بطاقة بنكية تجريبية</option>
-            <option value="paypal">حساب PayPal تجريبي</option>
+            @if (!simulation) { <option value="paypal">حساب PayPal تجريبي</option> }
           </select>
-          <p>بيانات البطاقة تُدخل في نموذج PayPal، ثم يظهر تأكيد الدفع النهائي. لا تُحفظ بيانات البطاقة هنا.</p>
+          <p>{{ simulation ? 'يمكنك إكمال المحاكاة ببيانات خاطئة أو بتاريخ منتهٍ. لا حاجة لحساب PayPal.' : 'بيانات البطاقة تُدخل في نموذج PayPal، ثم يظهر تأكيد الدفع النهائي. لا تُحفظ بيانات البطاقة هنا.' }}</p>
           <button type="button" class="btn" (click)="requestPayment()">متابعة إلى بيانات الدفع</button>
         }
         <dialog #paymentDialog aria-labelledby="payment-confirm-title" aria-describedby="payment-confirm-description">
-          <span class="payment-badge">PayPal Sandbox</span>
+          <span class="payment-badge">{{ simulation ? 'دفع بالمحاكاة · Simulation' : 'PayPal Sandbox' }}</span>
           <h2 id="payment-confirm-title">هل تريد الدفع؟</h2>
           <p class="payment-total" id="payment-confirm-description">المبلغ {{ total | number: '1.2-2' }} د.أ، بما يعادل {{ amountUsd | number: '1.2-2' }} USD وفق معامل التحويل التجريبي.</p>
-          <p>هذه تجربة PayPal Sandbox فقط. استخدم بطاقة تجريبية؛ لن يتم خصم أموال حقيقية.</p>
+          <p>{{ simulation ? 'هذه محاكاة محلية للدفع ببيانات وهمية. لن يتم خصم أموال حقيقية.' : 'هذه تجربة PayPal Sandbox فقط. استخدم بطاقة تجريبية؛ لن يتم خصم أموال حقيقية.' }}</p>
           <div class="actions">
             <button type="button" class="payment-primary" (click)="confirmPayment()">نعم، متابعة إلى بيانات الدفع</button>
             <button type="button" class="payment-secondary" autofocus (click)="paymentDialog.close()">إلغاء</button>

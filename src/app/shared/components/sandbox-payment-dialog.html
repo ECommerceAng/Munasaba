@@ -1,9 +1,9 @@
 <dialog #dialog (cancel)="cancel($event)" aria-labelledby="sandbox-payment-title" aria-describedby="sandbox-payment-note">
   @if (active()) {
-    <span class="payment-badge">PayPal Sandbox</span>
+    <span class="payment-badge">{{ simulation ? 'دفع بالمحاكاة · Simulation' : 'PayPal Sandbox' }}</span>
     <h2 id="sandbox-payment-title">الدفع ببطاقة تجريبية</h2>
     <p class="payment-total"><bdi>{{ amount | number:'1.2-2' }} JOD</bdi> · <bdi>{{ amountUsd | number:'1.2-2' }} USD</bdi></p>
-    <p id="sandbox-payment-note">PayPal Sandbox فقط. أدخل بطاقة تجريبية في نموذج PayPal ثم أكّد الدفع هناك. لا تستخدم بطاقة حقيقية. بيانات البطاقة لا تُحفظ في الموقع.</p>
+    <p id="sandbox-payment-note">{{ simulation ? 'هذه محاكاة للدفع. يمكنك إدخال أي بيانات وهمية حتى لو كانت غير صحيحة. لن يتم خصم أموال، ولا يتم حفظ بيانات البطاقة.' : 'PayPal Sandbox فقط. أدخل بطاقة تجريبية في نموذج PayPal ثم أكّد الدفع هناك. لا تستخدم بطاقة حقيقية. بيانات البطاقة لا تُحفظ في الموقع.' }}</p>
     <p class="payment-rate">معامل تحويل تجريبي ثابت: {{ amountUsd / amount | number:'1.2-4' }} USD لكل JOD.</p>
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (saving()) {

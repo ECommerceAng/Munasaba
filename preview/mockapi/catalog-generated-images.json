@@ -1,0 +1,134 @@
+{
+  "tool": "built-in image_gen",
+  "purpose": "AI-generated illustrative equipment photos for the MockAPI demo catalog",
+  "assets": [
+    {
+      "key": "white-folding-chair",
+      "prompt": "Use case: product-mockup. Create one photorealistic commercial catalog photograph of a single white folding event chair, open, three-quarter front view. A real-looking white resin chair with a white padded seat and clean folding legs, physically plausible hinges and proportions. Entire chair in frame, centered on a warm off-white seamless studio background with soft natural floor shadow, diffused softbox light, realistic fine material texture. Square composition, object occupies 80 percent of frame. No people, decorations, lettering, logos, watermarks, collage, rocks, mountains or scenery. This is an illustrative image for an event equipment marketplace.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-ecc4bf7b-f68c-4b25-afc5-037a182637d8.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068497/munasaba-catalog-20261212/white-folding-chair.png",
+      "file": "public/images/catalog-white-folding-chair.webp",
+      "bytes": 18842
+    },
+    {
+      "key": "gold-chiavari-chair",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of a single gold Chiavari banquet chair with a slim bamboo-style gold frame, cream padded seat and elegant slatted back. Entire object fully in frame in a three-quarter front view, centered with generous breathing room on a warm off-white seamless studio backdrop and realistic soft floor shadow. Real materials, fine realistic surface details, plausible structural construction and diffused studio lighting. One coherent product, not a collage. No text, logos, watermark, people, rocks, landscape, unrelated props or decor. Illustrative event-equipment marketplace photo.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-b592ef72-3b05-4d64-99c3-b223df767d38.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068500/munasaba-catalog-20261212/gold-chiavari-chair.png",
+      "file": "public/images/catalog-gold-chiavari-chair.webp",
+      "bytes": 61968
+    },
+    {
+      "key": "round-banquet-table",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one round folding banquet table, natural light plywood tabletop with subtle wood grain, black folding steel legs fully extended; no tablecloth and no chairs. Entire object fully in frame in a three-quarter front view, centered with generous breathing room on a warm off-white seamless studio backdrop and realistic soft floor shadow. Real materials, fine realistic surface details, plausible structural construction and diffused studio lighting. One coherent product, not a collage. No text, logos, watermark, people, rocks, landscape, unrelated props or decor. Illustrative event-equipment marketplace photo.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-47a0d01b-dc42-4c20-a9c6-c5c7d0bcf6bc.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068504/munasaba-catalog-20261212/round-banquet-table.png",
+      "file": "public/images/catalog-round-banquet-table.webp",
+      "bytes": 23218
+    },
+    {
+      "key": "white-cocktail-table",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one tall round cocktail bistro table completely covered in a fitted white stretch spandex cover, clean sculpted silhouette and a small flat circular top. Entire object fully in frame in a three-quarter front view, centered with generous breathing room on a warm off-white seamless studio backdrop and realistic soft floor shadow. Real materials, fine realistic surface details, plausible structural construction and diffused studio lighting. One coherent product, not a collage. No text, logos, watermark, people, rocks, landscape, unrelated props or decor. Illustrative event-equipment marketplace photo.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-7c5af25a-0bc4-47f1-a6e4-7053d72d9fd0.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068507/munasaba-catalog-20261212/white-cocktail-table.png",
+      "file": "public/images/catalog-white-cocktail-table.webp",
+      "bytes": 12214
+    },
+    {
+      "key": "walnut-lectern",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one freestanding walnut wooden conference lectern with a slanted reading top, solid rectangular front panel, a small shelf behind and stable rectangular base; no microphone. Entire object fully in frame in a three-quarter front view, centered with generous breathing room on a warm off-white seamless studio backdrop and realistic soft floor shadow. Real materials, fine realistic surface details, plausible structural construction and diffused studio lighting. One coherent product, not a collage. No text, logos, watermark, people, rocks, landscape, unrelated props or decor. Illustrative event-equipment marketplace photo.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-9a0ea5f9-ef88-461a-b011-0c4a2a886287.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068510/munasaba-catalog-20261212/walnut-lectern.png",
+      "file": "public/images/catalog-walnut-lectern.webp",
+      "bytes": 55350
+    },
+    {
+      "key": "rectangular-banquet-table",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one rectangular folding event table with a clean white top and dark steel folding legs fully opened, practical banquet furniture; no chairs, no tablecloth. Entire object fully in frame in a three-quarter front view, centered with generous breathing room on a warm off-white seamless studio backdrop and realistic soft floor shadow. Real materials, fine realistic surface details, plausible structural construction and diffused studio lighting. One coherent product, not a collage. No text, logos, watermark, people, rocks, landscape, unrelated props or decor. Illustrative event-equipment marketplace photo.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-c02e2ec1-5ce8-4b0b-b65c-af470d03d00e.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068513/munasaba-catalog-20261212/rectangular-banquet-table.png",
+      "file": "public/images/catalog-rectangular-banquet-table.webp",
+      "bytes": 15022
+    },
+    {
+      "key": "buffet-chafing-dish",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one stainless steel rectangular buffet chafing dish with its hinged roll-top lid open, an empty polished food pan visible, a stable raised buffet stand and fuel holders underneath; no food, no flame. The entire product set fully in frame, centered with generous breathing room on a warm off-white seamless studio backdrop. Three-quarter front view, diffused studio light, realistic soft floor shadows, believable scale and meticulous real material detail. One coherent product set, no collage. No text, lettering, watermark, brand logo, people, rocks, landscapes or unrelated decor. Illustrative event equipment marketplace photograph.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-ecaedc4d-0096-4f34-afb3-a903c33d522b.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068516/munasaba-catalog-20261212/buffet-chafing-dish.png",
+      "file": "public/images/catalog-buffet-chafing-dish.webp",
+      "bytes": 41814
+    },
+    {
+      "key": "white-gold-dinnerware",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one coordinated white porcelain dinnerware place setting: a dinner plate, a smaller side plate and a shallow bowl with fine gold rims, and a gold fork, knife and spoon arranged beside the plates. The entire product set fully in frame, centered with generous breathing room on a warm off-white seamless studio backdrop. Three-quarter front view, diffused studio light, realistic soft floor shadows, believable scale and meticulous real material detail. One coherent product set, no collage. No text, lettering, watermark, brand logo, people, rocks, landscapes or unrelated decor. Illustrative event equipment marketplace photograph.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-4eae3000-9f98-4208-bc15-a6a61403da20.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068519/munasaba-catalog-20261212/white-gold-dinnerware.png",
+      "file": "public/images/catalog-white-gold-dinnerware.webp",
+      "bytes": 29208
+    },
+    {
+      "key": "stemmed-glassware",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of a coordinated set of six identical empty clear stemmed banquet wine glasses arranged neatly in two rows, realistic delicate glass refraction and grounded soft shadows. The entire product set fully in frame, centered with generous breathing room on a warm off-white seamless studio backdrop. Three-quarter front view, diffused studio light, realistic soft floor shadows, believable scale and meticulous real material detail. One coherent product set, no collage. No text, lettering, watermark, brand logo, people, rocks, landscapes or unrelated decor. Illustrative event equipment marketplace photograph.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-6df66977-1031-48c5-903a-09c0b0f27bd0.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068522/munasaba-catalog-20261212/stemmed-glassware.png",
+      "file": "public/images/catalog-stemmed-glassware.webp",
+      "bytes": 35490
+    },
+    {
+      "key": "burgundy-event-linen",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one neatly folded burgundy fabric tablecloth with two matching cloth napkins, clearly visible woven textile texture and crisp clean folds, no table and no plates. The entire product set fully in frame, centered with generous breathing room on a warm off-white seamless studio backdrop. Three-quarter front view, diffused studio light, realistic soft floor shadows, believable scale and meticulous real material detail. One coherent product set, no collage. No text, lettering, watermark, brand logo, people, rocks, landscapes or unrelated decor. Illustrative event equipment marketplace photograph.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-a63659b6-86f4-4ddf-837e-a60ec7d4c87a.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068526/munasaba-catalog-20261212/burgundy-event-linen.png",
+      "file": "public/images/catalog-burgundy-event-linen.webp",
+      "bytes": 51958
+    },
+    {
+      "key": "pa-speaker",
+      "prompt": "Use case: product-mockup. A photorealistic professional product catalog photograph of one professional portable black PA loudspeaker upright on a sturdy three-legged black speaker stand, realistic metal grille and molded speaker casing, full stand and speaker in frame, no cables or branding. The entire product set fully in frame, centered with generous breathing room on a warm off-white seamless studio backdrop. Three-quarter front view, diffused studio light, realistic soft floor shadows, believable scale and meticulous real material detail. One coherent product set, no collage. No text, lettering, watermark, brand logo, people, rocks, landscapes or unrelated decor. Illustrative event equipment marketplace photograph.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-7cea2745-63d1-44e2-b819-5bfc068d29a3.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068528/munasaba-catalog-20261212/pa-speaker.png",
+      "file": "public/images/catalog-pa-speaker.webp",
+      "bytes": 72602
+    },
+    {
+      "key": "led-par-light",
+      "prompt": "Use case: product-mockup. A photorealistic professional catalog photograph of one black professional LED PAR stage uplight in a black adjustable U-shaped mounting bracket standing on the floor, lens array softly illuminated warm amber, realistic screws and metal housing, no glare obscuring the object. Entire product in frame, centered with generous breathing room on a warm off-white seamless studio backdrop, diffused soft studio lighting, realistic soft floor shadow. Believable physical construction and realistic materials and scale. One coherent product, not a collage. No words, logos, watermark, rocks, landscape or unrelated props. Illustrative event equipment marketplace image.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-7c740a81-9773-4acb-824c-c3c070ee3688.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068530/munasaba-catalog-20261212/led-par-light.png",
+      "file": "public/images/catalog-led-par-light.webp",
+      "bytes": 69196
+    },
+    {
+      "key": "gold-stanchions",
+      "prompt": "Use case: product-mockup. A photorealistic professional catalog photograph of a pair of polished gold event queue stanchion posts with round weighted bases, connected by one burgundy velvet rope hanging in a gentle curve, both posts completely visible. Entire product in frame, centered with generous breathing room on a warm off-white seamless studio backdrop, diffused soft studio lighting, realistic soft floor shadow. Believable physical construction and realistic materials and scale. One coherent product, not a collage. No words, logos, watermark, rocks, landscape or unrelated props. Illustrative event equipment marketplace image.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-72819dd0-7433-476d-b62e-89cd44d6fdbb.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068532/munasaba-catalog-20261212/gold-stanchions.png",
+      "file": "public/images/catalog-gold-stanchions.webp",
+      "bytes": 22248
+    },
+    {
+      "key": "gold-display-easel",
+      "prompt": "Use case: product-mockup. A photorealistic professional catalog photograph of one freestanding gold metal display easel with a tall blank white rectangular sign board resting securely on its shelf, elegant slim tripod legs and a stable visible support, no lettering. Entire product in frame, centered with generous breathing room on a warm off-white seamless studio backdrop, diffused soft studio lighting, realistic soft floor shadow. Believable physical construction and realistic materials and scale. One coherent product, not a collage. No words, logos, watermark, rocks, landscape or unrelated props. Illustrative event equipment marketplace image.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-a3cf1de5-d067-4d18-8d26-62f5282d7041.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068534/munasaba-catalog-20261212/gold-display-easel.png",
+      "file": "public/images/catalog-gold-display-easel.webp",
+      "bytes": 15852
+    },
+    {
+      "key": "white-event-canopy",
+      "prompt": "Use case: product-mockup. A photorealistic professional catalog photograph of one assembled white square event pop-up canopy tent with four slender straight metal legs and a taut white peaked fabric roof, open sides, no people, no furniture, whole canopy entirely visible. Entire product in frame, centered with generous breathing room on a warm off-white seamless studio backdrop, diffused soft studio lighting, realistic soft floor shadow. Believable physical construction and realistic materials and scale. One coherent product, not a collage. No words, logos, watermark, rocks, landscape or unrelated props. Illustrative event equipment marketplace image.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-580b8e75-d975-485e-976b-39b99de8193e.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068537/munasaba-catalog-20261212/white-event-canopy.png",
+      "file": "public/images/catalog-white-event-canopy.webp",
+      "bytes": 12142
+    },
+    {
+      "key": "portable-stage",
+      "prompt": "Use case: product-mockup. A photorealistic professional catalog photograph of one low rectangular modular event stage platform with a dark charcoal non-slip deck, black metal frame and short black sturdy legs, whole platform visible in a three-quarter front view, no equipment on top. Entire product in frame, centered with generous breathing room on a warm off-white seamless studio backdrop, diffused soft studio lighting, realistic soft floor shadow. Believable physical construction and realistic materials and scale. One coherent product, not a collage. No words, logos, watermark, rocks, landscape or unrelated props. Illustrative event equipment marketplace image.",
+      "source": "C:\\Users\\user\\.codex\\generated_images\\01a257a5-702d-7d43-ba53-36297c691f77\\exec-cb8ecfaf-19be-47eb-9255-c783807f46b1.png",
+      "url": "https://res.cloudinary.com/quyyrsli/image/upload/f_webp,q_auto:good,w_960,c_limit/v1797068539/munasaba-catalog-20261212/portable-stage.png",
+      "file": "public/images/catalog-portable-stage.webp",
+      "bytes": 26712
+    }
+  ]
+}

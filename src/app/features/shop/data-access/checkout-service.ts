@@ -130,7 +130,7 @@ export class CheckoutService {
           discount: 0,
           totalPrice: money(subtotal + deliveryFee),
           deliveryAddress: { city: address.city.trim(), street: address.street.trim() },
-          payment: { method: 'paypal', status: 'pending', isMock: true },
+          payment: { method: shopConfig.simulatePayments ? 'simulation' : 'paypal', status: 'pending', isMock: true },
           orderStatus: 'pending',
           deliveryDate: null,
           statusHistory: [{ status: 'pending', at: createdAt }],
@@ -217,7 +217,7 @@ export class CheckoutService {
       await firstValueFrom(
         this.ordersService.updateOrder(order.id, {
           payment: {
-            method: 'paypal',
+            method: transactionId.startsWith('SIM-') ? 'simulation' : 'paypal',
             status: 'paid',
             isMock: true,
             transactionId,

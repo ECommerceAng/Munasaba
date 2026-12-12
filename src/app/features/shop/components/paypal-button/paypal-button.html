@@ -1,1 +1,15 @@
-<div #container aria-label="الدفع التجريبي عبر PayPal Sandbox"></div>
+@if (simulation) {
+  <form class="demo-card" novalidate autocomplete="off" (submit)="simulate($event)" aria-label="الدفع بالمحاكاة">
+    <span class="demo-badge">دفع تجريبي · Simulation</span>
+    <p>يمكنك استخدام أي بيانات وهمية، حتى لو رقم البطاقة أو تاريخها غير صحيح. لن تُخصم أموال ولن تُحفظ بيانات البطاقة.</p>
+    <label>اسم صاحب البطاقة <input type="text" value="Demo User" autocomplete="off" /></label>
+    <label>رقم بطاقة وهمي <input type="text" inputmode="numeric" value="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
+    <div class="demo-card-row">
+      <label>تاريخ الانتهاء <input type="text" value="12/23" autocomplete="off" dir="ltr" /></label>
+      <label>رمز الأمان <input type="text" inputmode="numeric" value="123" autocomplete="off" dir="ltr" /></label>
+    </div>
+    @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() }}</p> }
+    <button type="submit" [disabled]="simulationBusy() || simulationDone()">{{ simulationBusy() ? 'جاري التحقق من الطلب...' : simulationDone() ? 'تم تأكيد الدفع التجريبي' : 'تأكيد الدفع التجريبي' }}</button>
+  </form>
+}
+<div #container [hidden]="simulation" aria-label="الدفع التجريبي عبر PayPal Sandbox"></div>
