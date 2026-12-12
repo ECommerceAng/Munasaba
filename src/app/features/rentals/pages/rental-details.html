@@ -8,7 +8,7 @@
     <div class="rental-columns">
       <section class="content-panel" [attr.aria-label]="'Rental dates and quantity' | rentalTranslate">
         <h2>{{ equipment.name }}</h2>
-        <p class="company">{{ equipment.companyName || ('Equipment company' | rentalTranslate) }} · {{ equipment.dailyRate | number }} {{ 'JOD' | rentalTranslate }}</p>
+        <p class="company">{{ 'Equipment company {companyId} · {dailyRate} JOD per item/day' | rentalTranslate:{companyId: equipment.companyId, dailyRate: equipment.dailyRate} }}</p>
         <p class="company">{{ 'Total item stock: {stock}' | rentalTranslate:{stock: equipment.stock} }}</p>
         <p class="availability" [class.unavailable]="reservations().status === 'error' || result?.canRent === false" aria-live="polite">
           @if (reservations().status === 'loading') {
@@ -25,24 +25,12 @@
         @if (reservations().status === 'error') {
           <button class="button button-light" type="button" (click)="reloadReservations()">{{ 'Try again' | rentalTranslate }}</button>
         }
-        <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" (periodSelected)="useAlternativesPeriod($event)">
+        <app-rental-availability #rentalCalendar [productId]="equipment.id" [quantity]="selection().quantity || 0" [selectedStart]="selection().startDate" [selectedEnd]="selection().endDate" [allowInsufficientStockSelection]="true" (periodSelected)="useAlternativesPeriod($event)">
           <div availability-controls [formGroup]="form"><label>{{ 'Quantity' | rentalTranslate }}<input type="number" formControlName="quantity" min="1" step="1" required /></label></div>
         </app-rental-availability>
         @if (alternatives(); as option) {
           <div class="availability-alternatives" aria-labelledby="rental-alternatives-title">
             <h3 id="rental-alternatives-title">{{ 'AI Availability Assistant' | rentalTranslate }}</h3>
-            @if (option.nextPeriod; as period) {
-              <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
-              <button class="button button-light" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
-            } @else if (option.exceedsStock) {
-              <p>{{ 'The requested quantity exceeds the equipment\'s total stock ({stock}). Changing dates will not add stock.' | rentalTranslate:{stock: equipment.stock} }}</p>
-            } @else {
-              <p>{{ 'No suitable alternative dates were found based on current reservations and stock blocks.' | rentalTranslate }}</p>
-            }
-            @if (option.reducedQuantity; as quantity) {
-              <p>{{ 'Or rent {quantity} of this item for the selected dates.' | rentalTranslate:{quantity: quantity} }}</p>
-              <button class="button button-light" type="button" (click)="useAlternativesQuantity(quantity)">{{ 'Use available quantity' | rentalTranslate }}</button>
-            }
             @if (multiCompanyPlan(); as plan) {
               <div class="multi-company-plan">
                 <h4>{{ (plan.offers.length > 1 ? 'Split the quantity across companies' : 'Available from another company') | rentalTranslate }}</h4>
@@ -54,7 +42,7 @@
                         startDate: selection().startDate,
                         endDate: selection().endDate,
                         quantity: offer.quantity
-                      }">{{ offer.product.name }} · {{ offer.product.companyName || ('Equipment company' | rentalTranslate) }}</a>
+                      }"><bdi>{{ offer.product.name }}</bdi> · <bdi>{{ offer.product.companyName || ('Equipment company' | rentalTranslate) }}</bdi></a>
                       — {{ '{quantity} item(s), {total} JOD including delivery and deposit.' | rentalTranslate:{quantity: offer.quantity, total: offer.total | number} }}
                     </li>
                   }
@@ -70,9 +58,21 @@
                 }
               </div>
             }
+            @if (option.nextPeriod; as period) {
+              <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
+              <button class="button button-light" type="button" (click)="useAlternativesPeriod(period)">{{ 'Use these dates' | rentalTranslate }}</button>
+            } @else if (option.exceedsStock) {
+              <p>{{ 'The requested quantity exceeds the equipment\'s total stock ({stock}). Changing dates will not add stock.' | rentalTranslate:{stock: equipment.stock} }}</p>
+            } @else {
+              <p>{{ 'No suitable alternative dates were found based on current reservations and stock blocks.' | rentalTranslate }}</p>
+            }
+            @if (option.reducedQuantity; as quantity) {
+              <p>{{ 'Or rent {quantity} of this item for the selected dates.' | rentalTranslate:{quantity: quantity} }}</p>
+              <button class="button button-light" type="button" (click)="useAlternativesQuantity(quantity)">{{ 'Use available quantity' | rentalTranslate }}</button>
+            }
             @if (!availabilityChatOpen()) {
               <button class="button button-light" type="button" (click)="openAvailabilityChat()"
-                [disabled]="availabilityAiLoading() || reservations().status !== 'ready'">
+                [disabled]="availabilityAiLoading() || reservations().status !== 'ready' || catalogState() === undefined">
                 {{ 'Ask AI to explain these availability options' | rentalTranslate }}
               </button>
             } @else {
@@ -95,7 +95,31 @@
                 } @else if (availabilityAiAnswer(); as answer) {
                   <div class="chat-message chat-assistant">
                     <strong>{{ 'AI Availability Assistant' | rentalTranslate }}</strong>
-                    <p>{{ answer }}</p>
+                    <p><bdi>{{ equipment.name }}</bdi> · {{ 'Available for the full period: {quantity}.' | rentalTranslate:{quantity: result?.available} }}</p>
+                    @if (answer === 'split') {
+                      @if (multiCompanyPlan(); as plan) {
+                        <p>{{ '{available} of {requested} items can be covered for these dates:' | rentalTranslate:{available: plan.availableQuantity, requested: plan.requestedQuantity} }}</p>
+                        <ul>
+                          @for (offer of plan.offers; track offer.product.id) {
+                            <li>
+                              {{ '{quantity} item(s)' | rentalTranslate:{quantity: offer.quantity} }} ·
+                              <bdi>{{ offer.product.companyName || ('Equipment company' | rentalTranslate) }}</bdi>
+                            </li>
+                          }
+                        </ul>
+                        @if (!plan.complete) {
+                          <p>{{ '{quantity} more item(s) are currently unavailable.' | rentalTranslate:{quantity: plan.requestedQuantity - plan.availableQuantity} }}</p>
+                        } @else if (plan.offers.length > 1) {
+                          <p>{{ 'The requested quantity is covered. Each company requires a separate request, payment, and delivery.' | rentalTranslate }}</p>
+                        }
+                      }
+                    } @else if (answer === 'dates') {
+                      @if (option.nextPeriod; as period) {
+                        <p>{{ 'Earliest dates for the same quantity and duration:' | rentalTranslate }} <bdi>{{ period.startDate }}</bdi> {{ 'to' | rentalTranslate }} <bdi>{{ period.endDate }}</bdi>.</p>
+                      }
+                    } @else if (answer === 'quantity') {
+                      <p>{{ 'Or rent {quantity} of this item for the selected dates.' | rentalTranslate:{quantity: option.reducedQuantity} }}</p>
+                    }
                   </div>
                 } @else {
                   <button class="button button-light" type="button" (click)="askAiAvailability()">{{ 'Get updated availability advice' | rentalTranslate }}</button>

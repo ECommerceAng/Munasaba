@@ -17,7 +17,7 @@ h4 { font-size: 1rem; margin: 0; }
 .available { background: #e59ab7; color: #47182a; }
 .insufficient { background: #fce9f0; color: #86455e; }
 .unavailable { background: #e9e9ed; color: #6a6b73; }
-.calendar-day.available { cursor: pointer; }
+.calendar-day:not(:disabled) { cursor: pointer; }
 .calendar-day.available:hover { background: #dc82a6; }
 .calendar-day small { font-size: .65rem; font-weight: 400; }
 .calendar-day.selected { outline: 2px solid var(--color-wine, var(--color-primary)); outline-offset: 1px; }
