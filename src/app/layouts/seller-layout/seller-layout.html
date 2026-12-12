@@ -1,4 +1,8 @@
-<div class="public-layout site-shell">
+<div
+  class="public-layout site-shell"
+  [class.provider-shell]="isProviderPage() && auth.profile()?.role === 'serviceProvider'"
+  [class.equipment-shell]="auth.profile()?.role === 'equipmentOwner'"
+>
   <app-navbar />
   <main class="content">
     <router-outlet />

@@ -1,103 +1,111 @@
 <section class="seller-page container">
-  <h1>My company</h1>
+  <h1>{{ 'My company' | translate }}</h1>
 
   @if (loading()) {
-    <p class="muted">Loading…</p>
+    <p class="muted">{{ 'Loading…' | translate }}</p>
   } @else {
     @if (company(); as c) {
       <div class="status status-{{ c.status }}">
-        <strong>Status: {{ c.status }}</strong>
+        <span class="status-badge" [attr.data-status]="c.status">{{ c.status | translate }}</span>
         @switch (c.status) {
           @case ('pending') {
-            <p>Your company is waiting for admin approval.</p>
+            <p>{{ 'Your company is waiting for admin approval.' | translate }}</p>
           }
           @case ('approved') {
-            <p>Your company is live. <a [routerLink]="['/companies', c.id]">View public profile</a></p>
+            <p>
+              {{ 'Your company is live.' | translate }}
+              <a [routerLink]="['/companies', c.id]">{{ 'View public profile' | translate }}</a>
+            </p>
           }
           @case ('rejected') {
-            <p>Reason: {{ c.rejectionReason || 'No reason given.' }} Fix the details and save to send it for review again.</p>
+            <p>
+              {{ 'Reason' | translate }}: {{ c.rejectionReason || 'No reason given.' | translate }}
+              {{ 'Update your details and resubmit for review.' | translate }}
+            </p>
           }
           @case ('suspended') {
-            <p>Your company is suspended. Please contact support.</p>
+            <p>{{ 'Your company is suspended. Please contact support.' | translate }}</p>
           }
         }
       </div>
     } @else {
-      <p class="muted">You don't have a company profile yet. Fill in the form to create one. It will be reviewed by the admin.</p>
+      <p class="muted">{{ 'Create your company profile for review.' | translate }}</p>
     }
 
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="grid-2">
         <div class="form-field">
-          <label for="name">Company name *</label>
+          <label for="name"> {{ 'Company name *' | translate }} </label>
           <input id="name" type="text" formControlName="name" />
         </div>
         <div class="form-field">
-          <label for="businessType">Business type</label>
+          <label for="businessType"> {{ 'Business type' | translate }} </label>
           <select id="businessType" formControlName="businessType" [attr.disabled]="true">
-            <option value="equipmentOwner">Equipment owner</option>
-            <option value="serviceProvider">Service provider</option>
+            <option value="equipmentOwner">{{ 'Equipment owner' | translate }}</option>
+            <option value="serviceProvider">{{ 'Service provider' | translate }}</option>
           </select>
         </div>
       </div>
 
       <div class="form-field">
-        <label for="description">Description * (at least 20 characters)</label>
+        <label for="description">
+          {{ 'Description * (at least 20 characters)' | translate }}
+        </label>
         <textarea id="description" rows="4" formControlName="description"></textarea>
       </div>
 
       <div class="grid-2">
         <div class="form-field">
-          <label for="email">Email *</label>
+          <label for="email"> {{ 'Email *' | translate }} </label>
           <input id="email" type="email" formControlName="email" />
         </div>
         <div class="form-field">
-          <label for="phone">Phone *</label>
+          <label for="phone"> {{ 'Phone *' | translate }} </label>
           <input id="phone" type="tel" formControlName="phone" />
         </div>
         <div class="form-field">
-          <label for="city">City *</label>
+          <label for="city"> {{ 'City *' | translate }} </label>
           <input id="city" type="text" formControlName="city" />
         </div>
         <div class="form-field">
-          <label for="address">Address</label>
+          <label for="address"> {{ 'Address' | translate }} </label>
           <input id="address" type="text" formControlName="address" />
         </div>
         <div class="form-field">
-          <label for="open">Opens at</label>
+          <label for="open"> {{ 'Opens at' | translate }} </label>
           <input id="open" type="time" formControlName="open" />
         </div>
         <div class="form-field">
-          <label for="close">Closes at</label>
+          <label for="close"> {{ 'Closes at' | translate }} </label>
           <input id="close" type="time" formControlName="close" />
         </div>
         <div class="form-field">
-          <label for="logo">Logo URL</label>
+          <label for="logo"> {{ 'Logo URL' | translate }} </label>
           <input id="logo" type="url" formControlName="logo" placeholder="https://…" />
         </div>
         <div class="form-field">
-          <label for="coverImage">Cover image URL</label>
+          <label for="coverImage"> {{ 'Cover image URL' | translate }} </label>
           <input id="coverImage" type="url" formControlName="coverImage" placeholder="https://…" />
         </div>
       </div>
 
       <div class="form-field">
-        <label for="gallery">Gallery (one image URL per line)</label>
+        <label for="gallery"> {{ 'Gallery (one image URL per line)' | translate }} </label>
         <textarea id="gallery" rows="3" formControlName="gallery"></textarea>
       </div>
 
       @if (form.touched && form.invalid) {
-        <p class="error-text">Please fill the required fields (*).</p>
+        <p class="error-text">{{ 'Please fill the required fields (*).' | translate }}</p>
       }
       @if (message()) {
-        <p class="success-text">{{ message() }}</p>
+        <p class="success-text">{{ message() | translate }}</p>
       }
       @if (error()) {
-        <p class="error-text">{{ error() }}</p>
+        <p class="error-text">{{ error() | translate }}</p>
       }
 
       <button class="btn" type="submit" [disabled]="saving()">
-        {{ saving() ? 'Saving…' : company() ? 'Save changes' : 'Create company' }}
+        {{ (saving() ? 'Saving…' : company() ? 'Save changes' : 'Create company') | translate }}
       </button>
     </form>
   }

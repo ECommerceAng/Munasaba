@@ -1,54 +1,63 @@
-<app-shop-layout title="إدارة طلبات الشركة">
+<app-shop-layout [title]="'Company orders' | translate">
   @if (errorMessage()) {
-    <p class="error notice" role="alert">{{ errorMessage() }}</p>
+    <p class="error notice" role="alert">{{ errorMessage() | translate }}</p>
   }
   @if (successMessage()) {
-    <p class="success" role="status">{{ successMessage() }}</p>
+    <p class="success" role="status">{{ successMessage() | translate }}</p>
   }
   @if (isLoading()) {
-    <p role="status">جاري تحميل طلبات الشركة...</p>
+    <p role="status">{{ 'Loading company orders…' | translate }}</p>
   } @else {
-    <h2>{{ companyName() }}</h2>
+    <h2>{{ companyName() | translate }}</h2>
     @for (order of orders(); track order.id) {
       <article class="panel">
         <div class="row">
           <h2>
-            <bdi>{{ order.orderNumber }}</bdi>
+            <bdi>{{ order.orderNumber | translate }}</bdi>
           </h2>
-          <strong>{{ order.totalPrice | number: '1.2-2' }} د.أ</strong>
+          <strong>{{ order.totalPrice | number: '1.2-2' }} {{ 'JOD' | translate }}</strong>
         </div>
-        <p>المستخدم رقم {{ order.userId }} — {{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
+        <p>
+          {{ 'User #' | translate }} {{ order.userId | translate }} —
+          {{ order.createdAt | date: 'dd/MM/yyyy' }}
+        </p>
         <ul>
           @for (item of order.items; track $index) {
-            <li>{{ item.productName }} × {{ item.quantity }}</li>
+            <li>{{ item.productName | translate }} × {{ item.quantity | translate }}</li>
           }
         </ul>
-        <p>{{ order.deliveryAddress.city }}، {{ order.deliveryAddress.street }}</p>
         <p>
-          الدفع {{ order.payment.status }}
+          {{ order.deliveryAddress.city | translate }}،
+          {{ order.deliveryAddress.street | translate }}
+        </p>
+        <p>
+          {{ 'Payment' | translate }}
+          <span class="status-badge" [attr.data-status]="order.payment.status">{{
+            order.payment.status | translate
+          }}</span>
           @if (order.payment.isMock) {
-            <span class="badge">تجريبي</span>
+            <span class="badge"> {{ 'Demo' | translate }} </span>
           }
         </p>
         @if (order.orderStatus === 'confirmed' && order.payment.status !== 'paid') {
-          <p class="payment-waiting" role="status">لا يمكن بدء تجهيز أو شحن الطلب قبل تأكيد الدفع.</p>
+          <p class="payment-waiting" role="status">
+            {{ 'Payment must be confirmed before preparation or shipping.' | translate }}
+          </p>
         }
         <div class="fields">
           <div>
-            <label [for]="'status-' + order.id">حالة الطلب</label
-            ><select
+            <label [for]="'status-' + order.id"> {{ 'Order status' | translate }} </label><select
               [id]="'status-' + order.id"
               [(ngModel)]="selectedStatus[order.id]"
               [disabled]="isBusy()"
             >
               @for (status of nextStatuses(order); track status) {
-                <option [value]="status">{{ labels[status] || status }}</option>
+                <option [value]="status">{{ status | translate }}</option>
               }
             </select>
           </div>
           <div>
-            <label [for]="'delivery-' + order.id">موعد التسليم</label
-            ><input
+            <label [for]="'delivery-' + order.id"> {{ 'Delivery date' | translate }} </label><input
               [id]="'delivery-' + order.id"
               type="date"
               [(ngModel)]="deliveryDates[order.id]"
@@ -58,12 +67,14 @@
         </div>
         <div class="actions">
           <button class="btn" type="button" (click)="save(order)" [disabled]="isBusy()">
-            حفظ التحديث
+            {{ 'Save update' | translate }}
           </button>
         </div>
       </article>
     } @empty {
-      <div class="panel empty"><p>لا توجد طلبات لهذه الشركة.</p></div>
+      <div class="panel empty">
+        <p>{{ 'No orders for this company.' | translate }}</p>
+      </div>
     }
   }
 </app-shop-layout>

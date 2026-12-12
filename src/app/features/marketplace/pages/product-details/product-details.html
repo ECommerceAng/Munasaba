@@ -87,7 +87,7 @@
       <dl class="detail-facts"><ng-container *ngFor="let term of entries(item.rentalTerms)"><dt>{{ term.label | translate }}</dt><dd>{{ term.value }}</dd></ng-container></dl>
       <p class="muted" *ngIf="!entries(item.rentalTerms).length">{{ 'No additional rental terms provided by the supplier.' | translate }}</p>
       <p>{{ 'Minimum duration:' | translate }} {{ minimumDays }} {{ 'day(s). End date is the return date and is not charged.' | translate }}</p>
-      <p>{{ 'Security deposit per unit:' | translate }} {{ (item.securityDeposit || 0) | currency:'JOD':'code' }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
+      <p>{{ 'Refundable deposit' | translate }}: {{ rentalDepositRate | percent }} {{ 'of the rental fee' | translate }} {{ '· Delivery:' | translate }} {{ (item.deliveryFee || 0) | currency:'JOD':'code' }}</p>
       <p class="muted">{{ 'Availability period:' | translate }} {{ item.availabilityStart || ('No start restriction' | translate) }} — {{ item.availabilityEnd || ('No end restriction' | translate) }}</p>
       <p class="muted">{{ 'Select a start date, then a return date on the same calendar.' | translate }}</p>
       <form class="rental-form" #rentalForm="ngForm" (ngSubmit)="checkRental()">

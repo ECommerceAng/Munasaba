@@ -319,7 +319,6 @@ export class EquipmentAiService {
                 salePrice: null,
                 weeklyRate: subject.weeklyRentalPrice,
                 deliveryFee: subject.deliveryFee || 0,
-                depositPerItem: subject.securityDeposit || 0,
                 minimumDays: 1,
               },
               getStockReservations(validRentals, []),

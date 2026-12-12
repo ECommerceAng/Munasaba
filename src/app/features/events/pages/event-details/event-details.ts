@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
 import { EventsService } from '../../data-access/events.service';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import {
   EventItem,
   OrderSummary,
@@ -31,6 +32,7 @@ export class EventDetails {
   private readonly api = inject(EventsService);
   private readonly ai = inject(AiService);
   private readonly auth = inject(AuthService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly event = signal<EventItem | null>(null);
   /** The details page shows one section at a time to keep it short. */
@@ -148,11 +150,11 @@ export class EventDetails {
   protected async savePlanning(changes:Partial<EventItem>){if(this.working())return;this.working.set(true);this.planningError.set('');try{this.event.set(await firstValueFrom(this.api.update(this.event()!.id,changes)));}catch(e){this.planningError.set(e instanceof Error?e.message:'Could not save planning details.');}finally{this.working.set(false);}}
   protected async addTask(){if(!this.taskTitle.trim()||!this.canPlan)return;await this.savePlanning({tasks:[...this.tasks,{id:crypto.randomUUID(),title:this.taskTitle.trim().slice(0,200),assigneeId:this.assignee||null,done:false,...(this.taskDue?{dueDate:this.taskDue}:{})}]});if(!this.planningError()){this.taskTitle='';this.taskDue='';}}
   protected toggleTask(task:EventTask,done:boolean){void this.savePlanning({tasks:this.tasks.map(t=>t.id===task.id?{...t,done}:t)});}
-  protected removeTask(id:string){void this.savePlanning({tasks:this.tasks.filter(t=>t.id!==id)});}
+  protected async removeTask(id:string){const task=this.tasks.find(t=>t.id===id);if(!task||!(await this.confirmation.confirm({title:`Remove task “${task.title}”?`,message:'This task will be removed from the event plan.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({tasks:this.tasks.filter(t=>t.id!==id)});}
   protected async addSlot(){if(!this.scheduleTitle.trim()||!this.canPlan)return;await this.savePlanning({schedule:[...this.event()!.schedule,{id:crypto.randomUUID(),title:this.scheduleTitle.trim().slice(0,200),startTime:this.scheduleStart,endTime:this.scheduleEnd}].sort((a,b)=>a.startTime.localeCompare(b.startTime))});if(!this.planningError())this.scheduleTitle='';}
-  protected removeSlot(id:string){void this.savePlanning({schedule:this.event()!.schedule.filter(s=>s.id!==id)});}
+  protected async removeSlot(id:string){const event=this.event();const slot=event?.schedule.find(s=>s.id===id);if(!event||!slot||!(await this.confirmation.confirm({title:`Remove “${slot.title}” from the schedule?`,message:'This schedule item will be removed from the event.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({schedule:event.schedule.filter(s=>s.id!==id)});}
   protected async invite(){if(this.working())return;this.working.set(true);this.planningError.set('');try{this.event.set(await this.api.invite(this.event()!.id,this.teamEmail,this.teamRole));this.teamEmail='';}catch(e){this.planningError.set(e instanceof Error?e.message:'Could not invite this customer.');}finally{this.working.set(false);}}
-  protected removeMember(id:string){void this.savePlanning({teamMembers:this.team.filter(m=>m.userId!==id)});}
+  protected async removeMember(id:string){const member=this.team.find(m=>m.userId===id);if(!member||!(await this.confirmation.confirm({title:`Remove ${member.name} from the team?`,message:'This person will lose access to the event team.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({teamMembers:this.team.filter(m=>m.userId!==id)});}
   protected complete(){void this.savePlanning({status:'completed'});}
   // AI Budget Planner: suggestion is shown first and saved only when the user applies it.
   protected readonly aiPlan = signal<(BudgetPlanResult & { model: string; ms: number }) | null>(

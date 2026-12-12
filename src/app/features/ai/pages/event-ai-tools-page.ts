@@ -7,6 +7,7 @@ import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { EventsService } from '../../events/data-access/events.service';
 import { EventItem, newAiSession } from '../../events/data-access/event.model';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import {
   EVENT_AI_TOOLS,
   EventAiMode,
@@ -68,6 +69,7 @@ export class EventAiToolsPage implements OnInit {
   private eventsApi = inject(EventsService);
   private catalog = inject(ProductService);
   private history = inject(AiSessionsApiService);
+  private confirmation = inject(ConfirmationService);
 
   readonly mode = this.route.snapshot.data['mode'] as EventAiMode;
   readonly tool = EVENT_AI_TOOLS.find((t) => t.mode === this.mode)!;
@@ -218,7 +220,12 @@ export class EventAiToolsPage implements OnInit {
           const slots = this.schedule()!.slots;
           const problem = scheduleProblem(slots);
           if (problem) throw new Error(problem);
-          if (e.schedule.length && !confirm('Replace the current event schedule with this one?'))
+          if (e.schedule.length && !(await this.confirmation.confirm({
+            title: 'Replace current event schedule?',
+            message: 'The generated schedule will replace the current event schedule.',
+            confirmLabel: 'Replace schedule',
+            tone: 'warning',
+          })))
             return;
           changes = {
             schedule: slots.map((s) => ({

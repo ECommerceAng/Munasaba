@@ -29,7 +29,7 @@ export interface MarketplacePackage {
   products: { product: Product; quantity: number; unitPrice?: number }[];
   services: { id: string; name: string; type: string; price: number }[];
 }
-export interface BundleBookingRequest { eventType: string; bookingDate: string; startTime: string; endTime: string; guestsCount: number; location: string; notes: string; }
+export interface BundleBookingRequest { eventType: string; bookingDate: string; startTime: string; endTime: string; guestsCount: number; location: string; notes: string; eventId?: string | null; }
 @Injectable({ providedIn: 'root' })
 export class PackagesApiService {
   private api = inject(MemberFiveApiService);
@@ -47,6 +47,11 @@ export class PackagesApiService {
     ]);
     const bundle = bundles.find(item => item.id === bundleId && item.type === 'package' && item.status === 'active');
     if (!bundle || !companies.some(company => company.id === bundle.companyId)) throw new Error('This package is no longer available.');
+    if (request.eventId) {
+      const events = await firstValueFrom(this.api.listEventsByUser(customer.id));
+      if (!events.some(event => String(event.id) === String(request.eventId) && event.userId === customer.id))
+        throw new Error('Select an event belonging to your account.');
+    }
     if (!request.eventType.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(request.bookingDate) || request.bookingDate < new Date().toLocaleDateString('en-CA') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(request.startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(request.endTime) || request.endTime <= request.startTime || !Number.isSafeInteger(request.guestsCount) || request.guestsCount < 1 || !request.location.trim()) throw new Error('Complete the event date, time, guest count, and location.');
     const details = bundle.serviceDetails || {};
     const serviceItems = Array.isArray(details['serviceItems']) ? details['serviceItems'] : [];
@@ -80,7 +85,7 @@ export class PackagesApiService {
     }
     return firstValueFrom(this.api.createBooking({
       bookingNumber: `MNS-${Date.now()}`, userId: customer.id, companyId: bundle.companyId, serviceId: bundle.id,
-      eventId: null, bookingType: 'package', packageId: null,
+      eventId: request.eventId || null, bookingType: 'package', packageId: null,
       packageSnapshot: { name: bundle.name, description: bundle.description, serviceItems, equipmentItems, estimatedPrice: Number(bundle.price || 0) },
       eventType: request.eventType.trim(), bookingDate: request.bookingDate, startTime: request.startTime, endTime: request.endTime,
       guestsCount: request.guestsCount, location: { city: request.location.trim() }, specialRequirements: request.notes.trim(),

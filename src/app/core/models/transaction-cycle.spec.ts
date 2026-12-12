@@ -51,7 +51,6 @@ describe('Transaction consistency', () => {
       stock: 10,
       dailyRate: 10,
       weeklyRate: 50,
-      depositPerItem: 2,
       deliveryFee: 5,
       minimumDays: 1,
       salePrice: null,
@@ -60,12 +59,12 @@ describe('Transaction consistency', () => {
     };
     expect(
       calculateRentalQuote(product, [], { startDate: '2026-12-10', endDate: '2026-12-18' }, 2),
-    ).toMatchObject({ rentalCost: 120, deposit: 4, total: 129 });
+    ).toMatchObject({ rentalCost: 120, deposit: 30, total: 155 });
     expect(
       calculateRentalQuote(product, [], { startDate: '2026-12-09', endDate: '2026-12-18' }, 1),
     ).toBeNull();
   });
-  it('reserves the booking day while allowing other days, resources and cancellations', () => {
+  it('reserves overlapping times while allowing adjacent slots, other days, resources and cancellations', () => {
     const slot = {
       serviceId: 's1',
       bookingDate: '2026-12-20',
@@ -77,7 +76,7 @@ describe('Transaction consistency', () => {
       true,
     );
     expect(bookingConflict([current], { ...slot, startTime: '11:00', endTime: '12:00' })).toBe(
-      true,
+      false,
     );
     expect(bookingConflict([current], { ...slot, bookingDate: '2026-12-21' })).toBe(false);
     expect(bookingConflict([current], { ...slot, serviceId: 's2' })).toBe(false);

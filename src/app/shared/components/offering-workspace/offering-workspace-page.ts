@@ -6,7 +6,7 @@ import { LanguageService } from '@core/i18n/language.service';
 import { SharedModule } from '@shared/shared-module';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, Subscription } from 'rxjs';
@@ -15,6 +15,7 @@ import { MemberFiveDataService } from '../../../features/services/data-access/me
 import { CreateOfferingInput, Offering, OfferingKind } from '../../../features/services/data-access/offering.model';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TeamCategory, TeamEvent } from '../../../features/services/data-access/team-api.model';
+import { ConfirmationService } from '../confirmation-dialog/confirmation.service';
 
 type WorkspaceView = 'listing' | 'details' | 'booking' | 'manage' | 'manage-bookings';
 type HeroPhoto = { src: string; alt: string };
@@ -89,6 +90,14 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   set bookingSuccess(value: Booking | undefined) { this.bookingSuccessState.set(value); }
   readonly activeCategories = signal<TeamCategory[]>([]);
   readonly userEvents = signal<TeamEvent[]>([]);
+  get linkedBookingEvent(): TeamEvent | undefined {
+    const eventId = String(this.bookingForm.controls.eventId.value ?? '');
+    return eventId ? this.userEvents().find((event) => String(event.id) === eventId) : undefined;
+  }
+  get bookingEventTimeMissing(): boolean {
+    const event = this.linkedBookingEvent;
+    return !!event && !(event.schedule ?? []).some((slot) => slot.startTime && slot.endTime);
+  }
   readonly profileCompanyName = signal('');
 
   /** Resolved from the shared users API using the signed-in Firebase UID. */
@@ -133,7 +142,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   serviceMinPrice = 0;
   serviceMaxPrice = 0;
   serviceMinRating = 0;
+  serviceGuestsFilter = 0;
   serviceEventDate = '';
+  venueCalendarOpen = false;
+  venueGovernorateOpen = false;
+  venueCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   flexibleEventDate = true;
   serviceSort: 'newest' | 'price' | 'rating' = 'newest';
   serviceViewMode: 'grid' | 'list' = 'grid';
@@ -179,8 +192,10 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   async loadReviews(id:string){try{const rows=await this.reviewsApi.list(id);if(this.requestedOfferingId()===id){this.reviewRows.set(rows);}}catch{this.reviewError.set('Could not load reviews.');}}
   canReviewOffering(id: string): boolean { return this.reviewEligibleOfferingIds().includes(String(id)); }
   async submitServiceReview(){if(this.reviewSaving()||!this.offering)return;this.reviewSaving.set(true);this.reviewError.set('');try{await this.reviewsApi.save(this.offering.id,Number(this.reviewRating),this.reviewText);this.reviewText='';await this.loadReviews(this.offering.id);}catch(e){this.reviewError.set(e instanceof Error?e.message:'Could not save review.');}finally{this.reviewSaving.set(false);}}
+  dismissReviewError(): void { this.reviewError.set(''); }
 
   private savedServices=inject(ServiceWishlistService);
+  private confirmation=inject(ConfirmationService);
   private routeSubscription?: Subscription;
   private currentRouteKey = '';
   private readonly profileContextResolved = signal(false);
@@ -301,6 +316,19 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     return items;
   }
 
+  get listingGuestFilter(): number {
+    return this.kind === 'venue' ? this.venueGuestFilter
+      : this.kind === 'catering' ? this.cateringGuestsFilter : this.serviceGuestsFilter;
+  }
+
+  setListingGuestFilter(value: number | string): void {
+    const guestCount = Number(value) || 0;
+    if (this.kind === 'venue') this.venueGuestFilter = guestCount;
+    else if (this.kind === 'catering') this.cateringGuestsFilter = guestCount;
+    else this.serviceGuestsFilter = guestCount;
+    this.servicePage = 1;
+  }
+
   get matchingServices(): Offering[] {
     const term = this.search.trim().toLowerCase();
     let items = this.offerings().filter((item) => item.kind === 'service');
@@ -310,6 +338,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     if (this.serviceMinPrice > 0) items = items.filter((item) => item.priceFrom >= this.serviceMinPrice);
     if (this.serviceMaxPrice > 0) items = items.filter((item) => item.priceFrom <= this.serviceMaxPrice);
     if (this.serviceMinRating > 0) items = items.filter((item) => item.rating >= this.serviceMinRating);
+    if (this.serviceGuestsFilter) items = items.filter((item) => !item.capacity || item.capacity >= this.serviceGuestsFilter);
     if (this.providerTypeFilters.length) items = items.filter((item) => this.providerTypeFilters.some((filter) => filter === 'verified' ? item.verifiedProvider : item.providerType === filter));
     if (this.serviceSort === 'rating') items.sort((a, b) => b.rating - a.rating);
     else if (this.serviceSort === 'price') items.sort((a, b) => a.priceFrom - b.priceFrom);
@@ -371,7 +400,49 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   }
   toggleVenueType(value: string, checked: boolean): void { this.venueTypeFilters=checked?[...new Set([...this.venueTypeFilters,value])]:this.venueTypeFilters.filter((item)=>item!==value); this.servicePage=1; }
   toggleVenueAmenity(value: string, checked: boolean): void { this.venueAmenityFilters=checked?[...new Set([...this.venueAmenityFilters,value])]:this.venueAmenityFilters.filter((item)=>item!==value); this.servicePage=1; }
-  resetVenueFilters(): void { this.search='';this.selectedArea='';this.venueTypeFilters=[];this.venueAmenityFilters=[];this.venueGuestFilter=0;this.venueMinPrice=0;this.venueMaxPrice=0;this.venueMinRating=0;this.serviceEventDate='';this.servicePage=1; }
+  resetVenueFilters(): void { this.search='';this.selectedArea='';this.venueTypeFilters=[];this.venueAmenityFilters=[];this.venueGuestFilter=0;this.venueMinPrice=0;this.venueMaxPrice=0;this.venueMinRating=0;this.serviceEventDate='';this.flexibleEventDate=true;this.servicePage=1; }
+
+  get venueCalendarTitle(): string {
+    return this.venueCalendarMonth.toLocaleDateString(this.language.language() === 'ar' ? 'ar-JO' : 'en-JO', { month: 'long', year: 'numeric' });
+  }
+  get venueCalendarWeekdays(): string[] {
+    const locale = this.language.language() === 'ar' ? 'ar-JO' : 'en-JO';
+    return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }));
+  }
+  get venueCalendarCells(): Array<{ date: string; day: number } | null> {
+    const year = this.venueCalendarMonth.getFullYear();
+    const month = this.venueCalendarMonth.getMonth();
+    const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+    const days = new Date(year, month + 1, 0).getDate();
+    return [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => ({ date: `${year}-${String(month + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`, day: i + 1 }))];
+  }
+  openVenueCalendar(): void {
+    const [year, month] = (this.serviceEventDate || this.today).split('-').map(Number);
+    this.venueCalendarMonth = new Date(year, month - 1, 1);
+    this.venueCalendarOpen = !this.venueCalendarOpen;
+  }
+  @HostListener('document:click', ['$event'])
+  closeVenueCalendarOnOutsideClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.venueCalendarOpen && !target?.closest('.venue-date-picker')) this.venueCalendarOpen = false;
+    if (this.venueGovernorateOpen && !target?.closest('.venue-governorate-picker')) this.venueGovernorateOpen = false;
+  }
+  @HostListener('document:keydown.escape')
+  closeVenueCalendarOnEscape(): void { this.venueCalendarOpen = false; this.venueGovernorateOpen = false; }
+  selectVenueGovernorate(area: string): void { this.selectedArea = area === 'All governorates' ? '' : area; this.venueGovernorateOpen = false; }
+  moveVenueCalendar(direction: number): void {
+    this.venueCalendarMonth = new Date(this.venueCalendarMonth.getFullYear(), this.venueCalendarMonth.getMonth() + direction, 1);
+  }
+  get previousVenueMonthDisabled(): boolean {
+    const [year, month] = this.today.split('-').map(Number);
+    return this.venueCalendarMonth <= new Date(year, month - 1, 1);
+  }
+  selectVenueDate(date: string): void {
+    if (date < this.today) return;
+    this.serviceEventDate = date;
+    this.flexibleEventDate = false;
+    this.venueCalendarOpen = false;
+  }
 
   get servicePageItems(): Offering[] {
     const start = (this.servicePage - 1) * this.servicePageSize;
@@ -379,7 +450,8 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   }
   get servicePageCount(): number { return Math.max(1, Math.ceil(this.matchingServices.length / this.servicePageSize)); }
   get servicePriceCeiling(): number { return Math.max(100, ...this.offerings().filter((item) => item.kind === 'service').map((item) => item.priceFrom)); }
-  get hasServiceFilters(): boolean { return Boolean(this.search || this.selectedArea || this.serviceCategoryFilters.length || this.providerTypeFilters.length || this.serviceMinPrice || this.serviceMaxPrice || this.serviceMinRating); }
+  get venuePriceCeiling(): number { return Math.max(100, ...this.offerings().filter((item) => item.kind === 'venue').map((item) => item.priceFrom)); }
+  get hasServiceFilters(): boolean { return Boolean(this.search || this.selectedArea || this.serviceCategoryFilters.length || this.providerTypeFilters.length || this.serviceMinPrice || this.serviceMaxPrice || this.serviceMinRating || this.serviceGuestsFilter); }
 
   get currencyLabel(): string { return 'JOD'; }
   get categories(): TeamCategory[] { return this.activeCategories(); }
@@ -608,7 +680,21 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
           }
         }
 
-        try { this.userEvents.set(await this.data.getUserEvents(context.user.id)); }
+        try {
+          this.userEvents.set(await this.data.getUserEvents(context.user.id));
+          const linkedEventId = this.bookingForm.controls.eventId.value;
+          if (this.view === 'booking') {
+            // An event passed from My Events always wins. Otherwise, prefill from
+            // the nearest upcoming saved event so customers do not retype it.
+            const event = linkedEventId
+              ? this.userEvents().find((candidate) => String(candidate.id) === linkedEventId)
+              : this.nearestUpcomingEvent(this.userEvents());
+            if (event) {
+              this.selectedEventId = String(event.id);
+              this.applyBookingEvent(String(event.id));
+            }
+          }
+        }
         catch { this.userEvents.set([]); }
       }
     } catch (error) {
@@ -617,6 +703,14 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
       this.profileContextResolved.set(true);
       if (this.needsProfileContext) await this.refresh();
     }
+  }
+
+  private nearestUpcomingEvent(events: TeamEvent[]): TeamEvent | undefined {
+    const today = new Date().toLocaleDateString('en-CA');
+    const eligible = events.filter((event) => !['completed', 'cancelled'].includes(event.status) && (event.endDate || event.startDate) >= today);
+    return [...eligible].sort((a, b) => {
+      return a.startDate.localeCompare(b.startDate);
+    })[0];
   }
 
   private withCategoryLabel(item: Offering): Offering {
@@ -641,6 +735,50 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
     const eventId = events.find((event) => event.id === this.selectedEventId)?.id ?? events[0].id;
     this.openBooking(item, { eventId, packageId: this.detailPackageId || item.packages[0]?.id });
   }
+  applyBookingEvent(eventId: string): void {
+    const id = String(eventId ?? '').trim();
+    this.bookingForm.controls.eventId.setValue(id);
+    const event = this.userEvents().find((candidate) => String(candidate.id) === id);
+    if (!event) return;
+
+    const location = event.location ?? {};
+    const address = typeof location['address'] === 'string' ? location['address'].trim() : '';
+    const city = typeof location['city'] === 'string' ? location['city'].trim() : '';
+    const eventLocation = [address, city].filter(Boolean).join(', ');
+    const firstScheduleSlot = [...(event.schedule ?? [])]
+      .filter((slot) => slot.startTime && slot.endTime)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
+    this.bookingForm.patchValue({
+      eventType: this.bookingEventType(event.eventType),
+      eventDate: event.startDate,
+      startTime: firstScheduleSlot?.startTime ?? '',
+      endTime: firstScheduleSlot?.endTime ?? '',
+      guestsCount: event.guestsCount,
+      ...(this.offering?.kind === 'venue' || !eventLocation ? {} : { location: eventLocation }),
+    });
+    // The venue address belongs to the selected listing; keep it separate from the customer's event location.
+    this.fillVenueAddress();
+  }
+  toggleBookingEvent(checked: boolean, eventId: string): void {
+    this.applyBookingEvent(checked ? eventId : '');
+  }
+  private bookingEventType(eventType: string): string {
+    const labels: Record<string, string> = {
+      wedding: 'Wedding / Reception', birthday: 'Birthday', graduation: 'Graduation',
+      conference: 'Conference', meeting: 'Corporate event', exhibition: 'Other', other: 'Other',
+    };
+    const suggested = labels[eventType.trim().toLowerCase()] ?? eventType;
+    const supported = this.offering?.supportedEventTypes ?? [];
+    return supported.find((option) => option.toLowerCase() === suggested.toLowerCase()) ?? suggested;
+  }
+  selectBookingEvent(): void {
+    if (!this.userEvents().length) {
+      this.showToast('There are no saved events to link yet. Create an event first.');
+      return;
+    }
+    const eventId = this.bookingForm.controls.eventId.value || this.selectedEventId || this.userEvents()[0].id;
+    this.applyBookingEvent(eventId);
+  }
   get basePath(): string { return this.kind === 'venue' ? '/venues' : this.kind === 'catering' ? '/catering' : '/services'; }
 
   serviceCategoryLabel(item: Offering): string {
@@ -657,7 +795,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   toggleProviderType(filter: string, checked: boolean): void { this.providerTypeFilters = checked ? [...new Set([...this.providerTypeFilters, filter])] : this.providerTypeFilters.filter((item) => item !== filter); this.servicePage = 1; }
   resetServiceFilters(): void {
     this.search = ''; this.selectedArea = ''; this.serviceCategoryFilters = []; this.providerTypeFilters = [];
-    this.serviceMinPrice = 0; this.serviceMaxPrice = 0; this.serviceMinRating = 0; this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1;
+    this.serviceMinPrice = 0; this.serviceMaxPrice = 0; this.serviceMinRating = 0; this.serviceGuestsFilter = 0; this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1;
   }
   private scrollToResults(): void {
     document.querySelector('.service-results-column')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -676,6 +814,11 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   isWishlisted(item: Offering): boolean { return this.serviceWishlist().has(item.id); }
   selectServiceTab(tab: string): void { this.serviceDetailTab = tab; }
   selectCateringTab(tab: string): void { this.cateringDetailTab = tab; }
+  isReviewTabActive(): boolean {
+    return this.view === 'details' && (this.kind === 'catering'
+      ? this.cateringDetailTab === 'reviews'
+      : this.serviceDetailTab === 'reviews');
+  }
   setServiceGalleryImage(index: number): void { this.serviceGalleryIndex = index; }
   detailPackagePrice(item: Offering): number { return item.packages.find((pack) => pack.id === this.detailPackageId)?.price ?? item.packages[0]?.price ?? item.priceFrom; }
   detailPackageName(item: Offering): string { return item.packages.find((pack) => pack.id === this.detailPackageId)?.name ?? item.packages[0]?.name ?? 'Custom service'; }
@@ -812,7 +955,7 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   }
 
   async deleteOffering(item: Offering): Promise<void> {
-    if (!window.confirm(`Delete “${item.title}” from the services API?`)) return;
+    if (!(await this.confirmation.confirm({ title: `Delete “${item.title}”?`, message: 'This listing will be removed from the services API.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     try { await this.data.removeOffering(item.id); await this.refresh(); }
     catch (error) { this.showToast(error instanceof Error ? error.message : 'Could not delete the service.'); }
   }
@@ -872,7 +1015,6 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   get cateringBookingDeposit(): number { return Math.round(this.cateringBookingTotal * .15); }
   get cateringBookingMinimumMet(): boolean { return !this.offering?.minimumGuests || Number(this.bookingForm.controls.guestsCount.value ?? 0) >= this.offering.minimumGuests; }
   get cateringBookingDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
-  selectBookingEvent(): void { if (!this.userEvents().length) { this.showToast('There are no saved events to link yet. Create an event first.'); return; } this.bookingForm.controls.eventId.setValue(this.selectedEventId || this.userEvents()[0].id); }
   get venueDateSelected(): boolean { const date=this.bookingForm.controls.eventDate.value; return Boolean(date && date >= this.today && !this.bookingForm.controls.eventDate.invalid); }
   private durationHours(start?: string | null, end?: string | null): number {
     if (!start || !end) return 1;

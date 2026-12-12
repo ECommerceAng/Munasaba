@@ -1,10 +1,7 @@
 <section class="my-bookings-page">
-  <div class="my-bookings-breadcrumb">
-    <a routerLink="/home">{{ 'Home' | translate }}</a><span>/</span><a routerLink="/account/profile">{{ 'My account' | translate }}</a><span>/</span><b>{{ 'My Bookings' | translate }}</b>
-  </div>
-
   <header class="my-bookings-heading">
-    <h1>{{ 'My Bookings' | translate }}</h1>
+    <div><span class="section-kicker">{{ 'CUSTOMER DASHBOARD' | translate }}</span><h1>{{ 'My Bookings' | translate }}</h1><p>{{ 'Manage and track your reservations.' | translate }}</p></div>
+    <button class="bookings-refresh" type="button" [disabled]="loading()" (click)="refresh()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 13-2L20 12m-.8 3a7.5 7.5 0 0 1-13 2L4 12"/></svg>{{ 'Refresh' | translate }}</button>
   </header>
 
   <nav class="booking-filter-tabs" [attr.aria-label]="'Filter bookings' | translate">
@@ -27,8 +24,8 @@
         <h2>{{ booking.offeringTitle }} <span class="customer-booking-kind">{{ kindLabel(booking.bookingType) | translate }}</span></h2>
         <p class="customer-booking-provider">{{ booking.companyName }}</p>
         <div class="customer-booking-facts">
-          <span>⌖ {{ booking.location }}</span><span>◉ {{ booking.guestsCount }} {{ 'guests' | translate }}</span>
-          <span *ngIf="booking.packageName">▤ {{ booking.packageName }}</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ booking.location }}</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m1-9a3 3 0 1 0-1-5.8M18 14a5 5 0 0 1 3 4.6V20"/></svg>{{ booking.guestsCount }} {{ 'guests' | translate }}</span>
+          <span *ngIf="booking.packageName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5"/></svg>{{ booking.packageName }}</span>
         </div>
       </div>
 
@@ -46,11 +43,11 @@
         <a *ngIf="booking.status === 'completed' && booking.bookingType !== 'package'" class="customer-booking-primary"
           [routerLink]="['/', booking.bookingType === 'venue' ? 'venues' : booking.bookingType === 'catering' ? 'catering' : 'services', booking.serviceId]"
           fragment="reviews">{{ 'Rate & Review' | translate }}</a>
-        <a class="customer-booking-link"
+        <a class="customer-booking-link customer-booking-details-action"
           [routerLink]="booking.bookingType === 'package' ? ['/packages', booking.serviceId] : ['/', booking.bookingType === 'venue' ? 'venues' : booking.bookingType === 'catering' ? 'catering' : 'services', booking.serviceId]">
           {{ 'View details' | translate }}
         </a>
-        <a *ngIf="booking.eventId" class="customer-booking-link" [routerLink]="['/events', booking.eventId]">{{ 'Linked event' | translate }}</a>
+        <a *ngIf="booking.eventId" class="customer-booking-link customer-booking-event-action" [routerLink]="['/events', booking.eventId]">{{ 'Linked event' | translate }}</a>
         <button type="button" *ngIf="booking.status === 'pending' || booking.status === 'confirmed'"
           class="customer-booking-cancel" [disabled]="working()" (click)="cancelBooking(booking)">
           {{ 'Cancel booking' | translate }}
@@ -59,7 +56,7 @@
     </article>
 
     <div class="empty-state" *ngIf="visibleBookings.length === 0">
-      <span>▤</span>
+      <svg class="empty-bookings-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8m-8 4h8m-8 4h4"/></svg>
       <h3>{{ 'No bookings here yet' | translate }}</h3>
       <div class="empty-actions">
         <a routerLink="/venues" class="secondary-button">{{ 'nav.venues' | translate }}</a>
@@ -75,6 +72,6 @@
     <button type="button" (click)="refresh()">{{ 'Try again' | translate }}</button>
   </div>
 
-  <div class="toast" *ngIf="toast()" role="status">✓ {{ toast() | translate }}</div>
+  <div class="toast" *ngIf="toast()" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{{ toast() | translate }}</div>
   <app-sandbox-payment-dialog />
 </section>

@@ -1,6 +1,7 @@
 import { Component, Input, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, throwError } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
+import { AuthService } from '@core/auth/auth.service';
 import {
   AdminCompaniesApiService,
   AdminUsersApiService,
@@ -39,6 +40,7 @@ interface Pending {
   run: () => Observable<unknown>;
   entity: AssistantEntity;
   danger?: boolean;
+  snapshot?: Row;
 }
 
 const VERBS: Record<string, string> = {
@@ -91,6 +93,9 @@ export class AdminAssistant {
   @Input() compact = false;
   readonly chat = signal<{ from: 'you' | 'ai'; text: string }[]>([]);
   private readonly ai = inject(AiService);
+  private readonly auth = inject(AuthService);
+  private actorId: string | null = null;
+  private previousRequests: string[] = [];
   private readonly users = inject(AdminUsersApiService);
   private readonly companies = inject(AdminCompaniesApiService);
   private readonly products = inject(AdminProductsService);
@@ -102,7 +107,7 @@ export class AdminAssistant {
   readonly examples = [
     'Show pending companies',
     'Show bookings that are pending',
-    'Create customer Mohammad, email abuomar@gmail.com, phone 0791234567, Firebase UID …',
+    'Create customer Mohammad, email abuomar@gmail.com, phone 0791234567',
     'Change the daily rental price of product Chair to 3',
     'Add a product category "Wedding Tents" in Arabic خيام أعراس',
     'Delete the category Wedding Tents',
@@ -140,10 +145,13 @@ export class AdminAssistant {
     if (!request || this.busy()) return;
     this.lastFind = null;
     await this.work(async () => {
+      this.cache.clear();
       const res = await this.ai.json(
         ASSISTANT_PROMPT,
-        JSON.stringify({ request: request.slice(0, 1000) }),
+        JSON.stringify({ request: request.slice(0, 1000), previousRequests: this.previousRequests.slice(-6) }),
       );
+      this.assertSession();
+      this.previousRequests = [...this.previousRequests, request.slice(0, 1000)].slice(-6);
       const action = parseAssistant(res.data);
       switch (action.kind) {
         case 'none':
@@ -161,16 +169,19 @@ export class AdminAssistant {
         case 'set-status':
           await this.resolve(action.entity, action.target, (row) =>
             this.proposeStatus(action.entity, row, action.status),
+            action.role,
           );
           break;
         case 'update':
           await this.resolve(action.entity, action.target, (row) =>
             this.proposeUpdate(action.entity, row, action.changes),
+            action.role,
           );
           break;
         case 'delete':
           await this.resolve(action.entity, action.target, (row) =>
             this.proposeDelete(action.entity, row),
+            action.role,
           );
           break;
         case 'create-user':
@@ -254,7 +265,11 @@ export class AdminAssistant {
 
   /** From a row button: shows the confirm card and brings it into view. */
   quick(entity: AssistantEntity, row: Row, status: string | null) {
+    if (this.busy()) return;
+    try { this.assertSession(); } catch (error) { this.error.set((error as Error).message); return; }
     if (!this.isEditable(entity)) return;
+    this.pending.set(null);
+    this.choices.set(null);
     this.reply.set('');
     this.message.set('');
     if (status) this.proposeStatus(entity, row, status);
@@ -285,6 +300,7 @@ export class AdminAssistant {
       entity,
       title: `Change ${entity} "${row.name}" (#${row.id}) from ${row.status || 'no status'} to ${status}`,
       run: () => this.statusChange(entity, row, status),
+      snapshot: row,
     });
   }
 
@@ -304,6 +320,7 @@ export class AdminAssistant {
         .map(([k, v]) => `${k} ${show(current(k))} → ${show(v)}`)
         .join(', ')}`,
       run: () => this.update(entity, row, Object.fromEntries(diff)),
+      snapshot: row,
     });
   }
 
@@ -322,6 +339,7 @@ export class AdminAssistant {
     this.pending.set({
       entity,
       danger: true,
+      snapshot: row,
       title: `Delete ${entity} "${row.name}" (#${row.id}) permanently. This cannot be undone.${inUse}`,
       run: () => {
         switch (entity) {
@@ -340,36 +358,23 @@ export class AdminAssistant {
     });
   }
 
-  /** Same rules as the Manage users page: email and Firebase UID must not exist yet. */
+  /** Uses the same automatic identity provisioning as Manage users. */
   private async proposeUser(u: NewUser) {
     const users = await this.load('user');
     const raw = (r: Row) => r.raw as { email?: string; firebaseUid?: string };
     if (
       users.some(
-        (r) => raw(r).email?.toLowerCase() === u.email || raw(r).firebaseUid === u.firebaseUid,
+        (r) => raw(r).email?.toLowerCase() === u.email,
       )
     ) {
-      this.reply.set('An account with this email or Firebase UID already exists.');
+      this.reply.set('An account with this email already exists.');
       return;
     }
     this.pending.set({
       entity: 'user',
-      title: `Create customer "${u.fullName}", ${u.email}${u.phone ? `, ${u.phone}` : ''}, Firebase UID ${u.firebaseUid}, status active`,
+      title: `Create customer "${u.fullName}", ${u.email}${u.phone ? `, ${u.phone}` : ''}; identity created automatically and password sent by email, status active`,
       run: () =>
-        this.users.create({
-          fullName: u.fullName,
-          phone: u.phone,
-          email: u.email,
-          firebaseUid: u.firebaseUid,
-          role: 'customer',
-          status: 'active',
-          avatar: '',
-          addresses: [],
-          wishlist: [],
-          cart: [],
-          preferences: { language: 'en', currency: 'JOD' },
-          createdAt: new Date().toISOString(),
-        } as Parameters<AdminUsersApiService['create']>[0]),
+        this.users.createCustomer({ fullName: u.fullName, phone: u.phone, email: u.email }),
     });
   }
 
@@ -402,18 +407,28 @@ export class AdminAssistant {
 
   async confirm() {
     const p = this.pending();
-    if (!p) return;
+    if (!p || this.busy()) return;
     this.say('you', 'Confirm');
     await this.work(async () => {
-      await firstValueFrom(p.run());
+      this.cache.clear();
+      if (p.snapshot) {
+        const latest = (await this.load(p.entity)).find(row => row.id === p.snapshot!.id);
+        if (!latest || JSON.stringify(latest.raw) !== JSON.stringify(p.snapshot.raw))
+          throw new Error('This record changed since the proposal. Ask again to review its current values before confirming.');
+      }
+      this.assertSession();
+      const result = await firstValueFrom(p.run());
+      this.assertSession();
+      const deliveryWarning = (result as { deliveryWarning?: string } | null)?.deliveryWarning;
       this.cache.delete(p.entity); // reload next time, so later requests see the change
-      this.message.set(`Done: ${p.title.replace(/ This cannot be undone\..*$/, '')}`);
+      this.message.set(deliveryWarning || `Done: ${p.title.replace(/ This cannot be undone\..*$/, '')}`);
       this.request = '';
       if (this.lastFind?.entity === p.entity) await this.showFind();
     });
   }
 
   cancel() {
+    if (this.busy()) return;
     if (this.pending() || this.choices()) this.say('you', 'Cancel');
     this.pending.set(null);
     this.choices.set(null);
@@ -422,8 +437,9 @@ export class AdminAssistant {
   // ----- helpers -----
 
   /** Finds the target; asks the admin to choose when several records match. */
-  private async resolve(entity: EditableEntity, target: string, then: (row: Row) => void) {
-    const found = matchRecords(await this.load(entity), target, (r) => [r.name, r.detail]);
+  private async resolve(entity: EditableEntity, target: string, then: (row: Row) => void, role = '') {
+    const eligible = (await this.load(entity)).filter(row => !role || row.detail.endsWith(` · ${role}`));
+    const found = matchRecords(eligible, target, (r) => [r.name, r.detail]);
     this.choose(
       found,
       `No ${entity} matches "${target}".`,
@@ -561,6 +577,7 @@ export class AdminAssistant {
   }
 
   private async load(entity: AssistantEntity): Promise<Row[]> {
+    this.assertSession();
     const cached = this.cache.get(entity);
     if (cached) return cached;
     let rows: Row[];
@@ -618,6 +635,9 @@ export class AdminAssistant {
       case 'order':
       case 'rental': {
         const data = await firstValueFrom(this.transactions.load());
+        this.assertSession();
+        if (data[entity === 'order' ? 'orders' : 'rentals'].failed)
+          throw new Error(`Could not load ${LABELS[entity]}. Please try again; no empty result has been assumed.`);
         for (const kind of ['order', 'rental'] as const)
           this.cache.set(
             kind,
@@ -633,7 +653,10 @@ export class AdminAssistant {
         return this.cache.get(entity)!;
       }
       case 'booking':
-        rows = (await firstValueFrom(this.bookings.load())).bookings.map((b) => ({
+        const bookingData = await firstValueFrom(this.bookings.load());
+        if (bookingData.bookingsFailed || bookingData.listingsFailed)
+          throw new Error('Could not load complete booking details. Please try again.');
+        rows = bookingData.bookings.map((b) => ({
           id: b.id,
           name: b.number,
           detail: `${b.type} · ${b.listingName} · payment ${b.paymentStatus}`,
@@ -643,11 +666,27 @@ export class AdminAssistant {
         }));
         break;
     }
+    this.assertSession();
     this.cache.set(entity, rows);
     return rows;
   }
 
+  private assertSession(): void {
+    const actor = this.auth.requireAccount(['admin']);
+    if (this.actorId !== null && this.actorId !== actor.id) {
+      this.cache.clear();
+      this.previousRequests = [];
+      this.chat.set([]);
+      this.pending.set(null);
+      this.choices.set(null);
+      this.rows.set(null);
+      throw new Error('The administrator account changed. Reopen the assistant before continuing.');
+    }
+    this.actorId = actor.id;
+  }
+
   private async work(task: () => Promise<void>) {
+    if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     this.reply.set('');
@@ -657,6 +696,7 @@ export class AdminAssistant {
     this.pending.set(null);
     this.choices.set(null);
     try {
+      this.assertSession();
       await task();
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'The request failed. Try again.');

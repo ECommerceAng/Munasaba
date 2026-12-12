@@ -22,6 +22,20 @@ export class PublicLayout {
     ),
     { initialValue: false },
   );
+  /** Equipment-only tools and the compatibility company orders route. */
+  protected readonly isEquipmentWorkspace = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.onEquipmentWorkspace()),
+      startWith(this.onEquipmentWorkspace()),
+    ),
+    { initialValue: false },
+  );
+  private onEquipmentWorkspace(): boolean {
+    const path = this.router.url.split(/[?#]/)[0].replace(/\/$/, '');
+    return ['/ai/seller-assistant', '/ai/photo-enhancer', '/ai/condition-check',
+      '/ai/pricing-advisor', '/ai/inventory-tracking', '/shop/manage-orders'].includes(path);
+  }
   private onHome(): boolean {
     const path = this.router.url.split(/[?#]/)[0];
     return path === '/' || path === '/home';

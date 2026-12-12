@@ -21,6 +21,19 @@ export type OtpCheck = 'ok' | 'wrong' | 'expired' | 'too-many' | 'missing';
  */
 @Injectable({ providedIn: 'root' })
 export class EmailOtpService {
+  get accountEmailConfigured(): boolean {
+    const c = environment.emailjs;
+    return [c.accountServiceId, c.accountTemplateId, c.accountPublicKey]
+      .every(value => !!value?.trim() && !value.startsWith('YOUR_'));
+  }
+
+  async sendCustomerPassword(email: string, name: string, password: string): Promise<void> {
+    if (!this.accountEmailConfigured) throw new Error('Configure the EmailJS customer account template before creating customers.');
+    await emailjs.send(environment.emailjs.accountServiceId, environment.emailjs.accountTemplateId,
+      { to_email: email, to_name: name, password, login_url: new URL('/account/login', location.origin).href },
+      { publicKey: environment.emailjs.accountPublicKey });
+  }
+
   private key(uid: string): string {
     return `otp_${uid}`;
   }
