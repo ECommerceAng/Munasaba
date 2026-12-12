@@ -59,6 +59,8 @@ export class DeliveryTrackingPage implements OnDestroy {
   }
   closed(delivery: DeliveryTracking): boolean { return ['cancelled', 'rejected'].includes(delivery.status); }
   stepIndex(delivery: DeliveryTracking): number { return delivery.steps.findIndex(step => step.status === delivery.status); }
+  stepDone(delivery: DeliveryTracking, index: number): boolean { return index <= this.stepIndex(delivery); }
+  currentStep(delivery: DeliveryTracking): string | null { return delivery.steps[this.stepIndex(delivery)]?.label ?? null; }
   stepDate(delivery: DeliveryTracking, status: string): string | null {
     return this.validDate(delivery.history.find(h => h.status === status)?.at);
   }

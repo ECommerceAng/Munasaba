@@ -212,7 +212,9 @@ export class Navbar implements OnDestroy {
         return [
           { key: 'nav.adminPanel', path: '/admin' },
           { key: 'Contact inbox', path: '/account/support-inbox' },
-          ...ACCOUNT_COMMON,
+          // Admins keep their own profile page inside the admin panel.
+          { key: 'nav.profile', path: '/admin/profile' },
+          { key: 'nav.security', path: '/account/biometrics' },
         ];
       case 'pendingSupplier':
         return [
@@ -222,23 +224,20 @@ export class Navbar implements OnDestroy {
         ];
       case 'equipmentOwner':
       case 'serviceProvider':
+        // Short list (plus Logout). Company, account status and face & fingerprint
+        // login all live on the profile page; their old routes still work.
         return [
           { key: 'Dashboard', path: '/seller/home' },
-          { key: 'nav.myCompany', path: '/seller/company' },
-          { key: 'nav.accountStatus', path: '/account/status' },
-          { key: 'Visit marketplace', path: '/marketplace/products' },
-          ...ACCOUNT_COMMON,
+          { key: 'nav.profile', path: '/account/profile' },
         ];
       default:
-        // Short list; everything else lives on the /account hub page.
+        // Short list (plus Logout). Rentals and events live on the /account hub;
+        // addresses and face & fingerprint login live on the profile page.
         return [
           { key: 'My account', path: '/account' },
           { key: 'nav.myOrders', path: '/shop/orders' },
           { key: 'nav.myBookings', path: '/services/my-bookings' },
-          { key: 'nav.myRentals', path: '/rentals/my' },
-          { key: 'nav.myEvents', path: '/events' },
-          { key: 'nav.addresses', path: '/account/addresses' },
-          ...ACCOUNT_COMMON,
+          { key: 'nav.profile', path: '/account/profile' },
         ];
     }
   });
