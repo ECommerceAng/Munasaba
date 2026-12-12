@@ -41,208 +41,92 @@
     </button>
   </div>
 
-  <section class="content-panel search-filters" [attr.aria-label]="'Search filters' | translate">
-    <div class="primary-filters" [class.companies-view]="activeTab() === 'companies'">
-      <label
-        >{{ 'Search' | translate
-        }}<span class="search-input"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 4 4" /></svg
-          ><input
-            [ngModel]="query()"
-            (ngModelChange)="query.set($event)"
-            [placeholder]="'Product, service, company, or location' | translate" /></span
-      ></label>
-      <label
-        >{{ 'Company' | translate
-        }}<select [ngModel]="companyId()" (ngModelChange)="companyId.set($event)">
-          <option value="">{{ 'All companies' | translate }}</option>
-          <option *ngFor="let company of companies()" [value]="company.id">
-            {{ company.name }}
-          </option>
-        </select></label
-      >
-      <ng-container *ngIf="activeTab() !== 'companies'"
-        ><label
-          >{{ 'Sort results' | translate
-          }}<select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
-            <option value="newest">{{ 'Newest first' | translate }}</option>
-            <option value="price">{{ 'Price: low to high' | translate }}</option>
-            <option value="price-desc">{{ 'Price: high to low' | translate }}</option>
-            <option *ngIf="activeTab() === 'products'" value="rating">
-              {{ 'Rating: high to low' | translate }}
-            </option>
-            <option value="name">{{ 'Name: A to Z' | translate }}</option>
-          </select></label
-        ></ng-container
-      >
-      <button
-        type="button"
-        class="more-filters"
-        (click)="filtersExpanded.set(!filtersExpanded())"
-        [class.expanded]="filtersExpanded()"
-        [attr.aria-expanded]="filtersExpanded()"
-        aria-controls="advanced-filter-options"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6" /></svg>
-        {{ (filtersExpanded() ? 'Fewer filters' : 'More filters') | translate
-        }}<span *ngIf="advancedFilterCount()">{{ advancedFilterCount() }}</span>
-      </button>
+  <div class="advanced-search-layout">
+  <app-filter-panel subtitle="Find products, services, and companies with detailed filters." ariaLabel="Search filters" [chips]="filterChips()" [(open)]="filtersOpen" (resetAll)="resetFilters()" (apply)="applyFilters()">
+    <app-filter-section heading="Search" icon="search" [expanded]="true" [count]="query() ? 1 : 0">
+      <span class="search-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg><input [ngModel]="query()" (ngModelChange)="query.set($event)" [attr.aria-label]="'Search' | translate" [placeholder]="'Product, service, company, or location' | translate" /></span>
+    </app-filter-section>
+    <app-filter-section heading="Company" icon="store" [count]="companyId() ? 1 : 0">
+      <select [ngModel]="companyId()" (ngModelChange)="companyId.set($event)" [attr.aria-label]="'Company' | translate">
+        <option value="">{{ 'All companies' | translate }}</option>
+        <option *ngFor="let company of companies()" [value]="company.id">{{ company.name }}</option>
+      </select>
+    </app-filter-section>
+    <app-filter-section *ngIf="activeTab() !== 'companies'" heading="Sort results" icon="sort">
+      <select [ngModel]="sort()" (ngModelChange)="sort.set($event)" [attr.aria-label]="'Sort results' | translate">
+        <option value="newest">{{ 'Newest first' | translate }}</option>
+        <option value="price">{{ 'Price: low to high' | translate }}</option>
+        <option value="price-desc">{{ 'Price: high to low' | translate }}</option>
+        <option *ngIf="activeTab() === 'products'" value="rating">{{ 'Rating: high to low' | translate }}</option>
+        <option value="name">{{ 'Name: A to Z' | translate }}</option>
+      </select>
+    </app-filter-section>
+    <app-filter-section heading="Location" icon="location" [count]="location() ? 1 : 0">
+      <input [ngModel]="location()" (ngModelChange)="location.set($event)" [attr.aria-label]="'Location' | translate" [placeholder]="'City or area' | translate" />
+    </app-filter-section>
+    <ng-container *ngIf="activeTab() === 'products'">
+      <app-filter-section heading="Product category" icon="category" [count]="category() ? 1 : 0">
+        <select [ngModel]="category()" (ngModelChange)="category.set($event)" [attr.aria-label]="'Product category' | translate">
+          <option value="">{{ 'All categories' | translate }}</option>
+          <option *ngFor="let item of productCategories()" [value]="item.id">{{ item.name }}</option>
+        </select>
+      </app-filter-section>
+      <app-filter-section heading="Offer type" icon="tag" [count]="offerType() ? 1 : 0">
+        <select [ngModel]="offerType()" (ngModelChange)="offerType.set($event)" [attr.aria-label]="'Offer type' | translate">
+          <option value="">{{ 'All offers' | translate }}</option>
+          <option value="sale">{{ 'For sale' | translate }}</option>
+          <option value="rent">{{ 'For rent' | translate }}</option>
+        </select>
+      </app-filter-section>
+      <app-filter-section heading="Condition" icon="shield" [count]="condition() ? 1 : 0">
+        <select [ngModel]="condition()" (ngModelChange)="condition.set($event)" [attr.aria-label]="'Condition' | translate">
+          <option value="">{{ 'All conditions' | translate }}</option>
+          <option *ngFor="let value of conditions()" [value]="value">{{ value | translate }}</option>
+        </select>
+      </app-filter-section>
+      <app-filter-section heading="Minimum rating" icon="star" [count]="minRating() > 0 ? 1 : 0">
+        <select [ngModel]="minRating()" (ngModelChange)="minRating.set($event)" [attr.aria-label]="'Minimum rating' | translate">
+          <option [ngValue]="0">{{ 'Any rating' | translate }}</option>
+          <option *ngFor="let rating of [1, 2, 3, 4, 4.5, 5]" [ngValue]="rating">{{ rating }} ★ &amp; {{ 'above' | translate }}</option>
+        </select>
+      </app-filter-section>
+      <app-filter-section heading="Stock" icon="box" [count]="(minQuantity() != null ? 1 : 0) + (inStockOnly() ? 1 : 0)">
+        <label>{{ 'Minimum quantity' | translate }}<input type="number" min="1" step="1" [ngModel]="minQuantity()" (ngModelChange)="minQuantity.set($event)" [placeholder]="'Any quantity' | translate" /></label>
+        <label class="fp-check"><input type="checkbox" [ngModel]="inStockOnly()" (ngModelChange)="inStockOnly.set($event)" />{{ 'In stock only' | translate }}</label>
+      </app-filter-section>
+      <app-filter-section heading="Rental price basis" icon="calendar" [count]="priceBasis() !== 'daily' ? 1 : 0">
+        <select [ngModel]="priceBasis()" (ngModelChange)="priceBasis.set($event)" [attr.aria-label]="'Rental price basis' | translate">
+          <option value="daily">{{ 'Per day' | translate }}</option>
+          <option value="weekly">{{ 'Per week' | translate }}</option>
+        </select>
+      </app-filter-section>
+    </ng-container>
+    <app-filter-section *ngIf="activeTab() === 'services'" heading="Service type" icon="service" [count]="serviceType() ? 1 : 0">
+      <select [ngModel]="serviceType()" (ngModelChange)="serviceType.set($event)" [attr.aria-label]="'Service type' | translate">
+        <option value="">{{ 'All service types' | translate }}</option>
+        <option value="service">{{ 'Services' | translate }}</option>
+        <option value="venue">{{ 'Venues' | translate }}</option>
+        <option value="catering">{{ 'Catering' | translate }}</option>
+      </select>
+    </app-filter-section>
+    <app-filter-section *ngIf="activeTab() !== 'companies'" heading="Price range" icon="wallet" [count]="(minPrice() != null ? 1 : 0) + (maxPrice() != null ? 1 : 0)">
+      <label>{{ 'Minimum price' | translate }} ({{ currency.currency() }})<input type="number" min="0" step="0.001" [ngModel]="displayedMinPrice()" (ngModelChange)="setPriceFilter('min', $event)" [placeholder]="'No minimum' | translate" /></label>
+      <label>{{ 'Maximum price' | translate }} ({{ currency.currency() }})<input type="number" min="0" step="0.001" [ngModel]="displayedMaxPrice()" (ngModelChange)="setPriceFilter('max', $event)" [placeholder]="'No maximum' | translate" /></label>
+    </app-filter-section>
+    <div fpFooter class="search-filter-notes">
+      <p class="notice error" role="alert" *ngIf="activeTab() !== 'companies' && priceError()">{{ priceError() | translate }}</p>
+      <p class="notice error" role="alert" *ngIf="activeTab() === 'products' && quantityError()">{{ quantityError() | translate }}</p>
+      <p class="notice error" *ngIf="activeTab() === 'products' && categoryError()">{{ categoryError() | translate }}</p>
+      <p class="notice" *ngIf="activeTab() === 'products' && reviewError()">{{ reviewError() | translate }}</p>
+      <details class="filter-help" *ngIf="activeTab() !== 'companies'">
+        <summary>{{ 'Price and availability notes' | translate }}</summary>
+        <p class="muted" *ngIf="activeTab() === 'products'">{{ 'Prices and price filters use the displayed unit: per item for sales, and the selected daily or weekly rate for rentals. Deposits and delivery are extra.' | translate }}</p>
+        <p class="muted" *ngIf="activeTab() === 'products' && sort() === 'rating'">{{ 'Sorted by rating first, then by lowest price for equal ratings. Unrated products appear last.' | translate }}</p>
+        <p class="muted" *ngIf="activeTab() === 'products' && (inStockOnly() || minQuantity() != null)">{{ 'Stock is a quantity filter. Select rental dates on the product page to check availability for your period.' | translate }}</p>
+        <p class="muted" *ngIf="activeTab() === 'services'">{{ 'Service prices are listed rates. Check the unit on each result before comparing.' | translate }}</p>
+      </details>
     </div>
-    <div
-      *ngIf="filtersExpanded()"
-      id="advanced-filter-options"
-      class="filter-grid advanced-options"
-    >
-      <label
-        >{{ 'Location' | translate
-        }}<input
-          [ngModel]="location()"
-          (ngModelChange)="location.set($event)"
-          [placeholder]="'City or area' | translate"
-      /></label>
-      <ng-container *ngIf="activeTab() === 'products'">
-        <label
-          >{{ 'Product category' | translate
-          }}<select [ngModel]="category()" (ngModelChange)="category.set($event)">
-            <option value="">{{ 'All categories' | translate }}</option>
-            <option *ngFor="let item of productCategories()" [value]="item.id">
-              {{ item.name }}
-            </option>
-          </select></label
-        >
-        <label
-          >{{ 'Offer type' | translate
-          }}<select [ngModel]="offerType()" (ngModelChange)="offerType.set($event)">
-            <option value="">{{ 'All offers' | translate }}</option>
-            <option value="sale">{{ 'For sale' | translate }}</option>
-            <option value="rent">{{ 'For rent' | translate }}</option>
-          </select></label
-        >
-        <label
-          >{{ 'Condition' | translate
-          }}<select [ngModel]="condition()" (ngModelChange)="condition.set($event)">
-            <option value="">{{ 'All conditions' | translate }}</option>
-            <option *ngFor="let value of conditions()" [value]="value">
-              {{ value | translate }}
-            </option>
-          </select></label
-        >
-        <label
-          >{{ 'Minimum rating' | translate
-          }}<select [ngModel]="minRating()" (ngModelChange)="minRating.set($event)">
-            <option [ngValue]="0">{{ 'Any rating' | translate }}</option>
-            <option *ngFor="let rating of [1, 2, 3, 4, 4.5, 5]" [ngValue]="rating">
-              {{ rating }} ★ &amp; {{ 'above' | translate }}
-            </option>
-          </select></label
-        >
-        <label
-          >{{ 'Minimum quantity' | translate
-          }}<input
-            type="number"
-            min="1"
-            step="1"
-            [ngModel]="minQuantity()"
-            (ngModelChange)="minQuantity.set($event)"
-            [placeholder]="'Any quantity' | translate"
-        /></label>
-        <label
-          >{{ 'Rental price basis' | translate
-          }}<select [ngModel]="priceBasis()" (ngModelChange)="priceBasis.set($event)">
-            <option value="daily">{{ 'Per day' | translate }}</option>
-            <option value="weekly">{{ 'Per week' | translate }}</option>
-          </select></label
-        >
-      </ng-container>
-      <label *ngIf="activeTab() === 'services'"
-        >{{ 'Service type' | translate
-        }}<select [ngModel]="serviceType()" (ngModelChange)="serviceType.set($event)">
-          <option value="">{{ 'All service types' | translate }}</option>
-          <option value="service">{{ 'Services' | translate }}</option>
-          <option value="venue">{{ 'Venues' | translate }}</option>
-          <option value="catering">{{ 'Catering' | translate }}</option>
-        </select></label
-      >
-      <ng-container *ngIf="activeTab() !== 'companies'">
-        <label
-          >{{ 'Minimum price' | translate }} ({{ currency.currency() }})<input
-            type="number"
-            min="0"
-            step="0.001"
-            [ngModel]="displayedMinPrice()"
-            (ngModelChange)="setPriceFilter('min', $event)"
-            [placeholder]="'No minimum' | translate"
-        /></label>
-        <label
-          >{{ 'Maximum price' | translate }} ({{ currency.currency() }})<input
-            type="number"
-            min="0"
-            step="0.001"
-            [ngModel]="displayedMaxPrice()"
-            (ngModelChange)="setPriceFilter('max', $event)"
-            [placeholder]="'No maximum' | translate"
-        /></label>
-      </ng-container>
-    </div>
-    <div class="filter-actions">
-      <div class="filter-shortcuts">
-        <label *ngIf="activeTab() === 'products'" class="stock-toggle"
-          ><input
-            type="checkbox"
-            [ngModel]="inStockOnly()"
-            (ngModelChange)="inStockOnly.set($event)"
-          />{{ 'In stock only' | translate }}</label
-        >
-        <details class="filter-help">
-          <summary>{{ 'Price and availability notes' | translate }}</summary>
-          <p class="muted" *ngIf="activeTab() === 'products'">
-            {{
-              'Prices and price filters use the displayed unit: per item for sales, and the selected daily or weekly rate for rentals. Deposits and delivery are extra.'
-                | translate
-            }}
-          </p>
-          <p class="muted" *ngIf="activeTab() === 'products' && sort() === 'rating'">
-            {{
-              'Sorted by rating first, then by lowest price for equal ratings. Unrated products appear last.'
-                | translate
-            }}
-          </p>
-          <p
-            class="muted"
-            *ngIf="activeTab() === 'products' && (inStockOnly() || minQuantity() != null)"
-          >
-            {{
-              'Stock is a quantity filter. Select rental dates on the product page to check availability for your period.'
-                | translate
-            }}
-          </p>
-          <p class="muted" *ngIf="activeTab() === 'services'">
-            {{
-              'Service prices are listed rates. Check the unit on each result before comparing.'
-                | translate
-            }}
-          </p>
-        </details>
-      </div>
-      <button type="button" class="reset-filters" (click)="resetFilters()">
-        ↻ {{ 'Reset filters' | translate }}
-      </button>
-    </div>
-    <p class="notice error" role="alert" *ngIf="activeTab() !== 'companies' && priceError()">
-      {{ priceError() | translate }}
-    </p>
-    <p class="notice error" role="alert" *ngIf="activeTab() === 'products' && quantityError()">
-      {{ quantityError() | translate }}
-    </p>
-    <p class="notice error" *ngIf="activeTab() === 'products' && categoryError()">
-      {{ categoryError() | translate }}
-    </p>
-    <p class="notice" *ngIf="activeTab() === 'products' && reviewError()">
-      {{ reviewError() | translate }}
-    </p>
-  </section>
+  </app-filter-panel>
 
   <section
     id="search-results"
@@ -351,4 +235,5 @@
       </p>
     </div>
   </section>
+  </div>
 </main>

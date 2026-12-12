@@ -1,5 +1,7 @@
-<section class="seller-page container">
-  <h1>{{ 'My company' | translate }}</h1>
+<section class="seller-page container company-page">
+  <header class="page-heading">
+    <div><span class="eyebrow">{{ 'SELLER PROFILE' | translate }}</span><h1>{{ 'My company' | translate }}</h1><p>{{ 'Set up the business profile customers see when they find your equipment.' | translate }}</p></div>
+  </header>
 
   @if (loading()) {
     <p class="muted">{{ 'Loading…' | translate }}</p>
@@ -8,105 +10,77 @@
       <div class="status status-{{ c.status }}">
         <span class="status-badge" [attr.data-status]="c.status">{{ c.status | translate }}</span>
         @switch (c.status) {
-          @case ('pending') {
-            <p>{{ 'Your company is waiting for admin approval.' | translate }}</p>
-          }
-          @case ('approved') {
-            <p>
-              {{ 'Your company is live.' | translate }}
-              <a [routerLink]="['/companies', c.id]">{{ 'View public profile' | translate }}</a>
-            </p>
-          }
-          @case ('rejected') {
-            <p>
-              {{ 'Reason' | translate }}: {{ c.rejectionReason || 'No reason given.' | translate }}
-              {{ 'Update your details and resubmit for review.' | translate }}
-            </p>
-          }
-          @case ('suspended') {
-            <p>{{ 'Your company is suspended. Please contact support.' | translate }}</p>
-          }
+          @case ('pending') { <p>{{ 'Your company is waiting for admin approval.' | translate }}</p> }
+          @case ('approved') { <p>{{ 'Your company is live.' | translate }} <a [routerLink]="['/companies', c.id]">{{ 'View public profile' | translate }}</a></p> }
+          @case ('rejected') { <p>{{ 'Reason' | translate }}: {{ c.rejectionReason || 'No reason given.' | translate }} {{ 'Update your details and resubmit for review.' | translate }}</p> }
+          @case ('suspended') { <p>{{ 'Your company is suspended. Please contact support.' | translate }}</p> }
         }
       </div>
-    } @else {
-      <p class="muted">{{ 'Create your company profile for review.' | translate }}</p>
-    }
+    } @else { <p class="muted">{{ 'Create your company profile for review.' | translate }}</p> }
 
-    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="grid-2">
-        <div class="form-field">
-          <label for="name"> {{ 'Company name *' | translate }} </label>
-          <input id="name" type="text" formControlName="name" />
-        </div>
-        <div class="form-field">
-          <label for="businessType"> {{ 'Business type' | translate }} </label>
-          <select id="businessType" formControlName="businessType" [attr.disabled]="true">
-            <option value="equipmentOwner">{{ 'Equipment owner' | translate }}</option>
-            <option value="serviceProvider">{{ 'Service provider' | translate }}</option>
-          </select>
-        </div>
-      </div>
+    <form class="card company-wizard" id="company-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <ol class="equipment-steps company-wizard-steps" aria-label="Company setup progress">
+        @for (step of companySteps; track step; let i = $index) {
+          <li [attr.aria-current]="companyStep() === i ? 'step' : null">
+            <button type="button" (click)="goToCompanyStep(i)" [disabled]="saving() || i > companyStep()" [attr.aria-label]="(step | translate) + ', step ' + (i + 1)"><span class="step-index">{{ i + 1 }}</span><span>{{ step | translate }}</span></button>
+          </li>
+        }
+      </ol>
 
-      <div class="form-field">
-        <label for="description">
-          {{ 'Description * (at least 20 characters)' | translate }}
-        </label>
-        <textarea id="description" rows="4" formControlName="description"></textarea>
-      </div>
-
-      <div class="grid-2">
-        <div class="form-field">
-          <label for="email"> {{ 'Email *' | translate }} </label>
-          <input id="email" type="email" formControlName="email" />
-        </div>
-        <div class="form-field">
-          <label for="phone"> {{ 'Phone *' | translate }} </label>
-          <input id="phone" type="tel" formControlName="phone" />
-        </div>
-        <div class="form-field">
-          <label for="city"> {{ 'City *' | translate }} </label>
-          <input id="city" type="text" formControlName="city" />
-        </div>
-        <div class="form-field">
-          <label for="address"> {{ 'Address' | translate }} </label>
-          <input id="address" type="text" formControlName="address" />
-        </div>
-        <div class="form-field">
-          <label for="open"> {{ 'Opens at' | translate }} </label>
-          <input id="open" type="time" formControlName="open" />
-        </div>
-        <div class="form-field">
-          <label for="close"> {{ 'Closes at' | translate }} </label>
-          <input id="close" type="time" formControlName="close" />
-        </div>
-        <div class="form-field">
-          <label for="logo"> {{ 'Logo URL' | translate }} </label>
-          <input id="logo" type="url" formControlName="logo" placeholder="https://…" />
-        </div>
-        <div class="form-field">
-          <label for="coverImage"> {{ 'Cover image URL' | translate }} </label>
-          <input id="coverImage" type="url" formControlName="coverImage" placeholder="https://…" />
-        </div>
-      </div>
-
-      <div class="form-field">
-        <label for="gallery"> {{ 'Gallery (one image URL per line)' | translate }} </label>
-        <textarea id="gallery" rows="3" formControlName="gallery"></textarea>
-      </div>
-
-      @if (form.touched && form.invalid) {
-        <p class="error-text">{{ 'Please fill the required fields (*).' | translate }}</p>
-      }
-      @if (message()) {
-        <p class="success-text">{{ message() | translate }}</p>
-      }
-      @if (error()) {
-        <p class="error-text">{{ error() | translate }}</p>
+      @for (step of companySteps; track step; let i = $index) {
+      <div class="company-step" [class.is-current]="companyStep() === i" [attr.aria-hidden]="companyStep() !== i">
+      @if (i === 0) {
+          <h2>{{ 'Business details' | translate }}</h2>
+          <p class="muted">{{ 'Start with the details customers use to identify your equipment business.' | translate }}</p>
+          <div class="grid-2">
+            <div class="form-field"><label for="name">{{ 'Company name *' | translate }}</label><input id="name" type="text" formControlName="name" autocomplete="organization" /></div>
+            <div class="form-field"><label for="businessType">{{ 'Business type' | translate }}</label><select id="businessType" formControlName="businessType" [disabled]="true"><option value="equipmentOwner">{{ 'Equipment owner' | translate }}</option><option value="serviceProvider">{{ 'Service provider' | translate }}</option></select></div>
+          </div>
+          <div class="form-field"><label for="description">{{ 'Description * (at least 20 characters)' | translate }}</label><textarea id="description" rows="5" formControlName="description"></textarea></div>
       }
 
-      <button class="btn" type="submit" [disabled]="saving()">
-        {{ (saving() ? 'Saving…' : company() ? 'Save changes' : 'Create company') | translate }}
-      </button>
+      @if (i === 1) {
+          <h2>{{ 'Contact & location' | translate }}</h2>
+          <p class="muted">{{ 'Help customers reach you and understand where your equipment is based.' | translate }}</p>
+          <div class="grid-2">
+            <div class="form-field"><label for="email">{{ 'Email *' | translate }}</label><input id="email" type="email" formControlName="email" autocomplete="email" /></div>
+            <div class="form-field"><label for="phone">{{ 'Phone *' | translate }}</label><input id="phone" type="tel" formControlName="phone" autocomplete="tel" /></div>
+            <div class="form-field"><label for="city">{{ 'City *' | translate }}</label><input id="city" type="text" formControlName="city" autocomplete="address-level2" /></div>
+            <div class="form-field"><label for="address">{{ 'Address' | translate }}</label><input id="address" type="text" formControlName="address" autocomplete="street-address" /></div>
+          </div>
+          <h3>{{ 'Business hours' | translate }}</h3>
+          <div class="grid-2">
+            <div class="form-field"><label for="open">{{ 'Opens at' | translate }}</label><input id="open" type="time" formControlName="open" /></div>
+            <div class="form-field"><label for="close">{{ 'Closes at' | translate }}</label><input id="close" type="time" formControlName="close" /></div>
+          </div>
+      }
+
+      @if (i === 2) {
+          <h2>{{ 'Public profile' | translate }}</h2>
+          <p class="muted">{{ 'Add images to help customers recognize your equipment business.' | translate }}</p>
+          <div class="grid-2">
+            <div class="form-field"><label for="logo">{{ 'Logo URL' | translate }}</label><input id="logo" type="url" formControlName="logo" placeholder="https://…" /></div>
+            <div class="form-field"><label for="coverImage">{{ 'Cover image URL' | translate }}</label><input id="coverImage" type="url" formControlName="coverImage" placeholder="https://…" /></div>
+          </div>
+          <div class="form-field"><label for="gallery">{{ 'Gallery (one image URL per line)' | translate }}</label><textarea id="gallery" rows="4" formControlName="gallery"></textarea><small class="muted">{{ 'Paste one image address on each line.' | translate }}</small></div>
+          <aside class="company-preview"><span class="eyebrow">{{ 'Public preview' | translate }}</span><h3>{{ form.controls.name.value || ('Your company name' | translate) }}</h3><p>{{ form.controls.description.value || ('Your company description will appear here.' | translate) }}</p><span>{{ form.controls.city.value || ('Your city' | translate) }}</span></aside>
+      }
+      </div>
+      }
+
+      @if (formHasErrors()) { <p class="error-text" role="status">{{ 'Please fill the required fields (*).' | translate }}</p> }
+      @if (message()) { <p class="success-text" role="status">{{ message() | translate }}</p> }
+      @if (error()) { <p class="error-text" role="alert">{{ error() | translate }}</p> }
+
+      <footer class="company-wizard-footer">
+        @if (companyStep() > 0) { <button class="btn btn-outline" type="button" (click)="previousCompanyStep()" [disabled]="saving()">{{ 'Back' | translate }}</button> }
+        <span>{{ 'Step' | translate }} {{ companyStep() + 1 }} {{ 'of' | translate }} {{ companySteps.length }}</span>
+        @if (companyStep() < companySteps.length - 1) {
+          <button class="btn" type="button" (click)="nextCompanyStep()" [disabled]="saving()">{{ 'Continue' | translate }}</button>
+        } @else {
+          <button class="btn" type="submit" [disabled]="saving() || form.invalid">{{ (saving() ? 'Saving…' : company() ? 'Save changes' : 'Create company') | translate }}</button>
+        }
+      </footer>
     </form>
   }
 </section>

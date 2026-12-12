@@ -1,128 +1,254 @@
-<section class="container page">
-  <div class="page-head">
-    <h1>{{ (id ? 'Edit Event' : 'Create Event') | translate }}</h1>
-    <a routerLink="/events">{{ 'My events' | translate }}</a>
-  </div>
+<!-- Create / edit event, matched to the "Munasaba Event Creation" mockup:
+     scalloped badge header, iconed fields on a cream card, and a live gingham preview card. -->
+<svg class="icon-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="ef-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 13.5h1.5M11.25 13.5h1.5M14.5 13.5h1.5M8 16.5h1.5M11.25 16.5h1.5" /></symbol>
+    <symbol id="ef-party" viewBox="0 0 24 24"><path d="M4 20l4.5-12 7.5 7.5z" /><path d="M7 16.5l-1-2.5M10 18l-2-4.5M12.5 17l-3-3" /><path d="M14 4.5c.6 1.6 0 3-1.5 3.5M19.5 10c-1.6-.6-3 0-3.5 1.5M17 3.5v2M20.5 6.5h-2M15.5 8.5l2-2" /></symbol>
+    <symbol id="ef-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></symbol>
+    <symbol id="ef-map" viewBox="0 0 24 24"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5z" /><path d="M9 4v13.5M15 6.5V20" /></symbol>
+    <symbol id="ef-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M17.5 14.8c2.2.6 3.6 2.4 4 5.2" /></symbol>
+    <symbol id="ef-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8" /><path d="M5 6v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 10v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4M5 14v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4" /></symbol>
+    <symbol id="ef-notes" viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6z" /><path d="M14.5 3.5V7.5h4M9 11h6.5M9 14h6.5M9 17h4" /></symbol>
+    <symbol id="ef-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="9.5" r="1.8" /><path d="m4 17.5 5-4.5 3.5 3 3-2.5 4.5 4" /></symbol>
+    <symbol id="ef-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h12l-2.5 4 2.5 4H5" /></symbol>
+  </defs>
+</svg>
 
-  <form class="card form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="form-field">
-      <label for="name">{{ 'Event name' | translate }} *</label>
-      <input id="name" formControlName="name" />
-      @if (invalid('name')) {
-        <span class="error-text">{{ 'Name is required (max 100 characters).' | translate }}</span>
-      }
+<section class="ef-page container">
+  <!-- Header -->
+  <header class="ef-head">
+    <div class="ef-title-wrap">
+      <span class="ef-badge" aria-hidden="true">
+        <svg class="ef-badge-shape" viewBox="0 0 100 100">
+          @for (p of petals; track $index) { <circle [attr.cx]="p.x" [attr.cy]="p.y" r="13" /> }
+          <circle cx="50" cy="50" r="38" />
+        </svg>
+        <svg class="ico ef-badge-ico"><use href="#ef-cal" /></svg>
+      </span>
+      <div>
+        <h1 class="ef-title">{{ (id ? 'Edit Event' : 'New Event') | translate }}</h1>
+        <p class="ef-subtitle">{{ 'Plan your upcoming celebration.' | translate }}</p>
+      </div>
     </div>
 
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="eventType">{{ 'Event type' | translate }} *</label>
-        <select id="eventType" formControlName="eventType">
-          <option value="" disabled>{{ 'Choose…' | translate }}</option>
-          @for (t of types; track t) {
-            <option [value]="t">{{ t | titlecase }}</option>
-          }
-        </select>
-        @if (invalid('eventType')) {
-          <span class="error-text">{{ 'Choose an event type.' | translate }}</span>
-        }
-      </div>
+    <nav class="ef-crumbs" [attr.aria-label]="'Breadcrumb' | translate">
+      <a routerLink="/events">{{ 'My events' | translate }}</a>
+      <span class="sep" aria-hidden="true">›</span>
+      <span aria-current="page">{{ (id ? 'Edit Event' : 'New Event') | translate }}</span>
+    </nav>
+  </header>
 
-      @if (id) {
-        <div class="form-field">
-          <label for="status">{{ 'Status' | translate }}</label>
-          <select id="status" formControlName="status">
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ s | titlecase }}</option>
-            }
-          </select>
+  <div class="ef-layout">
+    <!-- Form -->
+    <form class="ef-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="ef-field">
+        <label for="name">{{ 'Event name' | translate }} *</label>
+        <div class="ef-box" [class.invalid]="invalid('name')">
+          <svg class="ico"><use href="#ef-cal" /></svg>
+          <input id="name" formControlName="name" maxlength="100" [placeholder]="'e.g., Graduation Party' | translate" />
         </div>
+        @if (invalid('name')) {
+          <span class="error-text">{{ 'Name is required (max 100 characters).' | translate }}</span>
+        }
+      </div>
+
+      <div class="ef-grid" [class.single]="!id">
+        <div class="ef-field">
+          <label for="eventType">{{ 'Event type' | translate }} *</label>
+          <div class="ef-box select" [class.invalid]="invalid('eventType')">
+            <svg class="ico"><use href="#ef-party" /></svg>
+            <select id="eventType" formControlName="eventType">
+              <option value="" disabled>{{ 'Choose…' | translate }}</option>
+              @for (t of types; track t) {
+                <option [value]="t">{{ t | titlecase | translate }}</option>
+              }
+            </select>
+          </div>
+          @if (invalid('eventType')) {
+            <span class="error-text">{{ 'Choose an event type.' | translate }}</span>
+          }
+        </div>
+
+        @if (id) {
+          <div class="ef-field">
+            <label for="status">{{ 'Status' | translate }}</label>
+            <div class="ef-box select">
+              <svg class="ico"><use href="#ef-flag" /></svg>
+              <select id="status" formControlName="status">
+                @for (s of statuses; track s) {
+                  <option [value]="s">{{ s | titlecase | translate }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="ef-grid">
+        <div class="ef-field">
+          <label for="startDate">{{ 'Start date' | translate }} *</label>
+          <div class="ef-box" [class.invalid]="invalid('startDate')">
+            <svg class="ico"><use href="#ef-cal" /></svg>
+            <input id="startDate" type="date" formControlName="startDate" [min]="id ? null : today" />
+          </div>
+          @if (invalid('startDate')) {
+            <span class="error-text">{{ 'Start date is required.' | translate }}</span>
+          }
+          @if (form.hasError('startInPast') && form.controls.startDate.touched) {
+            <span class="error-text">{{ 'Start date cannot be in the past.' | translate }}</span>
+          }
+        </div>
+
+        <div class="ef-field">
+          <label for="endDate">{{ 'End date' | translate }} *</label>
+          <div class="ef-box" [class.invalid]="invalid('endDate')">
+            <svg class="ico"><use href="#ef-cal" /></svg>
+            <input
+              id="endDate"
+              type="date"
+              formControlName="endDate"
+              [min]="form.controls.startDate.value || today"
+            />
+          </div>
+          @if (invalid('endDate')) {
+            <span class="error-text">{{ 'End date is required.' | translate }}</span>
+          }
+          @if (form.hasError('endBeforeStart') && form.controls.endDate.touched) {
+            <span class="error-text">{{ 'End date must be on or after the start date.' | translate }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="ef-grid">
+        <div class="ef-field">
+          <label for="city">{{ 'City' | translate }} *</label>
+          <div class="ef-box" [class.invalid]="invalid('city')">
+            <svg class="ico"><use href="#ef-pin" /></svg>
+            <input id="city" formControlName="city" />
+          </div>
+          @if (invalid('city')) {
+            <span class="error-text">{{ 'City is required.' | translate }}</span>
+          }
+        </div>
+
+        <div class="ef-field">
+          <label for="address">{{ 'Address / venue' | translate }}</label>
+          <div class="ef-box">
+            <svg class="ico"><use href="#ef-map" /></svg>
+            <input id="address" formControlName="address" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ef-grid">
+        <div class="ef-field">
+          <label for="guestsCount">{{ 'Number of attendees' | translate }} *</label>
+          <div class="ef-box" [class.invalid]="invalid('guestsCount')">
+            <svg class="ico"><use href="#ef-people" /></svg>
+            <input id="guestsCount" type="number" min="1" step="1" formControlName="guestsCount" />
+          </div>
+          @if (invalid('guestsCount')) {
+            <span class="error-text">{{ 'Enter a whole number from 1 to 100,000.' | translate }}</span>
+          }
+        </div>
+
+        <div class="ef-field">
+          <label for="budget">{{ 'Budget (JOD)' | translate }} *</label>
+          <div class="ef-box" [class.invalid]="invalid('budget')">
+            <svg class="ico"><use href="#ef-coins" /></svg>
+            <input id="budget" type="number" min="0" formControlName="budget" />
+          </div>
+          @if (invalid('budget')) {
+            <span class="error-text">{{ 'Budget must be 0 or more.' | translate }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="ef-field">
+        <label for="description">{{ 'Description' | translate }}</label>
+        <div class="ef-box area" [class.invalid]="invalid('description')">
+          <svg class="ico"><use href="#ef-notes" /></svg>
+          <textarea
+            id="description"
+            rows="3"
+            formControlName="description"
+            [placeholder]="'Add details about your event…' | translate"
+          ></textarea>
+        </div>
+        @if (invalid('description')) {
+          <span class="error-text">{{ 'Max 1000 characters.' | translate }}</span>
+        }
+      </div>
+
+      <div class="ef-field">
+        <label for="venueImage">{{ 'Venue photo URL (optional)' | translate }}</label>
+        <div class="ef-box" [class.invalid]="invalid('venueImage')">
+          <svg class="ico"><use href="#ef-image" /></svg>
+          <input id="venueImage" type="url" dir="ltr" placeholder="https://…" formControlName="venueImage" />
+        </div>
+        @if (invalid('venueImage')) {
+          <span class="error-text">{{ 'Enter a link starting with http:// or https://' | translate }}</span>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error-text">{{ error() | translate }}</p>
       }
-    </div>
 
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="startDate">{{ 'Start date' | translate }} *</label>
-        <input id="startDate" type="date" formControlName="startDate" [min]="id ? null : today" />
-        @if (invalid('startDate')) {
-          <span class="error-text">{{ 'Start date is required.' | translate }}</span>
+      <button class="ef-submit" type="submit" [disabled]="loading()">
+        @if (!loading() && !id) {
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         }
-        @if (form.hasError('startInPast') && form.controls.startDate.touched) {
-          <span class="error-text">{{ 'Start date cannot be in the past.' | translate }}</span>
-        }
+        {{ (loading() ? 'Saving…' : id ? 'Save changes' : 'Create Event') | translate }}
+      </button>
+    </form>
+
+    <!-- Live preview -->
+    <aside class="ef-preview" [attr.aria-label]="'Live preview' | translate">
+      <div class="pv-frame">
+        <svg class="pv-bow" viewBox="0 0 220 130" aria-hidden="true">
+          <path class="tail" d="M104 62 62 122l16-5 6 13 30-62z" />
+          <path class="tail" d="M116 62l42 60-16-5-6 13-30-62z" />
+          <path class="loop" d="M108 56C86 20 40 4 24 22 8 40 30 66 66 68c18 1 34-4 42-12z" />
+          <path class="loop" d="M112 56c22-36 68-52 84-34 16 18-6 44-42 46-18 1-34-4-42-12z" />
+          <path class="shine" d="M40 30c14-8 38 2 56 20M180 30c-14-8-38 2-56 20" />
+          <rect class="knot" x="98" y="46" width="24" height="22" rx="8" />
+        </svg>
+
+        <div class="pv-inner">
+          <p class="pv-title">{{ 'Your Event' | translate }}</p>
+          <p class="pv-sub"><span aria-hidden="true"></span>{{ 'AT MUNASABA' | translate }}<span aria-hidden="true"></span></p>
+
+          <div class="pv-name">
+            <svg class="ico"><use href="#ef-cal" /></svg>
+            <span>{{ form.controls.name.value.trim() || ('Event name' | translate) }}</span>
+          </div>
+          @if (form.controls.eventType.value; as t) {
+            <p class="pv-type">{{ t | titlecase | translate }}</p>
+          }
+
+          <ul class="pv-facts">
+            <li>
+              <svg class="ico"><use href="#ef-cal" /></svg>
+              <span>{{ dateRange() || ('Start – End' | translate) }}</span>
+            </li>
+            <li>
+              <svg class="ico"><use href="#ef-people" /></svg>
+              <span>{{ 'Guests' | translate }}: {{ form.controls.guestsCount.value || 0 }}</span>
+            </li>
+            <li>
+              <svg class="ico"><use href="#ef-pin" /></svg>
+              <span>{{ form.controls.city.value.trim() || ('City' | translate) }}</span>
+            </li>
+          </ul>
+
+          <div class="pv-divider" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.5c0 5.7-8 10.6-8 10.6z" /></svg>
+          </div>
+        </div>
+
+        <img class="pv-flowers" src="/images/profile-hydrangea.png" alt="" aria-hidden="true" />
       </div>
-
-      <div class="form-field">
-        <label for="endDate">{{ 'End date' | translate }} *</label>
-        <input
-          id="endDate"
-          type="date"
-          formControlName="endDate"
-          [min]="form.controls.startDate.value || today"
-        />
-        @if (invalid('endDate')) {
-          <span class="error-text">{{ 'End date is required.' | translate }}</span>
-        }
-        @if (form.hasError('endBeforeStart') && form.controls.endDate.touched) {
-          <span class="error-text">{{ 'End date must be on or after the start date.' | translate }}</span>
-        }
-      </div>
-    </div>
-
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="city">{{ 'City' | translate }} *</label>
-        <input id="city" formControlName="city" />
-        @if (invalid('city')) {
-          <span class="error-text">{{ 'City is required.' | translate }}</span>
-        }
-      </div>
-
-      <div class="form-field">
-        <label for="address">{{ 'Address / venue' | translate }}</label>
-        <input id="address" formControlName="address" />
-      </div>
-    </div>
-
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="guestsCount">{{ 'Number of attendees' | translate }} *</label>
-        <input id="guestsCount" type="number" min="1" step="1" formControlName="guestsCount" />
-        @if (invalid('guestsCount')) {
-          <span class="error-text">{{ 'Enter a whole number from 1 to 100,000.' | translate }}</span>
-        }
-      </div>
-
-      <div class="form-field">
-        <label for="budget">{{ 'Budget (JOD)' | translate }} *</label>
-        <input id="budget" type="number" min="0" formControlName="budget" />
-        @if (invalid('budget')) {
-          <span class="error-text">{{ 'Budget must be 0 or more.' | translate }}</span>
-        }
-      </div>
-    </div>
-
-    <div class="form-field">
-      <label for="description">{{ 'Description' | translate }}</label>
-      <textarea id="description" rows="4" formControlName="description"></textarea>
-      @if (invalid('description')) {
-        <span class="error-text">{{ 'Max 1000 characters.' | translate }}</span>
-      }
-    </div>
-
-    <div class="form-field">
-      <label for="venueImage">{{ 'Venue photo URL (optional)' | translate }}</label>
-      <input id="venueImage" type="url" placeholder="https://…" formControlName="venueImage" />
-      @if (invalid('venueImage')) {
-        <span class="error-text">{{ 'Enter a link starting with http:// or https://' | translate }}</span>
-      }
-    </div>
-
-    @if (error()) {
-      <p class="error-text">{{ error() }}</p>
-    }
-
-    <button class="btn" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Saving…' : id ? 'Save changes' : 'Create event' }}
-    </button>
-  </form>
+    </aside>
+  </div>
 </section>

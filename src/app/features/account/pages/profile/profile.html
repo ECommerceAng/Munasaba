@@ -1,66 +1,267 @@
-<section class="account-page container">
-  <h1>My profile</h1>
-
+<section class="account-page container profile-page">
   @if (auth.profile(); as user) {
-    <div class="card">
-      <div class="profile-head">
-        @if (form.controls.avatar.value) {
-          <img class="avatar" [src]="form.controls.avatar.value" alt="" />
-        } @else {
-          <div class="avatar placeholder">{{ user.fullName.charAt(0) }}</div>
-        }
-        <div>
-          <strong>{{ user.fullName }}</strong>
-          <p class="muted">{{ user.email }} · {{ user.role }} · {{ user.status }}</p>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <!-- Banner: gingham, scalloped title plaque with a bow, then the person's card -->
+      <div class="profile-banner">
+        <div class="gingham" aria-hidden="true"></div>
+
+        <div class="title-plaque">
+          <svg class="plaque-shape" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="24" y="24" width="352" height="82" rx="14" />
+            @for (d of scallops; track $index) { <circle [attr.cx]="d.x" [attr.cy]="d.y" r="13" /> }
+          </svg>
+          <svg class="plaque-bow" viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M32 16c-6-9-20-15-24-9-4 6 6 13 22 12M32 16c6-9 20-15 24-9 4 6-6 13-22 12" />
+            <path d="M29 19 20 40M35 19 44 40" />
+            <circle cx="32" cy="17" r="3.4" />
+          </svg>
+          <h1 class="plaque-title"><span class="dash" aria-hidden="true"></span>{{ 'My Profile' | translate }}<span class="dash" aria-hidden="true"></span></h1>
         </div>
+
+        <header class="profile-hero">
+          <img class="hero-flowers" src="/images/profile-hydrangea.png" alt="" aria-hidden="true" />
+
+          <div class="avatar-wrap">
+            @if (avatar()) {
+              <img class="avatar-lg" [src]="avatar()" [alt]="user.fullName" />
+            } @else {
+              <span class="avatar-lg avatar-initials" aria-hidden="true">{{ initials() }}</span>
+            }
+            <label class="avatar-edit" [title]="'Change photo' | translate">
+              <input class="visually-hidden" type="file" accept="image/*" (change)="onPhotoPicked($event)" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+              <span class="visually-hidden">{{ 'Change photo' | translate }}</span>
+            </label>
+          </div>
+
+          <div class="hero-text">
+            <h2 class="hero-name">{{ user.fullName }}</h2>
+            <div class="hero-meta">
+              <span class="role-chip">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
+                {{ 'role.' + user.role | t }}
+              </span>
+              <span class="status-badge" [attr.data-tone]="statusTone(user.status)">
+                <span class="dot" aria-hidden="true"></span>{{ statusLabel(user.status) | translate }}
+              </span>
+            </div>
+            <p class="hero-email" [title]="&quot;Email is used to log in and can't be changed here.&quot; | translate">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+              <span dir="ltr">{{ user.email }}</span>
+              <span class="visually-hidden">{{ "Email is used to log in and can't be changed here." | translate }}</span>
+            </p>
+            @if (avatar()) {
+              <button class="text-btn" type="button" (click)="removePhoto()">{{ 'Remove photo' | translate }}</button>
+            }
+            @if (photoError()) {
+              <p class="error-text" role="alert">{{ photoError() | translate }}</p>
+            }
+          </div>
+        </header>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="form-field">
-          <label for="fullName">Full name</label>
-          <input id="fullName" type="text" formControlName="fullName" />
+      <!-- Personal information -->
+      <section class="p-card" aria-labelledby="personal-title">
+        <div class="p-card-head">
+          <span class="head-chip" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
+          </span>
+          <h2 id="personal-title" class="p-card-title">{{ 'Personal Information' | translate }}</h2>
+        </div>
+
+        <div class="field-row">
+          <label for="fullName">{{ 'Full name' | translate }}</label>
+          <div class="field-box" [class.invalid]="form.controls.fullName.touched && form.controls.fullName.invalid">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></svg>
+            <input id="fullName" type="text" formControlName="fullName" autocomplete="name" />
+          </div>
           @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-            <span class="error-text">Full name is required.</span>
+            <span class="error-text field-error">{{ 'Full name is required.' | translate }}</span>
           }
         </div>
 
-        <div class="form-field">
-          <label for="email">Email</label>
-          <input id="email" type="email" [value]="user.email" disabled />
-          <span class="muted">Email is used to log in and can't be changed here.</span>
-        </div>
-
-        <div class="form-field">
-          <label for="phone">Phone</label>
-          <input id="phone" type="tel" formControlName="phone" />
+        <div class="field-row">
+          <label for="phone">{{ 'Phone' | translate }}</label>
+          <div class="field-box phone-box" dir="ltr" [class.invalid]="form.controls.phone.touched && form.controls.phone.invalid">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" /></svg>
+            <select class="country" [attr.aria-label]="'Country code' | translate">
+              <option value="+962">JO +962</option>
+            </select>
+            <input id="phone" type="tel" inputmode="tel" formControlName="phone" autocomplete="tel-national" placeholder="79 123 4567" />
+          </div>
           @if (form.controls.phone.touched && form.controls.phone.invalid) {
-            <span class="error-text">Enter a valid Jordanian mobile number (e.g. 0791234567).</span>
+            <span class="error-text field-error">{{ 'Enter a valid Jordanian mobile number (e.g. 0791234567).' | translate }}</span>
           }
         </div>
+      </section>
 
-        <div class="form-field">
-          <label for="avatar">Avatar image URL</label>
-          <input id="avatar" type="url" formControlName="avatar" placeholder="https://…" />
+      <!-- Company & account (equipment owners and service providers) -->
+      @if (auth.isSupplier()) {
+        <section class="p-card" aria-labelledby="company-title">
+          <div class="p-card-head">
+            <span class="head-chip" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M4 20.5V8l8-4.5L20 8v12.5M4 20.5h16M9 20.5v-5h6v5M8 10.5h2m4 0h2" /></svg>
+            </span>
+            <h2 id="company-title" class="p-card-title">{{ 'Company & account' | translate }}</h2>
+            <a class="pill-link head-action" routerLink="/seller/company">{{ (company() ? 'Manage company' : 'Set up company') | translate }}</a>
+          </div>
+
+          <div class="company-row">
+            @if (company()?.logo) {
+              <img class="company-logo" [src]="company()!.logo" alt="" />
+            } @else {
+              <span class="company-logo company-initial" aria-hidden="true">{{ (company()?.name || '?').charAt(0) }}</span>
+            }
+            <span class="row-text">
+              @if (companyLoading()) {
+                <small>{{ 'Loading…' | translate }}</small>
+              } @else if (company(); as c) {
+                <strong>{{ c.name }}</strong>
+                @if (c.location.city) { <small>{{ c.location.city }}</small> }
+              } @else {
+                <strong>{{ 'No company profile yet' | translate }}</strong>
+                <small>{{ 'Add your company so customers can find you.' | translate }}</small>
+              }
+            </span>
+            @if (company(); as c) {
+              <span class="status-badge" [attr.data-tone]="companyTone(c.status)">
+                <span class="dot" aria-hidden="true"></span>{{ statusLabel(c.status) | translate }}
+              </span>
+            }
+          </div>
+
+          <div class="account-row">
+            <span class="row-text">
+              <strong class="sec-title">{{ 'nav.accountStatus' | t }}</strong>
+              <small>{{ statusNote(user.status) | translate }}</small>
+            </span>
+            <span class="status-badge" [attr.data-tone]="statusTone(user.status)">
+              <span class="dot" aria-hidden="true"></span>{{ statusLabel(user.status) | translate }}
+            </span>
+          </div>
+        </section>
+      }
+
+      <!-- Addresses (customers only) -->
+      @if (auth.canUseCustomerFeatures()) {
+        <section class="p-card" aria-labelledby="addresses-title">
+          <div class="p-card-head">
+            <span class="head-chip" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+            </span>
+            <h2 id="addresses-title" class="p-card-title">{{ 'Addresses' | translate }}</h2>
+            <a class="pill-link head-action" routerLink="/account/addresses">{{ 'Manage Addresses' | translate }}</a>
+          </div>
+          @if (defaultAddress(); as address) {
+            <div class="address-row">
+              <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s-7.5-6.6-7.5-12.3a7.5 7.5 0 0 1 15 0C19.5 15.4 12 22 12 22zm0-9.3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
+              <span class="row-text">
+                <strong>{{ address.label }}</strong>
+                <small>{{ address.city }}{{ address.street ? ' – ' + address.street : '' }}</small>
+              </span>
+              @if (address.isDefault) {
+                <span class="default-badge">{{ 'Default' | translate }}</span>
+              }
+            </div>
+          } @else {
+            <p class="muted empty">{{ 'No addresses yet' | translate }}</p>
+          }
+        </section>
+      }
+
+      <!-- Security -->
+      <section class="p-card" aria-labelledby="security-title">
+        <div class="p-card-head ruled">
+          <span class="head-chip" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z" /><path d="m9 12 2 2 4-4" /></svg>
+          </span>
+          <h2 id="security-title" class="p-card-title">{{ 'Security' | translate }}</h2>
         </div>
 
-        @if (message()) {
-          <p class="success-text">{{ message() }}</p>
-        }
-        @if (error()) {
-          <p class="error-text">{{ error() }}</p>
-        }
-
-        <div class="actions">
-          <button class="btn" type="submit" [disabled]="saving() || form.pristine">
-            {{ saving() ? 'Saving…' : 'Save changes' }}
+        <div class="sec-row">
+          <span class="sec-chip" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="15.5" cy="8.5" r="4.5" /><path d="M12.3 11.7 4 20m0-3 2.5 2.5M7 14.5 9 16.5" /></svg>
+          </span>
+          <span class="row-text">
+            <strong class="sec-title">{{ 'Password' | translate }}</strong>
+            <small>
+              @switch (resetState()) {
+                @case ('sent') { <span class="ok-text">{{ 'Reset link sent to your email.' | translate }}</span> }
+                @case ('failed') { <span class="error-text">{{ 'Could not send the link. Try again.' | translate }}</span> }
+                @default { <span>{{ 'We will email you a reset link.' | translate }}</span> }
+              }
+            </small>
+          </span>
+          <button class="pill-link" type="button" (click)="sendPasswordReset(user.email)" [disabled]="resetState() === 'sending' || resetState() === 'sent'">
+            {{ (resetState() === 'sending' ? 'Sending…' : 'Change') | translate }}
           </button>
-          <a *ngIf="auth.canUseCustomerFeatures()" class="btn btn-outline" routerLink="/account/addresses">My addresses</a>
-          <a class="btn btn-outline" routerLink="/account/biometrics">Face & fingerprint login</a>
-          <a routerLink="/account/forgot-password">Change password</a>
         </div>
-      </form>
-    </div>
+
+        <a class="sec-row sec-link" routerLink="/account/biometrics">
+          <span class="sec-chip" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M8 4.8A8 8 0 0 1 20 11.5v1M4 11.5a8 8 0 0 1 1.5-4.7M7 12a5 5 0 0 1 10 0v1.5c0 2.5.5 4 1.5 5.5M12 12v2c0 3 1 5 2.5 6.5M9.5 20c-1.2-1.8-2-3.8-2-6.5M4.5 16c.4 1.4.9 2.5 1.5 3.5" /></svg>
+          </span>
+          <span class="row-text">
+            <strong class="sec-title">{{ 'nav.security' | t }}</strong>
+            <small>{{ 'Passkeys and face login' | translate }}.</small>
+          </span>
+          <span class="switch" role="switch" [attr.aria-checked]="auth.hasBiometrics(user)" [class.on]="auth.hasBiometrics(user)">
+            <span class="visually-hidden">{{ (auth.hasBiometrics(user) ? 'On' : 'Off') | translate }}</span>
+          </span>
+        </a>
+      </section>
+
+      <!-- Preferences (saved right away) -->
+      <section class="p-card" aria-labelledby="prefs-title">
+        <div class="p-card-head ruled">
+          <span class="head-chip" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></svg>
+          </span>
+          <h2 id="prefs-title" class="p-card-title">{{ 'Preferences' | translate }}</h2>
+          <small class="head-note">{{ 'Saved automatically' | translate }}</small>
+        </div>
+
+        <div class="pref-row">
+          <svg class="ico pref-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z" /></svg>
+          <span id="lang-label" class="pref-label">{{ 'Language' | translate }}</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="lang-label">
+            @for (l of languages; track l.value) {
+              <button type="button" role="radio" [attr.aria-checked]="prefs.language.lang() === l.value" [class.active]="prefs.language.lang() === l.value" (click)="setLanguage(l.value)" [attr.lang]="l.value">{{ l.label }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <svg class="ico pref-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5" ry="2.5" /><path d="M4 6.5v3c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3M4 9.5v3c0 1.4 2.2 2.5 5 2.5M4 12.5v3c0 1.4 2.2 2.5 5 2.5" /><ellipse cx="15" cy="13.5" rx="5" ry="2.5" /><path d="M10 13.5v3c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3" /></svg>
+          <span id="currency-label" class="pref-label">{{ 'Currency' | translate }}</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="currency-label">
+            @for (c of prefs.currency.currencies; track c) {
+              <button type="button" role="radio" [attr.aria-checked]="prefs.currency.currency() === c" [class.active]="prefs.currency.currency() === c" (click)="setCurrency(c)">{{ c }}</button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- One sticky save bar: shows when something changed, then confirms the save -->
+      @if (changed() || saved() || error()) {
+        <div class="save-bar" [class.done]="saved() && !changed()" role="status" aria-live="polite">
+          @if (changed()) {
+            <span class="save-bar-text">{{ (error() || 'Unsaved changes') | translate }}</span>
+            <button class="text-btn" type="button" (click)="reset()" [disabled]="saving()">{{ 'Discard' | translate }}</button>
+            <button class="save-btn" type="submit" [disabled]="saving()">
+              {{ (saving() ? 'Saving…' : 'Save changes') | translate }}
+            </button>
+          } @else if (saved()) {
+            <span class="save-bar-text">✓ {{ 'Profile saved.' | translate }}</span>
+          }
+        </div>
+      }
+    </form>
   } @else {
-    <p class="error-text">We couldn't load your profile from the server.</p>
+    <p class="error-text">{{ "We couldn't load your profile from the server." | translate }}</p>
   }
 </section>
+
+<!-- Page corner decorations (desktop only) -->
+<span class="deco-cloud" aria-hidden="true"></span>
+<img class="deco-bow" src="/images/profile-bow-flowers.png" alt="" aria-hidden="true" />

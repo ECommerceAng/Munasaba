@@ -6,11 +6,54 @@
     <p *ngIf="saleError()" class="notice error" role="alert">{{ saleError() | translate }}</p><p *ngIf="rentalError()" class="notice error" role="alert">{{ rentalError() | translate }}</p>
     <ng-container *ngIf="id(); else deliveryList">
       <ng-container *ngIf="selected() as delivery; else notFound">
-        <section class="content-panel">
-          <div class="delivery-heading"><div><span class="badge">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span><h2>{{ delivery | recordName: 'Delivery' | translate }}</h2></div><strong class="delivery-status">{{ delivery.status | translate }}</strong></div>
+        <section class="tracking-card" [class.is-closed]="closed(delivery)">
+          <div class="tracking-head">
+            <div class="tracking-title">
+              <span class="kind-pill">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span>
+              <h2>{{ delivery | recordName: 'Delivery' | translate }}</h2>
+            </div>
+            <strong class="status-pill">{{ delivery.status | translate }}</strong>
+          </div>
           <p class="notice" *ngIf="closed(delivery)">{{ 'This request is closed. Delivery will not proceed.' | translate }}</p>
-          <ol class="delivery-steps" *ngIf="!closed(delivery)"><li *ngFor="let step of delivery.steps; let index = index" [class.completed]="index <= stepIndex(delivery)" [attr.aria-current]="index === stepIndex(delivery) ? 'step' : null"><span class="step-dot" aria-hidden="true">{{ index + 1 }}</span><div><strong>{{ step.label | translate }}</strong><time *ngIf="stepDate(delivery, step.status) as date" [attr.datetime]="date">{{ date | date:'medium' }}</time></div></li></ol>
-          <p class="muted">{{ 'Updates appear when the supplier changes the order status. Live driver location is not available.' | translate }}</p>
+          <ol class="timeline" *ngIf="!closed(delivery)">
+            <li *ngFor="let step of delivery.steps; let index = index; let last = last" class="timeline-step"
+                [class.done]="stepDone(delivery, index)" [class.line-done]="!last && stepDone(delivery, index + 1)"
+                [attr.aria-current]="index === stepIndex(delivery) ? 'step' : null">
+              <span class="step-badge" aria-hidden="true">
+                <svg class="step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" [ngSwitch]="step.icon">
+                  <g *ngSwitchCase="'request'">
+                    <rect x="5" y="4.5" width="14" height="16.5" rx="2" /><rect x="9" y="2.75" width="6" height="3.25" rx="1" />
+                    <path d="m8 10 1 1 2-2M13.5 10H16M8 14l1 1 2-2M13.5 14H16M8 18l1 1 2-2M13.5 18H16" />
+                  </g>
+                  <g *ngSwitchCase="'approved'">
+                    <path d="M20 11.5V7.5L12 3 4 7.5v9L12 21l2-1.1M4 7.5 12 12l8-4.5M12 12v9M8 5.25l8 4.5" />
+                    <circle cx="18" cy="18" r="3.6" fill="currentColor" /><path d="m16.4 18 1.1 1.1 2.1-2.2" stroke="#fff" stroke-width="1.4" />
+                  </g>
+                  <g *ngSwitchCase="'truck'">
+                    <path d="M8 6h8.5v10.5H8zM16.5 9.5h3l2.5 3.2v3.8h-5.5M2 9h4.5M3 12h3.5M2 15h4.5" />
+                    <circle cx="10.5" cy="17.5" r="1.8" fill="var(--badge-fill, #fff)" /><circle cx="18.5" cy="17.5" r="1.8" fill="var(--badge-fill, #fff)" />
+                  </g>
+                  <g *ngSwitchCase="'returned'">
+                    <path d="M20 11V7.5L12 3 4 7.5v9L12 21l1.5-.85M4 7.5 12 12l8-4.5M12 12v9M8 5.25l8 4.5" />
+                    <path d="m18 13.5-2.25 2.25L18 18M15.75 15.75h3.75a2 2 0 0 1 2 2V20" />
+                  </g>
+                  <g *ngSwitchDefault>
+                    <path d="M3 11 12 4l9 7M5 9.5V20h14V9.5M9 14.5l2 2 4-4" />
+                  </g>
+                </svg>
+              </span>
+              <span class="step-number" aria-hidden="true">{{ index + 1 }}</span>
+              <div class="step-text">
+                <strong>{{ step.label | translate }}</strong>
+                <time *ngIf="stepDate(delivery, step.status) as date; else noStepDate" [attr.datetime]="date">{{ date | date:'medium' }}</time>
+                <ng-template #noStepDate><span class="step-meta">{{ (stepDone(delivery, index) ? 'Time not recorded' : 'Awaiting update') | translate }}</span></ng-template>
+              </div>
+            </li>
+          </ol>
+          <p class="info-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.25" /><path d="M12 11v5.5" /><circle cx="12" cy="7.75" r=".6" fill="currentColor" /></svg>
+            <span>{{ 'Updates appear when the supplier changes the order status. Live driver location is not available.' | translate }}</span>
+          </p>
         </section>
         <div class="delivery-columns">
           <section class="content-panel"><h2>{{ 'Delivery details' | translate }}</h2><p>{{ delivery.address.contactName }}</p><p>{{ delivery.address.city }}<span *ngIf="delivery.address.street"> · {{ delivery.address.street }}</span></p><p>{{ delivery.address.phone }}</p><p *ngIf="validDate(delivery.date) as date; else noDate"><strong>{{ (delivery.kind === 'rental' ? 'Rental start' : 'Scheduled delivery date') | translate }}:</strong> {{ date | date:'mediumDate' }}</p><ng-template #noDate><p class="muted">{{ 'Delivery time has not been provided.' | translate }}</p></ng-template><a [routerLink]="[delivery.kind === 'sale' ? '/shop/orders' : '/rentals/orders', delivery.id]">{{ 'View order details' | translate }} →</a></section>
@@ -22,7 +65,26 @@
     </ng-container>
     <ng-template #deliveryList>
       <div class="delivery-filters"><label>{{ 'Order type' | translate }}<select [ngModel]="filter()" (ngModelChange)="filter.set($event)"><option value="all">{{ 'All deliveries' | translate }}</option><option value="sale">{{ 'Purchases' | translate }}</option><option value="rental">{{ 'Rentals' | translate }}</option></select></label></div>
-      <article *ngFor="let delivery of filtered()" class="content-panel delivery-heading"><div><span class="badge">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span><h2>{{ delivery | recordName: 'Delivery' | translate }}</h2><p>{{ delivery.status | translate }} · {{ delivery.address.city }}</p><p>{{ delivery.createdAt | date:'mediumDate' }}</p></div><a class="button" [routerLink]="['/shop/delivery', delivery.id]" [queryParams]="{type: delivery.kind}">{{ 'Track delivery' | translate }}</a></article>
+      <div class="delivery-list">
+        <article *ngFor="let delivery of filtered()" class="tracking-card list-card" [class.is-closed]="closed(delivery)">
+          <div class="tracking-head">
+            <div class="tracking-title">
+              <span class="kind-pill">{{ (delivery.kind === 'sale' ? 'Purchase' : 'Rental') | translate }}</span>
+              <h2>{{ delivery | recordName: 'Delivery' | translate }}</h2>
+              <p class="list-meta">{{ delivery.createdAt | date:'mediumDate' }}<span *ngIf="delivery.address.city"> · {{ delivery.address.city }}</span></p>
+            </div>
+            <strong class="status-pill">{{ delivery.status | translate }}</strong>
+          </div>
+          <div class="list-foot">
+            <div class="mini-progress" *ngIf="!closed(delivery); else closedNote">
+              <ol aria-hidden="true"><li *ngFor="let step of delivery.steps; let index = index; let last = last" [class.done]="stepDone(delivery, index)" [class.line-done]="!last && stepDone(delivery, index + 1)">{{ index + 1 }}</li></ol>
+              <span *ngIf="currentStep(delivery) as label">{{ label | translate }}</span>
+            </div>
+            <ng-template #closedNote><span class="list-meta">{{ 'This request is closed. Delivery will not proceed.' | translate }}</span></ng-template>
+            <a class="button" [routerLink]="['/shop/delivery', delivery.id]" [queryParams]="{type: delivery.kind}">{{ 'Track delivery' | translate }}</a>
+          </div>
+        </article>
+      </div>
       <p *ngIf="!filtered().length && !saleError() && !rentalError()" class="notice">{{ 'No deliveries found for this account.' | translate }}</p>
     </ng-template>
   </ng-container>

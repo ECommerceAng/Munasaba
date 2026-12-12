@@ -1,4 +1,5 @@
 import { AuthService } from '@core/auth/auth.service';
+import { FilterChip } from '@shared/components/filter-panel';
 import { CurrencyService } from '@core/i18n/currency.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -87,6 +88,24 @@ export class ProductsListingComponent implements OnInit {
     return [this.category, this.companyId, this.location, this.availableOn].filter(Boolean).length
       + (this.maxPrice !== null && this.maxPrice !== undefined && String(this.maxPrice) !== '' ? 1 : 0)
       + (this.minRating !== null ? 1 : 0);
+  }
+  /** Chips for the shared filter panel; each one clears one sidebar filter. */
+  get filterChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    if (this.category) chips.push({ label: this.categoryRows().find((item) => item.id === this.category)?.name || this.category, remove: () => { this.category = ''; } });
+    if (this.companyId) chips.push({ label: this.companies().find((item) => item.id === this.companyId)?.name || this.companyId, remove: () => { this.companyId = ''; } });
+    if (this.location) chips.push({ label: this.location, remove: () => { this.location = ''; } });
+    if (this.hasMaxPrice) chips.push({ label: '≤ ' + this.displayedMaxPrice + ' ' + this.currency.currency(), remove: () => { this.maxPrice = null; } });
+    if (this.minRating !== null) chips.push({ label: '★ ' + this.minRating + '+', remove: () => { this.minRating = null; } });
+    if (this.availableOn) chips.push({ label: this.availableOn, remove: () => { this.availableOn = ''; } });
+    return chips;
+  }
+  get hasMaxPrice(): boolean {
+    return this.maxPrice !== null && this.maxPrice !== undefined && String(this.maxPrice) !== '';
+  }
+  /** Filters already update live; Apply brings the results into view. */
+  applyFilters(): void {
+    document.querySelector('.result-count, .product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   get categories(): string[] {
     return [...new Set(this.products().map((product) => product.category))];

@@ -2045,7 +2045,7 @@
 .workspace .service-listing-page .service-marketplace-layout,
 .workspace .service-listing-page .venue-marketplace-layout,
 .workspace .service-listing-page .catering-marketplace-layout {
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 292px minmax(0, 1fr);
   gap: 24px;
 }
 .workspace .service-listing-page .service-filter-sidebar {
@@ -2061,7 +2061,7 @@
   .workspace .service-listing-page .service-marketplace-layout,
   .workspace .service-listing-page .venue-marketplace-layout,
   .workspace .service-listing-page .catering-marketplace-layout {
-    grid-template-columns: 238px minmax(0, 1fr);
+    grid-template-columns: 264px minmax(0, 1fr);
     gap: 17px;
   }
 }
@@ -2079,3 +2079,9 @@
 .workspace .service-card-location .location-icon { flex: 0 0 15px; width: 15px; height: 15px; fill: none; stroke: var(--color-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .workspace .offer-details .offer-location { display: inline-flex; align-items: center; gap: 6px; }
 .workspace .offer-details .location-icon { flex: 0 0 15px; width: 15px; height: 15px; fill: none; stroke: var(--color-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Shared filter panel (app-filter-panel) turns into a drawer at 900px, so stack the listing there too. */
+@media (max-width: 900px) {
+  .workspace .service-listing-page .service-marketplace-layout,
+  .workspace .service-listing-page .venue-marketplace-layout,
+  .workspace .service-listing-page .catering-marketplace-layout { grid-template-columns: minmax(0, 1fr); }
+}

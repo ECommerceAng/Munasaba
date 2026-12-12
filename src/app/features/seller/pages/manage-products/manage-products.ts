@@ -55,6 +55,9 @@ const emptyProduct = (): Product => ({
   styleUrls: ['./manage-products.scss'],
 })
 export class ManageProductsComponent implements OnInit, OnDestroy {
+  readonly productStep = signal(0);
+  readonly productSteps = ['Basics', 'Price & stock', 'Photos & details', 'Review'] as const;
+  private readonly progressStorageKey = 'munasaba-seller-product-step';
   protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
@@ -85,6 +88,11 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     private aiHistory: AiSessionsApiService,
   ) {}
   ngOnInit(): void {
+    try {
+      const savedStep = Number(sessionStorage.getItem(this.progressStorageKey));
+      if (Number.isInteger(savedStep) && savedStep >= 0 && savedStep < this.productSteps.length)
+        this.productStep.set(savedStep);
+    } catch { /* storage may be unavailable; the wizard still works for this visit */ }
     const aiSession = this.route.snapshot.queryParamMap.get('aiSession');
     this.initialProductId = aiSession ? '' : this.route.snapshot.queryParamMap.get('productId') || '';
     this.load();
@@ -158,6 +166,55 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     // Pass a new snapshot so Angular refreshes the AI cards after template-driven form edits.
     return { ...this.form, specifications: this.specificationsText };
   }
+  nextProductStep(_form: NgForm): void {
+    this.error.set('');
+    if (this.productStep() === 0 && (!this.form.name.trim() || !this.form.companyId || !this.form.categoryId)) {
+      this.error.set('Enter a product name and choose a company and category to continue.');
+      return;
+    }
+    if (this.productStep() === 1) {
+      const price = Number(this.form.offerType === 'sale' ? this.form.salePrice : this.form.dailyRentalPrice);
+      if (!Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(Number(this.form.quantity)) || Number(this.form.quantity) < 0) {
+        this.error.set('Enter a valid price and whole available quantity to continue.');
+        return;
+      }
+      if (this.form.offerType === 'rent' && (!Number.isSafeInteger(this.minimumRentalDays) || this.minimumRentalDays < 1)) {
+        this.error.set('Use a whole minimum rental duration of at least one day.');
+        return;
+      }
+    }
+    if (this.productStep() === 2) {
+      if (!this.form.description.trim()) {
+        this.error.set('Add a short product description to continue.');
+        return;
+      }
+      if (this.form.status === 'active' && !this.form.condition?.trim()) {
+        this.error.set('Confirm the actual equipment condition before publishing.');
+        return;
+      }
+    }
+    this.productStep.update(step => Math.min(step + 1, this.productSteps.length - 1));
+    this.rememberProductStep();
+    document.querySelector('#product-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  goToProductStep(step: number): void {
+    if (step > this.productStep() || this.saving()) return;
+    this.productStep.set(step);
+    this.rememberProductStep();
+    this.error.set('');
+  }
+  previousProductStep(): void {
+    this.error.set('');
+    this.productStep.update(step => Math.max(step - 1, 0));
+    this.rememberProductStep();
+    document.querySelector('#product-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  private rememberProductStep(): void {
+    try { sessionStorage.setItem(this.progressStorageKey, String(this.productStep())); } catch { /* optional resume support */ }
+  }
+  private clearRememberedProductStep(): void {
+    try { sessionStorage.removeItem(this.progressStorageKey); } catch { /* optional resume support */ }
+  }
   applyAiChange(change: ProductAiChange): void {
     if (this.saving() || this.photosBusy()) return;
     // Each tool changes only its own fields, keeping stock, offer type and other suggestions intact.
@@ -211,6 +268,8 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     );
   }
   edit(product: Product): void {
+    this.productStep.set(0);
+    this.clearRememberedProductStep();
     this.aiContext++;
     this.photoVersion++;
     this.photosBusy.set(false);
@@ -244,6 +303,8 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   cancel(productForm?: NgForm): void {
+    this.productStep.set(0);
+    this.clearRememberedProductStep();
     this.aiContext++;
     this.photoVersion++;
     this.photos.set([]);
@@ -257,6 +318,10 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   }
   save(productForm?: NgForm): void {
     if (this.saving() || this.photosBusy()) return;
+    if (this.productStep() !== this.productSteps.length - 1) {
+      this.error.set('Complete the product steps before saving.');
+      return;
+    }
     this.error.set('');
     if (this.form.status === 'active' && !this.form.condition?.trim()) {
       this.error.set('Confirm the actual equipment condition before publishing.');
