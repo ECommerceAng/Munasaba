@@ -1,0 +1,28 @@
+:host { display: block; }
+.seller-orders-page {
+  .orders-page-heading { padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid #edd2c3; }
+  h1 { font-family: var(--font-display); font-size: clamp(32px, 3.3vw, 44px); }
+  .orders-page-heading p { font-size: 15px; }
+  .cycle-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; }
+  .cycle-stats .content-panel { display: grid; gap: 12px; margin: 0; padding: 20px 24px; border: 1px solid #edd2c3; border-radius: 18px; background: #fffaf4; box-shadow: 0 7px 24px #70272a0b; font-size: 14px; color: var(--color-muted); }
+  .cycle-stats strong { display: block; color: var(--color-wine); font-family: var(--font-display); font-size: clamp(24px, 2.7vw, 34px); line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+  .seller-orders-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .order-card-row { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 0; padding: 22px; border: 1px solid #edd2c3; border-radius: 20px; background: #fffaf4; box-shadow: 0 7px 24px #70272a0b; }
+  .order-head { display: flex; align-items: start; justify-content: flex-start; gap: 12px; }
+  .purchase-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: #f8dce6; color: #941037; }
+  .purchase-icon svg { width: 24px; height: 24px; }
+  .order-identity { flex: 1; min-width: 0; text-align: start; }
+  .order-identity h2 { margin: 0 0 8px; font: 700 23px/1.35 var(--font-display); color: var(--color-wine); overflow-wrap: anywhere; }
+  .item-meta { font-size: 12px; margin: 0; }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+  .filter-chips .status-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 5px 10px; border-radius: 99px; font-size: 12px; line-height: 1.2; }
+  .filter-chips .status-pill.success { background: #e5f1eb; color: #285841; }
+  .filter-chips .status-pill.warning { background: #fcf0d6; color: #88600b; }
+  .order-card-row .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: auto 0 0; padding-top: 16px; border-top: 1px solid #edd2c3; }
+  .seller-order-total { display: grid; gap: 4px; }
+  .seller-order-total small { font-size: 12px; color: var(--color-muted); }
+  .seller-order-total strong { font-size: 20px; color: var(--color-wine); }
+  .actions .button { min-height: 40px; padding: 9px 16px; font-size: 13px; background: #fff; }
+  @media (max-width: 800px) { .seller-orders-list { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 540px) { .cycle-stats { gap: 10px; grid-template-columns: minmax(0, 1fr); } .cycle-stats .content-panel { display: flex; align-items: center; justify-content: space-between; padding: 16px; } .cycle-stats strong { font-size: 25px; } .order-card-row { padding: 18px; } }
+}

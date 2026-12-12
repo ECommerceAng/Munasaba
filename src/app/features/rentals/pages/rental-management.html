@@ -1,4 +1,4 @@
-<main class="page-shell rental-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+<main class="page-shell rental-page rental-management-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
   <header class="page-heading">
     <h1>{{ (isCalendar ? 'Availability calendar' : 'Rental management') | rentalTranslate }}</h1>
     <div class="actions">
@@ -24,6 +24,7 @@
     @if (product(); as equipment) {
       <section class="content-panel calendar-panel">
         <h2>{{ equipment.name }} · {{ 'Stock {stock}' | rentalTranslate:{stock: equipment.stock} }}</h2>
+        <div class="calendar-controls">
         @if (products().length > 1) {
           <label
             >{{ 'Equipment' | translate }}
@@ -38,7 +39,8 @@
           >{{ 'Week starting' | translate }}
           <input #start type="date" [value]="weekStart()" (change)="weekStart.set(start.value)"
         /></label>
-        <div class="table-scroll">
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'Availability calendar' | rentalTranslate">
           <table>
             <thead>
               <tr>
@@ -51,10 +53,10 @@
             <tbody>
               @for (day of days(); track day.date) {
                 <tr>
-                  <th scope="row">{{ day.date }}</th>
+                  <th scope="row">{{ day.date | date: 'EEE, MMM d' }}</th>
                   <td>{{ day.booked }}</td>
                   <td>{{ day.blocked }}</td>
-                  <td>{{ day.available }}</td>
+                  <td><span class="available-count" [class.no-stock]="day.available <= 0">{{ day.available }}</span></td>
                 </tr>
               }
             </tbody>
@@ -66,14 +68,14 @@
     }
   } @else {
     @if (actionError()) { <p class="notice error" role="alert">{{ actionError() | rentalTranslate }}</p> }
+    <div class="rental-requests-grid">
     @for (rental of orders(); track rental.id) {
       @let payment = paymentSummary(rental);
-      <article class="content-panel">
+      <article class="content-panel rental-request-card">
         <header class="card-top">
-          <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental | recordName: 'Rental request' | translate }}</bdi></h2>
+          <div class="rental-identity"><span class="rental-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9M8 5.3l8 4.5"/></svg></span><div><h2><bdi>{{ rental | recordName: 'Rental request' | translate }}</bdi></h2><p class="company"><bdi class="date-range">{{ rental.startDate | date: 'MMM d, y' }} <span aria-hidden="true">→</span> {{ rental.endDate | date: 'MMM d, y' }}</bdi></p></div></div>
           <span class="status-pill" [ngClass]="tone(rental.rentalStatus)" role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
         </header>
-        <p class="company"><bdi class="date-range">{{ rental.startDate }} → {{ rental.endDate }}</bdi></p>
         <dl class="rental-payment-summary">
           <div>
             <dt>{{ 'Payment status' | rentalTranslate }}</dt>
@@ -83,17 +85,19 @@
             <dt>{{ 'Paid in demo' | rentalTranslate }}</dt>
             <dd>{{ (rental.payment.status === 'refunded' ? rental.payment.paidAmount ?? 0 : payment.paid) | number }} {{ 'JOD' | rentalTranslate }}</dd>
           </div>
-          <div>
+          <div class="rental-balance" [class.balance-outstanding]="payment.outstanding > 0">
             <dt>{{ 'Balance due' | rentalTranslate }}</dt>
             <dd>{{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</dd>
           </div>
         </dl>
-        <app-rental-agreement-document [rental]="rental" />
-        <ul>
+        <div class="rental-resources">
+        <section class="rental-equipment"><h3>{{ 'Equipment' | translate }}</h3><ul class="rental-items">
           @for (item of rental.items; track $index) {
             <li>{{ item.productName }} × {{ item.quantity }}</li>
           }
-        </ul>
+        </ul></section>
+        <app-rental-agreement-document [rental]="rental" />
+        </div>
         @switch (rental.rentalStatus) {
           @case ('pending') {
             @if (rental.contract.customerSignature) {
@@ -175,35 +179,30 @@
               (click)="changeStatus(rental, {status: 'returned', actualReturnDate: returned.value, condition: conditionValue(returnedCondition.value), notes: returnNote.value})">{{ 'Record return' | rentalTranslate }}</button>
           }
           @case ('returned') {
-            <p>{{ 'Actual return' | translate }}: {{ rental.actualReturnDate }}</p>
+            <details class="rental-settlement">
+            <summary><span>{{ 'Return and settlement' | translate }}</span><span class="settlement-date">{{ 'Actual return' | translate }} · {{ rental.actualReturnDate | date: 'mediumDate' }}</span><span class="settlement-toggle" aria-hidden="true">+</span></summary>
+            <dl>
+            <div><dt>{{ 'Actual return' | translate }}</dt><dd>{{ rental.actualReturnDate | date: 'mediumDate' }}</dd></div>
             @if (lateFee(rental) > 0) {
-              <p>
-                {{ 'Late fee' | translate }} {{ lateFee(rental) | number }} {{ 'JOD' | translate }}
-              </p>
+              <div><dt>{{ 'Late fee' | translate }}</dt><dd>{{ lateFee(rental) | number }} {{ 'JOD' | translate }}</dd></div>
             }
-            <p>
-              {{ 'Total before deposit settlement' | translate }} {{ rental.totalPrice | number }}
-              {{ 'JOD' | translate }}
-            </p>
+            <div><dt>{{ 'Total before deposit settlement' | translate }}</dt><dd>{{ rental.totalPrice | number }} {{ 'JOD' | translate }}</dd></div>
             @if (payment.initialPaid) {
               @if (payment.depositApplied > 0) {
-                <p>
-                  {{ 'Late fee covered by deposit' | translate }}
-                  {{ payment.depositApplied | number }} {{ 'JOD' | translate }}
-                </p>
+                <div><dt>{{ 'Late fee covered by deposit' | translate }}</dt><dd>{{ payment.depositApplied | number }} {{ 'JOD' | translate }}</dd></div>
               }
               @if (payment.depositRefunded > 0) {
-                <p>
-                  {{ 'Deposit refunded (demo)' | translate }} {{ payment.depositRefunded | number }}
-                  {{ 'JOD' | translate }}
-                </p>
+                <div><dt>{{ 'Deposit refunded (demo)' | translate }}</dt><dd>{{ payment.depositRefunded | number }} {{ 'JOD' | translate }}</dd></div>
               }
             }
+            </dl>
+            </details>
           }
         }
       </article>
     } @empty {
       <section class="empty-state"><strong>{{ 'No rental requests found for this company.' | rentalTranslate }}</strong></section>
     }
+    </div>
   }
 </main>

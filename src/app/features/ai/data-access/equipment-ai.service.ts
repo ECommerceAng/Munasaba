@@ -2,7 +2,7 @@ import { newestFirst } from '@core/models/newest-first';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import * as QRCode from 'qrcode';
-import { AiService } from '@core/ai/ai.service';
+import { AiResult, AiService, LocalAiResponseError } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { OrdersApiService } from '@core/api/orders-api.service';
@@ -248,7 +248,7 @@ export class EquipmentAiService {
         product: subject ? { name: subject.name, condition: subject.condition } : null,
       };
     } else if (mode === 'enhance') {
-      system = `${instruction} Inspect the equipment photo's lighting and clarity. Suggest gentle corrections; do not invent or hide damage. PlainBackground is true only if the background appears uniform. JSON: {"summary":"...","brightness":1.05,"contrast":1.05,"sharpness":0.1,"plainBackground":false,"warnings":["..."]}. Brightness and contrast 0.8 to 1.3, sharpness 0 to 0.35.`;
+      system = `${instruction} Assess exposure, shadow detail, highlight clipping and sharpness for professional product photography. Local processing already measures exposure, recovers shadows and refines detail; suggest only additional corrections needed by this photo, using 1 for neutral brightness/contrast. Preserve the product's actual colour, texture and visible wear; never invent details or hide damage. Keep the summary concise and specific to visible lighting or clarity issues. PlainBackground is true only if the background appears uniform. JSON: {"summary":"...","brightness":1.05,"contrast":1.05,"sharpness":0.2,"plainBackground":false,"warnings":["..."]}. Brightness and contrast 0.8 to 1.3, sharpness 0 to 0.35.`;
       context = { notes: input.request.slice(0, 1000) };
     } else {
       if (!subject) throw new Error('Select one of your company’s products.');
@@ -352,7 +352,7 @@ export class EquipmentAiService {
             } }
           : {}),
       };
-      system = `${instruction} Explain the supplied pricing calculation and data limitations. Amounts are already calculated; do not replace them. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices.`;
+      system = `${instruction} Explain the supplied pricing calculation and data limitations briefly. The sampleCount counts published comparable listings, NOT completed sales. Amounts are already calculated in JOD; do not replace them or use dollar signs. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices. Maximum two sentences in summary, four short findings and three short warnings.`;
       context = {
         product: { name: subject.name, condition: subject.condition, available: subject.quantity },
         calculation: result.pricing,
@@ -367,13 +367,37 @@ export class EquipmentAiService {
           input.startDate && input.endDate ? { start: input.startDate, end: input.endDate } : null,
       };
     }
-    const answer = await this.ai.localJson(
-      system, JSON.stringify(context), image,
-      mode === 'compare' ? this.comparisonSchema(input.selectedIds) : undefined,
-    );
+    const started = performance.now();
+    let answer: AiResult<unknown>;
+    try {
+      answer = await this.ai.localJson(
+        system, JSON.stringify(context), image,
+        mode === 'compare' ? this.comparisonSchema(input.selectedIds)
+          : mode === 'pricing' ? this.pricingSchema() : undefined,
+      );
+    } catch (error) {
+      // The reference is already computed from verified catalog prices, independently of the prose.
+      if (mode !== 'pricing' || !(error instanceof LocalAiResponseError)) throw error;
+      this.assertActor(user.id, tool.seller);
+      answer = { data: {}, model: 'catalog-calculation', processingTimeMs: Math.round(performance.now() - started) };
+    }
     if (this.auth.requireAccount(tool.seller ? ['equipmentOwner'] : ['customer']).id !== user.id)
       throw new Error('The account changed. Please try again.');
-    const raw = aiRecord(answer.data);
+    let raw = aiRecord(answer.data);
+    if (mode === 'pricing' && !aiText(raw['summary'])) {
+      const ar = input.language === 'ar';
+      raw = {
+        summary: result.pricing?.suggested != null
+          ? ar ? 'اقتراح السعر مبني على وسيط أسعار المنتجات المشابهة المنشورة. راجع المقارنة قبل اعتماد السعر.'
+            : 'The suggested price is the median of comparable published listings. Review the reference before approving the price.'
+          : ar ? 'لا توجد أسعار منشورة كافية لمنتجات مشابهة. أدخل السعر وتحقق منه يدوياً.'
+            : 'There are not enough comparable published prices. Enter and verify the price yourself.',
+        findings: [],
+        warnings: [ar ? 'تعذّر تجهيز شرح الذكاء الاصطناعي. مرجع السعر محسوب من بيانات الكتالوج فقط.'
+          : 'The AI explanation was unavailable. This price reference uses catalog data only.'],
+      };
+      answer.model = 'catalog-calculation';
+    }
     result.summary = aiText(raw['summary'], 1200);
     result.warnings.push(...aiTexts(raw['warnings']));
     if (mode === 'compare' && !result.summary)
@@ -627,6 +651,19 @@ export class EquipmentAiService {
     await this.saveResult(mode, input, result, user.id);
     this.assertActor(user.id, tool.seller);
     return result;
+  }
+
+  private pricingSchema(): Record<string, unknown> {
+    const explanation = { type: 'string', minLength: 1, maxLength: 220 };
+    return {
+      type: 'object', additionalProperties: false,
+      required: ['summary', 'findings', 'warnings'],
+      properties: {
+        summary: { type: 'string', minLength: 1, maxLength: 400 },
+        findings: { type: 'array', maxItems: 4, items: explanation },
+        warnings: { type: 'array', maxItems: 3, items: explanation },
+      },
+    };
   }
 
   private comparisonSchema(ids: string[]): Record<string, unknown> {
@@ -883,8 +920,8 @@ export class EquipmentAiService {
               selectedIds: input.selectedIds,
             },
             output: { ...result, sessionId: undefined },
-            processingMethod: 'local-model',
-            provider: 'ollama',
+            processingMethod: result.model === 'catalog-calculation' ? 'local-algorithm' : 'local-model',
+            provider: result.model === 'catalog-calculation' ? 'angular' : 'ollama',
             modelName: result.model || null,
             promptVersion: 'amal-1.1',
             processingTimeMs: result.processingTimeMs || null,

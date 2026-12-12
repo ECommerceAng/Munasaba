@@ -1,5 +1,6 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { recordName } from '@core/models/display-name';
 import { AdminDashboardService, DashboardData, DashboardRecord } from '../data-access/admin-dashboard.service';
 
 @Component({
@@ -105,6 +106,7 @@ export class AdminDashboard implements OnInit {
     return [...(this.data()?.orders.data ?? [])].sort((a, b) =>
       this.timestamp(b.createdAt) - this.timestamp(a.createdAt)).slice(0, 5);
   }
+  orderName(order: DashboardRecord): string { return recordName(order, 'Purchase order'); }
 
   private timestamp(value?: string): number {
     const result = Date.parse(value ?? '');

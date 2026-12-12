@@ -5,6 +5,8 @@ import { of, Subject, throwError } from 'rxjs';
 import { AdminTransactionsService, MonitorTransaction } from '../data-access/admin-transactions.service';
 import { ManageTransactions } from './manage-transactions';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { AdminUsersApiService, AdminCompaniesApiService } from '../data-access/admin-accounts.service';
+import { AdminProductsService } from '../data-access/admin-products.service';
 
 describe('ManageTransactions', () => {
   const order: MonitorTransaction = { id: '1', kind: 'order', number: 'ORD-1', status: 'confirmed', paymentStatus: 'paid',
@@ -18,7 +20,11 @@ describe('ManageTransactions', () => {
   beforeEach(async () => {
     api = { load: vi.fn(() => of({ orders: { data: [order], failed: false }, rentals: { data: [rental], failed: false } })), get: vi.fn(() => of(order)) };
     await TestBed.configureTestingModule({ declarations: [ManageTransactions], imports: [SharedModule, FormsModule],
-      providers: [{ provide: AdminTransactionsService, useValue: api }, { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } }],
+      providers: [{ provide: AdminTransactionsService, useValue: api },
+        { provide: AdminUsersApiService, useValue: { list: () => of([{ id: '5', fullName: 'Maya Customer' }]) } },
+        { provide: AdminCompaniesApiService, useValue: { list: () => of([{ id: '2', name: 'Event Equipment' }]) } },
+        { provide: AdminProductsService, useValue: { list: () => of([]) } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } }],
     }).compileComponents();
   });
   function create() { const fixture = TestBed.createComponent(ManageTransactions); fixture.detectChanges(); return fixture; }
@@ -54,7 +60,7 @@ describe('ManageTransactions', () => {
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     dialog.showModal = vi.fn(); dialog.close = vi.fn();
     api.get.mockReturnValue(of(rental));
-    fixture.nativeElement.querySelector('[aria-label="View rental RNT-1"]').click(); fixture.detectChanges();
+    fixture.nativeElement.querySelector('[aria-label="View rental: Event Chair"]').click(); fixture.detectChanges();
     expect(dialog.showModal).toHaveBeenCalled(); expect(api.get).toHaveBeenCalledWith('rental', '1');
     expect(fixture.nativeElement.querySelector('dialog form')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Rental days'); expect(page.history()[0].lateFee).toBe(20);
@@ -85,5 +91,17 @@ describe('ManageTransactions', () => {
     expect(page.money(null)).toBe('Unavailable'); expect(page.money('invalid')).toBe('Unavailable');
     expect(page.money(0)).toBe('0.00'); expect(page.date('invalid')).toBe('Unavailable');
     expect(page.text('Invalid faker method - random.word')).toBe('Unavailable');
+  });
+  it('shows product, customer and company names on cards and details without transaction codes', () => {
+    const fixture = create(); const page = fixture.componentInstance;
+    expect(fixture.nativeElement.textContent).toContain('Event Chair');
+    expect(fixture.nativeElement.textContent).toContain('Maya Customer');
+    expect(fixture.nativeElement.textContent).toContain('Event Equipment');
+    expect(fixture.nativeElement.textContent).not.toMatch(/ORD-1|RNT-1|Customer ID|Company ID/);
+    page.search('maya customer'); expect(page.filtered()).toHaveLength(2);
+    page.search('event equipment'); expect(page.filtered()).toHaveLength(2);
+    page.view(order); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Maya Customer');
+    expect(api.get).toHaveBeenCalledWith('order', '1');
   });
 });

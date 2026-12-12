@@ -1,0 +1,33 @@
+/* The supplier builder follows the same card hierarchy as the business dashboard. */
+.package-builder-page .page-heading { margin-bottom: 22px; padding-bottom: 22px; }
+.package-builder-page h1 { font-family: var(--font-display); font-size: clamp(32px, 3.3vw, 44px); line-height: 1.2; }
+.package-builder-page .equipment-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px; margin: 0 0 22px; border: 1px solid #edd2c3; border-radius: 16px; background: #fffaf4; gap: 12px; list-style: none; }
+.package-builder-page .equipment-steps li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 0; border-radius: 12px; font-size: 14px; color: var(--muted); }
+.package-builder-page .equipment-steps li::before { content: none; }
+.package-builder-page .equipment-steps [aria-current=step] { background: #f8dce6; color: #941037; font-weight: 600; }
+.package-step-number { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: #fff; color: #a45d74; font-size: 13px; }
+[aria-current=step] .package-step-number { background: #941037; color: #fff; }
+.package-builder-page .builder-panel, .package-builder-page .package-edit-form, .package-builder-page .package-archive { background: #fffaf4; border: 1px solid #edd2c3; border-radius: 20px; box-shadow: 0 7px 24px #70272a0b; }
+.package-builder-page .section-heading { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #edd2c3; }
+.package-builder-page .section-heading h2, .package-builder-page .form-title h2 { font-family: var(--font-display); font-size: 25px; font-weight: 700; line-height: 1.35; }
+.package-builder-page .builder-icon svg { fill: #941037; width: 28px; height: 28px; }
+.package-builder-page :is(input, select, textarea) { background: #fff; border-color: #edd2c3; border-radius: 12px; font-size: 15px; min-height: 46px; }
+.package-builder-page label { font-size: 14px; font-weight: 500; }
+.package-builder-page .request-field textarea { min-height: 170px; height: 100%; }
+.package-builder-page .builder-actions { padding-top: 18px; border-top: 1px solid #edd2c3; }
+.package-builder-page .manual-start { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 16px; border: 1px solid #edd2c3; border-radius: 99px; background: #fff; font-size: 14px; text-decoration: none; }
+.package-builder-page .package-archive > summary { padding: 20px 24px; font-size: 15px; }
+@media (max-width: 600px) { .package-builder-page .section-heading { align-items: start; flex-wrap: wrap; gap: 14px; } .package-builder-page .equipment-steps { padding: 10px; gap: 8px; } }
+
+:host { display: block; background: #fff; }
+.package-builder-page .builder-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; gap: 20px; }
+.package-builder-page .request-field { grid-column: auto; grid-template-rows: auto 1fr; }
+.package-builder-page .event-context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.package-builder-page .builder-actions, .package-builder-page .venue-capacity-insight { grid-column: 1 / -1; }
+@media (max-width: 850px) { .package-builder-page .builder-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .package-builder-page .equipment-steps li { flex-direction: column; gap: 7px; padding: 8px 4px; font-size: 12px; } .package-builder-page .event-context-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.package-builder-page .equipment-steps li { flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; text-align: center; }
+.package-step-image { display: block; width: 108px; height: 82px; object-fit: contain; flex-shrink: 0; }
+.package-step-caption { display: inline-flex; align-items: center; gap: 9px; }
+@media (max-width: 600px) { .package-builder-page .equipment-steps li { flex-direction: column; flex-wrap: nowrap; padding: 10px 4px; gap: 9px; } .package-step-image { width: 78px; max-width: 100%; height: 62px; } .package-step-number { width: 23px; height: 23px; flex-basis: 23px; font-size: 11px; } .package-step-caption { gap: 5px; } }

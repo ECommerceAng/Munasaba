@@ -10,10 +10,10 @@
       @else {
         <div class="transaction-cards">
           @for (item of visible(); track item.kind + ':' + item.id) {
-            <article class="transaction-card" [attr.aria-label]="item.kind + ' ' + item.number">
-              <header class="card-heading"><div><p class="eyebrow">{{ item.kind === 'order' ? 'PURCHASE ORDER' : 'RENTAL TRANSACTION' }}</p><h2>{{ text(item.number) }}</h2></div><span class="badge">{{ text(item.status) | titlecase }}</span></header>
-              <dl class="card-details"><div><dt>Customer ID</dt><dd>#{{ text(item.record['userId']) }}</dd></div><div><dt>Company ID</dt><dd>#{{ text(item.record['companyId']) }}</dd></div><div><dt>Created</dt><dd>{{ date(item.createdAt) }}</dd></div><div><dt>Payment</dt><dd>{{ text(item.paymentStatus) | titlecase }}</dd></div></dl>
-              <footer class="card-footer"><div><span class="muted">Total</span><strong>{{ money(item.record['totalPrice']) }}</strong></div><button class="btn btn-outline" type="button" (click)="view(item)" [attr.aria-label]="'View ' + item.kind + ' ' + item.number">View details</button></footer>
+            <article class="transaction-card" [attr.aria-label]="title(item)">
+              <header class="card-heading"><div><p class="eyebrow">{{ item.kind === 'order' ? 'PURCHASE ORDER' : 'RENTAL TRANSACTION' }}</p><h2>{{ title(item) }}</h2></div><span class="badge">{{ text(item.status) | titlecase }}</span></header>
+              <dl class="card-details"><div><dt>Customer</dt><dd>{{ customer(item) }}</dd></div><div><dt>Company</dt><dd>{{ company(item) }}</dd></div><div><dt>Created</dt><dd>{{ date(item.createdAt) }}</dd></div><div><dt>Payment</dt><dd>{{ text(item.paymentStatus) | titlecase }}</dd></div></dl>
+              <footer class="card-footer"><div><span class="muted">Total</span><strong>{{ money(item.record['totalPrice']) }}</strong></div><button class="btn btn-outline" type="button" (click)="view(item)" [attr.aria-label]="'View ' + (item.kind === 'order' ? 'purchase: ' : 'rental: ') + title(item)">View details</button></footer>
             </article>
           }
         </div><nav class="pagination" aria-label="Transaction pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav>
@@ -25,8 +25,8 @@
     @if (detailLoading()) { <p role="status">Checking latest details…</p> }
     @if (detailError()) { <p class="error-text" role="alert">{{ detailError() }}</p> }
     @if (selected(); as item) {
-      <h3>{{ text(item.number) }}</h3>
-      <dl><div><dt>Process status</dt><dd>{{ text(item.status) | titlecase }}</dd></div><div><dt>Payment status</dt><dd>{{ text(item.paymentStatus) | titlecase }}</dd></div><div><dt>Customer ID</dt><dd>{{ text(item.record['userId']) }}</dd></div><div><dt>Company ID</dt><dd>{{ text(item.record['companyId']) }}</dd></div><div><dt>Total price</dt><dd>{{ money(item.record['totalPrice']) }}</dd></div><div><dt>Created</dt><dd>{{ date(item.createdAt) }}</dd></div>
+      <h3>{{ title(item) }}</h3>
+      <dl><div><dt>Process status</dt><dd>{{ text(item.status) | titlecase }}</dd></div><div><dt>Payment status</dt><dd>{{ text(item.paymentStatus) | titlecase }}</dd></div><div><dt>Customer</dt><dd>{{ customer(item) }}</dd></div><div><dt>Company</dt><dd>{{ company(item) }}</dd></div><div><dt>Total price</dt><dd>{{ money(item.record['totalPrice']) }}</dd></div><div><dt>Created</dt><dd>{{ date(item.createdAt) }}</dd></div>
       @if (item.kind === 'rental') { <div><dt>Rental starts</dt><dd>{{ date(item.record['startDate']) }}</dd></div><div><dt>Rental ends</dt><dd>{{ date(item.record['endDate']) }}</dd></div><div><dt>Rental days</dt><dd>{{ text(item.record['rentalDays']) }}</dd></div> }
       </dl>
       @if (canExportReport) { <div class="report-download"><button class="btn" type="button" (click)="exportCompleted()" [disabled]="exporting()">{{ exporting() ? 'Preparing PDF...' : 'Download full report (PDF)' }}</button><p class="muted">Includes all recorded details, items, payments, and process history.</p></div> }

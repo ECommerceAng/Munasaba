@@ -1,7 +1,8 @@
 <div class="admin-shell" dir="ltr" lang="en">
   <button class="nav-scrim" [class.is-visible]="navigationOpen()" (click)="navigationOpen.set(false)" aria-label="Close navigation" type="button"></button>
   <aside class="admin-sidebar" [class.is-open]="navigationOpen()" id="admin-navigation" aria-label="Admin navigation">
-    <a class="brand" routerLink="/admin">Munasaba<span>MUNASABA</span></a>
+    <div class="admin-side-scroll" id="admin-side-scroll" #adminSideScroll>
+    <a class="brand" routerLink="/home" aria-label="Munasaba home" (click)="navigationOpen.set(false)">Munasaba<span>MUNASABA</span></a>
     <p class="sidebar-label">ADMIN WORKSPACE</p>
     <nav (click)="navigationOpen.set(false)"><a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Overview</a>
       <a routerLink="/admin/users" routerLinkActive="active" ariaCurrentWhenActive="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg> Manage users</a>
@@ -21,7 +22,13 @@
       <a routerLink="/admin/assistant" routerLinkActive="active" ariaCurrentWhenActive="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3ZM20 2v4m-2-2h4"/></svg> AI assistant</a>
     </nav>
 
-    <a class="back-link" routerLink="/">Back to website <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </div>
+    <div class="admin-ribbon admin-side-ribbon" [adminRibbonScroll]="adminSideScroll" role="scrollbar" aria-label="Scroll admin navigation" aria-orientation="vertical" aria-controls="admin-side-scroll" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden><svg viewBox="0 0 38 34" width="27" height="24" aria-hidden="true" focusable="false">
+    <path d="M18 15C12 9 9 4 4 6c-5 2-1 11 5 12 4 1 8-1 9-3Zm3 0C27 9 30 4 35 6c5 2 1 11-5 12-4 1-8-1-9-3Z" fill="#a9113e" stroke="#71102c" stroke-width="1.2"/>
+    <path d="M16 16c-2 4-7 7-9 12l5-1 2 4c1-6 5-9 5-13m4-2c2 4 7 7 9 12l-5-1-2 4c-1-6-5-9-5-13" fill="#8e1032"/>
+    <path d="M15 14c-4 0-7-2-9-4m17 4c4 0 7-2 9-4" fill="none" stroke="#df718c" stroke-linecap="round"/>
+    <rect x="16" y="12" width="7" height="7" rx="2" fill="#cb3260" stroke="#80122e"/>
+  </svg></div>
   </aside>
   <div class="admin-workspace">
     <header class="topbar"><div class="topbar-context"><button class="nav-toggle" type="button" (click)="navigationOpen.set(!navigationOpen())" [attr.aria-expanded]="navigationOpen()" aria-controls="admin-navigation" aria-label="Toggle admin navigation"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div><small>YOUR WORKSPACE</small><span>Platform administration</span></div></div><div class="admin-actions"><details class="alerts-menu" #alertsMenu (keydown.escape)="alertsMenu.open = false; bell.focus()">
@@ -55,8 +62,14 @@
         @if (logoutError()) { <p class="error-text" role="alert">{{ logoutError() }}</p> }
       </div>
     </details></div></header>
-    <main><router-outlet /></main>
+    <main id="admin-page-content"><router-outlet /></main>
     <footer>Munasaba · Platform administration</footer>
     <app-ai-chat />
   </div>
+  <div class="admin-ribbon admin-page-ribbon" adminRibbonScroll="page" role="scrollbar" aria-label="Scroll admin page" aria-orientation="vertical" aria-controls="admin-page-content" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden><svg viewBox="0 0 38 34" width="27" height="24" aria-hidden="true" focusable="false">
+    <path d="M18 15C12 9 9 4 4 6c-5 2-1 11 5 12 4 1 8-1 9-3Zm3 0C27 9 30 4 35 6c5 2 1 11-5 12-4 1-8-1-9-3Z" fill="#a9113e" stroke="#71102c" stroke-width="1.2"/>
+    <path d="M16 16c-2 4-7 7-9 12l5-1 2 4c1-6 5-9 5-13m4-2c2 4 7 7 9 12l-5-1-2 4c-1-6-5-9-5-13" fill="#8e1032"/>
+    <path d="M15 14c-4 0-7-2-9-4m17 4c4 0 7-2 9-4" fill="none" stroke="#df718c" stroke-linecap="round"/>
+    <rect x="16" y="12" width="7" height="7" rx="2" fill="#cb3260" stroke="#80122e"/>
+  </svg></div>
 </div>

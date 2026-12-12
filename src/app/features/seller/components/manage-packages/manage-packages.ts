@@ -24,7 +24,7 @@ interface PackageDraftSummary {
   selector: 'app-manage-packages',
   standalone: false,
   templateUrl: './manage-packages.html',
-  styleUrl: './manage-packages.css',
+  styleUrls: ['./manage-packages.css', './package-builder-layout.css'],
 })
 export class ManagePackages implements OnInit {
   private api = inject(PackagesApiService);

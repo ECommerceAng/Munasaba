@@ -5,6 +5,7 @@ import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNe
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminTransactionsService, MonitorTransaction, TransactionData } from '../data-access/admin-transactions.service';
+import { AdminRecordNamesService, emptyAdminNames } from '../data-access/admin-record-names.service';
 
 @Component({
   selector: 'app-manage-transactions', standalone: false,
@@ -13,6 +14,8 @@ import { AdminTransactionsService, MonitorTransaction, TransactionData } from '.
 export class ManageTransactions implements OnInit {
   @ViewChild('transactionDialog') private dialog?: ElementRef<HTMLDialogElement>;
   private readonly api = inject(AdminTransactionsService);
+  private readonly labels = inject(AdminRecordNamesService);
+  readonly names = signal(emptyAdminNames());
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -41,7 +44,7 @@ export class ManageTransactions implements OnInit {
     const query = this.query().trim().toLowerCase();
     return this.sourceFiltered().filter((item) => (!this.status() || item.status === this.status()) &&
       (!this.payment() || item.paymentStatus === this.payment()) && (!query ||
-        [item.number, item.id, item.record['userId'], item.record['companyId'], item.record['eventId'],
+        [this.title(item), this.customer(item), this.company(item), item.number, item.id, item.record['userId'], item.record['companyId'], item.record['eventId'],
           ...this.rows(item.record['items']).map((row) => row['productName'])]
           .some((value) => String(value ?? '').toLowerCase().includes(query))))
       .sort((a, b) => this.timestamp(b.createdAt) - this.timestamp(a.createdAt));
@@ -55,6 +58,7 @@ export class ManageTransactions implements OnInit {
   })));
 
   ngOnInit(): void {
+    this.labels.load(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(names => this.names.set(names));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const kind = params.get('kind');
       this.filterKind(kind === 'order' || kind === 'rental' ? kind : '');
@@ -102,7 +106,7 @@ export class ManageTransactions implements OnInit {
     if (!selected || !this.canExportReport || this.exporting()) return;
     this.exporting.set(true); this.reportError.set('');
     try {
-      const title = (selected.kind === 'order' ? 'Purchase order ' : 'Rental transaction ') + selected.number;
+      const title = (selected.kind === 'order' ? 'Purchase order: ' : 'Rental transaction: ') + this.title(selected);
       await downloadReportPdf(completedReport(title, selected.status, { ...selected.record, transactionType: selected.kind }), 'Finalized record', new Date().toLocaleString('en-GB'));
     } catch { this.reportError.set('The PDF could not be downloaded. Please try again.'); }
     finally { this.exporting.set(false); }
@@ -117,6 +121,11 @@ export class ManageTransactions implements OnInit {
       void this.router?.navigate([], { relativeTo: this.route, queryParams: { rentalId: null, orderId: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
   }
+  title(item: MonitorTransaction): string {
+    return this.labels.title(item.record, this.names(), item.kind === 'order' ? 'Purchase order' : 'Equipment rental');
+  }
+  customer(item: MonitorTransaction): string { return this.labels.customer(item.record, this.names()); }
+  company(item: MonitorTransaction): string { return this.labels.company(item.record, this.names()); }
   rows(value: unknown): Record<string, unknown>[] {
     return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item)) : [];
   }

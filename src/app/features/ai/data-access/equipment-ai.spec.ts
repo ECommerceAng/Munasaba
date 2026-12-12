@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
-import { AiService } from '@core/ai/ai.service';
+import { AiService, LocalAiResponseError } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
 import { accountSession } from '@core/auth/account-access.testing';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
@@ -427,6 +427,52 @@ describe('Equipment AI validates model suggestions against actual records', () =
       reservedUnits: 0,
     });
     expect(seller.updateProduct).not.toHaveBeenCalled();
+  });
+  it('requests a short, constrained pricing explanation without letting the model choose the price', async () => {
+    owner();
+    await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(model.localJson).toHaveBeenCalledWith(
+      expect.stringContaining('NOT completed sales'), expect.any(String), undefined,
+      expect.objectContaining({ type: 'object', required: ['summary', 'findings', 'warnings'] }),
+    );
+  });
+  it('keeps the calculated median usable when the pricing response is malformed', async () => {
+    owner();
+    model.localJson.mockRejectedValueOnce(new LocalAiResponseError());
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: 45, median: 45, sampleCount: 1 });
+    expect(result.summary).toContain('comparable published listings');
+    expect(result.warnings.join()).toContain('catalog data only');
+    expect(result.model).toBe('catalog-calculation');
+    expect(seller.updateProduct).not.toHaveBeenCalled();
+    expect(model.localJson).toHaveBeenCalledTimes(1);
+  });
+  it('uses a clear Arabic catalog explanation if the model supplies no summary', async () => {
+    owner();
+    answer({ findings: [] });
+    const result = await api.run('pricing', { ...input(), productId: 'p1', language: 'ar' });
+    expect(result.pricing?.suggested).toBe(45);
+    expect(result.summary).toContain('وسيط أسعار');
+    expect(result.warnings.join()).toContain('الكتالوج فقط');
+  });
+  it('does not invent a price when no comparable listings exist and the model answer fails', async () => {
+    owner();
+    catalog.getProducts.mockReturnValue(of([product()]));
+    model.localJson.mockRejectedValueOnce(new LocalAiResponseError());
+    const result = await api.run('pricing', { ...input(), productId: 'p1' });
+    expect(result.pricing).toMatchObject({ suggested: null, sampleCount: 0 });
+    expect(result.summary).toContain('not enough comparable');
+  });
+  it('preserves connection errors and still rejects an account change after a malformed response', async () => {
+    owner();
+    model.localJson.mockRejectedValueOnce(new Error('Connection refused'));
+    await expect(api.run('pricing', { ...input(), productId: 'p1' })).rejects.toThrow('Connection refused');
+    model.localJson.mockImplementationOnce(async () => {
+      session.user.set(null);
+      throw new LocalAiResponseError();
+    });
+    await expect(api.run('pricing', { ...input(), productId: 'p1' })).rejects.toThrow();
+    expect(history.save).not.toHaveBeenCalled();
   });
   it('cannot inspect a foreign product even with a forged product ID', async () => {
     owner();

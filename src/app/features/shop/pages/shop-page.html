@@ -1,10 +1,14 @@
-<main class="page-shell cycle-page" [class.order-detail-page]="view === 'detail' || view === 'payment'">
+<main class="page-shell cycle-page" [class.order-detail-page]="view === 'detail' || view === 'payment'" [class.seller-orders-page]="view === 'orders' && seller">
   <ol class="checkout-steps" *ngIf="step() as current" [attr.aria-label]="'Checkout steps' | translate">
     <li *ngFor="let item of steps; let i = index" [class.done]="i + 1 < current" [class.current]="i + 1 === current" [attr.aria-current]="i + 1 === current ? 'step' : null">
       <span class="step-dot">{{ i + 1 < current ? '✓' : i + 1 }}</span>{{ item | translate }}
     </li>
   </ol>
-  <h1>{{ label() | translate }}</h1>
+  <header class="orders-page-heading" *ngIf="view === 'orders'; else defaultHeading">
+    <div><span class="eyebrow">{{ (seller ? 'Company sales' : 'Your purchases') | translate }}</span><h1>{{ label() | translate }}</h1><p>{{ (seller ? 'Review payments and manage your customer orders.' : 'Track your purchases and delivery updates.') | translate }}</p></div>
+    <span class="orders-count" *ngIf="!loading()">{{ visibleOrders().length }} {{ 'Orders' | translate }}</span>
+  </header>
+  <ng-template #defaultHeading><h1>{{ label() | translate }}</h1></ng-template>
   <div *ngIf="loading()" class="cart-skeleton" aria-busy="true" [attr.aria-label]="'Loading…' | translate">
     <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
   </div>
@@ -321,24 +325,28 @@
         </div>
       </section>
       <p class="notice" *ngIf="!visibleOrders().length">{{ 'No orders yet.' | translate }}</p>
-      <article class="content-panel order-card-row" *ngFor="let order of visibleOrders()">
+      <div [class.customer-orders-list]="view === 'orders' && !seller" [class.seller-orders-list]="view === 'orders' && seller">
+      <article class="content-panel order-card-row" [class.customer-order-card]="view === 'orders' && !seller" *ngFor="let order of visibleOrders()">
         <div class="order-head">
-          <div>
-            <h2>{{ order | recordName: 'Order' | translate }}</h2>
-            <p class="item-meta">{{ order.createdAt | date: 'medium' }}</p>
+          <span class="purchase-icon" *ngIf="view === 'orders'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/></svg></span>
+          <div class="order-identity">
+            <h2 [title]="order | recordName: 'Order' | translate">{{ order | recordName: 'Order' | translate }}</h2>
+            <p class="item-meta">{{ order.createdAt | date: 'mediumDate' }} · {{ order.createdAt | date: 'shortTime' }}</p>
           </div>
-          <strong class="item-total">{{ order.totalPrice | money }}</strong>
+          <div class="order-list-total" *ngIf="!seller"><span *ngIf="view === 'orders'">{{ 'Total' | translate }}</span><strong class="item-total">{{ order.totalPrice | money }}</strong></div>
         </div>
         <div class="filter-chips">
           <span class="status-pill" [ngClass]="statusTone(order.orderStatus)">{{ order.orderStatus | translate }}</span>
           <span class="status-pill" [ngClass]="order.payment?.status === 'paid' ? 'success' : 'warning'">{{ 'Payment' | translate }}: {{ order.payment?.status || 'pending' | translate }}</span>
         </div>
         <div class="actions">
+          <span class="seller-order-total" *ngIf="seller"><small>{{ 'Total' | translate }}</small><strong>{{ order.totalPrice | money }}</strong></span>
           <a *ngIf="!seller && order.payment?.status === 'pending' && ['pending', 'confirmed'].includes(order.orderStatus)" class="button" [routerLink]="['/shop/payment', order.id]">{{ 'Pay now' | translate }}</a>
           <a class="button button-light" [routerLink]="[seller ? '/seller/orders' : '/shop/orders', order.id]">{{ 'View details' | translate }}</a>
-          <a *ngIf="!seller" class="text-action" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}">{{ 'Track delivery' | translate }}</a>
+          <a *ngIf="!seller" class="text-action order-tracking-link" [routerLink]="['/shop/delivery', order.id]" [queryParams]="{type: 'sale'}"><svg *ngIf="view === 'orders'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>{{ 'Track delivery' | translate }}</a>
         </div>
       </article>
+      </div>
     }
   }
 </main>

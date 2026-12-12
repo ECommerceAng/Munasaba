@@ -52,7 +52,7 @@ export class RfqsService {
       !request.location.trim() ||
       !request.eventType.trim()
     ) {
-      throw new Error('أكمل عنوان الطلب والوصف ونوع الفعالية والموقع.');
+      throw new Error('Complete the request title, description, event type and location.');
     }
     if (
       !validDate(request.eventDate) ||
@@ -60,10 +60,10 @@ export class RfqsService {
       request.deadline < today() ||
       request.eventDate < request.deadline
     ) {
-      throw new Error('اختر مواعيد صحيحة، وآخر موعد للعروض يجب أن يسبق الفعالية.');
+      throw new Error('Choose valid dates. The offer deadline must precede the event.');
     }
     if (!Number.isFinite(request.budget) || request.budget < 0) {
-      throw new Error('أدخل ميزانية صالحة.');
+      throw new Error('Enter a valid budget.');
     }
     if (
       request.requirements.length === 0 ||
@@ -71,14 +71,14 @@ export class RfqsService {
         (item) => !item.name.trim() || !Number.isInteger(item.quantity) || item.quantity < 1,
       )
     ) {
-      throw new Error('أضف احتياجًا واحدًا على الأقل بكمية صحيحة.');
+      throw new Error('Add at least one requirement with a valid quantity.');
     }
     const companies = await this.session.getCompanies();
     if (
       request.invitedCompanyIds.length === 0 ||
       request.invitedCompanyIds.some((id) => !companies.some((company) => company.id === id))
     ) {
-      throw new Error('اختر شركة معتمدة واحدة على الأقل.');
+      throw new Error('Select at least one approved company.');
     }
     const body = {
       ...request,
@@ -107,10 +107,10 @@ export class RfqsService {
       request.deadline < today() ||
       !request.invitedCompanyIds.includes(company.id)
     ) {
-      throw new Error('الطلب مغلق أو انتهى موعده أو غير موجّه لشركتك.');
+      throw new Error('This request is closed, expired or not addressed to your company.');
     }
     if (!Number.isFinite(totalPrice) || totalPrice <= 0 || !terms.trim()) {
-      throw new Error('أدخل سعرًا موجبًا وشروط العرض.');
+      throw new Error('Enter a positive price and the offer terms.');
     }
     const offers = request.offers.map((offer) => ({ ...offer }));
     const existing = offers.find((offer) => offer.companyId === company.id);
@@ -137,27 +137,27 @@ export class RfqsService {
     supplierMode: boolean,
   ): Promise<Rfq> {
     if (!text.trim()) {
-      throw new Error('اكتب رسالة التفاوض.');
+      throw new Error('Enter a negotiation message.');
     }
     const request = await this.getById(requestId);
     if (request.status !== 'open') {
-      throw new Error('التفاوض متاح للطلبات المفتوحة فقط.');
+      throw new Error('Negotiation is available for open requests only.');
     }
     const offer = request.offers.find((offer) => offer.id === offerId);
     if (!offer) {
-      throw new Error('العرض غير موجود.');
+      throw new Error('Offer not found.');
     }
     let senderId: string;
     if (supplierMode) {
       const company = await this.session.getSellerCompany();
       if (offer.companyId !== company.id || !request.invitedCompanyIds.includes(company.id)) {
-        throw new Error('هذا العرض يتبع شركة أخرى.');
+        throw new Error('This offer belongs to another company.');
       }
       senderId = company.ownerId;
     } else {
       const user = await this.session.getUser();
       if (user.id !== request.userId) {
-        throw new Error('الطلب يتبع مستخدمًا آخر.');
+        throw new Error('This request belongs to another customer.');
       }
       senderId = user.id;
     }
@@ -177,10 +177,10 @@ export class RfqsService {
   async selectOffer(requestId: string, offerId: string): Promise<Rfq> {
     const [user, request] = await Promise.all([this.session.getUser(), this.getById(requestId)]);
     if (request.userId !== user.id || request.status !== 'open') {
-      throw new Error('اختيار العرض متاح لصاحب الطلب المفتوح.');
+      throw new Error('Only the owner of an open request can select an offer.');
     }
     if (!request.offers.some((offer) => offer.id === offerId)) {
-      throw new Error('العرض غير موجود.');
+      throw new Error('Offer not found.');
     }
     const offers = request.offers.map((offer): RfqOffer => {
       let status = 'rejected';
@@ -195,7 +195,7 @@ export class RfqsService {
   async cancelRequest(requestId: string): Promise<Rfq> {
     const [user, request] = await Promise.all([this.session.getUser(), this.getById(requestId)]);
     if (request.userId !== user.id || request.status !== 'open') {
-      throw new Error('يمكن إلغاء طلبك المفتوح فقط.');
+      throw new Error('Only your own open request can be cancelled.');
     }
     return this.save(request.id, { status: 'cancelled' });
   }

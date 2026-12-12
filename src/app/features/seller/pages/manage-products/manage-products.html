@@ -1,24 +1,19 @@
-<main class="page-shell">
+<main class="page-shell product-management-page">
   <p *ngIf="sellerProductService.pdfWarning()" class="notice error" role="alert">
     {{ sellerProductService.pdfWarning() | translate }}
   </p>
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'SELLER · PAGE 42' | translate }}</span>
+      <span class="eyebrow">{{ 'Product workspace' | translate }}</span>
       <h1>{{ 'Manage products' | translate }}</h1>
       <p>{{ 'Add products and update their prices, stock, and offer type.' | translate }}</p>
     </div>
-    <a class="button button-light" routerLink="/seller/inventory-management">{{
-      'Inventory management' | translate
-    }}</a>
+    <button class="button" type="button" *ngIf="!editorOpen()" (click)="startNew(productForm)" [disabled]="saving() || photosBusy()">+ {{ 'Add product' | translate }}</button>
+    <button class="button button-light" type="button" *ngIf="editorOpen()" (click)="cancel(productForm)" [disabled]="saving() || photosBusy()">← {{ 'Back to products' | translate }}</button>
   </header>
-  <nav class="feature-nav section-tabs">
-    <a routerLink="/seller/manage-products" routerLinkActive="active">{{
-      'Products' | translate
-    }}</a><a routerLink="/seller/inventory-management">{{ 'Inventory' | translate }}</a>
-  </nav>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <p class="notice error" role="alert" *ngIf="error()">{{ error() | translate }}</p>
+  <div class="product-editor" [hidden]="!editorOpen()">
   <app-product-ai-tools
     id="product-ai"
     class="product-ai-panel"
@@ -27,7 +22,7 @@
     [specifications]="specificationsText"
     [photo]="photos()[0] || ''"
     [context]="aiContext"
-    [disabled]="saving() || photosBusy()"
+    [disabled]="!editorOpen() || saving() || photosBusy()"
     (applyChange)="applyAiChange($event)"
   >
     <div class="product-photos">
@@ -250,10 +245,11 @@
       </fieldset>
     </form>
   </section>
-  <section class="content-panel">
+  </div>
+  <section class="content-panel product-catalog" id="product-catalog" [hidden]="editorOpen()">
     <h2>{{ 'Products (' | translate }}{{ products().length }})</h2>
     <p class="notice" *ngIf="loading()">{{ 'Loading products…' | translate }}</p>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'Products' | translate">
       <table>
         <thead>
           <tr>
@@ -298,7 +294,7 @@
                   (click)="edit(product)"
                 >
                   {{ 'Edit' | translate }}</button><button
-                  class="button button-danger"
+                  class="button archive-button"
                   type="button"
                   [disabled]="saving() || !!deletingId()"
                   (click)="remove(product)"

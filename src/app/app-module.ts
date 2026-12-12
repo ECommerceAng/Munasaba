@@ -6,13 +6,14 @@ import { App } from './app';
 import { PublicLayout } from './layouts/public-layout/public-layout';
 import { SellerLayout } from './layouts/seller-layout/seller-layout';
 import { AdminLayout } from './layouts/admin-layout/admin-layout';
+import { AdminRibbonScroll } from './layouts/admin-layout/admin-ribbon-scroll';
 import { SharedModule } from './shared/shared-module';
 import { PreferencesService } from './core/preferences/preferences.service';
 import { IdleLogoutService } from './core/auth/idle-logout.service';
 
 @NgModule({
   declarations: [App, PublicLayout, SellerLayout, AdminLayout],
-  imports: [BrowserModule, AppRoutingModule, SharedModule],
+  imports: [BrowserModule, AppRoutingModule, SharedModule, AdminRibbonScroll],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptorsFromDi()),

@@ -3,6 +3,74 @@
   padding-block: calc(var(--space) * 2.5);
 }
 
+.service-booking-calendar {
+  padding: 24px;
+  background: #fffaf4;
+  border: 1px solid #edd2c3;
+  border-radius: 20px;
+  box-shadow: 0 7px 24px #70272a0b;
+  .service-calendar-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+  .service-calendar-heading > div { display: flex; align-items: center; gap: 12px; }
+  h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--color-wine); }
+  .calendar-heading-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #f8dce6; color: #941037; }
+  svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .calendar-total { padding: 6px 11px; border-radius: 99px; background: #f5e5e9; color: #941037; font-size: 12px; }
+  .service-booking-scroll { max-height: 440px; overflow: auto; padding-inline-end: 8px; scrollbar-gutter: stable; scrollbar-color: #c98a9d #f6e9e3; border-radius: 14px; }
+  .service-booking-scroll:focus-visible { outline: 2px solid #941037; outline-offset: 3px; }
+  .service-booking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .service-calendar-entry { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px 16px; align-items: start; min-width: 0; padding: 18px; border: 1px solid #efded3; border-radius: 14px; background: #fff; }
+  .calendar-date { display: grid; justify-items: center; gap: 3px; padding: 9px 6px; border: 1px solid #eed0d9; border-radius: 12px; background: #fbedf1; color: #941037; }
+  .calendar-date > span { font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .calendar-date strong { font-family: var(--font-display); font-size: 28px; line-height: 1.1; }
+  .calendar-date small { color: #956474; font-size: 10px; }
+  .calendar-entry-content { min-width: 0; }
+  .calendar-entry-top { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
+  h3 { flex: 1; margin: 0; min-width: 100px; font-family: var(--font-display); font-size: 21px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+  .status-badge { font-size: 11px; padding: 5px 9px; flex-shrink: 0; }
+  .status-badge[data-status='confirmed'] { background: #ddeefa; color: #245770; }
+  .status-badge[data-status='completed'] { background: #e5f1eb; color: #285841; }
+  .status-badge[data-status='cancelled'], .status-badge[data-status='rejected'] { background: #f8e5e9; color: #a3465e; }
+  .calendar-entry-service { margin: 6px 0 9px; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
+  .calendar-entry-time { display: flex; align-items: center; gap: 6px; margin: 0; color: #791331; font-size: 13px; }
+  .calendar-entry-time svg { width: 15px; height: 15px; }
+  .calendar-manage { grid-column: 2; justify-self: start; min-height: 34px; padding: 7px 12px; border-color: #ead0c2; background: #fffaf4; font-size: 12px; }
+  @media (max-width: 850px) { .service-booking-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 540px) { padding: 18px; .service-calendar-entry { padding: 14px; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; } h2 { font-size: 23px; } }
+}
+
+.contracts-workspace {
+  .page-heading { gap: 18px; margin-bottom: 24px; padding-bottom: 22px; }
+  h1 { font-family: var(--font-display); font-size: clamp(32px, 3.3vw, 44px); }
+  .contracts-panel { padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .contracts-panel > p { margin: 0 0 20px; color: var(--color-muted); font-size: 15px; }
+  .contract-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .contract-grid .cycle-row { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 18px; padding: 24px; border: 1px solid #edd2c3; border-radius: 20px; background: #fffaf4; box-shadow: 0 7px 24px #70272a0b; }
+  .contract-grid h2 { margin: 0 0 14px; font-family: var(--font-display); font-size: 25px; line-height: 1.3; font-weight: 700; }
+  .contract-grid p { font-size: 14px; line-height: 1.8; margin-block: 8px; }
+  .contract-grid .button { align-self: flex-start; background: #fff; font-size: 14px; }
+  .contract-grid .contract-card { gap: 20px; border-top: 3px solid #f1ced9; }
+  .contract-header { display: flex; align-items: start; gap: 12px; }
+  .contract-header > div { flex: 1; min-width: 0; }
+  .contract-header h2 { margin: 0 0 8px; font-size: 23px; }
+  .contract-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 44px; border-radius: 12px; background: #f8dce6; color: #941037; }
+  .contract-icon svg { width: 25px; height: 25px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .contract-terms { font-size: 12px; color: var(--color-muted); }
+  .contract-header .status-badge { flex-shrink: 0; font-size: 12px; padding: 6px 10px; }
+  .status-badge[data-status='returned'] { background: #ddeefa; color: #245770; }
+  .status-badge[data-status='approved'] { background: #e5f1eb; color: #285841; }
+  .contract-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 16px; border: 1px solid #efded3; border-radius: 12px; background: #fff; }
+  .contract-dates > div + div { padding-inline-start: 16px; border-inline-start: 1px solid #efded3; }
+  .contract-dates dt { font-size: 12px; color: var(--color-muted); }
+  .contract-dates dd { margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+  .contract-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding-top: 16px; border-top: 1px dashed #edd2c3; }
+  .contract-deposit { display: grid; gap: 5px; }
+  .contract-deposit span { font-size: 12px; color: var(--color-muted); }
+  .contract-deposit strong { font-size: 21px; color: var(--color-wine); }
+  .contract-footer .button { font-size: 13px; min-height: 40px; padding: 10px 14px; }
+  @media (max-width: 800px) { .contract-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { .contract-header { flex-wrap: wrap; } .contract-header .status-badge { margin-inline-start: 52px; } }
+}
+
 h1 {
   margin-top: 0;
 }
@@ -63,4 +131,79 @@ select {
       border-color: var(--color-primary);
     }
   }
+}
+
+.reports-workspace {
+  .page-heading { margin-bottom: 16px; padding-bottom: 12px; }
+  h1 { font-family: var(--font-display); font-size: clamp(32px, 3.3vw, 44px); }
+  .content-panel { padding: 18px 20px; border: 1px solid #edd2c3; border-radius: 20px; background: #fffaf4; box-shadow: 0 7px 24px #70272a0b; }
+  .report-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 14px; margin-bottom: 16px; }
+  .report-filters label { display: grid; gap: 8px; min-width: 0; font-size: 14px; }
+  .report-filters input { min-width: 0; width: 100%; min-height: 46px; border: 1px solid #edd2c3; border-radius: 12px; background: #fff; font-size: 15px; }
+  .report-filters .button { min-height: 46px; padding: 10px 24px; font-size: 14px; }
+  .report-transactions { margin-top: 18px; }
+  h2 { margin: 0 0 12px; font: 700 26px/1.3 var(--font-display); }
+  .report-transactions > p { margin-bottom: 20px; font-size: 13px; line-height: 1.6; }
+  .table-wrap { max-height: 460px; overflow: auto; scrollbar-gutter: stable; scrollbar-color: #c98a9d #f6e9e3; border: 1px solid #edd2c3; border-radius: 14px; background: #fff; }
+  .table-wrap:focus-visible { outline: 2px solid #941037; outline-offset: 3px; }
+  table { width: 100%; min-width: 620px; border-collapse: collapse; }
+  thead th { position: sticky; top: 0; z-index: 1; padding: 14px 16px; background: #fae9e4; font-size: 13px; color: #791331; text-align: start; }
+  td { padding: 16px; font-size: 14px; border-top: 1px solid #efded3; }
+  td:first-child { font-weight: 600; }
+  td:last-child, th:last-child { text-align: end; white-space: nowrap; }
+  td:last-child { font-weight: 600; color: var(--color-wine); font-variant-numeric: tabular-nums; }
+  .status-badge { padding: 5px 10px; font-size: 12px; text-transform: capitalize; }
+  .status-badge[data-status=paid] { background: #e5f1eb; color: #285841; }
+  .status-badge[data-status=pending], .status-badge[data-status=unpaid] { background: #fcf0d6; color: #88600b; }
+  .status-badge[data-status=refunded] { background: #ddeefa; color: #245770; }
+  @media (max-width: 650px) { .report-filters { grid-template-columns: minmax(0, 1fr); } .content-panel { padding: 18px; } .report-filters .button { justify-self: start; } }
+
+  .financial-overview { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  .financial-revenue-card, .financial-payments-card { min-width: 0; padding: 20px; border: 1px solid #edd2c3; border-radius: 20px; background: #fffaf4; box-shadow: 0 7px 24px #70272a09; }
+  .financial-revenue-card { border-top: 3px solid #941037; }
+  .financial-card-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .financial-card-title h2, .financial-payments-card h2 { margin: 0; font: 700 22px/1.3 var(--font-display); }
+  .financial-symbol { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: #f8dce6; color: #941037; }
+  .financial-symbol svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .financial-revenue-total { display: block; font: 700 clamp(30px, 3vw, 39px)/1.2 var(--font-display); color: #941037; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .financial-revenue-card > p { margin: 8px 0 14px; max-width: 470px; font-size: 12px; line-height: 1.6; color: var(--color-muted); }
+  .financial-sources { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+  .financial-sources > div { display: flex; flex: 1; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 170px; padding: 10px 12px; border: 1px solid #efded3; border-radius: 11px; background: #fff; }
+  .financial-sources dt { font-size: 12px; color: var(--color-muted); }
+  .financial-sources dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-wine); }
+  .financial-payments-card > header, .financial-table-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .financial-payments-card > header > span, .financial-table-heading > span { padding: 5px 10px; border-radius: 99px; background: #f6e9e3; font-size: 12px; color: var(--color-muted); }
+  .financial-payment-bar { display: flex; height: 14px; margin: 18px 0; border-radius: 99px; overflow: hidden; background: #eee5df; }
+  .financial-payment-bar > span { display: block; height: 100%; }
+  .financial-payment-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding-top: 14px; border-top: 1px solid #eddbd0; }
+  .financial-payment-counts > div { display: grid; gap: 8px; min-width: 0; }
+  .financial-payment-counts dt { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--color-muted); }
+  .financial-payment-counts i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .financial-payment-counts dd { margin: 0; text-align: start; font: 700 30px/1.1 var(--font-display); color: var(--color-wine); }
+  .financial-payment-bar .paid, .financial-payment-counts .paid { background: #5c8b73; }
+  .financial-payment-bar .unpaid, .financial-payment-counts .unpaid { background: #d5b16d; }
+  .financial-payment-bar .refunded, .financial-payment-counts .refunded { background: #83aac4; }
+  .financial-table-heading { margin-bottom: 12px; }
+  .financial-table-heading h2 { margin: 0; font-size: 25px; }
+  .financial-table { table-layout: fixed; }
+  .transaction-col { width: 42%; } .status-col { width: 20%; } .payment-col { width: 17%; } .amount-col { width: 21%; }
+  .financial-table th, .financial-table td { padding: 15px 18px; vertical-align: middle; }
+  .financial-table td:first-child { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .financial-table .financial-amount { text-align: end; white-space: nowrap; }
+  .financial-transaction-meta { display: block; margin-top: 6px; color: var(--color-muted); font-size: 11px; font-weight: 400; }
+  .financial-table .status-badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 9px; border-radius: 99px; font-size: 11px; line-height: 1.4; }
+  .financial-table .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .financial-table tbody tr:hover { background: #fdf6f8; }
+  @media (max-width: 800px) { .financial-overview { grid-template-columns: minmax(0, 1fr); } }
+}
+
+.availability-workspace {
+  .availability-panel-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+  .availability-panel-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 10px 17px; border: 1px solid #edd2c3; border-radius: 999px; background: #fffaf4; color: #941037; font: inherit; font-size: 14px; cursor: pointer; }
+  .availability-panel-tabs [aria-pressed=true] { background: #941037; color: #fff; border-color: #941037; }
+  .availability-panel-tabs span { padding: 2px 6px; border-radius: 6px; background: #f8dce6; color: #941037; font-size: 11px; }
+  .availability-panel[hidden] { display: none !important; }
+  #availability-create, #availability-closed { padding: 24px; border: 1px solid #edd2c3; border-radius: 20px; background: #fffaf4; }
+  #availability-create h2, #availability-closed h2 { font: 700 26px/1.3 var(--font-display); }
+  #availability-create input, #availability-create select { background: #fff; border-radius: 12px; font-size: 15px; }
 }

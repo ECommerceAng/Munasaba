@@ -1,7 +1,7 @@
 .package-builder-page {
   --ink: var(--color-primary-hover);
   --line: var(--color-border);
-  --paper: var(--color-bg);
+  --paper: #fffaf4;
   --pink: var(--color-secondary);
   --muted: var(--color-muted);
   max-width: 1160px;
@@ -23,8 +23,8 @@
   padding: clamp(1.1rem, 2.2vw, 1.75rem);
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--paper) 0%, var(--pink) 100%);
-  box-shadow: 0 10px 30px var(--ink);
+  background: var(--paper);
+  box-shadow: 0 7px 24px #70272a0b;
 }
 .section-heading {
   display: flex;

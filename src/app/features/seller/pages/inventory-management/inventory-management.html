@@ -1,10 +1,10 @@
-<main class="page-shell">
+<main class="page-shell inventory-management-page">
   <p *ngIf="sellerProductService.pdfWarning()" class="notice error" role="alert">
     {{ sellerProductService.pdfWarning() | translate }}
   </p>
   <header class="page-heading">
     <div>
-      <span class="eyebrow">{{ 'SELLER · PAGE 44' | translate }}</span>
+      <span class="eyebrow">{{ 'Stock overview' | translate }}</span>
       <h1>{{ 'Inventory management' | translate }}</h1>
       <p>{{ 'View stock quantities and update available units.' | translate }}</p>
     </div>
@@ -12,15 +12,7 @@
       'Manage products' | translate
     }}</a>
   </header>
-  <a class="button button-light" routerLink="/ai/inventory-tracking">{{
-    'Equipment tracking' | translate
-  }}</a>
-  <nav class="feature-nav section-tabs">
-    <a routerLink="/seller/manage-products">{{ 'Products' | translate }}</a>
-    <a routerLink="/seller/inventory-management" routerLinkActive="active">{{
-      'Inventory' | translate
-    }}</a>
-  </nav>
+  <div class="inventory-toolbar"><a class="button button-light" routerLink="/ai/inventory-tracking">{{ 'Equipment tracking' | translate }} →</a></div>
   <p class="notice" role="status" *ngIf="loading()">{{ 'Loading inventory…' | translate }}</p>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <div class="notice error" role="alert" *ngIf="error()">
@@ -39,12 +31,12 @@
       <h2>{{ 'Product inventory' | translate }}</h2>
       <span class="inventory-count">{{ products().length }} {{ 'products' | translate }}</span>
     </div>
-    <p class="muted inventory-help">
+    <details class="inventory-help"><summary>{{ 'How stock is calculated' | translate }}</summary><p class="muted">
       {{
         'Available = total − previous sales − current rentals − committed orders. Cancelled orders release their units.'
           | translate
       }}
-    </p>
+    </p></details>
     <div
       class="table-scroll"
       tabindex="0"

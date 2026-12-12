@@ -55,6 +55,9 @@ export class EquipmentPhotoService {
         );
       }
     }
+    progress?.('Balancing lighting and refining product detail…');
+    // Let the loading state render before the short, bounded pixel-processing pass.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     return enhanceEquipmentPhoto(prepared, settings, background);
   }
 }

@@ -93,12 +93,27 @@
               >{{ 'Keywords' | translate }}: {{ draft.keywords.join(', ') }}</small
             >
           }
-          <img
-            *ngIf="answer.photo"
-            [src]="answer.photo"
-            [alt]="'Enhanced product photo' | translate"
-            class="enhanced-preview"
-          />
+          @if (answer.photo) {
+            <div class="photo-comparison">
+              <figure>
+                <figcaption>{{ 'Before' | translate }}</figcaption>
+                <img
+                  [src]="answer.originalPhoto || photo"
+                  [alt]="'Original product photo' | translate"
+                />
+              </figure>
+              <figure>
+                <figcaption>{{ 'After' | translate }}</figcaption>
+                <img [src]="answer.photo" [alt]="'Enhanced product photo' | translate" />
+              </figure>
+            </div>
+            <p class="photo-review-note">
+              {{
+                'Compare the lighting and detail, then approve the version you want to use.'
+                  | translate
+              }}
+            </p>
+          }
           @if (tool.mode === 'condition') {
             <strong>{{ answer.result.findings?.[0] | translate }}</strong>
             <small>{{ 'Confidence' | translate }}: {{ answer.result.confidence | percent }}</small>

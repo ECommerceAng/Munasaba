@@ -1,6 +1,6 @@
-<section [class.event-analytics]="view === 'events'" [attr.aria-busy]="monitoring.loading()">
-  <header class="page-heading"><div><p class="eyebrow">{{ view === 'alerts' ? 'My account' : 'PLATFORM QUALITY CONTROL' }}</p><h1>{{ title }}</h1><p class="muted">{{ view === 'events' ? 'Review event spending, supplier performance and the details that need attention.' : 'Live platform records · refreshes every 30 seconds while this tab is visible.' }}</p></div>@if (view === 'events') { <span class="live-label"><span aria-hidden="true">●</span> Live records · updates every 30s</span> }</header>
-  @if (monitoring.updatedAt()) { <p class="muted">Last successful update: {{ monitoring.updatedAt() | date:'medium' }} · local time</p> }
+<section class="admin-insights" [class.supplier-quality]="view === 'quality'" [class.event-analytics]="view === 'events'" [attr.aria-busy]="monitoring.loading()">
+  <header class="page-heading"><div><p class="eyebrow">{{ view === 'alerts' ? 'My account' : 'PLATFORM QUALITY CONTROL' }}</p><h1>{{ title }}</h1><p class="muted">{{ view === 'events' ? 'Spending, feedback and items to review.' : view === 'quality' ? 'Compare supplier scores and review their evidence.' : 'Your latest account updates.' }}</p></div></header>
+  @if (monitoring.updatedAt()) { <p class="muted">Updated {{ monitoring.updatedAt() | date:'short' }}</p> }
   @if (monitoring.error()) { <p class="notice error-text" role="alert">{{ monitoring.error() }}</p> }
   @if (monitoring.failedSources().length) { <details class="notice"><summary>Some sources are unavailable ({{ monitoring.failedSources().length }})</summary>@for (issue of monitoring.failedSources(); track issue) { <p>{{ issue }}</p> }</details> }
   @if (monitoring.loading() && !monitoring.data()) { <p role="status">Loading platform records...</p> }
@@ -35,9 +35,9 @@
     </div>
   }
   @if (view === 'quality') {
-    <p class="notice">Company-level quality control. The score is an equal-weight average of available evidence only. Missing criteria are excluded, not scored as zero. Compare coverage and evidence counts before making decisions. Scores are visible to admins here; customer pages are unchanged.</p>
+    <details class="notice score-guide"><summary>How are scores calculated?</summary><p>Scores average the available evidence. Missing criteria are excluded, not scored as zero. Check coverage and review counts before comparing suppliers.</p></details>
     <div class="cards">@for (supplier of visible(filteredScores()); track supplier.id) {
-      <article class="panel"><header><h2>{{ supplier.name }}</h2><span class="badge">#{{ supplier.id }}</span></header><p class="muted">Owner: {{ supplier.owner }}</p><div class="score">{{ score(supplier.score) }}</div><p>Evidence coverage: {{ supplier.coverage | number:'1.0-0' }}% · {{ supplier.reviewCount }} rated reviews</p><p class="muted">{{ supplier.coverage < 100 ? 'Provisional - some criteria are unavailable.' : 'All seven criteria have evidence.' }}</p><button class="btn btn-outline" type="button" (click)="open(supplier.id)">View evidence &amp; report</button></article>
+      <article class="panel"><header><h2>{{ supplier.name }}</h2><span class="badge">{{ supplier.coverage < 100 ? 'Provisional' : 'Complete evidence' }}</span></header><p class="muted">Owner: {{ supplier.owner }}</p><div class="score">{{ score(supplier.score) }}</div><p>{{ supplier.coverage | number:'1.0-0' }}% coverage · {{ supplier.reviewCount }} reviews</p><button class="btn btn-outline" type="button" (click)="open(supplier.id)">View evidence &amp; report</button></article>
     } @empty { @if (monitoring.data()) { <p class="muted">No suppliers found in the available company data.</p> } }</div>
   }
   @if (view === 'events') {
@@ -59,7 +59,7 @@
     <div class="results-heading"><h2>Event reports</h2><span>{{ filteredEvents().length }} matching events · page {{ currentPage() }} of {{ pageCount() }}</span></div>
     <div class="cards">@for (analysis of visible(filteredEvents()); track analysis.event['id']) {
       <article class="panel event-card">
-        <header><div><span class="event-reference">EVENT #{{ text(analysis.event['id']) }}</span><h3>{{ text(analysis.event['name']) || 'Untitled event' }}</h3></div><span class="badge">{{ text(analysis.event['status']) | titlecase }}</span></header>
+        <header><div><span class="event-reference">EVENT REPORT</span><h3>{{ text(analysis.event['name']) || 'Untitled event' }}</h3></div><span class="badge">{{ text(analysis.event['status']) | titlecase }}</span></header>
         <p class="event-dates">{{ eventDate(analysis.event['startDate']) }} <span aria-hidden="true">→</span> {{ eventDate(analysis.event['endDate']) }}</p>
         <span class="report-state" [class.ready]="analysis.eligible">{{ analysis.eligible ? 'Ready for post-event review' : 'Preview · event has not ended' }}</span>
         <dl class="event-budget"><div><dt>Planned budget</dt><dd>{{ money(analysis.planned) }}</dd></div><div><dt>Finalized spend</dt><dd>{{ money(analysis.actual) }}</dd></div></dl>

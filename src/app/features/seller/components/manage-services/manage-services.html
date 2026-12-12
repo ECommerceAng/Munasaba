@@ -10,16 +10,6 @@
         {{ 'Add new listing' | translate }}
       </button>
     </header>
-    <nav class="feature-nav" [attr.aria-label]="'Provider pages' | translate">
-      <a routerLink="/seller/services" routerLinkActive="active">{{ 'Listings' | translate }}</a><a
-        routerLink="/seller/manage-bookings"
-        >{{ 'Bookings' | translate }}</a
-      ><a routerLink="/seller/service-availability">{{ 'Availability' | translate }}</a>
-    </nav>
-    <div class="listing-summary">
-      <span class="status-pill active">{{ activeCount }} {{ 'Active' | translate }}</span
-      ><span class="status-pill draft">{{ draftCount }} {{ 'Drafts' | translate }}</span>
-    </div>
     <section class="manager-card">
       <div class="listing-toolbar">
         <div class="listing-tabs" [attr.aria-label]="'Filter listings by type' | translate">
@@ -73,43 +63,14 @@
           {{ 'Try again' | translate }}
         </button>
       </div>
-      <div
-        class="table-scroll"
-        *ngIf="!loading() && !error()"
-        tabindex="0"
-        role="region"
-        [attr.aria-label]="'Company listings' | translate"
-      >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{{ 'Image' | translate }}</th>
-              <th scope="col">{{ 'Listing name' | translate }}</th>
-              <th scope="col">{{ 'Type and category' | translate }}</th>
-              <th scope="col">{{ 'Price and capacity' | translate }}</th>
-              <th scope="col">{{ 'Status' | translate }}</th>
-              <th scope="col">{{ 'Actions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let item of pageItems; trackBy: trackById">
-              <td><img class="listing-thumb" [src]="imageOf(item)" [alt]="item.title" /></td>
-              <td>
-                <div class="listing-name">
-                  <strong>{{ item.title }}</strong><small
-                    >{{ item.city }}<span *ngIf="item.area"> · {{ item.area }}</span></small
-                  >
-                </div>
-              </td>
-              <td>
-                <div class="listing-type">
-                  <span>{{ typeLabels[item.kind] | translate }}</span><small>{{
-                    item.category | translate
-                  }}</small>
-                </div>
-              </td>
-              <td class="price-summary">
-                <strong>{{
+      <section class="listing-results" *ngIf="!loading() && !error()" aria-labelledby="listing-results-title">
+        <div class="listing-results-heading"><h2 id="listing-results-title">{{ 'Company listings' | translate }}</h2><span>{{ filteredListings.length }} {{ 'Listings' | translate }}</span></div>
+        <div class="provider-listings-grid">
+          <article class="provider-listing-card" *ngFor="let item of pageItems; trackBy: trackById">
+            <div class="listing-cover"><img [src]="imageOf(item)" [alt]="item.title" loading="lazy" /><span class="listing-kind">{{ typeLabels[item.kind] | translate }}</span></div>
+            <div class="listing-card-content">
+            <header class="listing-card-header"><div class="listing-card-meta"><span class="listing-category">{{ item.category | translate }}</span><span class="status-pill" [ngClass]="statusOf(item)">{{ statusLabel(item) | translate }}</span></div><h3>{{ item.title }}</h3><p class="listing-location"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ item.city }}<span *ngIf="item.area"> · {{ item.area }}</span></span></p></header>
+            <div class="listing-card-body"><div class="listing-cost"><strong>{{
                   (item.kind === 'service'
                     ? item.packages[0]?.price || item.priceFrom
                     : item.priceFrom
@@ -127,20 +88,9 @@
                             ? 'Per day'
                             : 'Per event'
                   ) | translate
-                }}</small
-                ><small *ngIf="item.capacity"
-                  >{{ 'Capacity' | translate }}: {{ item.capacity }}</small
-                ><small *ngIf="item.minimumGuests"
-                  >{{ 'Minimum guests' | translate }}: {{ item.minimumGuests }}</small
-                >
-              </td>
-              <td>
-                <span class="status-pill" [ngClass]="statusOf(item)">{{
-                  statusLabel(item) | translate
-                }}</span>
-              </td>
-              <td>
-                <div class="row-actions">
+                }}</small></div></div>
+            <div class="listing-features" *ngIf="item.capacity || item.minimumGuests"><span *ngIf="item.capacity">{{ 'Capacity' | translate }} <strong>{{ item.capacity }}</strong></span><span *ngIf="item.minimumGuests">{{ 'Minimum guests' | translate }} <strong>{{ item.minimumGuests }}</strong></span></div>
+            <footer class="listing-card-footer"><div class="row-actions">
                   <button type="button" class="button button-light" (click)="openEdit(item)">
                     {{ 'Edit' | translate }}</button><a
                     *ngIf="statusOf(item) === 'active'"
@@ -162,23 +112,12 @@
                   >
                     {{ 'Delete' | translate }}
                   </button>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="pageItems.length === 0">
-              <td colspan="6">
-                <div class="empty-state">
-                  <h2>{{ 'No listings match these filters' | translate }}</h2>
-                  <p>{{ 'Try another search or add a listing.' | translate }}</p>
-                  <button type="button" class="button button-light" (click)="openCreate()">
-                    {{ 'Add new listing' | translate }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </div></footer>
+            </div>
+          </article>
+        </div>
+        <div class="empty-state" *ngIf="pageItems.length === 0"><h2>{{ 'No listings match these filters' | translate }}</h2><p>{{ 'Try another search or add a listing.' | translate }}</p><button type="button" class="button button-light" (click)="openCreate()">{{ 'Add new listing' | translate }}</button></div>
+      </section>
       <footer class="table-footer" *ngIf="!loading() && !error()">
         <span>{{ 'Listings' | translate }}: {{ filteredListings.length }}</span>
         <nav class="pagination" [attr.aria-label]="'Listing pages' | translate">

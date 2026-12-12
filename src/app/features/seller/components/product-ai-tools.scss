@@ -12,7 +12,7 @@
   padding: 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: #fffaf4;
   box-shadow: var(--shadow);
 }
 .ai-heading {
@@ -25,7 +25,9 @@
 }
 .ai-heading h3 {
   margin: 5px 0 8px;
-  font-size: 1.2rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
 }
 .ai-heading p {
   margin: 0;
@@ -45,7 +47,7 @@
   padding: 18px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: #fff;
   box-shadow: var(--shadow);
 }
 .ai-card header {
@@ -121,13 +123,31 @@
 .tool-result dd {
   margin: 0;
 }
-.enhanced-preview {
+.photo-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.photo-comparison figure {
+  min-width: 0;
+  margin: 0;
+}
+.photo-comparison figcaption {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.photo-comparison img {
   width: 100%;
-  max-height: 200px;
+  height: 180px;
   object-fit: contain;
   border-radius: 10px;
-  margin-bottom: 12px;
   background: conic-gradient(#f1edf0 25%, white 0 50%, #f1edf0 0 75%, white 0) 0 0 / 16px 16px;
+}
+.tool-result .photo-review-note {
+  font-size: 0.75rem;
+  color: var(--color-muted);
 }
 .warnings {
   padding-inline-start: 18px;

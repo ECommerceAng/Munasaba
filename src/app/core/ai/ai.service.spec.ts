@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
-import { AiService, parseJsonObject } from './ai.service';
+import { AiService, LocalAiResponseError, parseJsonObject } from './ai.service';
 
 describe('Local equipment inference transport', () => {
   let http: HttpTestingController;
@@ -35,6 +35,21 @@ describe('Local equipment inference transport', () => {
     expect(request.request.body.messages[1].images).toEqual(['AAAA']);
     request.flush({ message: { content: '{"condition":"unknown"}' } });
     await result;
+  });
+  it('accepts a complete fenced JSON answer without repeating inference', async () => {
+    const pending = ai.localJson('Explain the price', 'Reference');
+    http.expectOne(environment.equipmentAi.url + '/chat').flush({
+      message: { content: '```json\n{"summary":"Published prices"}\n```' },
+    });
+    expect((await pending).data).toEqual({ summary: 'Published prices' });
+  });
+  it('marks truncated output as unusable without treating it as a valid partial answer', async () => {
+    const pending = ai.localJson('Explain', 'Price');
+    const rejected = expect(pending).rejects.toBeInstanceOf(LocalAiResponseError);
+    http.expectOne(environment.equipmentAi.url + '/chat').flush({
+      done_reason: 'length', message: { content: '{"summary":"The price' },
+    });
+    await rejected;
   });
   it('sends the comparison JSON schema without changing other model options', async () => {
     const schema = { type: 'object', required: ['ranking'], properties: { ranking: { type: 'array' } } };

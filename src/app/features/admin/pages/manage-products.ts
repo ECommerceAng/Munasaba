@@ -54,6 +54,18 @@ export class ManageProducts implements OnInit {
     status: ['active', Validators.required],
   });
 
+  thumbnailFor(product: AdminProduct): string | undefined {
+    const gallery = Array.isArray(product.images) ? product.images : [product.images];
+    const image = [product.imageUrl, ...gallery].find(
+      (value): value is string => typeof value === 'string' && value.trim().length > 0,
+    );
+    return image?.trim();
+  }
+
+  hideUnavailableThumbnail(event: Event): void {
+    (event.target as HTMLImageElement).style.display = 'none';
+  }
+
   ngOnInit(): void {
     this.loading.set(true);
     this.api.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

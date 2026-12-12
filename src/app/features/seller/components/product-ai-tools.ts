@@ -30,6 +30,7 @@ interface ToolAnswer {
   key: string;
   actor: string;
   photo?: string;
+  originalPhoto?: string;
 }
 
 @Component({
@@ -62,7 +63,8 @@ export class ProductAiTools implements OnChanges, OnDestroy {
       {
         mode: 'enhance',
         title: 'Product photo enhancer',
-        description: 'Improve your main photo and choose its background.',
+        description:
+          'Balance lighting, recover shadows and refine detail for a cleaner product photo.',
         action: 'Analyze and enhance photo',
       },
       {
@@ -226,7 +228,11 @@ export class ProductAiTools implements OnChanges, OnDestroy {
     this.photoProgress.set('');
     this.errors.update((errors) => ({ ...errors, enhance: '' }));
     try {
-      const photo = await this.enhancedPhoto(this.photo, previous.result, background);
+      const photo = await this.enhancedPhoto(
+        previous.originalPhoto || this.photo,
+        previous.result,
+        background,
+      );
       if (
         !this.alive ||
         version !== this.version ||
@@ -291,7 +297,13 @@ export class ProductAiTools implements OnChanges, OnDestroy {
         return;
       this.answers.update((answers) => ({
         ...answers,
-        [mode]: { result, key, actor, photo: enhanced },
+        [mode]: {
+          result,
+          key,
+          actor,
+          photo: enhanced,
+          originalPhoto: mode === 'enhance' ? photo : undefined,
+        },
       }));
     } catch (error) {
       if (this.alive && version === this.version)

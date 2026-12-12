@@ -16,6 +16,7 @@ export class SupplierWorkspace implements OnInit {
   private api = inject(SupplierWorkspaceService);
   private auth = inject(AuthService);
   readonly view = inject(ActivatedRoute).snapshot.data['view'] as string;
+  readonly availabilityPanel = signal<'calendar' | 'create' | 'closed'>('calendar');
   data = signal<SupplierSnapshot | null>(null);
   loading = signal(true);
   readonly busy = signal(false);
@@ -60,6 +61,13 @@ export class SupplierWorkspace implements OnInit {
     const d = this.filtered;
     return d ? supplierRevenue(d) : { sales: 0, rentals: 0, bookings: 0, total: 0 };
   }
+  get reportPayments() {
+    const data = this.filtered;
+    const records = data ? [...data.orders, ...data.rentals, ...data.bookings] : [];
+    const paid = records.filter(record => record.payment?.status === 'paid').length;
+    const refunded = records.filter(record => record.payment?.status === 'refunded').length;
+    return { total: records.length, paid, refunded, unpaid: records.length - paid - refunded };
+  }
   get provider() {
     return this.auth.role() === 'serviceProvider';
   }
@@ -71,6 +79,7 @@ export class SupplierWorkspace implements OnInit {
       await this.api.block(this.serviceId, this.start, this.end, this.startTime, this.endTime);
       this.notice.set('Availability updated.');
       await this.load();
+      this.availabilityPanel.set('closed');
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not save availability.');
     } finally {

@@ -9,6 +9,14 @@ export interface AiResult<T> {
   processingTimeMs: number;
 }
 
+/** Distinguishes unusable model output from connectivity and authorization failures. */
+export class LocalAiResponseError extends Error {
+  constructor() {
+    super('The local model returned an invalid answer. Please try again.');
+    this.name = 'LocalAiResponseError';
+  }
+}
+
 /**
  * Calls the NVIDIA chat API (OpenAI-compatible) through the dev proxy.
  * Shared by every AI feature: pass a system prompt that asks for JSON, get the parsed object back.
@@ -53,12 +61,15 @@ export class AiService {
     );
     let data: unknown;
     try {
-      data = JSON.parse(result.message?.content || '');
+      // Some local models wrap otherwise valid JSON in a Markdown code block.
+      const content = (result.message?.content || '').trim()
+        .replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1');
+      data = JSON.parse(content);
     } catch {
-      throw new Error('The local model returned an invalid answer. Please try again.');
+      throw new LocalAiResponseError();
     }
     if (!data || typeof data !== 'object' || Array.isArray(data))
-      throw new Error('The local model returned an invalid answer. Please try again.');
+      throw new LocalAiResponseError();
     return { data, model, processingTimeMs: Math.round(performance.now() - started) };
   }
 

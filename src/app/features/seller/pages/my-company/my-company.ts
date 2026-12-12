@@ -10,7 +10,7 @@ import { Company } from '@core/models/user.model';
   selector: 'app-my-company',
   standalone: false,
   templateUrl: './my-company.html',
-  styleUrl: '../seller-page.scss',
+  styleUrls: ['../seller-page.scss', './my-company.scss'],
 })
 export class MyCompany implements OnInit {
   protected readonly companyStep = signal(0);

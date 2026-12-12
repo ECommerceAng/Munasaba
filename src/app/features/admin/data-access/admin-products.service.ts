@@ -16,6 +16,8 @@ export interface AdminProduct {
   totalQuantity: number;
   soldQuantity: number;
   status: string;
+  imageUrl?: string;
+  images?: string | string[];
   condition: string;
   location: unknown;
   specifications: unknown;

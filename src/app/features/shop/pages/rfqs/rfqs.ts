@@ -31,13 +31,13 @@ export class Rfqs implements OnInit {
   messages: Record<string, string> = {};
   readonly today = today();
   readonly labels: Record<string, string> = {
-    open: 'مفتوح',
-    selected: 'تم اختيار عرض',
-    closed: 'مغلق',
-    cancelled: 'ملغي',
-    submitted: 'مقدّم',
-    accepted: 'مقبول',
-    rejected: 'مرفوض',
+    open: 'Open',
+    selected: 'Offer selected',
+    closed: 'Closed',
+    cancelled: 'Cancelled',
+    submitted: 'Submitted',
+    accepted: 'Accepted',
+    rejected: 'Rejected',
   };
   draft: Omit<Rfq, 'id'> = {
     userId: '',
@@ -92,7 +92,7 @@ export class Rfqs implements OnInit {
     } catch (error) {
       this.requests.set([]);
       this.selected.set(null);
-      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر تحميل عروض الأسعار.');
+      this.errorMessage.set(error instanceof Error ? error.message : 'Could not load quote requests.');
     } finally {
       this.isLoading.set(false);
       this.changeDetector.markForCheck();
@@ -114,7 +114,7 @@ export class Rfqs implements OnInit {
     if (needs.length) this.draft.requirements = needs.map((r) => ({ name: r.name, quantity: r.quantity }));
   }
   companyName(id: string): string {
-    return this.companies().find((company) => company.id === id)?.name || 'الشركة غير متاحة';
+    return this.companies().find((company) => company.id === id)?.name || 'Company unavailable';
   }
   invite(id: string, checked: boolean): void {
     if (checked) {
@@ -191,9 +191,9 @@ export class Rfqs implements OnInit {
     try {
       await action();
       await this.load();
-      this.successMessage.set('تم حفظ التغييرات.');
+      this.successMessage.set('Changes saved.');
     } catch (error) {
-      this.errorMessage.set(error instanceof Error ? error.message : 'تعذر حفظ التغييرات.');
+      this.errorMessage.set(error instanceof Error ? error.message : 'Could not save changes.');
     } finally {
       this.isBusy.set(false);
       this.changeDetector.markForCheck();

@@ -45,9 +45,8 @@
     <h3 [id]="'report-group-' + index">{{ group.title }}</h3>
   <div class="reports">@for (section of group.reports; track section.title) {
     <article class="panel"><header><h2>{{ section.title }}</h2></header>
-    <p class="report-description">{{ section.description }}</p>
     <dl class="metrics">@for (metric of highlights(section).slice(0, 2); track metric.label) { <div><dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div> }</dl>
-    @if (section.notes.length) { <details class="report-notes"><summary>Report notes &amp; data quality</summary>@for (note of section.notes; track $index) { <p class="note">{{ note }}</p> }</details> }
+    <details class="report-notes"><summary>Report details</summary><p class="report-description">{{ section.description }}</p>@for (note of section.notes; track $index) { <p class="note">{{ note }}</p> }</details>
     <footer class="report-footer"><button type="button" class="btn btn-outline" (click)="export(section)" [disabled]="exporting() || loading()" [attr.aria-label]="'Download PDF: ' + section.title">Download PDF</button></footer></article>
   }</div>
   </section>

@@ -66,6 +66,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   error = signal('');
   form: Product = emptyProduct();
   editingId = '';
+  readonly editorOpen = signal(false);
   readonly photos = signal<string[]>([]);
   readonly photosBusy = signal(false);
   readonly photoError = signal('');
@@ -87,6 +88,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const aiSession = this.route.snapshot.queryParamMap.get('aiSession');
     this.initialProductId = aiSession ? '' : this.route.snapshot.queryParamMap.get('productId') || '';
+    if (!aiSession && !this.initialProductId && this.route.snapshot.queryParamMap.get('create') === 'true') this.editorOpen.set(true);
     this.load();
     if (aiSession) void this.applyAiSession(aiSession);
     this.sellerProductService
@@ -211,6 +213,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     );
   }
   edit(product: Product): void {
+    this.editorOpen.set(true);
     this.aiContext++;
     this.photoVersion++;
     this.photosBusy.set(false);
@@ -244,6 +247,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   cancel(productForm?: NgForm): void {
+    this.editorOpen.set(false);
     this.aiContext++;
     this.photoVersion++;
     this.photos.set([]);
@@ -254,6 +258,10 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     this.minimumRentalDays = 1;
     this.form = { ...emptyProduct(), companyId: this.companies()[0]?.id || '' };
     productForm?.resetForm(this.form);
+  }
+  startNew(productForm?: NgForm): void {
+    this.cancel(productForm);
+    this.editorOpen.set(true);
   }
   save(productForm?: NgForm): void {
     if (this.saving() || this.photosBusy()) return;
@@ -411,6 +419,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
         if (this.form.offerType === 'sale') this.form.salePrice = price;
         else this.form.dailyRentalPrice = price;
       }
+      this.editorOpen.set(true);
       this.message.set(
         'AI suggestions copied for review. Nothing has been published or saved yet.',
       );

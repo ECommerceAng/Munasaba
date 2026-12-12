@@ -4,6 +4,8 @@ import { SharedModule } from '@shared/shared-module';
 import { of, Subject, throwError } from 'rxjs';
 import { AdminBookingsService, MonitorBooking } from '../data-access/admin-bookings.service';
 import { ManageBookings } from './manage-bookings';
+import { AdminUsersApiService, AdminCompaniesApiService } from '../data-access/admin-accounts.service';
+import { AdminProductsService } from '../data-access/admin-products.service';
 
 describe('ManageBookings', () => {
   const venue: MonitorBooking = { id: '1', number: 'BKG-1', type: 'venue', listingName: 'Amman Hall', status: 'confirmed',
@@ -15,7 +17,12 @@ describe('ManageBookings', () => {
   let api: { load: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn> };
   beforeEach(async () => {
     api = { load: vi.fn(() => of({ bookings: [venue, service, invalid, { ...venue, id: '4', type: 'catering' }], bookingsFailed: false, listingsFailed: false })), get: vi.fn(() => of(venue)) };
-    await TestBed.configureTestingModule({ declarations: [ManageBookings], imports: [SharedModule, FormsModule], providers: [{ provide: AdminBookingsService, useValue: api }] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [ManageBookings], imports: [SharedModule, FormsModule], providers: [
+      { provide: AdminBookingsService, useValue: api },
+      { provide: AdminUsersApiService, useValue: { list: () => of([{ id: '5', fullName: 'Maya Customer' }]) } },
+      { provide: AdminCompaniesApiService, useValue: { list: () => of([{ id: '2', name: 'Event Services' }]) } },
+      { provide: AdminProductsService, useValue: { list: () => of([]) } },
+    ] }).compileComponents();
   });
   function create() { const fixture = TestBed.createComponent(ManageBookings); fixture.detectChanges(); return fixture; }
   it('offers a full report only after completed status is confirmed by the detail request', () => {
@@ -39,7 +46,7 @@ describe('ManageBookings', () => {
     const labels = Array.from(fixture.nativeElement.querySelectorAll('button')).map((button) => (button as HTMLButtonElement).textContent?.trim());
     expect(labels).not.toContain('Edit'); expect(labels).not.toContain('Delete'); expect(labels).not.toContain('Approve');
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement; dialog.showModal = vi.fn(); dialog.close = vi.fn();
-    fixture.nativeElement.querySelector('[aria-label="View booking 1"]').click(); fixture.detectChanges();
+    fixture.nativeElement.querySelector('[aria-label="View booking: Amman Hall"]').click(); fixture.detectChanges();
     expect(dialog.showModal).toHaveBeenCalled(); expect(api.get).toHaveBeenCalledWith('1');
     expect(fixture.nativeElement.querySelector('dialog form')).toBeNull(); expect(fixture.nativeElement.querySelector('dialog').textContent).not.toContain('Booking process history');
     dialog.dispatchEvent(new Event('cancel', { cancelable: true })); expect(page.selected()).toBeNull();
@@ -63,5 +70,17 @@ describe('ManageBookings', () => {
     expect(fixture.nativeElement.textContent).toContain('Bookings could not be loaded');
     expect(page.money(null)).toBe('Unavailable'); expect(page.money(0)).toBe('0.00');
     expect(page.date('Invalid faker method - random.word')).toBe('Unavailable'); expect(page.text('unknown')).toBe('Unavailable');
+  });
+  it('uses venue and customer names on the card and in the popup while keeping booking IDs internal', () => {
+    const fixture = create(); const page = fixture.componentInstance;
+    expect(fixture.nativeElement.textContent).toContain('Amman Hall');
+    expect(fixture.nativeElement.textContent).toContain('Maya Customer');
+    expect(fixture.nativeElement.textContent).toContain('Event Services');
+    expect(fixture.nativeElement.textContent).not.toMatch(/BKG-[123]|Customer ID|Company ID/);
+    page.search('maya customer'); expect(page.filtered()).toHaveLength(3);
+    page.view(venue); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Amman Hall');
+    expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Maya Customer');
+    expect(api.get).toHaveBeenCalledWith('1');
   });
 });

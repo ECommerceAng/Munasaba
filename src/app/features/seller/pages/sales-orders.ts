@@ -7,7 +7,7 @@ import { ShopPage } from '../../shop/pages/shop-page';
   selector: 'app-sales-orders',
   standalone: false,
   templateUrl: '../../shop/pages/shop-page.html',
-  styleUrl: '../../shop/pages/shop-page.scss',
+  styleUrls: ['../../shop/pages/shop-page.scss', './sales-orders.scss'],
 })
 export class SalesOrders extends ShopPage {
   private readonly sellerOrdersApi = inject(OrdersApiService);

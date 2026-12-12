@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
@@ -14,6 +14,7 @@ import { TeamEvent } from '../../services/data-access/team-api.model';
   styleUrl: './page.scss',
 })
 export class PackagesPage implements OnInit {
+  @ViewChild('bundleDialog') private bundleDialog?: ElementRef<HTMLDialogElement>;
   private api = inject(PackagesApiService);
   readonly auth = inject(AuthService);
   private cart = inject(CartService);
@@ -32,7 +33,18 @@ export class PackagesPage implements OnInit {
   readonly selectedEventId = signal('');
   readonly today = new Date().toLocaleDateString('en-CA');
   request: BundleBookingRequest = { eventType: '', bookingDate: '', startTime: '16:00', endTime: '23:00', guestsCount: 100, location: '', notes: '' };
-  query = '';
+  private readonly searchText = signal('');
+  readonly page = signal(1);
+  readonly pageSize = 6;
+  get query(): string { return this.searchText(); }
+  set query(value: string) { this.searchText.set(value); this.page.set(1); }
+  readonly filtered = computed(() => {
+    const query = this.searchText().trim().toLowerCase();
+    return this.items().filter(p => (!this.selectedId || p.id === this.selectedId) &&
+      (!query || [p.name, p.description, p.company].join(' ').toLowerCase().includes(query)));
+  });
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize)));
+  readonly currentPage = computed(() => Math.min(this.page(), this.pageCount()));
   async ngOnInit() {
     const eventId = this.activatedRoute.snapshot.queryParamMap.get('eventId') || '';
     try {
@@ -104,15 +116,12 @@ export class PackagesPage implements OnInit {
     return labels[value.trim().toLowerCase()] ?? value;
   }
   get visible() {
-    return this.items().filter(
-      (p) =>
-        (!this.selectedId || p.id === this.selectedId) &&
-        (!this.query ||
-          [p.name, p.description, p.company]
-            .join(' ')
-            .toLowerCase()
-            .includes(this.query.toLowerCase())),
-    );
+    return this.selectedId ? this.filtered() : this.filtered().slice((this.currentPage() - 1) * this.pageSize, this.currentPage() * this.pageSize);
+  }
+  changePage(page: number): void {
+    if (page < 1 || page > this.pageCount()) return;
+    this.page.set(page);
+    document.getElementById('package-results')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
   route(p: MarketplacePackage) {
     return p.kind === 'venue' ? '/venues' : p.kind === 'catering' ? '/catering' : '/services';
@@ -155,6 +164,7 @@ export class PackagesPage implements OnInit {
     }
   }
   async requestBundle(p: MarketplacePackage) {
+    if (this.busy()) return;
     this.error.set('');
     this.success.set('');
     if (!this.auth.canUseCustomerFeatures()) {
@@ -163,7 +173,12 @@ export class PackagesPage implements OnInit {
     }
     this.request = { ...this.request, eventType: this.request.eventType || 'Wedding / Reception' };
     this.selectedBundle.set(p);
-    setTimeout(() => document.getElementById('bundle-request-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    this.bundleDialog?.nativeElement.showModal?.();
+  }
+  closeBundle(): void {
+    if (this.busy()) return;
+    this.bundleDialog?.nativeElement.close?.();
+    this.selectedBundle.set(null);
   }
   async submitBundle() {
     const bundle = this.selectedBundle();
@@ -172,8 +187,9 @@ export class PackagesPage implements OnInit {
     this.error.set('');
     this.success.set('');
     try {
-      const result = await this.api.requestBundle(bundle.id, this.request);
-      this.success.set(`Booking request ${result.bookingNumber} was sent to ${bundle.company}. It includes every service and equipment item in this package.`);
+      await this.api.requestBundle(bundle.id, this.request);
+      this.success.set(`Your request for ${bundle.name} was sent to ${bundle.company}. It includes every service and equipment item in this package.`);
+      this.bundleDialog?.nativeElement.close?.();
       this.selectedBundle.set(null);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not send this package request.');

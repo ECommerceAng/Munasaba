@@ -11,11 +11,11 @@
       @if (!filtered().length) { <p class="empty">No venue or service bookings match your filters.</p> }
       @else { <div class="booking-cards">
         @for (booking of visible(); track booking.id) {
-          <article class="booking-card" [attr.aria-label]="'Booking ' + booking.id">
-            <header class="card-heading"><div><p class="eyebrow">{{ typeLabel(booking.type) }}</p><h2>{{ booking.number === 'unknown' ? '#' + booking.id : booking.number }}</h2></div><span class="badge">{{ text(booking.status) | titlecase }}</span></header>
-            <p class="listing-name">{{ text(booking.listingName) }}</p>
-            <dl class="card-details"><div><dt>Customer ID</dt><dd>#{{ text(booking.record['userId']) }}</dd></div><div><dt>Booking date</dt><dd>{{ date(booking.record['bookingDate']) }}</dd></div><div><dt>Payment</dt><dd>{{ text(booking.paymentStatus) | titlecase }}</dd></div><div><dt>Total</dt><dd>{{ money(booking.record['totalPrice']) }}</dd></div></dl>
-            <footer class="card-footer">@if (booking.invalidData) { <small class="muted">Incomplete source data</small> }<button class="btn btn-outline" type="button" (click)="view(booking)" [attr.aria-label]="'View booking ' + booking.id">View details</button></footer>
+          <article class="booking-card" [attr.aria-label]="'Booking: ' + title(booking)">
+            <header class="card-heading"><div><p class="eyebrow">{{ typeLabel(booking.type) }}</p><h2>{{ title(booking) }}</h2></div><span class="badge">{{ text(booking.status) | titlecase }}</span></header>
+            <p class="listing-name">{{ company(booking) }}</p>
+            <dl class="card-details"><div><dt>Customer</dt><dd>{{ customer(booking) }}</dd></div><div><dt>Booking date</dt><dd>{{ date(booking.record['bookingDate']) }}</dd></div><div><dt>Payment</dt><dd>{{ text(booking.paymentStatus) | titlecase }}</dd></div><div><dt>Total</dt><dd>{{ money(booking.record['totalPrice']) }}</dd></div></dl>
+            <footer class="card-footer">@if (booking.invalidData) { <small class="muted">Incomplete source data</small> }<button class="btn btn-outline" type="button" (click)="view(booking)" [attr.aria-label]="'View booking: ' + title(booking)">View details</button></footer>
           </article>
         }
       </div><nav class="pagination" aria-label="Booking pages"><button class="btn btn-outline" type="button" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 1">Previous</button><span>Page {{ currentPage() }} of {{ pageCount() }}</span><button class="btn btn-outline" type="button" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button></nav> }
@@ -25,9 +25,9 @@
     <header class="dialog-heading"><div><p class="eyebrow">READ-ONLY BOOKING DETAILS</p><h2 id="booking-detail-title">{{ selected()?.type === 'venue' ? 'Venue booking' : selected()?.type === 'service' ? 'Service booking' : 'Booking details' }}</h2></div><button class="btn btn-outline modal-close" type="button" (click)="close()" aria-label="Close dialog" title="Close"><span aria-hidden="true">×</span></button></header>
     @if (detailLoading()) { <p role="status">Checking latest details…</p> } @if (detailError()) { <p class="error-text" role="alert">{{ detailError() }}</p> }
     @if (selected(); as booking) {
-      <h3>{{ booking.number === 'unknown' ? '#' + booking.id : booking.number }}</h3>
+      <h3>{{ title(booking) }}</h3>
       @if (booking.invalidData) { <p class="notice">This source record has incomplete or invalid data.</p> }
-      <dl><div><dt>Listing</dt><dd>{{ text(booking.listingName) }}</dd></div><div><dt>Process status</dt><dd>{{ text(booking.status) | titlecase }}</dd></div><div><dt>Payment status</dt><dd>{{ text(booking.paymentStatus) | titlecase }}</dd></div><div><dt>Booking date</dt><dd>{{ date(booking.record['bookingDate']) }}</dd></div><div><dt>Time</dt><dd>{{ text(booking.record['startTime']) }} – {{ text(booking.record['endTime']) }}</dd></div><div><dt>Guest count</dt><dd>{{ text(booking.record['guestsCount']) }}</dd></div><div><dt>Customer ID</dt><dd>{{ text(booking.record['userId']) }}</dd></div><div><dt>Total price</dt><dd>{{ money(booking.record['totalPrice']) }}</dd></div></dl>
+      <dl><div><dt>Company</dt><dd>{{ company(booking) }}</dd></div><div><dt>Process status</dt><dd>{{ text(booking.status) | titlecase }}</dd></div><div><dt>Payment status</dt><dd>{{ text(booking.paymentStatus) | titlecase }}</dd></div><div><dt>Booking date</dt><dd>{{ date(booking.record['bookingDate']) }}</dd></div><div><dt>Time</dt><dd>{{ text(booking.record['startTime']) }} – {{ text(booking.record['endTime']) }}</dd></div><div><dt>Guest count</dt><dd>{{ text(booking.record['guestsCount']) }}</dd></div><div><dt>Customer</dt><dd>{{ customer(booking) }}</dd></div><div><dt>Total price</dt><dd>{{ money(booking.record['totalPrice']) }}</dd></div></dl>
       @if (canExportReport) { <div class="report-download"><button class="btn" type="button" (click)="exportCompleted()" [disabled]="exporting()">{{ exporting() ? 'Preparing PDF...' : 'Download full report (PDF)' }}</button><p class="muted">Includes all recorded booking details, package, payment, terms, and process history.</p></div> }
       @if (reportError()) { <p class="error-text" role="alert">{{ reportError() }}</p> }
     }

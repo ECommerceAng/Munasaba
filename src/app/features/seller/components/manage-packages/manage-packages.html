@@ -24,16 +24,16 @@
 
   <ol class="equipment-steps" [attr.aria-label]="'Package progress' | translate">
     <li [attr.aria-current]="!proposal() && !manualMode() && !editDraftId ? 'step' : null">
-      {{ 'Create' | translate }}
+      <img class="package-step-image" src="/images/package-step-create.png" alt="" loading="lazy" width="108" height="82" /><span class="package-step-caption"><span class="package-step-number" aria-hidden="true">1</span><span>{{ 'Create' | translate }}</span></span>
     </li>
     <li
       [attr.aria-current]="
         (proposal() || manualMode() || editDraftId) && !reviewingDraft() ? 'step' : null
       "
     >
-      {{ 'Review' | translate }}
+      <img class="package-step-image" src="/images/package-step-review.png" alt="" loading="lazy" width="108" height="82" /><span class="package-step-caption"><span class="package-step-number" aria-hidden="true">2</span><span>{{ 'Review' | translate }}</span></span>
     </li>
-    <li [attr.aria-current]="reviewingDraft() ? 'step' : null">{{ 'Publish' | translate }}</li>
+    <li [attr.aria-current]="reviewingDraft() ? 'step' : null"><img class="package-step-image" src="/images/package-step-publish.png" alt="" loading="lazy" width="108" height="82" /><span class="package-step-caption"><span class="package-step-number" aria-hidden="true">3</span><span>{{ 'Publish' | translate }}</span></span></li>
   </ol>
   @if (context(); as c) {
     <section class="builder-panel">

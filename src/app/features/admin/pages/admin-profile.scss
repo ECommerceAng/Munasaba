@@ -7,3 +7,12 @@ header p { color: var(--color-muted); margin: .3rem 0 0; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 input { min-width: 0; }
 input:read-only { background: var(--color-surface); }
+
+
+.profile-card > header {
+  border: 1px solid var(--admin-peach);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--admin-card), #f8e4e7);
+  padding: 16px;
+}
+.profile-card > header strong { font-family: var(--font-display); font-size: clamp(21px, 3vw, 32px); color: var(--color-wine); }

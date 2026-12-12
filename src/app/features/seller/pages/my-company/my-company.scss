@@ -1,0 +1,36 @@
+:host { display: block; }
+.company-page {
+  max-width: 1120px;
+  .page-heading { margin-bottom: 24px; padding-bottom: 22px; }
+  h1 { font-family: var(--font-display); font-size: clamp(32px, 3.3vw, 44px); line-height: 1.2; }
+  .page-heading p { font-size: 15px; }
+  .status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 18px 22px; border: 1px solid #edd2c3; border-radius: 16px; background: #fffaf4; margin-bottom: 22px; font-size: 14px; }
+  .status p { flex: 1; min-width: 200px; margin: 0; line-height: 1.7; }
+  .status-approved { border-inline-start: 4px solid #608c75; }
+  .status a { display: inline-block; margin-inline-start: 8px; font-weight: 600; text-underline-offset: 3px; }
+  .company-wizard { padding: 26px; border: 1px solid #edd2c3; border-radius: 22px; background: #fffaf4; box-shadow: 0 7px 24px #70272a0b; }
+  .company-wizard-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 26px; padding: 0 0 24px; border-bottom: 1px solid #edd2c3; list-style: none; }
+  .company-wizard-steps li { display: block; min-width: 0; padding: 0; border: 0; }
+  .company-wizard-steps li::before { content: none; }
+  .company-wizard-steps button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 10px 12px; border: 1px solid #edd2c3; border-radius: 12px; background: #fff; color: var(--color-muted); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.4; text-align: start; }
+  .company-wizard-steps button:disabled { opacity: 1; cursor: default; }
+  .company-wizard-steps [aria-current='step'] button { background: #f8dce6; border-color: #edc1d0; color: #941037; font-weight: 600; }
+  .step-index { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: #f8e8ed; color: #941037; font: 600 13px/1 sans-serif; }
+  [aria-current='step'] .step-index { color: #fff; background: #a5113b; }
+  .company-step { display: none; }
+  .company-step.is-current { display: block; }
+  h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 27px; font-weight: 700; }
+  .company-step > .muted { margin-bottom: 22px; line-height: 1.6; font-size: 14px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .form-field { display: grid; gap: 8px; min-width: 0; margin-bottom: 20px; }
+  label { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 500; }
+  input, select, textarea { width: 100%; min-width: 0; min-height: 46px; padding: 12px 14px; border: 1px solid #edd2c3; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; color: inherit; }
+  textarea { min-height: 110px; resize: vertical; }
+  .company-wizard-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid #edd2c3; font-size: 13px; color: var(--color-muted); }
+  .company-wizard-footer .btn { min-height: 44px; padding: 11px 24px; border-radius: 999px; font: 600 14px/1.4 sans-serif; border: 1px solid #cb1249; background: #cb1249; color: #fff; cursor: pointer; }
+  .company-wizard-footer .btn-outline { background: #fff; color: #941037; border-color: #edd2c3; }
+  .company-preview { padding: 20px; border: 1px solid #edd2c3; border-radius: 16px; background: #fff; }
+  .company-preview h3 { font-family: var(--font-display); font-size: 25px; margin-block: 12px; }
+  .company-preview p { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+  @media (max-width: 650px) { .company-wizard { padding: 18px; } .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 0; } .company-wizard-steps { gap: 8px; } .company-wizard-steps button { flex-direction: column; padding: 10px 6px; text-align: center; font-size: 12px; } }
+}

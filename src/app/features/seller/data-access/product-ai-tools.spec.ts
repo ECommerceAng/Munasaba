@@ -193,6 +193,31 @@ describe('Four product AI cards share one editable product form', () => {
     );
     expect(tools.canApply('enhance')).toBe(true);
   });
+  it('compares the original against the result and only changes the main photo after approval', async () => {
+    const { fixture, tools } = page();
+    const apply = vi.fn();
+    tools.applyChange.subscribe(apply);
+    await tools.run('enhance');
+    fixture.detectChanges();
+    const images = fixture.nativeElement.querySelectorAll('.photo-comparison img');
+    expect(images).toHaveLength(2);
+    expect(images[0].getAttribute('src')).toBe('data:image/webp;base64,original');
+    expect(images[1].getAttribute('src')).toBe('data:image/webp;base64,enhanced');
+    expect(apply).not.toHaveBeenCalled();
+    tools.apply('enhance');
+    expect(apply).toHaveBeenCalledWith({ photo: 'data:image/webp;base64,enhanced' });
+  });
+  it('reprocesses the original when changing the background after approval, avoiding repeated enhancement', async () => {
+    const { tools, enhancedPhoto } = page();
+    tools.applyChange.subscribe(change => { if (change.photo) tools.photo = change.photo; });
+    await tools.run('enhance');
+    tools.apply('enhance');
+    expect(tools.photo).toBe('data:image/webp;base64,enhanced');
+    await tools.changeBackground('white');
+    expect(enhancedPhoto).toHaveBeenLastCalledWith('data:image/webp;base64,original', expect.any(Object), 'white');
+    expect(tools.answer('enhance')?.originalPhoto).toBe('data:image/webp;base64,original');
+    expect(tools.canApply('enhance')).toBe(true);
+  });
   it('marks approval and re-enables approval after manual edits to the applied value', async () => {
     const { fixture, tools } = page();
     tools.applyChange.subscribe(change => Object.assign(tools.product, change.fields));
@@ -225,6 +250,7 @@ describe('Four product AI cards share one editable product form', () => {
     TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } });
     const fixture = TestBed.createComponent(ManageProductsComponent);
     fixture.detectChanges(); await fixture.whenStable();
+    fixture.componentInstance.startNew(); fixture.detectChanges(); await fixture.whenStable();
     const name: HTMLInputElement = fixture.nativeElement.querySelector('input[name="name"]');
     const category: HTMLSelectElement = fixture.nativeElement.querySelector('select[name="categoryId"]');
     const priceButton: HTMLButtonElement = fixture.nativeElement.querySelector('[data-tool="pricing"] .run-tool');
@@ -235,5 +261,38 @@ describe('Four product AI cards share one editable product form', () => {
     expect(priceButton.disabled).toBe(false);
     name.value = ''; name.dispatchEvent(new Event('input')); await fixture.whenStable();
     expect(priceButton.disabled).toBe(true);
+  });
+  it.each([false, true])('opens the catalog or the requested new-product editor (create=%s)', async (create) => {
+    const save = vi.fn();
+    const existing = { ...product(), id: 'p1' };
+    TestBed.overrideProvider(SellerProductService, { useValue: {
+      getProducts: () => of([existing]), ownedCompany: async () => ({ id: 'c1', name: 'Mine' }), pdfWarning: () => '', saveProduct: save,
+    } });
+    TestBed.overrideProvider(ProductService, { useValue: { getCategories: () => of([{ id: 'chairs', name: 'Chairs' }]) } });
+    TestBed.overrideProvider(AiSessionsApiService, { useValue: {} });
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap(create ? { create: 'true' } : {}) } } });
+    const fixture = TestBed.createComponent(ManageProductsComponent);
+    fixture.detectChanges(); await fixture.whenStable();
+    const component = fixture.componentInstance;
+    const catalog: HTMLElement = fixture.nativeElement.querySelector('.product-catalog');
+    const editor: HTMLElement = fixture.nativeElement.querySelector('.product-editor');
+    expect(catalog.hidden).toBe(create);
+    expect(editor.hidden).toBe(!create);
+    component.startNew(); fixture.detectChanges();
+    expect(catalog.hidden).toBe(true);
+    expect(editor.hidden).toBe(false);
+    expect(editor.querySelectorAll('.ai-card')).toHaveLength(4);
+    component.form.name = 'Unsaved table';
+    component.cancel(); fixture.detectChanges();
+    expect(catalog.hidden).toBe(false);
+    expect(editor.hidden).toBe(true);
+    expect(component.form.name).toBe('');
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    component.edit(existing); fixture.detectChanges();
+    expect(editor.hidden).toBe(false);
+    expect(component.editingId).toBe('p1');
+    expect(component.form.name).toBe('Chair');
+    expect(existing.name).toBe('Chair');
+    expect(save).not.toHaveBeenCalled();
   });
 });

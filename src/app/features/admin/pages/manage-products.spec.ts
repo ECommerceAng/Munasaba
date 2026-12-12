@@ -75,4 +75,19 @@ describe('ManageProducts', () => {
     expect(page.loaded()).toBe(false);
     expect(page.error()).toContain('could not be loaded');
   });
+
+  it('uses real listing thumbnails and shows a neutral fallback for missing or broken images', () => {
+    api.list.mockReturnValue(of([
+      { ...product, imageUrl: '/images/chair-test.webp' },
+      { ...product, id: '2', images: ['/images/table-test.webp'] },
+      { ...product, id: '3' },
+    ]));
+    const fixture = create();
+    const element = fixture.nativeElement as HTMLElement;
+    const images = [...element.querySelectorAll<HTMLImageElement>('.admin-product-thumb img')];
+    expect(images.map(img => img.getAttribute('src'))).toEqual(['/images/chair-test.webp', '/images/table-test.webp']);
+    expect(element.querySelectorAll('.admin-product-thumb svg').length).toBe(3);
+    images[0].dispatchEvent(new Event('error'));
+    expect(images[0].style.display).toBe('none');
+  });
 });

@@ -103,3 +103,62 @@ footer { padding: 20px 32px; border-top: 1px solid var(--color-border); }
 .account-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-size: 12px; font-weight: 600; }
 .account-chevron { width: 16px; height: 16px; flex-shrink: 0; }
 @media (max-width: 600px) { .account-name, .account-chevron { display: none; } }
+
+
+/* Munasaba administration: stationery surfaces and independent bow scrollbars. */
+.admin-shell {
+  --admin-paper: #fff;
+  --admin-card: #fffaf4;
+  --admin-peach: #edd2c3;
+  --admin-shadow: 0 7px 24px #70272a0b;
+  background: var(--admin-paper);
+}
+.admin-sidebar {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--admin-card), #f8e4e7);
+  border: 1px solid var(--admin-peach);
+  box-shadow: var(--admin-shadow);
+}
+.admin-side-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 9px; padding: 17px 11px 12px; }
+.admin-side-scroll > * { flex-shrink: 0; }
+.admin-side-ribbon-ready .admin-side-scroll { scrollbar-width: none; padding-inline-end: 24px; }
+.admin-side-ribbon-ready .admin-side-scroll::-webkit-scrollbar { display: none; }
+.admin-sidebar nav a { min-height: 39px; padding: 8px 9px; color: var(--color-text); font-size: 13px; }
+.admin-sidebar nav a:not(.active):hover { background: var(--color-secondary); color: var(--color-wine); }
+.admin-sidebar nav a.active { background: linear-gradient(135deg, var(--color-primary), var(--color-wine)); color: var(--color-on-primary); }
+.admin-sidebar .sidebar-label { margin-top: 10px; }
+.admin-sidebar .back-link { margin-top: auto; }
+.topbar { min-height: 62px; background: var(--admin-card); border: 1px solid var(--admin-peach); border-radius: 18px; margin: 12px 0 0; padding: 12px 18px; }
+.admin-workspace { padding-inline: 12px 35px; }
+main { padding: 28px 12px 32px; }
+footer { padding-inline: 0; }
+.admin-ribbon {
+  width: 28px; cursor: grab; touch-action: none; user-select: none;
+  z-index: 29; color: var(--color-wine);
+}
+.admin-ribbon[hidden] { display: none; }
+.admin-ribbon::before { content: ''; position: absolute; inset-block: 15px; inset-inline-start: 50%; width: 1px; background: linear-gradient(#b83b5d55,#922947b3,#b83b5d55); pointer-events: none; }
+.admin-ribbon svg { position: absolute; inset-block-start: var(--admin-bow-y, 15px); inset-inline-start: 50%; transform: translate(-50%,-50%); filter: drop-shadow(0 2px 2px #750f3b37); pointer-events: none; }
+.admin-ribbon:active { cursor: grabbing; }
+.admin-ribbon:focus-visible { outline: 1px solid var(--color-wine); outline-offset: -2px; border-radius: 12px; }
+.admin-page-ribbon { position: fixed; top: 11px; bottom: 11px; right: 1px; }
+.admin-side-ribbon { position: absolute; top: 6px; bottom: 6px; right: 1px; width: 22px; }
+.admin-side-ribbon svg { width: 20px; height: 19px; }
+
+@media (min-width: 801px) {
+  .admin-sidebar { display: grid; top: 10px; height: calc(100dvh - 20px); margin: 10px 0 10px 10px; border-radius: 19px; }
+}
+@media (max-width: 800px) {
+  .admin-sidebar { display: grid; border-start-end-radius: 17px; border-end-end-radius: 17px; }
+  .admin-workspace { padding-inline: 10px 29px; }
+  .topbar { margin-block-start: 9px; padding: 10px 12px; }
+  .admin-page-ribbon { width: 23px; }
+  .admin-page-ribbon svg { width: 22px; }
+}
+@media (forced-colors: active) {
+  .admin-ribbon { display: none !important; }
+  .admin-side-ribbon-ready .admin-side-scroll { scrollbar-width: auto; }
+  .admin-side-ribbon-ready .admin-side-scroll::-webkit-scrollbar { display: initial; }
+}

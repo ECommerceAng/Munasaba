@@ -3,11 +3,14 @@ import { downloadReportPdf } from '../data-access/admin-report-pdf';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminBookingsService, BookingMonitorData, MonitorBooking } from '../data-access/admin-bookings.service';
+import { AdminRecordNamesService, emptyAdminNames } from '../data-access/admin-record-names.service';
 
 @Component({ selector: 'app-manage-bookings', standalone: false, templateUrl: './manage-bookings.html', styleUrl: './manage-bookings.scss' })
 export class ManageBookings implements OnInit {
   @ViewChild('bookingDialog') private dialog?: ElementRef<HTMLDialogElement>;
   private readonly api = inject(AdminBookingsService);
+  private readonly labels = inject(AdminRecordNamesService);
+  readonly names = signal(emptyAdminNames());
   private readonly destroyRef = inject(DestroyRef);
   private detailRequest = 0;
   readonly data = signal<BookingMonitorData | null>(null);
@@ -29,7 +32,7 @@ export class ManageBookings implements OnInit {
     const query = this.query().trim().toLowerCase();
     return this.bookings().filter((booking) => (!this.type() || booking.type === this.type()) &&
       (!this.status() || booking.status === this.status()) && (!this.payment() || booking.paymentStatus === this.payment()) &&
-      (!query || [booking.number, booking.id, booking.listingName, booking.record['userId'], booking.record['companyId'], booking.record['serviceId'], booking.record['eventId']]
+      (!query || [this.title(booking), this.customer(booking), this.company(booking), booking.number, booking.id, booking.listingName, booking.record['userId'], booking.record['companyId'], booking.record['serviceId'], booking.record['eventId']]
         .some((value) => String(value ?? '').toLowerCase().includes(query))))
       .sort((a, b) => this.timestamp(b.record['createdAt']) - this.timestamp(a.record['createdAt']));
   });
@@ -43,6 +46,7 @@ export class ManageBookings implements OnInit {
     { label: 'Unclassified bookings', count: this.bookings().filter((item) => item.type === 'unknown').length },
   ]);
   ngOnInit(): void {
+    this.labels.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(names => this.names.set(names));
     this.loading.set(true);
     this.api.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => { this.data.set(data); this.loading.set(false); });
   }
@@ -73,13 +77,16 @@ export class ManageBookings implements OnInit {
     if (!selected || !this.canExportReport || this.exporting()) return;
     this.exporting.set(true); this.reportError.set('');
     try {
-      const title = 'Booking ' + (selected.number === 'unknown' ? selected.id : selected.number);
+      const title = 'Booking: ' + this.title(selected);
       await downloadReportPdf(completedReport(title, selected.status, { ...selected.record, listingName: selected.listingName, bookingType: selected.type }), 'Finalized record', new Date().toLocaleString('en-GB'));
     } catch { this.reportError.set('The PDF could not be downloaded. Please try again.'); }
     finally { this.exporting.set(false); }
   }
   close(): void { ++this.detailRequest; this.dialog?.nativeElement.close?.(); this.selected.set(null); this.detailLoading.set(false); }
   rows(value: unknown): Record<string, unknown>[] { return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item)) : []; }
+  title(booking: MonitorBooking): string { return this.labels.name(booking.listingName) || this.labels.title(booking.record, this.names(), 'Booking details'); }
+  customer(booking: MonitorBooking): string { return this.labels.customer(booking.record, this.names()); }
+  company(booking: MonitorBooking): string { return this.labels.company(booking.record, this.names()); }
   field(value: unknown, key: string): unknown { return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>)[key] : undefined; }
   text(value: unknown): string {
     if (value === null || value === undefined || value === '' || value === 'unknown' || /invalid faker method/i.test(String(value))) return 'Unavailable';

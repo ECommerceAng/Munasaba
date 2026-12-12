@@ -19,7 +19,7 @@
     } @else { <p class="muted">{{ 'Create your company profile for review.' | translate }}</p> }
 
     <form class="card company-wizard" id="company-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <ol class="equipment-steps company-wizard-steps" aria-label="Company setup progress">
+      <ol class="equipment-steps company-wizard-steps" [attr.aria-label]="'Company setup progress' | translate">
         @for (step of companySteps; track step; let i = $index) {
           <li [attr.aria-current]="companyStep() === i ? 'step' : null">
             <button type="button" (click)="goToCompanyStep(i)" [disabled]="saving() || i > companyStep()" [attr.aria-label]="(step | translate) + ', step ' + (i + 1)"><span class="step-index">{{ i + 1 }}</span><span>{{ step | translate }}</span></button>

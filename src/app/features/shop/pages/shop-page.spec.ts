@@ -30,6 +30,7 @@ describe('Shop route screens', () => {
           { path: 'shop/cart', component: ShopPage, data: { view: 'cart' } },
           { path: 'shop/checkout', component: ShopPage, data: { view: 'checkout' } },
           { path: 'shop/orders/:id', component: ShopPage, data: { view: 'detail' } },
+          { path: 'shop/orders', component: ShopPage, data: { view: 'orders' } },
           { path: 'seller/orders/:id', component: SalesOrders, data: { view: 'detail', seller: true } },
         ]),
         {
@@ -157,6 +158,31 @@ describe('Shop route screens', () => {
     expect(page.subtotal()).toBe(0);
     expect(page.delivery()).toBe(0);
     expect(root.querySelector<HTMLButtonElement>('.cart-summary button.block')!.disabled).toBe(true);
+  });
+
+  it('keeps order names, payment actions and delivery routes on the redesigned customer cards', async () => {
+    const paid = {
+      id: 'paid-order', orderNumber: 'ORD-private-reference', userId: 'u1', companyId: 'c1', eventId: null,
+      createdAt: '2026-12-12T11:28:19Z', orderStatus: 'delivered', totalPrice: 50,
+      items: [{ productId: '1', productName: 'Round Table', quantity: 2, unitPrice: 25, total: 50, eventId: null }],
+      payment: { method: 'mock', status: 'paid', isMock: true },
+    } as SalesOrder;
+    vi.spyOn(TestBed.inject(OrdersApiService), 'mine').mockResolvedValue([
+      paid, { ...paid, id: 'unpaid-order', orderStatus: 'pending', payment: { ...paid.payment, status: 'pending' } },
+    ]);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/shop/orders', ShopPage);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    expect(root.querySelectorAll('.customer-order-card')).toHaveLength(2);
+    expect(root.querySelector('.orders-count')?.textContent).toContain('2');
+    expect(root.textContent).toContain('Round Table');
+    expect(root.textContent).not.toContain('ORD-private-reference');
+    expect(root.querySelector('a[href="/shop/orders/paid-order"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/shop/delivery/paid-order?type=sale"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/shop/payment/unpaid-order"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/shop/payment/paid-order"]')).toBeNull();
   });
 
   it('shows the paid order snapshot with readable history and delivery information', async () => {

@@ -8,6 +8,7 @@ import { Booking } from '../../services/data-access/booking.model';
 import { ManageServices } from '../pages/manage-services';
 import { ManageBookings } from '../pages/manage-bookings';
 import { SellerHome } from '../pages/seller-home/seller-home';
+import { SupplierWorkspace } from '../pages/supplier-workspace';
 import { SellerModule } from '../seller-module';
 import { SupplierSnapshot, SupplierWorkspaceService } from './supplier-workspace.service';
 import { SharedModule } from '@shared/shared-module';
@@ -61,7 +62,7 @@ describe('Provider screens refresh after asynchronous API responses', () => {
     await vi.waitFor(() => expect(page.loading()).toBe(false));
     await harness.fixture.whenStable();
     expect(data.getManageableOfferings).toHaveBeenCalledWith('6');
-    expect(harness.routeNativeElement!.querySelector('tbody')?.textContent).toContain(listing.title);
+    expect(harness.routeNativeElement!.querySelector('.provider-listings-grid')?.textContent).toContain(listing.title);
     expect(harness.routeNativeElement!.querySelector('.loading-state')).toBeNull();
   });
 
@@ -170,13 +171,12 @@ describe('Provider screens refresh after asynchronous API responses', () => {
     expect(harness.routeNativeElement!.querySelector('.loading-state')).toBeNull();
   });
 
-  it('identifies the company when it has no booking requests', async () => {
+  it('shows helpful next steps when it has no booking requests', async () => {
     data.getSellerBookings.mockResolvedValue([]);
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/bookings', ManageBookings);
     await vi.waitFor(() => expect(page.loading()).toBe(false));
     await harness.fixture.whenStable();
-    expect(harness.routeNativeElement!.querySelector('.company-context')?.textContent).toContain(company.name);
     expect(harness.routeNativeElement!.querySelector('.empty-state')?.textContent).toContain('No requests have been received');
     expect(harness.routeNativeElement!.querySelector('.empty-state a')?.getAttribute('href')).toBe('/seller/services');
     expect(data.getCustomer).not.toHaveBeenCalled();
@@ -184,6 +184,71 @@ describe('Provider screens refresh after asynchronous API responses', () => {
 });
 
 describe('Seller dashboard page access', () => {
+  it('keeps report payment counts and collected revenue in the selected date range', async () => {
+    const snapshot = {
+      company: { name: 'My company' }, products: [], orders: [], rentals: [], blocks: [], services: [{ id: 's1', name: 'Photography' }],
+      bookings: [
+        { id: 'b1', serviceId: 's1', createdAt: '2027-01-10', status: 'completed', totalPrice: 100, payment: { status: 'paid' } },
+        { id: 'b2', serviceId: 's1', createdAt: '2027-02-10', status: 'confirmed', totalPrice: 30, payment: { status: 'paid' } },
+        { id: 'b3', serviceId: 's1', createdAt: '2027-02-11', status: 'confirmed', totalPrice: 80, payment: { status: 'pending' } },
+        { id: 'b4', serviceId: 's1', createdAt: '2027-02-12', status: 'cancelled', totalPrice: 50, payment: { status: 'refunded' } },
+      ],
+    } as unknown as SupplierSnapshot;
+    TestBed.configureTestingModule({ imports: [SellerModule], providers: [
+      provideRouter([{ path: 'test-financial-reports', component: SupplierWorkspace, data: { view: 'reports' } }]),
+      { provide: AuthService, useValue: { role: () => 'serviceProvider' } },
+      { provide: SupplierWorkspaceService, useValue: { load: async () => snapshot } },
+    ] });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/test-financial-reports', SupplierWorkspace);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    expect(page.reportPayments).toEqual({ total: 4, paid: 2, unpaid: 1, refunded: 1 });
+    expect(page.revenue.total).toBe(130);
+    const root = harness.routeNativeElement!;
+    const fromInput = root.querySelector<HTMLInputElement>('.report-filters input')!;
+    fromInput.value = '2027-02-01';
+    fromInput.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    expect(page.revenue.total).toBe(30);
+    expect(root.querySelector('[data-payment-count="paid"]')?.textContent?.trim()).toBe('1');
+    expect(root.querySelector('[data-payment-count="unpaid"]')?.textContent?.trim()).toBe('1');
+    expect(root.querySelector('[data-payment-count="refunded"]')?.textContent?.trim()).toBe('1');
+    expect(root.querySelectorAll('.financial-table tbody tr')).toHaveLength(3);
+  });
+  it('opens the booking calendar first and preserves the availability draft when switching panels', async () => {
+    const snapshot = { company: { name: 'My company' }, products: [], orders: [], rentals: [], services: [{ id: 's1', name: 'Photography' }], bookings: [], blocks: [] } as unknown as SupplierSnapshot;
+    const block = vi.fn(async () => {});
+    TestBed.configureTestingModule({
+      imports: [SellerModule],
+      providers: [
+        provideRouter([{ path: 'test-service-availability', component: SupplierWorkspace, data: { view: 'calendar' } }]),
+        { provide: AuthService, useValue: { role: () => 'serviceProvider' } },
+        { provide: SupplierWorkspaceService, useValue: { load: async () => snapshot, block } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/test-service-availability', SupplierWorkspace);
+    await vi.waitFor(() => expect(page.loading()).toBe(false));
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    const panel = (name: string) => root.querySelector<HTMLElement>('#availability-' + name)!;
+    expect(panel('calendar').hidden).toBe(false);
+    expect(panel('create').hidden).toBe(true);
+    expect(panel('closed').hidden).toBe(true);
+    root.querySelector<HTMLButtonElement>('#availability-tab-create')!.click();
+    await harness.fixture.whenStable();
+    expect(panel('create').hidden).toBe(false);
+    page.serviceId = 's1'; page.start = '2027-05-20'; page.end = '2027-05-20';
+    page.availabilityPanel.set('closed'); await harness.fixture.whenStable();
+    page.availabilityPanel.set('create'); await harness.fixture.whenStable();
+    expect(page.serviceId).toBe('s1');
+    expect(page.start).toBe('2027-05-20');
+    await page.block(); await harness.fixture.whenStable();
+    expect(block).toHaveBeenCalledWith('s1', '2027-05-20', '2027-05-20', '09:00', '17:00');
+    expect(panel('closed').hidden).toBe(false);
+    expect(panel('create').hidden).toBe(true);
+  });
   it.each(['equipmentOwner', 'serviceProvider'])('exposes the %s pages without exposing the other role’s workflows', async (role) => {
     TestBed.configureTestingModule({
       imports: [SellerModule],

@@ -1,0 +1,20 @@
+{
+  "tool": "Built-in image_gen",
+  "assets": [
+    {
+      "name": "create",
+      "prompt": "Use case: illustration-story. Asset type: one decorative illustration for a step in an event-package builder website. Create a polished, charming 2D cartoon illustration in a consistent soft pink palette: blush pink #f8dce6, rose #d9779a, deep burgundy #941037 outlines, small cream accents. Rounded shapes, warm hand-drawn editorial cartoon character, soft shading and subtle depth. This is a richly illustrated small object vignette, not a generic line icon and not a photograph. Center the complete object with generous transparent margins. Genuine transparent alpha background. No words, lettering, numbers, labels, UI, borders, or background panel. Keep the silhouette clean and readable when displayed at 100 pixels tall. Subject: a pink open event-planning notebook with a chunky rose pencil drawing a tiny festive table arrangement, a little ribbon bow and a blossom beside it. Represents CREATE: planning a custom celebration.",
+      "path": "public/images/package-step-create.png"
+    },
+    {
+      "name": "review",
+      "prompt": "Use case: illustration-story. Asset type: one decorative illustration for a step in an event-package builder website. Create a polished, charming 2D cartoon illustration in a consistent soft pink palette: blush pink #f8dce6, rose #d9779a, deep burgundy #941037 outlines, small cream accents. Rounded shapes, warm hand-drawn editorial cartoon character, soft shading and subtle depth. This is a richly illustrated small object vignette, not a generic line icon and not a photograph. Center the complete object with generous transparent margins. Genuine transparent alpha background. No words, lettering, numbers, labels, UI, borders, or background panel. Keep the silhouette clean and readable when displayed at 100 pixels tall. Subject: a pink clipboard with three large burgundy check marks and a round rose magnifying glass resting over it, a little ribbon bow on top. Represents REVIEW: checking event package choices.",
+      "path": "public/images/package-step-review.png"
+    },
+    {
+      "name": "publish",
+      "prompt": "Use case: illustration-story. Asset type: one decorative illustration for a step in an event-package builder website. Create a polished, charming 2D cartoon illustration in a consistent soft pink palette: blush pink #f8dce6, rose #d9779a, deep burgundy #941037 outlines, small cream accents. Rounded shapes, warm hand-drawn editorial cartoon character, soft shading and subtle depth. This is a richly illustrated small object vignette, not a generic line icon and not a photograph. Center the complete object with generous transparent margins. Genuine transparent alpha background. No words, lettering, numbers, labels, UI, borders, or background panel. Keep the silhouette clean and readable when displayed at 100 pixels tall. Subject: a pink party invitation emerging from a blush envelope, a little paper airplane lifting above the envelope and three tiny heart-shaped confetti pieces. Represents PUBLISH: sending the finished event package out into the world.",
+      "path": "public/images/package-step-publish.png"
+    }
+  ]
+}

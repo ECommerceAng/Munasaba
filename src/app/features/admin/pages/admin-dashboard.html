@@ -1,5 +1,5 @@
 <section aria-labelledby="dashboard-title" [attr.aria-busy]="loading()">
-  <header class="page-heading">
+  <header class="page-heading admin-designed-heading">
     <div><p class="eyebrow">PLATFORM OVERVIEW</p><h1 id="dashboard-title">Admin dashboard</h1>
       <p class="muted">Monitor Munasaba activity, recent orders, and companies awaiting review.</p>
     </div>
@@ -13,6 +13,23 @@
     <p class="notice error" role="alert">Could not load: {{ failedSources.join(', ') }}. Reload the page to try again.</p>
   }
 
+  <div class="admin-overview-grid" [class.admin-overview-loaded]="data() !== null">
+    @if (data(); as dashboard) {
+      <section class="panel admin-order-status" aria-labelledby="orders-title">
+        <h2 id="orders-title">Order status</h2><p class="muted">A breakdown of all platform orders</p>
+        @if (dashboard.orders.failed) { <p class="error-text">Order data is unavailable.</p> }
+        @else if (!dashboard.orders.data.length) { <p class="empty">No orders yet.</p> }
+        @else { <div class="pie-layout">
+          <div class="order-pie" [style.background]="orderPieBackground" role="img" aria-label="Order status distribution. Counts and percentages are listed alongside the chart."><span class="admin-pie-total" aria-hidden="true"><b>{{ dashboard.orders.data.length | number }}</b><small>Total orders</small></span>
+            @for (status of orderPie; track status.key) { @if (status.percent >= 8) { <span class="pie-percent" [style.left.%]="status.x" [style.top.%]="status.y" aria-hidden="true">{{ status.percent | number:'1.0-0' }}%</span> } }
+          </div>
+          <ul class="pie-legend">@for (status of orderPie; track status.key) {
+            <li><a routerLink="/admin/transactions" [queryParams]="{kind: 'order', status: status.key === 'other' ? '' : status.key}"><i [style.background]="status.color" aria-hidden="true"></i><span>{{ status.label }}</span><strong>{{ status.count | number }}</strong><small>{{ status.percent | number:'1.0-1' }}%</small></a></li>
+          }</ul>
+        </div> }
+      </section>
+    }
+    <section class="admin-quick-summary" aria-label="Quick summary">
   <h2 class="summary-heading">Quick summary <span class="muted">Select a card to manage records</span></h2>
   <div class="stats">
     @for (card of cards; track card.key; let index = $index) {
@@ -21,67 +38,70 @@
       </a>
     }
   </div>
+    </section>
+  </div>
 
   @if (data(); as dashboard) {
     <section class="panel activity-panel" aria-labelledby="activity-title">
-      <div class="chart-heading"><div><h2 id="activity-title">Purchase &amp; rental activity</h2><p class="muted">Daily transactions · {{ monthTitle }} · includes all statuses</p></div><a routerLink="/admin/reports">Detailed reports →</a></div>
-      <div class="period-picker" aria-label="Activity period"><button type="button" class="btn btn-outline" [attr.aria-pressed]="activityPeriod() === 'month'" (click)="activityPeriod.set('month')">By month</button><button type="button" class="btn btn-outline" [attr.aria-pressed]="activityPeriod() === 'week'" (click)="activityPeriod.set('week')">Last 7 days</button></div>@if (activityPeriod() === 'month') { <label class="month-picker">Month<input type="month" [value]="selectedMonth()" (change)="changeMonth($any($event.target).value)" aria-label="Activity month" /></label> }<div class="legend"><span><i class="order-key" aria-hidden="true"></i>Purchase orders</span><span><i class="rental-key" aria-hidden="true"></i>Rentals</span></div>
+      <div class="chart-heading">
+        <div><h2 id="activity-title">Purchase &amp; rental activity</h2><p class="muted">Daily transactions · {{ monthTitle }} · includes all statuses</p></div>
+        <div class="activity-controls">
+          <div class="period-picker" role="group" aria-label="Activity period">
+            <button type="button" class="btn btn-outline" [attr.aria-pressed]="activityPeriod() === 'month'" (click)="activityPeriod.set('month')">By month</button>
+            <button type="button" class="btn btn-outline" [attr.aria-pressed]="activityPeriod() === 'week'" (click)="activityPeriod.set('week')">Last 7 days</button>
+          </div>
+          @if (activityPeriod() === 'month') {
+            <label class="month-picker"><span class="admin-visually-hidden">Month</span><input type="month" [value]="selectedMonth()" (change)="changeMonth($any($event.target).value)" aria-label="Activity month" /></label>
+          }
+          <a class="dashboard-pill-link" routerLink="/admin/reports">Detailed reports <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
       <div class="chart-scroll" tabindex="0" aria-label="Scroll daily activity chart"><div class="activity-chart" role="list" aria-label="Daily purchase orders and rentals">
         @for (month of activityChart; track month.key) {
           <div class="month" role="listitem" [attr.aria-label]="month.fullLabel + ': ' + (month.orders === null ? 'orders unavailable' : month.orders + ' orders') + ', ' + (month.rentals === null ? 'rentals unavailable' : month.rentals + ' rentals')">
-            <div class="columns" aria-hidden="true"><div><span>{{ month.orders === null ? '—' : month.orders }}</span><i class="order-column" [style.height.%]="month.orderHeight"></i></div><div><span>{{ month.rentals === null ? '—' : month.rentals }}</span><i class="rental-column" [style.height.%]="month.rentalHeight"></i></div></div><span class="month-label">{{ month.label }}</span>
+            <div class="columns" aria-hidden="true"><div><span [class.zero-value]="month.orders === 0">{{ month.orders === null ? '—' : month.orders }}</span><i class="order-column" [style.height.%]="month.orderHeight"></i></div><div><span [class.zero-value]="month.rentals === 0">{{ month.rentals === null ? '—' : month.rentals }}</span><i class="rental-column" [style.height.%]="month.rentalHeight"></i></div></div><span class="month-label">{{ month.label }}</span>
           </div>
         }
       </div>
       </div>
+      <div class="legend"><span><i class="order-key" aria-hidden="true"></i>Purchase orders</span><span><i class="rental-key" aria-hidden="true"></i>Rentals</span></div>
       @if (dashboard.orders.failed || dashboard.rentals.failed) { <p class="error-text">Some transaction data is unavailable. Missing values are shown as —.</p> }
       @if (undatedTransactions) { <p class="muted">{{ undatedTransactions }} transactions have invalid or missing creation dates and are excluded from this chart.</p> }
     </section>
-    <div class="panels">
-      <section class="panel" aria-labelledby="orders-title">
-        <h2 id="orders-title">Order status</h2><p class="muted">A breakdown of all platform orders</p>
-        @if (dashboard.orders.failed) { <p class="error-text">Order data is unavailable.</p> }
-        @else if (!dashboard.orders.data.length) { <p class="empty">No orders yet.</p> }
-        @else { <div class="pie-layout">
-          <div class="order-pie" [style.background]="orderPieBackground" role="img" aria-label="Order status distribution. Counts and percentages are listed alongside the chart.">
-            @for (status of orderPie; track status.key) { @if (status.percent >= 8) { <span class="pie-percent" [style.left.%]="status.x" [style.top.%]="status.y" aria-hidden="true">{{ status.percent | number:'1.0-0' }}%</span> } }
-          </div>
-          <ul class="pie-legend">@for (status of orderPie; track status.key) {
-            <li><a routerLink="/admin/transactions" [queryParams]="{kind: 'order', status: status.key === 'other' ? '' : status.key}"><i [style.background]="status.color" aria-hidden="true"></i><span>{{ status.label }}</span><strong>{{ status.count | number }}</strong><small>{{ status.percent | number:'1.0-1' }}%</small></a></li>
-          }</ul>
-        </div> }
-      </section>
-      <section class="panel" aria-labelledby="services-title">
-        <h2 id="services-title">Service directory</h2><p class="muted">Registered services, venues, and catering</p>
-        @if (dashboard.services.failed) { <p class="error-text">Service data is unavailable.</p> }
-        @else if (!dashboard.services.data.length) { <p class="empty">No services yet.</p> }
-        @else { @for (type of serviceTypes; track type.label) {
-          <div class="bar-row"><div><span>{{ type.label }}</span><strong>{{ type.count | number }}</strong></div>
-            <div class="bar" aria-hidden="true"><span [style.width.%]="type.percent"></span></div>
-          </div>
-        } }
-      </section>
-    </div>
     <div class="recent-panels">
       <section class="panel orders-panel" aria-labelledby="recent-title">
-        <h2 id="recent-title">Recent orders</h2><p class="muted">Latest 5 orders</p>
+        <div class="admin-panel-heading"><div><h2 id="recent-title">Recent orders</h2><p class="muted">Latest 5 orders</p></div></div>
         @if (dashboard.orders.failed) { <p class="error-text">Recent orders could not be loaded.</p> }
         @else if (!recentOrders.length) { <p class="empty">New orders will appear here.</p> }
-        @else { <div class="table-wrap"><table><thead><tr><th scope="col">Order number</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead>
+        @else { <div class="table-wrap"><table><thead><tr><th scope="col">Order</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead>
           <tbody>@for (order of recentOrders; track order.id) {
-            <tr><td><b [title]="order.orderNumber || order.id">{{ order.orderNumber || order.id }}</b></td><td>{{ date(order.createdAt) }}</td><td><span class="badge">{{ statusLabel(order.orderStatus) }}</span></td></tr>
+            <tr><td><b [title]="orderName(order)">{{ orderName(order) }}</b></td><td>{{ date(order.createdAt) }}</td><td><span class="badge" [attr.data-order-status]="order.orderStatus">{{ statusLabel(order.orderStatus) }}</span></td></tr>
           }</tbody></table></div> }
       </section>
       <section class="panel pending-panel" aria-labelledby="pending-title">
-        <h2 id="pending-title">Pending companies</h2><p class="muted">Company applications awaiting review</p>
-        <a routerLink="/admin/companies">Manage companies →</a>
+        <div class="admin-panel-heading">
+          <div><h2 id="pending-title">Pending companies</h2><p class="muted">Company applications awaiting review</p></div>
+          <a class="dashboard-pill-link" routerLink="/admin/companies">Manage companies <span aria-hidden="true">↗</span></a>
+        </div>
         @if (dashboard.companies.failed) { <p class="error-text">Company data is unavailable.</p> }
-        @else if (!pendingCompanies.length) { <p class="empty">No companies awaiting approval.</p> }
+        @else if (!pendingCompanies.length) { <p class="empty admin-company-empty"><span aria-hidden="true">✓</span> No companies awaiting approval.</p> }
         @else { <p class="pending-count">{{ pendingCompanies.length | number }} <span>awaiting review</span></p>
           <ul>@for (company of pendingCompanies.slice(0, 5); track company.id) {
             <li><strong>{{ company.name || 'Unnamed company' }}</strong><span class="muted">{{ date(company.createdAt) }}</span></li>
           }</ul>
         }
+      </section>
+    </div>
+    <div class="admin-service-panel">
+      <section class="panel" aria-labelledby="services-title">
+        <h2 id="services-title">Service directory</h2><p class="muted">Registered services, venues, and catering</p>
+        @if (dashboard.services.failed) { <p class="error-text">Service data is unavailable.</p> }
+        @else if (!dashboard.services.data.length) { <p class="empty">No services yet.</p> }
+        @else { <div class="admin-service-grid">@for (type of serviceTypes; track type.label) {
+          <div class="bar-row"><div><span>{{ type.label }}</span><strong>{{ type.count | number }}</strong></div>
+            <div class="bar" aria-hidden="true"><span [style.width.%]="type.percent"></span></div>
+          </div>
+        }</div> }
       </section>
     </div>
   }

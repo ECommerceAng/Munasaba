@@ -4,28 +4,8 @@
       <div>
         <span class="eyebrow">{{ 'Provider workspace' | translate }}</span>
         <h1>{{ 'Manage bookings' | translate }}</h1>
-        <p>{{ 'Review service, venue and catering reservations.' | translate }}</p>
-        <p>{{ 'Payment status updates automatically.' | translate }}</p>
       </div>
-      <button
-        class="button button-light refresh-button"
-        type="button"
-        [disabled]="loading() || syncing()"
-        (click)="reload()"
-      >
-        {{ 'Refresh' | translate }}
-      </button>
     </header>
-    <nav class="feature-nav" [attr.aria-label]="'Provider pages' | translate">
-      <a routerLink="/seller/services">{{ 'Listings' | translate }}</a><a
-        routerLink="/seller/manage-bookings"
-        routerLinkActive="active"
-        >{{ 'Bookings' | translate }}</a
-      ><a routerLink="/seller/service-availability">{{ 'Availability' | translate }}</a>
-    </nav>
-    <p class="company-context notice" *ngIf="companyId()">
-      {{ 'Your company' | translate }}: <strong>{{ companyName() }}</strong>
-    </p>
     <section class="kpi-grid" [attr.aria-label]="'Booking summary' | translate">
       <article class="kpi-card">
         <span>{{ 'Pending requests' | translate }}</span><strong>{{ pendingCount }}</strong
@@ -77,46 +57,21 @@
     </div>
     <section class="booking-list" *ngIf="!loading() && !error()">
       <article class="booking-card" *ngFor="let booking of visibleBookings; trackBy: trackById">
-        <img class="booking-image" [src]="image(booking)" [alt]="booking.offeringTitle" />
-        <div class="booking-details">
-          <div class="booking-meta">
-            <span class="status-pill" [ngClass]="booking.status">{{
-              statusLabel(booking.status) | translate
-            }}</span><bdi>{{ reference(booking) }}</bdi
-            ><span>{{ receivedDate(booking.createdAt) | translate }}</span>
-          </div>
-          <h2>{{ booking.offeringTitle }}</h2>
-          <div class="listing-type">
-            {{ bookingKinds[booking.bookingType] || 'Service' | translate }}
-          </div>
-          <div class="customer-line">
-            <strong>{{ customerLabel(booking) | translate }}</strong><a
-              *ngIf="customerEmail(booking)"
-              [href]="'mailto:' + customerEmail(booking)"
-              >{{ customerEmail(booking) }}</a
-            ><span *ngIf="!customerEmail(booking)">{{
-              'Customer contact not available' | translate
-            }}</span>
-          </div>
-          <div class="booking-facts">
-            <span
-              >{{ 'Event date' | translate }}: {{ receivedDate(booking.bookingDate) | translate }} ·
-              <bdi>{{ booking.startTime }}–{{ booking.endTime }}</bdi></span
-            ><span *ngIf="booking.guestsCount"
-              >{{ 'Guests' | translate }}: {{ booking.guestsCount }}</span
-            ><span *ngIf="booking.packageName"
-              >{{ 'Package' | translate }}: {{ booking.packageName }}</span
-            ><span *ngIf="booking.location"
-              >{{ 'Location' | translate }}: {{ booking.location }}</span
-            ><span *ngIf="booking.eventType"
-              >{{ 'Event type' | translate }}: {{ booking.eventType | translate }}</span
-            >
-          </div>
-          <p class="special-notes" *ngIf="booking.specialRequirements">
-            {{ 'Notes' | translate }}: {{ booking.specialRequirements }}
-          </p>
-        </div>
-        <div class="booking-value">
+        <header class="booking-card-heading"><img class="booking-image" [src]="image(booking)" [alt]="booking.offeringTitle" loading="lazy" /><div class="booking-card-title"><div class="booking-card-status"><span class="status-pill" [ngClass]="booking.status">{{ statusLabel(booking.status) | translate }}</span><span>{{ bookingKinds[booking.bookingType] || 'Service' | translate }}</span></div><h2>{{ booking.offeringTitle }}</h2><p class="booking-received"><bdi>{{ reference(booking) }}</bdi><span> · {{ receivedDate(booking.createdAt) | translate }}</span></p></div></header>
+        <section class="booking-card-content">
+          <div class="booking-customer-row"><span class="booking-customer-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><div><strong>{{ customerLabel(booking) | translate }}</strong><a *ngIf="customerEmail(booking)" [href]="'mailto:' + customerEmail(booking)">{{ customerEmail(booking) }}</a><span *ngIf="!customerEmail(booking)">{{ 'Customer contact not available' | translate }}</span></div></div>
+          <dl class="booking-schedule"><div><dt>{{ 'Event date' | translate }}</dt><dd>{{ receivedDate(booking.bookingDate) | translate }}<small><bdi>{{ booking.startTime }}–{{ booking.endTime }}</bdi></small></dd></div><div *ngIf="booking.guestsCount"><dt>{{ 'Guests' | translate }}</dt><dd>{{ booking.guestsCount }}</dd></div></dl>
+          <details class="booking-extra" *ngIf="booking.packageName || booking.location || booking.eventType || booking.specialRequirements">
+            <summary>{{ 'Details' | translate }}</summary>
+            <dl class="booking-detail-grid">
+              <div *ngIf="booking.packageName"><dt>{{ 'Package' | translate }}</dt><dd>{{ booking.packageName }}</dd></div>
+              <div *ngIf="booking.location"><dt>{{ 'Location' | translate }}</dt><dd>{{ booking.location }}</dd></div>
+              <div *ngIf="booking.eventType"><dt>{{ 'Event type' | translate }}</dt><dd>{{ booking.eventType | translate }}</dd></div>
+            </dl>
+            <section class="booking-expanded-notes" *ngIf="booking.specialRequirements"><h3>{{ 'Notes' | translate }}</h3><div class="booking-note-text" tabindex="0" role="region" [attr.aria-label]="'Notes' | translate">{{ booking.specialRequirements }}</div></section>
+          </details>
+        </section>
+        <footer class="booking-footer"><div class="booking-payment">
           <strong>{{ booking.totalPrice | money }}</strong><small class="payment-info">{{
             (isPaid(booking)
               ? 'Paid'
@@ -124,10 +79,9 @@
                 ? 'Refunded'
                 : 'Payment required before work starts'
             ) | translate
-          }}</small
-          ><button
+          }}</small></div><button
             type="button"
-            class="button button-light booking-details-button"
+            class="button button-light booking-open-button"
             (click)="viewDetails(booking); detailsDialog.showModal()"
           >
             {{ 'View details' | translate }}
@@ -200,7 +154,7 @@
               {{ 'Contact Customer' | translate }}
             </button>
           </div>
-        </div>
+        </footer>
       </article>
       <div class="empty-state" *ngIf="visibleBookings.length === 0">
         <h2>{{ 'No bookings to show' | translate }}</h2>
