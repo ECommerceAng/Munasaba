@@ -1,5 +1,5 @@
 import { ContactMessage, ContactMessagesService } from '@core/api/contact-messages.service';
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AccountActivity, AccountActivityService } from '@core/api/account-activity.service';
@@ -19,6 +19,26 @@ export class AccountActivityPage implements OnInit, OnDestroy {
   private rentalsApi = inject(RentalService);
   readonly view = inject(ActivatedRoute).snapshot.data['view'];
   rows = signal<AccountActivity[]>([]);
+  readonly notificationFilter = signal<'all' | 'unread'>('all');
+  readonly notificationRows = computed(() => this.rows().filter(row => this.notificationFilter() === 'all' || !row.read));
+  readonly notificationUnread = computed(() => this.rows().filter(row => !row.read).length);
+  notificationKind(row: AccountActivity): string {
+    if (row.path.includes('/rentals')) return 'Rental';
+    if (row.path.includes('/orders')) return 'Order';
+    if (row.path.includes('bookings')) return 'Booking';
+    if (row.path.includes('quotes') || row.path.includes('rfqs')) return 'Price request';
+    return 'Equipment update';
+  }
+  statusLabel(status: string): string {
+    const labels: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', 'in-progress': 'In progress',
+      delivered: 'Delivered', shipped: 'Shipped', returned: 'Returned', approved: 'Approved',
+      completed: 'Completed', cancelled: 'Cancelled', rejected: 'Rejected', 'payment-paid': 'Payment received' };
+    return labels[status] || status.replace(/-/g, ' ');
+  }
+  statusTone(status: string): string {
+    if (['delivered', 'returned', 'completed', 'paid', 'payment-paid'].includes(status)) return 'success';
+    return ['cancelled', 'rejected'].includes(status) ? 'danger' : 'info';
+  }
   rentals = signal<Rental[]>([]);
   loading = signal(true);
   readonly error = signal('');

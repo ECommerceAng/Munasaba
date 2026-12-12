@@ -86,7 +86,8 @@ describe('Venue booking submission feedback', () => {
     await vi.waitFor(() => expect(page.bookingSuccess?.id).toBe('58'));
     await harness.fixture.whenStable();
     const success = harness.routeNativeElement!.querySelector('.success-card')?.textContent;
-    expect(success).toContain('58');
+    expect(success).toContain(venue.title);
+    expect(success).not.toContain('Request number 58');
     expect(success).toContain('Cycle Services Demo');
     expect(success).toContain('pending provider confirmation');
   });

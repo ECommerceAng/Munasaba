@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of } from 'rxjs';
@@ -8,6 +8,8 @@ import { ProductService } from '../../marketplace/data-access/product.service';
 import { CartService } from '../data-access/cart.service';
 import { ShoppingAiService } from '../data-access/shopping-ai.service';
 import { ShoppingAi } from './shopping-ai';
+import { ShopRoutingModule } from '../shop-routing-module';
+import { ShoppingToolsPage } from '../pages/shopping-tools-page';
 
 describe('NVIDIA shopping UI', () => {
   const suggest = vi.fn();
@@ -23,6 +25,12 @@ describe('NVIDIA shopping UI', () => {
         { provide: ShoppingAiService, useValue: { suggest } },
       ],
     });
+  });
+  it('keeps both NVIDIA tools reachable through the shop routes', () => {
+    TestBed.configureTestingModule({ imports: [ShopRoutingModule] });
+    const shopRoutes = TestBed.inject(Router).config;
+    expect(shopRoutes.find((route) => route.path === 'assistant')?.component).toBe(ShoppingToolsPage);
+    expect(shopRoutes.find((route) => route.path === 'quote-analyzer')?.data?.['mode']).toBe('analysis');
   });
   it('shows labeled inputs, keeps the action disabled until consent and displays NVIDIA setup errors', async () => {
     const fixture = TestBed.createComponent(ShoppingAi);

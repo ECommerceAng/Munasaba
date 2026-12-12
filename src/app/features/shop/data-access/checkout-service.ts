@@ -130,7 +130,7 @@ export class CheckoutService {
           discount: 0,
           totalPrice: money(subtotal + deliveryFee),
           deliveryAddress: { city: address.city.trim(), street: address.street.trim() },
-          payment: { method: 'paypal', status: 'pending', isMock: true },
+          payment: { method: shopConfig.simulatePayments ? 'simulation' : 'paypal', status: 'pending', isMock: true },
           orderStatus: 'pending',
           deliveryDate: null,
           statusHistory: [{ status: 'pending', at: createdAt }],
@@ -156,6 +156,9 @@ export class CheckoutService {
       const product = products.find((product) => product.id === productId);
       if (!product || quantities[productId] > product.totalQuantity - product.soldQuantity) {
         throw new Error('تغيّر توفر أحد المنتجات. ارجع إلى السلة لتحديثها.');
+      }
+      if (!Number.isFinite(Number(product.salePrice)) || Number(product.salePrice) <= 0) {
+        throw new Error('سعر أحد المنتجات غير صالح. حدّث السلة قبل الدفع.');
       }
     }
   }
@@ -217,7 +220,7 @@ export class CheckoutService {
       await firstValueFrom(
         this.ordersService.updateOrder(order.id, {
           payment: {
-            method: 'paypal',
+            method: transactionId.startsWith('SIM-') ? 'simulation' : 'paypal',
             status: 'paid',
             isMock: true,
             transactionId,

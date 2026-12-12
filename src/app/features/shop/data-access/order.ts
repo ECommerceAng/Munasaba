@@ -9,6 +9,8 @@ export interface OrderItem {
 }
 
 export interface OrderDeliveryAddress {
+  contactName?: string;
+  phone?: string;
   city: string;
   street: string;
 }

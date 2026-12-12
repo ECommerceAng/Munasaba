@@ -76,7 +76,7 @@ export class RentalCheckout {
     const snapshot: RentalContractSnapshot = {
       rentalNumber,
       customer: { id: user?.id ?? 'pending', name: customerName, email: user?.email, phone: user?.phone },
-      company: { id: equipment.companyId, name: equipment.companyName || `Company ${equipment.companyId}` },
+      company: { id: equipment.companyId, name: equipment.companyName || 'Equipment company' },
       items: [{
         productId: equipment.id,
         productName: equipment.name,

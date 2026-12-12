@@ -35,34 +35,39 @@
   </div>
 
   <div class="listing-layout">
-    <aside class="filter-panel" [class.open]="filtersOpen" [attr.aria-label]="'Filter products' | translate">
-      <h2>{{ 'Filters' | translate }}</h2>
-      <label>{{ 'Category' | translate }}
-        <select [(ngModel)]="category">
+    <app-filter-panel subtitle="Find the perfect match for your event." ariaLabel="Filter products" [chips]="filterChips" [(open)]="filtersOpen" (resetAll)="resetFilters()" (apply)="applyFilters()">
+      <app-filter-section heading="Category" icon="category" [expanded]="true" [count]="category ? 1 : 0">
+        <select [(ngModel)]="category" [attr.aria-label]="'Category' | translate">
           <option value="">{{ 'All categories' | translate }}</option>
           <option *ngFor="let item of categoryRows()" [value]="item.id">{{ item.name }}</option>
         </select>
-      </label>
-      <label>{{ 'Company' | translate }}
-        <select [(ngModel)]="companyId">
+      </app-filter-section>
+      <app-filter-section heading="Company" icon="store" [count]="companyId ? 1 : 0">
+        <select [(ngModel)]="companyId" [attr.aria-label]="'Company' | translate">
           <option value="">{{ 'All companies' | translate }}</option>
           <option *ngFor="let company of companies()" [value]="company.id">{{ company.name }}</option>
         </select>
-      </label>
-      <label>{{ 'Location' | translate }}<input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate"></label>
-      <label>{{ 'Maximum price' | translate }}<input type="number" min="0" [(ngModel)]="maxPrice" [placeholder]="'JOD' | translate"></label>
-      <label>{{ 'Minimum rating' | translate }}
-        <select [(ngModel)]="minRating">
+      </app-filter-section>
+      <app-filter-section heading="Location" icon="location" [count]="location ? 1 : 0">
+        <input [(ngModel)]="location" [placeholder]="'e.g. Amman' | translate" [attr.aria-label]="'Location' | translate">
+      </app-filter-section>
+      <app-filter-section heading="Maximum price" icon="wallet" [count]="hasMaxPrice ? 1 : 0">
+        <input type="number" min="0" step="0.01" [(ngModel)]="displayedMaxPrice" [placeholder]="currency.currency()" [attr.aria-label]="('Maximum price' | translate) + ' (' + currency.currency() + ')'">
+        <p class="fp-hint">{{ 'Maximum price' | translate }} ({{ currency.currency() }})</p>
+      </app-filter-section>
+      <app-filter-section heading="Minimum rating" icon="star" [count]="minRating !== null ? 1 : 0">
+        <select [(ngModel)]="minRating" [attr.aria-label]="'Minimum rating' | translate">
           <option [ngValue]="null">{{ 'Any rating' | translate }}</option>
           <option [ngValue]="3">{{ '3 stars' | translate }}</option>
           <option [ngValue]="4">{{ '4 stars' | translate }}</option>
           <option [ngValue]="4.5">{{ '4.5 stars' | translate }}</option>
         </select>
-      </label>
-      <label>{{ 'Available on' | translate }}<input type="date" [(ngModel)]="availableOn"></label>
-      <button class="button button-light" type="button" (click)="resetFilters()" [disabled]="!activeFilterCount">{{ 'Clear filters' | translate }}</button>
-      <a class="advanced-link" routerLink="/marketplace/search">{{ 'Advanced search' | translate }}</a>
-    </aside>
+      </app-filter-section>
+      <app-filter-section heading="Available on" icon="calendar" [count]="availableOn ? 1 : 0">
+        <input type="date" [(ngModel)]="availableOn" [attr.aria-label]="'Available on' | translate">
+      </app-filter-section>
+      <a fpFooter class="advanced-link" routerLink="/marketplace/search">{{ 'Advanced search' | translate }}</a>
+    </app-filter-panel>
 
     <section>
       <p class="notice error" *ngIf="error()" role="alert">{{ error() | translate }}</p>
@@ -92,8 +97,8 @@
                 <span>{{ product.company || ('Eventora supplier' | translate) }}</span>
                 <span *ngIf="product.location">· {{ product.location }}</span>
               </p>
-              <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | currency:'JOD':'code' }}</p>
-              <p class="price" *ngIf="product.offerType === 'rent'">{{ product.dailyRentalPrice | currency:'JOD':'code' }} <small class="muted">/ {{ 'Daily' | translate }}</small></p>
+              <p class="price" *ngIf="product.offerType === 'sale'">{{ product.salePrice | money }}</p>
+              <p class="price" *ngIf="product.offerType === 'rent'">{{ product.dailyRentalPrice | money }} <small class="muted">/ {{ 'Daily' | translate }}</small></p>
               <p class="card-meta">
                 <span class="rating">★ {{ getRating(product) ?? ('Not rated' | translate) }}</span>
                 <span *ngIf="product.stockVerified === false">{{ 'Stock temporarily unavailable' | translate }}</span>

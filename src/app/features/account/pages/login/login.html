@@ -1,6 +1,6 @@
 <section class="auth login">
   <div class="panel">
-    <p class="eyebrow line">{{ 'Login' | translate }}</p>
+    <!-- <p class="eyebrow line">{{ 'Login' | translate }}</p> -->
     <h1 class="hero-title"><span>{{ 'Good to see' | translate }}</span> <b>{{ 'you again' | translate }}</b></h1>
     <p class="lead">{{ 'Log in to plan your occasion, follow your orders and talk to suppliers.' | translate }}</p>
 
@@ -17,20 +17,6 @@
             (done)="onFaceMatched()"
             (cancelled)="scanningFace.set(false)"
           />
-        } @else {
-          <div class="bio-buttons">
-            @if (locked.faceDescriptor?.length) {
-              <button class="btn" type="button" (click)="scanningFace.set(true)">🙂 {{ 'Login with face' | translate }}</button>
-            }
-            @if (fingerprintReady()) {
-              <button class="btn" type="button" (click)="unlockWithFingerprint()" [disabled]="unlocking()">
-                👆 {{ 'Login with fingerprint' | translate }}
-              </button>
-            }
-          </div>
-        }
-        @if (error()) {
-          <p class="error-text">{{ error() }}</p>
         }
         <p class="or">{{ 'or log in with your password' | translate }}</p>
       </div>
@@ -69,7 +55,7 @@
       @if (idleMessage) {
         <p class="hint">{{ 'You were logged out after 30 minutes of inactivity.' | translate }}</p>
       }
-      @if (error() && !auth.lockedProfile()) {
+      @if (error()) {
         <p class="error-text">{{ error() }}</p>
       }
 
@@ -89,6 +75,29 @@
       </svg>
       {{ 'Continue with Google' | translate }}
     </button>
+
+    <!-- Face / fingerprint: always shown; works only for a session enrolled on this device -->
+    @if (!scanningFace()) {
+      <div class="bio-buttons">
+        <button class="btn btn-bio" type="button" (click)="loginWithFace()" [disabled]="unlocking()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>
+            <path d="M9 10v.5M15 10v.5M12 10v3.5h-1M9.5 16a3.5 3.5 0 0 0 5 0"/>
+          </svg>
+          {{ 'Login with face' | translate }}
+        </button>
+        <button class="btn btn-bio" type="button" (click)="loginWithFingerprint()" [disabled]="unlocking()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6.5 6.5A8 8 0 0 1 20 12v1M4 12a8 8 0 0 1 .6-3M4.5 16c.3-1.2.5-2.6.5-4"/>
+            <path d="M8 12a4 4 0 0 1 8 0v1.5c0 2-.4 3.9-1.2 5.5M12 12v2c0 2.4-.6 4.6-1.7 6.5M8 15.5c-.2 1.5-.7 3-1.4 4.2"/>
+          </svg>
+          {{ (unlocking() ? 'Checking…' : 'Login with fingerprint') | translate }}
+        </button>
+      </div>
+    }
+    @if (bioError()) {
+      <p class="error-text bio-error" role="alert">{{ bioError() | translate }}</p>
+    }
 
     @if (auth.lockedProfile()) {
       <button class="text-btn switch" type="button" (click)="useAnotherAccount()">{{ 'Use another account' | translate }}</button>

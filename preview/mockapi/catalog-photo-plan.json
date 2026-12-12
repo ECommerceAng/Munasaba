@@ -1,0 +1,449 @@
+{
+  "purpose": "Replace random and missing product pictures; normalize Faker demo names with user approval. Preserve identifiers, company ownership, prices, stock and operational records.",
+  "items": [
+    {
+      "id": "2",
+      "asset": "gold-chiavari-chair",
+      "name": "Gold Chiavari Reception Chair",
+      "category": "Furniture",
+      "productType": "banquet chair",
+      "description": "Gold Chiavari-style banquet chair with a cream seat cushion for reception and celebration seating. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "3",
+      "asset": "white-gold-dinnerware",
+      "name": "Gold Rim Banquet Place Setting",
+      "category": "Catering Equipment",
+      "productType": "dinnerware place setting",
+      "description": "White porcelain-style dinnerware place setting with gold-rimmed plates and bowl, accompanied by gold-tone cutlery. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "4",
+      "asset": "rectangular-banquet-table",
+      "name": "White Registration Folding Table",
+      "category": "Furniture",
+      "productType": "rectangular folding table",
+      "description": "Rectangular white-top folding table with dark metal legs for registration, displays and banquet layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "5",
+      "asset": "buffet-chafing-dish",
+      "name": "Stainless Buffet Chafing Dish",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "6",
+      "asset": "stemmed-glassware",
+      "name": "Clear Banquet Glassware Set",
+      "category": "Catering Equipment",
+      "productType": "stemmed glassware set",
+      "description": "Coordinated set of six clear stemmed glasses for banquet and reception table settings. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "7",
+      "asset": "pa-speaker",
+      "name": "Portable Reception PA Speaker",
+      "category": "Sound & Lighting",
+      "productType": "PA speaker with stand",
+      "description": "Black portable PA loudspeaker with a tripod stand for event sound setups. Confirm connections and suitability with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "8",
+      "asset": "white-gold-dinnerware",
+      "name": "White Porcelain Event Dinnerware Set",
+      "category": "Catering Equipment",
+      "productType": "dinnerware place setting",
+      "description": "White porcelain-style dinnerware place setting with gold-rimmed plates and bowl, accompanied by gold-tone cutlery. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "9",
+      "asset": "burgundy-event-linen",
+      "name": "Burgundy Banquet Table Linen Set",
+      "category": "Catering Equipment",
+      "productType": "table linen set",
+      "description": "Folded burgundy tablecloth with matching napkins for coordinated event dining and buffet setups. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "10",
+      "asset": "led-par-light",
+      "name": "Warm Amber Event Uplight",
+      "category": "Sound & Lighting",
+      "productType": "LED PAR uplight",
+      "description": "Black LED PAR uplight with an adjustable bracket for stage accents and event room lighting. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "11",
+      "asset": "buffet-chafing-dish",
+      "name": "Roll Top Catering Chafing Dish",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "12",
+      "asset": "buffet-chafing-dish",
+      "name": "Stainless Catering Food Warmer",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "13",
+      "asset": "walnut-lectern",
+      "name": "Walnut Presentation Podium",
+      "category": "Furniture",
+      "productType": "wooden lectern",
+      "description": "Freestanding walnut-tone wooden lectern with a sloped reading surface for speeches and presentations. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "14",
+      "asset": "gold-display-easel",
+      "name": "Gold Welcome Sign Easel",
+      "category": "Event Accessories",
+      "productType": "display easel",
+      "description": "Gold-tone display easel with a blank white board for welcome signs, seating plans and event notices. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "15",
+      "asset": "pa-speaker",
+      "name": "Conference Sound Speaker and Stand",
+      "category": "Sound & Lighting",
+      "productType": "PA speaker with stand",
+      "description": "Black portable PA loudspeaker with a tripod stand for event sound setups. Confirm connections and suitability with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "16",
+      "asset": "white-event-canopy",
+      "name": "White Reception Canopy",
+      "category": "Event Accessories",
+      "productType": "event canopy",
+      "description": "White open-sided event canopy with a peaked roof and four straight support legs. Confirm installation and outdoor conditions with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "17",
+      "asset": "white-gold-dinnerware",
+      "name": "Gold Rim Reception Dinner Set",
+      "category": "Catering Equipment",
+      "productType": "dinnerware place setting",
+      "description": "White porcelain-style dinnerware place setting with gold-rimmed plates and bowl, accompanied by gold-tone cutlery. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "18",
+      "asset": "led-par-light",
+      "name": "Adjustable LED Stage Uplight",
+      "category": "Sound & Lighting",
+      "productType": "LED PAR uplight",
+      "description": "Black LED PAR uplight with an adjustable bracket for stage accents and event room lighting. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "19",
+      "asset": "portable-stage",
+      "name": "Low Modular Event Stage",
+      "category": "Event Accessories",
+      "productType": "modular stage platform",
+      "description": "Low rectangular event stage platform with a dark deck and short supporting legs. Supplier confirmation is required before use. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "20",
+      "asset": "gold-stanchions",
+      "name": "Gold Entrance Rope Barrier Set",
+      "category": "Event Accessories",
+      "productType": "queue stanchion set",
+      "description": "Pair of gold-tone queue stanchion posts with round bases and a burgundy velvet rope for entrances and reception areas. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "21",
+      "asset": "stemmed-glassware",
+      "name": "Six Piece Reception Stemware Set",
+      "category": "Catering Equipment",
+      "productType": "stemmed glassware set",
+      "description": "Coordinated set of six clear stemmed glasses for banquet and reception table settings. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "22",
+      "asset": "round-banquet-table",
+      "name": "Round Wood Top Reception Table",
+      "category": "Furniture",
+      "productType": "round folding table",
+      "description": "Round banquet table with a natural wood-tone top and folding dark metal legs for event dining layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "23",
+      "asset": "white-cocktail-table",
+      "name": "White Standing Reception Table",
+      "category": "Furniture",
+      "productType": "cocktail high table",
+      "description": "Tall round cocktail table with a fitted white cover for standing receptions and welcome areas. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "24",
+      "asset": "rectangular-banquet-table",
+      "name": "Rectangular Banquet Folding Table",
+      "category": "Furniture",
+      "productType": "rectangular folding table",
+      "description": "Rectangular white-top folding table with dark metal legs for registration, displays and banquet layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "25",
+      "asset": "pa-speaker",
+      "name": "Event PA Speaker with Tripod",
+      "category": "Sound & Lighting",
+      "productType": "PA speaker with stand",
+      "description": "Black portable PA loudspeaker with a tripod stand for event sound setups. Confirm connections and suitability with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "26",
+      "asset": "white-folding-chair",
+      "name": "White Folding Conference Chair",
+      "category": "Furniture",
+      "productType": "folding event chair",
+      "description": "White folding event chair with a padded seat, suitable for receptions, meetings and flexible seating layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "27",
+      "asset": "gold-chiavari-chair",
+      "name": "Gold Chiavari Celebration Chair",
+      "category": "Furniture",
+      "productType": "banquet chair",
+      "description": "Gold Chiavari-style banquet chair with a cream seat cushion for reception and celebration seating. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "28",
+      "asset": "walnut-lectern",
+      "name": "Walnut Event Speech Lectern",
+      "category": "Furniture",
+      "productType": "wooden lectern",
+      "description": "Freestanding walnut-tone wooden lectern with a sloped reading surface for speeches and presentations. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "29",
+      "asset": "buffet-chafing-dish",
+      "name": "Roll Top Banquet Food Warmer",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "30",
+      "asset": "stemmed-glassware",
+      "name": "Clear Event Stemmed Glass Set",
+      "category": "Catering Equipment",
+      "productType": "stemmed glassware set",
+      "description": "Coordinated set of six clear stemmed glasses for banquet and reception table settings. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "31",
+      "asset": "white-event-canopy",
+      "name": "White Outdoor Event Canopy",
+      "category": "Event Accessories",
+      "productType": "event canopy",
+      "description": "White open-sided event canopy with a peaked roof and four straight support legs. Confirm installation and outdoor conditions with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "32",
+      "asset": "rectangular-banquet-table",
+      "name": "White Event Display Table",
+      "category": "Furniture",
+      "productType": "rectangular folding table",
+      "description": "Rectangular white-top folding table with dark metal legs for registration, displays and banquet layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "33",
+      "asset": "burgundy-event-linen",
+      "name": "Burgundy Reception Tablecloth Set",
+      "category": "Catering Equipment",
+      "productType": "table linen set",
+      "description": "Folded burgundy tablecloth with matching napkins for coordinated event dining and buffet setups. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "34",
+      "asset": "led-par-light",
+      "name": "Black LED PAR Event Light",
+      "category": "Sound & Lighting",
+      "productType": "LED PAR uplight",
+      "description": "Black LED PAR uplight with an adjustable bracket for stage accents and event room lighting. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "35",
+      "asset": "portable-stage",
+      "name": "Rectangular Presentation Platform",
+      "category": "Event Accessories",
+      "productType": "modular stage platform",
+      "description": "Low rectangular event stage platform with a dark deck and short supporting legs. Supplier confirmation is required before use. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "36",
+      "asset": "buffet-chafing-dish",
+      "name": "Stainless Banquet Serving Warmer",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "37",
+      "asset": "gold-chiavari-chair",
+      "name": "Gold Banquet Seating Chair",
+      "category": "Furniture",
+      "productType": "banquet chair",
+      "description": "Gold Chiavari-style banquet chair with a cream seat cushion for reception and celebration seating. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "38",
+      "asset": "white-gold-dinnerware",
+      "name": "White and Gold Dinner Place Setting",
+      "category": "Catering Equipment",
+      "productType": "dinnerware place setting",
+      "description": "White porcelain-style dinnerware place setting with gold-rimmed plates and bowl, accompanied by gold-tone cutlery. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "39",
+      "asset": "stemmed-glassware",
+      "name": "Banquet Table Stemware Set",
+      "category": "Catering Equipment",
+      "productType": "stemmed glassware set",
+      "description": "Coordinated set of six clear stemmed glasses for banquet and reception table settings. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "40",
+      "asset": "gold-display-easel",
+      "name": "Gold Seating Plan Display Easel",
+      "category": "Event Accessories",
+      "productType": "display easel",
+      "description": "Gold-tone display easel with a blank white board for welcome signs, seating plans and event notices. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "41",
+      "asset": "buffet-chafing-dish",
+      "name": "Buffet Service Chafing Pan",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "42",
+      "asset": "white-gold-dinnerware",
+      "name": "Reception Porcelain Dinnerware Set",
+      "category": "Catering Equipment",
+      "productType": "dinnerware place setting",
+      "description": "White porcelain-style dinnerware place setting with gold-rimmed plates and bowl, accompanied by gold-tone cutlery. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "43",
+      "asset": "gold-stanchions",
+      "name": "Gold Event Queue Stanchions",
+      "category": "Event Accessories",
+      "productType": "queue stanchion set",
+      "description": "Pair of gold-tone queue stanchion posts with round bases and a burgundy velvet rope for entrances and reception areas. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "44",
+      "asset": "white-folding-chair",
+      "name": "White Folding Banquet Chair",
+      "category": "Furniture",
+      "productType": "folding event chair",
+      "description": "White folding event chair with a padded seat, suitable for receptions, meetings and flexible seating layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "45",
+      "asset": "rectangular-banquet-table",
+      "name": "White Rectangular Event Table",
+      "category": "Furniture",
+      "productType": "rectangular folding table",
+      "description": "Rectangular white-top folding table with dark metal legs for registration, displays and banquet layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "46",
+      "asset": "walnut-lectern",
+      "name": "Wooden Conference Speech Podium",
+      "category": "Furniture",
+      "productType": "wooden lectern",
+      "description": "Freestanding walnut-tone wooden lectern with a sloped reading surface for speeches and presentations. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "47",
+      "asset": "burgundy-event-linen",
+      "name": "Burgundy Catering Table Linen",
+      "category": "Catering Equipment",
+      "productType": "table linen set",
+      "description": "Folded burgundy tablecloth with matching napkins for coordinated event dining and buffet setups. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "48",
+      "asset": "pa-speaker",
+      "name": "Black Event Loudspeaker and Stand",
+      "category": "Sound & Lighting",
+      "productType": "PA speaker with stand",
+      "description": "Black portable PA loudspeaker with a tripod stand for event sound setups. Confirm connections and suitability with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "49",
+      "asset": "white-cocktail-table",
+      "name": "White Cocktail Reception Table",
+      "category": "Furniture",
+      "productType": "cocktail high table",
+      "description": "Tall round cocktail table with a fitted white cover for standing receptions and welcome areas. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "50",
+      "asset": "led-par-light",
+      "name": "Adjustable Stage PAR Lighting Unit",
+      "category": "Sound & Lighting",
+      "productType": "LED PAR uplight",
+      "description": "Black LED PAR uplight with an adjustable bracket for stage accents and event room lighting. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "51",
+      "asset": "white-event-canopy",
+      "name": "White Open Sided Celebration Canopy",
+      "category": "Event Accessories",
+      "productType": "event canopy",
+      "description": "White open-sided event canopy with a peaked roof and four straight support legs. Confirm installation and outdoor conditions with the supplier. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "52",
+      "asset": "buffet-chafing-dish",
+      "name": "Stainless Roll Top Buffet Dish",
+      "category": "Catering Equipment",
+      "productType": "buffet chafing dish",
+      "description": "Stainless-steel buffet chafing dish with an openable lid, removable pan and raised serving stand. Fuel is not included. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "53",
+      "asset": "gold-display-easel",
+      "name": "Gold Event Information Easel",
+      "category": "Event Accessories",
+      "productType": "display easel",
+      "description": "Gold-tone display easel with a blank white board for welcome signs, seating plans and event notices. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "55",
+      "asset": "white-folding-chair",
+      "name": "White Folding Event Guest Chair",
+      "category": "Furniture",
+      "productType": "folding event chair",
+      "description": "White folding event chair with a padded seat, suitable for receptions, meetings and flexible seating layouts. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "57",
+      "asset": "gold-stanchions",
+      "name": "Reception Entrance Rope Barrier",
+      "category": "Event Accessories",
+      "productType": "queue stanchion set",
+      "description": "Pair of gold-tone queue stanchion posts with round bases and a burgundy velvet rope for entrances and reception areas. Illustrative AI-generated photo for a demo listing."
+    },
+    {
+      "id": "1",
+      "asset": "white-folding-chair"
+    },
+    {
+      "id": "58",
+      "asset": "white-folding-chair"
+    },
+    {
+      "id": "59",
+      "asset": "white-folding-chair"
+    }
+  ]
+}

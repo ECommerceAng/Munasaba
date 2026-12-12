@@ -1,42 +1,92 @@
 @if (state().loading) {
-  <p class="container muted">{{ 'common.loading' | t }}</p>
+  <section class="container profile" aria-busy="true" [attr.aria-label]="'common.loading' | t">
+    <div class="skeleton-card"><span class="skeleton line short"></span><span class="skeleton line"></span></div>
+  </section>
 } @else if (state().company; as c) {
-  <section class="cover" [style.background-image]="c.coverImage ? 'url(' + c.coverImage + ')' : null"></section>
-
   <section class="container profile">
-    <div class="profile-head">
-      @if (c.logo) {
-        <img class="logo big" [src]="c.logo" [alt]="c.name" />
-      } @else {
-        <div class="logo big placeholder">{{ c.name.charAt(0) }}</div>
+    <a class="back-link" routerLink="/companies">
+      <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+      {{ 'companies.title' | t }}
+    </a>
+
+    <header class="profile-hero" [class.has-cover]="!!c.coverImage">
+      @if (c.coverImage) {
+        <div class="hero-cover" [style.background-image]="'url(' + c.coverImage + ')'"></div>
       }
-      <div>
-        <h1>{{ c.name }}</h1>
-        <p class="muted">{{ 'companies.' + c.businessType | t }} @if (c.location?.city) { · {{ c.location.city }} }</p>
-        @if (c.status !== 'approved') {
-          <span class="badge">{{ c.status }}</span>
+      <div class="profile-head">
+        @if (c.logo) {
+          <img class="logo big" [src]="c.logo" [alt]="c.name" />
+        } @else {
+          <div class="logo big placeholder" aria-hidden="true">{{ c.name.charAt(0) }}</div>
         }
+        <div class="head-text">
+          <h1 class="company-name" [title]="c.name">{{ c.name }}</h1>
+          <div class="meta">
+            <span class="chip">{{ 'companies.' + c.businessType | t }}</span>
+            @if (c.location?.city) {
+              <span class="chip light">{{ c.location.city }}</span>
+            }
+            @if (c.status !== 'approved') {
+              <span class="chip outline">{{ c.status | translate }}</span>
+            }
+          </div>
+        </div>
       </div>
-    </div>
+    </header>
 
     <div class="layout">
       <div class="main">
-        <div class="card">
-          <h2>{{ 'companies.about' | t }}</h2>
-          <p>{{ c.description }}</p>
-        </div>
+        @if (c.description) {
+          <div class="card section">
+            <h2>{{ 'companies.about' | t }}</h2>
+            <p class="about">{{ c.description }}</p>
+          </div>
+        }
 
-        <div class="card" *ngIf="c.businessType === 'equipmentOwner' || c.businessType === 'both' || products().length"><h2>{{ 'companies.products' | t }}</h2>
-          <article class="cycle-row" *ngFor="let product of products()"><div><strong>{{ product.name }}</strong><p>{{ product.offerType === 'sale' ? ('For sale' | translate) : ('For rent' | translate) }} · {{ (product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice) | money }}</p></div><a class="button button-light" [routerLink]="['/marketplace/products',product.id]">{{ 'View details' | translate }}</a></article>
-          <p class="muted" *ngIf="!products().length">{{ 'No published products available.' | translate }}</p>
-        </div>
-        <div class="card" *ngIf="c.businessType === 'serviceProvider' || c.businessType === 'both' || services().length"><h2>{{ 'companies.services' | t }}</h2>
-          <article class="cycle-row" *ngFor="let item of services()"><div><strong>{{ item.title }}</strong><p>{{ item.kind | titlecase }} · {{ item.priceFrom | money }}</p></div><a class="button button-light" [routerLink]="[servicePath(item),item.id]">{{ 'View details' | translate }}</a></article>
-          <p class="muted" *ngIf="!services().length">{{ 'No published services available.' | translate }}</p>
-        </div>
+        @if (c.businessType === 'equipmentOwner' || c.businessType === 'both' || products().length) {
+          <div class="card section">
+            <h2>{{ 'companies.products' | t }} @if (products().length) { <span class="count">{{ products().length }}</span> }</h2>
+            @for (product of products(); track product.id) {
+              <article class="item-row">
+                <div class="item-text">
+                  <strong>{{ product.name }}</strong>
+                  <span class="muted">{{ product.offerType === 'sale' ? ('For sale' | translate) : ('For rent' | translate) }} · {{ (product.offerType === 'sale' ? product.salePrice : product.dailyRentalPrice) | money }}</span>
+                </div>
+                <a class="pill-link" [routerLink]="['/marketplace/products', product.id]">{{ 'View details' | translate }}</a>
+              </article>
+            } @empty {
+              <div class="empty-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /><path d="M12 11v10" /></svg>
+                <strong>{{ 'companies.noProducts' | t }}</strong>
+                <span>{{ 'companies.checkBack' | t }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        @if (c.businessType === 'serviceProvider' || c.businessType === 'both' || services().length) {
+          <div class="card section">
+            <h2>{{ 'companies.services' | t }} @if (services().length) { <span class="count">{{ services().length }}</span> }</h2>
+            @for (item of services(); track item.id) {
+              <article class="item-row">
+                <div class="item-text">
+                  <strong>{{ item.title }}</strong>
+                  <span class="muted">{{ item.kind | titlecase }} · {{ item.priceFrom | money }}</span>
+                </div>
+                <a class="pill-link" [routerLink]="[servicePath(item), item.id]">{{ 'View details' | translate }}</a>
+              </article>
+            } @empty {
+              <div class="empty-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg>
+                <strong>{{ 'companies.noServices' | t }}</strong>
+                <span>{{ 'companies.checkBack' | t }}</span>
+              </div>
+            }
+          </div>
+        }
 
         @if (c.gallery?.length) {
-          <div class="card">
+          <div class="card section">
             <h2>{{ 'companies.gallery' | t }}</h2>
             <div class="gallery">
               @for (img of c.gallery; track img) {
@@ -47,27 +97,45 @@
         }
       </div>
 
-      <aside class="card side">
+      <aside class="card section side">
         <h2>{{ 'companies.contact' | t }}</h2>
-        @if (c.phone) {
-          <p>📞 <a [href]="'tel:' + c.phone">{{ c.phone }}</a></p>
-        }
+        <ul class="contact-list">
+          @if (c.phone) {
+            <li>
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" /></svg></span>
+              <a dir="ltr" [href]="'tel:' + c.phone">{{ c.phone }}</a>
+            </li>
+          }
+          @if (c.email) {
+            <li>
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg></span>
+              <a class="email" dir="ltr" [href]="'mailto:' + c.email" [title]="c.email">{{ c.email }}</a>
+            </li>
+          }
+          @if (c.location?.address) {
+            <li>
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg></span>
+              <span>{{ c.location.address }}</span>
+            </li>
+          }
+          @if (c.businessHours?.open) {
+            <li>
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+              <span><small class="muted">{{ 'companies.hours' | t }}</small><br /><span dir="ltr">{{ c.businessHours.open }} – {{ c.businessHours.close }}</span></span>
+            </li>
+          }
+        </ul>
         @if (c.email) {
-          <p>✉️ <a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
-        }
-        @if (c.location?.address) {
-          <p>📍 {{ c.location.address }}</p>
-        }
-        @if (c.businessHours?.open) {
-          <h2>{{ 'companies.hours' | t }}</h2>
-          <p>{{ c.businessHours.open }} – {{ c.businessHours.close }}</p>
+          <a class="pill-btn" [href]="'mailto:' + c.email">{{ 'companies.message' | t }}</a>
         }
       </aside>
     </div>
   </section>
 } @else {
   <section class="container profile">
-    <p class="error-text">{{ 'companies.notFound' | t }}</p>
-    <a routerLink="/companies">{{ 'common.back' | t }}</a>
+    <div class="empty-box">
+      <strong>{{ 'companies.notFound' | t }}</strong>
+      <a class="pill-link" routerLink="/companies">{{ 'common.back' | t }}</a>
+    </div>
   </section>
 }

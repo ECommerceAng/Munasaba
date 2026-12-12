@@ -61,24 +61,10 @@ export class ShopPage implements OnInit {
       ? this.orders().filter((o) => o.checkoutGroupId === this.group)
       : this.orders();
   }
-  readonly quantityDrafts = signal<Record<string, number | null>>({});
-  readonly quantityPending = computed(() => Object.keys(this.quantityDrafts()).length > 0);
-  private quantityTimer?: ReturnType<typeof setTimeout>;
-  private quantityOwner = '';
-  quantityKey(productId: string, eventId: string | null): string {
-    return JSON.stringify([productId, eventId]);
-  }
-  trackCartRow = (_index: number, row: { productId: string; eventId: string | null }) =>
-    this.quantityKey(row.productId, row.eventId);
   readonly rows = computed(() =>
-    this.cart.items().map((i) => {
-      const draft = this.quantityDrafts()[this.quantityKey(i.productId, i.eventId)];
-      return {
-        ...i,
-        quantity: Number.isSafeInteger(draft) && draft! > 0 ? draft! : i.quantity,
-        product: this.products().find((p) => p.id === i.productId),
-      };
-    }),
+    this.cart
+      .items()
+      .map((i) => ({ ...i, product: this.products().find((p) => p.id === i.productId) })),
   );
   isRental(item: CartItem): boolean {
     return item.offerType === 'rent' || this.products().find((p) => p.id === item.productId)?.offerType === 'rent';
@@ -93,12 +79,22 @@ export class ShopPage implements OnInit {
       ? calculateRentalQuote(equipment, [...this.reservations(), ...otherCartReservations], { startDate: item.startDate, endDate: item.endDate }, item.quantity) : null;
     return { ...item, equipment, quote };
   }));
+  /** Purchase lines ticked in the cart; only these are priced and checked out. */
+  readonly selectedSaleRows = computed(() => this.saleRows().filter((item) => this.cart.isSelected(item)));
+  readonly allSaleSelected = computed(() => this.saleRows().length > 0 && this.selectedSaleRows().length === this.saleRows().length);
+  readonly selectedCount = computed(() => this.selectedSaleRows().reduce((sum, item) => sum + item.quantity, 0));
+  toggleSelected(item: CartItem, selected: boolean): void {
+    this.cart.setSelected([item], selected);
+  }
+  toggleAll(selected: boolean): void {
+    this.cart.setSelected(this.saleRows(), selected);
+  }
   readonly subtotal = computed(() =>
-    this.saleRows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
+    this.selectedSaleRows().reduce((sum, i) => sum + (i.product?.salePrice || 0) * i.quantity, 0),
   );
   readonly delivery = computed(() => {
     const fees = new Map<string, number>();
-    this.saleRows().forEach((i) => {
+    this.selectedSaleRows().forEach((i) => {
       const key = `${i.product?.companyId}:${i.eventId}`;
       fees.set(key, Math.max(fees.get(key) || 0, Number(i.product?.deliveryFee) || 0));
     });
@@ -118,7 +114,6 @@ export class ShopPage implements OnInit {
   accepted = false;
   paymentAccepted = false;
   async ngOnInit() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.quantityTimer));
     await this.auth.ready;
     const user = this.auth.profile();
     const saved = user?.addresses?.find((a) => a.isDefault) || user?.addresses?.[0];
@@ -135,8 +130,7 @@ export class ShopPage implements OnInit {
   async load() {
     this.loading.set(true);
     this.error.set('');
-    this.orders.set([]);
-    this.quotes.set([]);
+    this.orders.set([]); this.quotes.set([]);
     try {
       if (this.view === 'quotes') {
         this.quotes.set(await this.quotesApi.mine(this.seller));
@@ -182,13 +176,21 @@ export class ShopPage implements OnInit {
   }
   checkoutReady(): boolean {
     const a = this.address;
-    return this.accepted && [a.contactName, a.phone, a.city, a.street].every((value) => !!String(value || '').trim());
+    return this.accepted && this.selectedSaleRows().length > 0 && [a.contactName, a.phone, a.city, a.street].every((value) => !!String(value || '').trim());
   }
   statusTone(status: string): string {
     if (['delivered', 'completed', 'paid'].includes(status)) return 'success';
     if (['cancelled', 'rejected'].includes(status)) return 'danger';
     if (['shipped', 'confirmed', 'processing'].includes(status)) return 'info';
     return 'warning';
+  }
+  orderStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered',
+      cancelled: 'Cancelled', rejected: 'Rejected', 'payment-paid': 'Payment received',
+      'payment-refunded': 'Payment refunded', paid: 'Paid', refunded: 'Refunded',
+    };
+    return labels[status] || status.replace(/-/g, ' ');
   }
   label() {
     return (
@@ -207,54 +209,12 @@ export class ShopPage implements OnInit {
   statuses(order: SalesOrder) {
     return nextOrderStatuses(order, this.seller);
   }
-  quantity(productId: string, eventId: string | null, value: number | null) {
-    if (this.busy() || this.cart.busy()) return;
-    if (!this.quantityPending()) this.quantityOwner = this.auth.profile()?.id || '';
-    this.quantityDrafts.update((drafts) => ({
-      ...drafts,
-      [this.quantityKey(productId, eventId)]: value,
-    }));
-    this.error.set('');
-    clearTimeout(this.quantityTimer);
-    this.quantityTimer = setTimeout(() => void this.saveQuantities(), 400);
-  }
-  async saveQuantities() {
-    clearTimeout(this.quantityTimer);
-    if (!this.quantityPending()) return;
-    if (this.busy() || this.cart.busy()) {
-      this.quantityTimer = setTimeout(() => void this.saveQuantities(), 100);
-      return;
-    }
-    if (!this.quantityOwner || this.auth.profile()?.id !== this.quantityOwner) {
-      this.quantityDrafts.set({});
-      this.error.set('The account changed. Reload your cart.');
-      return;
-    }
-    const drafts = this.quantityDrafts();
-    if (Object.values(drafts).some((value) => !Number.isSafeInteger(value) || value! < 1)) {
-      this.error.set('Use positive whole quantities.');
-      return;
-    }
+  async quantity(target: CartItem, quantity: number) {
     await this.action(async () => {
-      await this.cart.save(
-        this.cart
-          .items()
-          .map((item) => ({
-            ...item,
-            quantity: this.isRental(item) ? item.quantity : drafts[this.quantityKey(item.productId, item.eventId)] ?? item.quantity,
-          })),
-      );
-      this.quantityDrafts.set({});
-    });
-  }
-  async continueToCheckout() {
-    await this.saveQuantities();
-    if (!this.quantityPending() && !this.error() && !this.busy() && !this.cart.busy())
-      await this.router.navigate(['/shop/checkout']);
-  }
-  async rentalQuantity(target: CartItem, quantity: number) {
-    await this.action(async () => {
+      if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Use positive whole quantities.');
       if (this.isRental(target)) { await this.cart.updateRental(target, Number(quantity)); return; }
+      const available = this.quantityLimit(target);
+      if (available !== undefined && quantity > available) throw new Error('The requested quantity is not available.');
       await this.cart.save(
         this.cart
           .items()
@@ -265,6 +225,18 @@ export class ShopPage implements OnInit {
           ),
       );
     });
+  }
+  quantityLimit(target: CartItem): number | undefined {
+    if (this.isRental(target)) return this.rentalRows().find((row) => sameCartItem(row, target))?.quote?.available;
+    const product = this.products().find((item) => item.id === target.productId);
+    if (!product || !Number.isFinite(product.quantity)) return undefined;
+    const otherQuantities = this.cart.items().filter((item) => item.productId === target.productId && !this.isRental(item) && !sameCartItem(item, target)).reduce((sum, item) => sum + item.quantity, 0);
+    return Math.max(0, product.quantity - otherQuantities);
+  }
+  async editQuantity(target: CartItem, input: HTMLInputElement): Promise<void> {
+    const quantity = input.value.trim() ? Number(input.value) : NaN;
+    if (quantity !== target.quantity) await this.quantity(target, quantity);
+    input.value = String(this.cart.items().find((item) => sameCartItem(item, target))?.quantity ?? target.quantity);
   }
   async remove(target: CartItem) {
     await this.action(() => this.cart.remove(target));
@@ -286,17 +258,16 @@ export class ShopPage implements OnInit {
     if (!this.accepted) return;
     await this.action(async () => {
       const token = this.cart.token();
-      const items = this.saleRows().map(({ product, ...item }) => item);
-      if (!items.length) throw new Error('Choose a rental checkout from your cart.');
-      const saved = await this.api.checkout(
+      const items = this.selectedSaleRows().map(({ product, ...item }) => item);
+      if (!items.length) throw new Error('Select at least one item to check out.');
+      await this.api.checkout(
         items,
         this.address,
         token,
         this.subtotal() + this.delivery(),
       );
       await this.cart.save(this.cart.items().filter((item) => !items.some((purchased) => sameCartItem(item, purchased))));
-      if (saved.length === 1) await this.router.navigate(['/shop/payment', saved[0].id]);
-      else await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
+      await this.router.navigate(['/shop/confirmation'], { queryParams: { group: token } });
     });
   }
   async change(order: SalesOrder, status: OrderStatus) {
@@ -308,13 +279,11 @@ export class ShopPage implements OnInit {
   async pay(order: SalesOrder) {
     if (!this.paymentAccepted) return;
     await this.action(async () => {
-      const payment = this.paymentDialog.open(order.totalPrice, async () => {
-        const saved = await this.api.pay(order.id);
-        this.replace(saved);
-        await this.router.navigate(['/shop/orders', saved.id]);
+      await this.paymentDialog.open(order.totalPrice, async () => {
+      const saved = await this.api.pay(order.id);
+      this.replace(saved);
+      await this.router.navigate(['/shop/orders', saved.id]);
       });
-      this.paymentDialog.entering.set(true);
-      await payment;
     });
   }
   async requestQuote() {

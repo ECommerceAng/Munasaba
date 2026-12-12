@@ -21,7 +21,7 @@ export class SellerLayout {
     ), { initialValue: false },
   );
   private onProviderPage(): boolean {
-    return ['/seller/services', '/seller/manage-bookings', '/seller/service-availability']
+    return ['/seller/home', '/seller/services', '/seller/manage-bookings', '/seller/service-availability']
       .includes(this.router.url.split(/[?#]/)[0].replace(/\/$/, ''));
   }
   constructor() {

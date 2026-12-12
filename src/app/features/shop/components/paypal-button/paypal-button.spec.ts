@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElementRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { PaypalActions, PaypalButton, PaypalOrder, PaypalSdk } from './paypal-button';
+import { shopConfig } from '../../data-access/shop-config';
 
 describe('PayPal Sandbox result validation', () => {
   let component: PaypalButton;
@@ -9,6 +11,7 @@ describe('PayPal Sandbox result validation', () => {
   let result: PaypalOrder;
 
   beforeEach(async () => {
+    shopConfig.simulatePayments = false;
     result = {
       id: 'SANDBOX-ORDER',
       status: 'COMPLETED',
@@ -46,6 +49,7 @@ describe('PayPal Sandbox result validation', () => {
   });
 
   afterEach(() => {
+    shopConfig.simulatePayments = true;
     component.ngOnDestroy();
     Reflect.deleteProperty(window, 'paypal');
   });
@@ -102,5 +106,47 @@ describe('PayPal Sandbox result validation', () => {
     callbacks.onCancel();
     expect(cancelled).toHaveBeenCalledTimes(1);
     expect(approved).not.toHaveBeenCalled();
+  });
+});
+
+describe('Local payment simulation', () => {
+  it('accepts arbitrary expired card fields without loading PayPal and emits one mock receipt', async () => {
+    shopConfig.simulatePayments = true;
+    const sdk = { Buttons: vi.fn() };
+    Object.defineProperty(window, 'paypal', { value: sdk, configurable: true });
+    TestBed.configureTestingModule({ imports: [PaypalButton] });
+    const fixture = TestBed.createComponent(PaypalButton);
+    const component = fixture.componentInstance;
+    component.prepare = vi.fn(async () => 84.6);
+    const received = vi.fn();
+    component.approved.subscribe(received);
+    fixture.detectChanges();
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+    expect(form.noValidate).toBe(true);
+    const inputs = form.querySelectorAll('input');
+    inputs[1].value = '0000 0000 0000 0000';
+    inputs[2].value = '12/23';
+    inputs[3].value = 'wrong';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(received).toHaveBeenCalledTimes(1));
+    await component.simulate(new Event('submit', { cancelable: true }));
+    expect(sdk.Buttons).not.toHaveBeenCalled();
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(received).toHaveBeenCalledWith({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 84.6 });
+    expect(JSON.stringify(received.mock.calls)).not.toContain('0000');
+    fixture.destroy();
+    Reflect.deleteProperty(window, 'paypal');
+  });
+  it('keeps order and amount validation before confirming a simulated payment', async () => {
+    const component = new PaypalButton();
+    component.prepare = vi.fn().mockRejectedValueOnce(new Error('Stock unavailable')).mockResolvedValueOnce(0);
+    const received = vi.fn();
+    component.approved.subscribe(received);
+    await component.simulate(new Event('submit', { cancelable: true }));
+    expect(component.simulationError()).toBe('Stock unavailable');
+    await component.simulate(new Event('submit', { cancelable: true }));
+    expect(received).not.toHaveBeenCalled();
+    expect(component.simulationDone()).toBe(false);
+    component.ngOnDestroy();
   });
 });

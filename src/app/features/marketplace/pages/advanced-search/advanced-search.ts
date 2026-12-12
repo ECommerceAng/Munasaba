@@ -1,6 +1,8 @@
 import { newestFirst } from '@core/models/newest-first';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
+import { CurrencyService } from '@core/i18n/currency.service';
+import { FilterChip } from '@shared/components/filter-panel';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ProductService } from '../../data-access/product.service';
 import {
@@ -23,24 +25,43 @@ type ResultTab = 'products' | 'services' | 'companies';
   styleUrl: './advanced-search.scss',
 })
 export class AdvancedSearchComponent implements OnInit {
-  readonly filtersExpanded = signal(false);
-  readonly advancedFilterCount = computed(() => {
-    const common = [!!this.location()];
-    if (this.activeTab() !== 'companies')
-      common.push(this.minPrice() != null, this.maxPrice() != null);
-    if (this.activeTab() === 'services') common.push(!!this.serviceType());
-    if (this.activeTab() === 'products')
-      common.push(
-        !!this.category(),
-        !!this.offerType(),
-        !!this.condition(),
-        this.minRating() > 0,
-        this.minQuantity() != null,
-        this.priceBasis() !== 'daily',
-      );
-    return common.filter(Boolean).length;
+  /** Mobile drawer state of the shared filter panel. */
+  readonly filtersOpen = signal(false);
+  /** Removable chips for the shared filter panel, limited to filters that apply to the active tab. */
+  readonly filterChips = computed<FilterChip[]>(() => {
+    const tab = this.activeTab();
+    const chips: FilterChip[] = [];
+    const add = (show: unknown, label: string, remove: () => void) => { if (show) chips.push({ label, remove }); };
+    add(this.query().trim(), '“' + this.query().trim() + '”', () => this.query.set(''));
+    add(this.companyId(), this.companies().find((c) => c.id === this.companyId())?.name || this.companyId(), () => this.companyId.set(''));
+    add(this.location(), this.location(), () => this.location.set(''));
+    if (tab === 'products') {
+      add(this.category(), this.categories().find((c) => c.id === this.category())?.name || this.category(), () => this.category.set(''));
+      add(this.offerType(), this.offerType() === 'rent' ? 'For rent' : 'For sale', () => this.offerType.set(''));
+      add(this.condition(), this.condition(), () => this.condition.set(''));
+      add(this.minRating() > 0, '★ ' + this.minRating() + '+', () => this.minRating.set(0));
+      add(this.minQuantity() != null, '≥ ' + this.minQuantity(), () => this.minQuantity.set(null));
+      add(this.inStockOnly(), 'In stock only', () => this.inStockOnly.set(false));
+      add(this.priceBasis() !== 'daily', 'Per week', () => this.priceBasis.set('daily'));
+    }
+    if (tab === 'services') {
+      const labels: Record<string, string> = { service: 'Services', venue: 'Venues', catering: 'Catering' };
+      add(this.serviceType(), labels[this.serviceType()] || this.serviceType(), () => this.serviceType.set(''));
+    }
+    if (tab !== 'companies') {
+      add(this.minPrice() != null, '≥ ' + this.displayedMinPrice() + ' ' + this.currency.currency(), () => this.minPrice.set(null));
+      add(this.maxPrice() != null, '≤ ' + this.displayedMaxPrice() + ' ' + this.currency.currency(), () => this.maxPrice.set(null));
+    }
+    return chips;
   });
   readonly auth = inject(AuthService);
+  readonly currency = inject(CurrencyService);
+  readonly displayedMinPrice = computed(() => this.minPrice() == null ? null : Math.round(this.currency.convert(this.minPrice()!) * 100) / 100);
+  readonly displayedMaxPrice = computed(() => this.maxPrice() == null ? null : Math.round(this.currency.convert(this.maxPrice()!) * 100) / 100);
+  setPriceFilter(which: 'min' | 'max', value: number | null): void {
+    const amount = value == null ? null : this.currency.toJod(value);
+    (which === 'min' ? this.minPrice : this.maxPrice).set(amount);
+  }
   readonly activeTab = signal<ResultTab>('products');
   readonly query = signal('');
   readonly location = signal('');
@@ -260,6 +281,10 @@ export class AdvancedSearchComponent implements OnInit {
   selectTab(tab: ResultTab): void {
     this.activeTab.set(tab);
     if (tab !== 'products' && this.sort() === 'rating') this.sort.set('newest');
+  }
+  /** Filters already update live; Apply brings the results into view. */
+  applyFilters(): void {
+    document.getElementById('search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   resetFilters(): void {
     this.query.set('');

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
-import { AiService } from './ai.service';
+import { AiService, parseJsonObject } from './ai.service';
 
 describe('Local equipment inference transport', () => {
   let http: HttpTestingController;
@@ -36,6 +36,15 @@ describe('Local equipment inference transport', () => {
     request.flush({ message: { content: '{"condition":"unknown"}' } });
     await result;
   });
+  it('sends the comparison JSON schema without changing other model options', async () => {
+    const schema = { type: 'object', required: ['ranking'], properties: { ranking: { type: 'array' } } };
+    const pending = ai.localJson('Compare', 'Selected offers', undefined, schema);
+    const request = http.expectOne(environment.equipmentAi.url + '/chat');
+    expect(request.request.body.format).toEqual(schema);
+    expect(request.request.body.model).toBe(environment.equipmentAi.model);
+    request.flush({ message: { content: '{"ranking":[]}' } });
+    await pending;
+  });
   it.each(['not json', '[]', 'null', '5'])(
     'rejects malformed or non-object output %s',
     async (content) => {
@@ -50,5 +59,30 @@ describe('Local equipment inference transport', () => {
       ai.localJson('Equipment', 'Request', 'https://example.test/photo.jpg'),
     ).rejects.toThrow('PNG');
     http.expectNone(environment.equipmentAi.url + '/chat');
+  });
+});
+
+describe('Hosted AI JSON answers', () => {
+  it.each([
+    ['{"a":1}', { a: 1 }],
+    ['```json\n{"a":1}\n```', { a: 1 }],
+    ['Here it is: {"a":{"b":2}} done', { a: { b: 2 } }],
+    ['', undefined],
+    ['[1,2]', undefined],
+    ['{"a":', undefined],
+  ])('reads %j', (content, expected) => {
+    expect(parseJsonObject(content)).toEqual(expected);
+  });
+
+  it('retries once when the model returns an unusable answer', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const result = TestBed.inject(AiService).json('System', 'User');
+    const url = environment.ai.url + '/chat/completions';
+    http.expectOne(url).flush({ choices: [{ message: { content: null } }] });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne(url).flush({ choices: [{ message: { content: '{"ok":true}' } }] });
+    expect((await result).data).toEqual({ ok: true });
+    http.verify();
   });
 });

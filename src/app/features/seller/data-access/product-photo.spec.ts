@@ -58,6 +58,16 @@ describe('Product photo upload and form persistence', () => {
     const png = new File(['x'], 'photo.png', { type: 'image/png' });
     expect(() => validatePhotoSelection([png, png], 4)).toThrow('up to 5');
   });
+  it.each(['sale', 'rent'] as const)('rejects a zero %s price before submitting the product', offerType => {
+    const { page, updateProduct } = form();
+    page.form.condition = 'good';
+    page.form.offerType = offerType;
+    if (offerType === 'sale') page.form.salePrice = 0;
+    else page.form.dailyRentalPrice = 0;
+    page.save();
+    expect(updateProduct).not.toHaveBeenCalled();
+    expect(page.error()).toContain('above zero');
+  });
   it('rasterizes an uploaded PNG into a small alpha-capable image and releases its bitmap', async () => {
     const bitmap = { width: 1600, height: 800, close: vi.fn() };
     const drawImage = vi.fn();

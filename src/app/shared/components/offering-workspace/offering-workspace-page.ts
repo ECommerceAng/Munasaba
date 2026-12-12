@@ -16,6 +16,7 @@ import { CreateOfferingInput, Offering, OfferingKind } from '../../../features/s
 import { AuthService } from '../../../core/auth/auth.service';
 import { TeamCategory, TeamEvent } from '../../../features/services/data-access/team-api.model';
 import { ConfirmationService } from '../confirmation-dialog/confirmation.service';
+import { FilterChip } from '../filter-panel';
 
 type WorkspaceView = 'listing' | 'details' | 'booking' | 'manage' | 'manage-bookings';
 type HeroPhoto = { src: string; alt: string };
@@ -796,6 +797,60 @@ export class OfferingWorkspacePage implements OnInit, OnDestroy {
   resetServiceFilters(): void {
     this.search = ''; this.selectedArea = ''; this.serviceCategoryFilters = []; this.providerTypeFilters = [];
     this.serviceMinPrice = 0; this.serviceMaxPrice = 0; this.serviceMinRating = 0; this.serviceGuestsFilter = 0; this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1;
+  }
+  /** Removable chips for the shared filter panel; each one clears a single filter value. */
+  get serviceFilterChips(): FilterChip[] {
+    const chips = this.commonFilterChips();
+    this.serviceCategoryFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleServiceCategory(value, false) }));
+    this.providerTypeOptions.filter((option) => this.providerTypeFilters.includes(option.value))
+      .forEach((option) => chips.push({ label: option.label, remove: () => this.toggleProviderType(option.value, false) }));
+    this.pushPriceChip(chips, this.serviceMinPrice, this.serviceMaxPrice, () => { this.serviceMinPrice = 0; this.serviceMaxPrice = 0; });
+    this.pushRatingChip(chips, this.serviceMinRating, () => { this.serviceMinRating = 0; });
+    if (this.serviceGuestsFilter) chips.push({ label: this.serviceGuestsFilter + '+ guests', remove: () => this.setListingGuestFilter(0) });
+    this.pushDateChip(chips);
+    return chips;
+  }
+  get venueFilterChips(): FilterChip[] {
+    const chips = this.commonFilterChips();
+    this.venueTypeFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleVenueType(value, false) }));
+    if (this.venueGuestFilter) chips.push({ label: this.venueGuestFilter + '+ guests', remove: () => this.setListingGuestFilter(0) });
+    this.pushPriceChip(chips, this.venueMinPrice, this.venueMaxPrice, () => { this.venueMinPrice = 0; this.venueMaxPrice = 0; });
+    this.pushRatingChip(chips, this.venueMinRating, () => { this.venueMinRating = 0; });
+    this.pushDateChip(chips);
+    this.venueAmenityFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleVenueAmenity(value, false) }));
+    return chips;
+  }
+  get cateringFilterChips(): FilterChip[] {
+    const chips = this.commonFilterChips();
+    const guestRanges = ['under50', '50-100', '100-250', '250+'];
+    this.cateringCategoryFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleCateringList('category', value, false) }));
+    this.pushPriceChip(chips, this.cateringMinPrice, this.cateringMaxPrice, () => { this.cateringMinPrice = 0; this.cateringMaxPrice = 0; });
+    guestRanges.forEach((range, index) => {
+      if (this.cateringGuestRanges.includes(range)) chips.push({ label: this.cateringGuestOptions[index], remove: () => this.toggleCateringList('guest', range, false) });
+    });
+    if (this.cateringGuestsFilter) chips.push({ label: this.cateringGuestsFilter + '+ guests', remove: () => this.setListingGuestFilter(0) });
+    this.pushRatingChip(chips, this.cateringMinRating, () => { this.cateringMinRating = 0; });
+    this.pushDateChip(chips);
+    this.cateringDietFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleCateringList('diet', value, false) }));
+    this.cateringIncludeFilters.forEach((value) => chips.push({ label: value, remove: () => this.toggleCateringList('include', value, false) }));
+    return chips;
+  }
+  private commonFilterChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    if (this.search.trim()) chips.push({ label: '“' + this.search.trim() + '”', remove: () => { this.search = ''; this.servicePage = 1; } });
+    if (this.selectedArea) chips.push({ label: this.selectedArea, remove: () => { this.selectedArea = ''; this.servicePage = 1; } });
+    return chips;
+  }
+  private pushPriceChip(chips: FilterChip[], min: number, max: number, clear: () => void): void {
+    if (!min && !max) return;
+    const label = max ? (min || 0) + ' – ' + max + ' JOD' : min + '+ JOD';
+    chips.push({ label, remove: () => { clear(); this.servicePage = 1; } });
+  }
+  private pushRatingChip(chips: FilterChip[], rating: number, clear: () => void): void {
+    if (rating) chips.push({ label: '★ ' + rating + '+', remove: () => { clear(); this.servicePage = 1; } });
+  }
+  private pushDateChip(chips: FilterChip[]): void {
+    if (this.serviceEventDate) chips.push({ label: this.serviceEventDate, remove: () => { this.serviceEventDate = ''; this.flexibleEventDate = true; this.servicePage = 1; } });
   }
   private scrollToResults(): void {
     document.querySelector('.service-results-column')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

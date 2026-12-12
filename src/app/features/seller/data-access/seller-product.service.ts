@@ -67,7 +67,7 @@ export class SellerProductService {
       throw new Error('Complete product details.');
     if (
       !['active', 'draft'].includes(product.status || '') ||
-      [product.deliveryFee, product.securityDeposit, product.weeklyRentalPrice].some(
+      [product.deliveryFee, product.weeklyRentalPrice].some(
         (v) => !Number.isFinite(Number(v || 0)) || Number(v || 0) < 0,
       )
     )

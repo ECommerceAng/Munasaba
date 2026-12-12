@@ -1,0 +1,104 @@
+import { ElementRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { CurrencyService } from '@core/i18n/currency.service';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ProductDetailsComponent } from './product-details';
+import { Product } from '../../data-access/marketplace.models';
+
+function sharingPage() {
+  const page = new ProductDetailsComponent(null!, null!, null!, null!, null!, null!, null!, null!, TestBed.inject(CurrencyService));
+  page.shareDialog = new ElementRef({ open: true, showModal: vi.fn(), close: vi.fn() } as unknown as HTMLDialogElement);
+  page.product.set({ id: '1', name: 'Event Chair', description: 'White folding chair', salePrice: 25, offerType: 'sale', imageUrl: 'https://example.test/chair.webp' } as Product);
+  return page;
+}
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('Real product sharing', () => {
+  it('includes the selected currency in the shared product price', async () => {
+    vi.stubGlobal('navigator', {});
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => new Blob(['photo'], { type: 'image/jpeg' }) })));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:price');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const page = sharingPage();
+    const previous = page.currency.currency();
+    try {
+      page.currency.apply('USD');
+      await page.share();
+      expect(page.shareData()?.text).toContain('$35.25');
+      expect(page.product()?.salePrice).toBe(25);
+    } finally { page.currency.apply(previous); page.closeShare(); }
+  });
+  it('opens sharing choices and prepares a photo without silently copying or posting anything', async () => {
+    const copy = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { writeText: copy } });
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => new Blob(['image'], { type: 'image/webp' }) })));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:product-photo');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const page = sharingPage();
+    await page.share();
+    expect(page.shareDialog!.nativeElement.showModal).toHaveBeenCalled();
+    expect(page.sharePhoto()?.type).toBe('image/webp');
+    expect(copy).not.toHaveBeenCalled();
+    expect(page.shareHref('whatsapp')).toContain(encodeURIComponent('Event Chair'));
+    expect(page.shareHref('facebook')).toContain(encodeURIComponent('/marketplace/products/1'));
+    page.closeShare();
+    expect(revoke).toHaveBeenCalledWith('blob:product-photo');
+  });
+  it('shares the product photo and details through the native device dialog when files are supported', async () => {
+    const nativeShare = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { share: nativeShare, canShare: () => true });
+    const page = sharingPage();
+    page.shareData.set({ title: 'Event Chair', text: 'White chair · 25 JOD', url: 'https://munasaba.test/marketplace/products/1', image: '' });
+    const photo = new File(['photo'], 'chair.webp', { type: 'image/webp' });
+    page.sharePhoto.set(photo);
+    await page.shareWithApps();
+    expect(nativeShare).toHaveBeenCalledWith({ title: 'Event Chair', text: 'White chair · 25 JOD\nhttps://munasaba.test/marketplace/products/1', files: [photo] });
+  });
+  it('keeps sharing choices available when a user cancels the native dialog', async () => {
+    vi.stubGlobal('navigator', { canShare: () => true, share: vi.fn(async () => { throw new DOMException('Cancelled', 'AbortError'); }) });
+    const page = sharingPage();
+    page.shareData.set({ title: 'Chair', text: '', url: 'https://munasaba.test/marketplace/products/1', image: '' });
+    page.sharePhoto.set(new File(['photo'], 'chair.jpg', { type: 'image/jpeg' }));
+    await page.shareWithApps();
+    expect(page.shareData()).not.toBeNull();
+    expect(page.shareError()).toBe('');
+  });
+  it('does not silently send only a link when the device cannot attach the photo', async () => {
+    const nativeShare = vi.fn();
+    vi.stubGlobal('navigator', { share: nativeShare, canShare: () => false });
+    const page = sharingPage();
+    page.shareData.set({ title: 'Chair', text: 'Chair', url: 'https://munasaba.test/marketplace/products/1', image: '' });
+    page.sharePhoto.set(new File(['photo'], 'chair.jpg', { type: 'image/jpeg' }));
+    await page.shareWithApps();
+    expect(nativeShare).not.toHaveBeenCalled();
+    expect(page.shareError()).toBe('Download the photo and attach it in your app.');
+    expect(page.sharePhoto()).not.toBeNull();
+  });
+  it('waits until the photo is prepared instead of sharing an incomplete payload', async () => {
+    const nativeShare = vi.fn();
+    vi.stubGlobal('navigator', { share: nativeShare, canShare: () => true });
+    const page = sharingPage();
+    page.shareData.set({ title: 'Chair', text: 'Chair', url: 'https://munasaba.test/marketplace/products/1', image: '' });
+    page.sharePhotoLoading.set(true);
+    await page.shareWithApps();
+    expect(nativeShare).not.toHaveBeenCalled();
+  });
+  it('prepares catalog WebP as a smaller JPEG attachment without altering the stored product photo', async () => {
+    vi.stubGlobal('navigator', { share: vi.fn(), canShare: () => true });
+    const bitmap = { width: 3200, height: 1600, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => new Blob(['webp'], { type: 'image/webp' }) })));
+    const drawing = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: '' };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawing as unknown as ReturnType<HTMLCanvasElement['getContext']>);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob(['jpeg'], { type: 'image/jpeg' })));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:jpeg');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const page = sharingPage();
+    await page.share();
+    expect(page.sharePhoto()?.type).toBe('image/jpeg');
+    expect(drawing.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 800);
+    expect(bitmap.close).toHaveBeenCalled();
+    expect(page.product()?.imageUrl).toBe('https://example.test/chair.webp');
+    page.closeShare();
+  });
+});

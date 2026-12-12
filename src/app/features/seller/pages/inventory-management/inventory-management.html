@@ -21,14 +21,7 @@
       'Inventory' | translate
     }}</a>
   </nav>
-  <div
-    class="workspace-loading"
-    role="status"
-    *ngIf="loading()"
-    [attr.aria-label]="'Loading…' | translate"
-  >
-    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-  </div>
+  <p class="notice" role="status" *ngIf="loading()">{{ 'Loading inventory…' | translate }}</p>
   <p class="notice" role="status" *ngIf="message()">{{ message() | translate }}</p>
   <div class="notice error" role="alert" *ngIf="error()">
     {{ error() | translate }}
@@ -79,7 +72,7 @@
           <tr *ngFor="let product of products()">
             <td class="product-cell">
               <strong>{{ product.name || ('Unnamed product' | translate) }}</strong
-              ><small>{{ 'Product #' | translate }}{{ product.id }}</small
+              ><small>{{ product.category || ('Equipment' | translate) }}</small
               ><a routerLink="/ai/inventory-tracking" [queryParams]="{ productId: product.id }"
                 >{{ 'Track this equipment' | translate }} →</a
               >

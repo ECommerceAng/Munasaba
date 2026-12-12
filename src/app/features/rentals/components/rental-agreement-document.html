@@ -1,7 +1,7 @@
 <section [id]="'rental-agreement-launcher-' + (rental().id || 'preview')" class="agreement-launcher">
   <div>
     <h3>{{ 'Digital Rental Agreement' | rentalTranslate }}</h3>
-    <p><bdi>{{ allowDraftPrint() ? (snapshot().rentalNumber | rentalTranslate) : snapshot().rentalNumber }}</bdi> · {{ stateLabel() | rentalTranslate }}</p>
+    <p><bdi>{{ snapshot() | recordName: 'Rental request' | translate }}</bdi> · {{ stateLabel() | rentalTranslate }}</p>
   </div>
   <button type="button" class="button button-light" (click)="agreementSheet.showModal()">
     {{ 'Open agreement sheet' | rentalTranslate }}
@@ -20,7 +20,7 @@
       <div>
         <p class="eyebrow">{{ 'Smart Event Planning Platform' | rentalTranslate }}</p>
         <h2>{{ 'Digital Rental Agreement' | rentalTranslate }}</h2>
-        <p>{{ 'Agreement number' | rentalTranslate }} · <bdi>{{ allowDraftPrint() ? (agreement.rentalNumber | rentalTranslate) : agreement.rentalNumber }}</bdi></p>
+        <p>{{ 'Rental equipment' | translate }} · <bdi>{{ agreement | recordName: 'Rental request' | translate }}</bdi></p>
         @if (rental().contract.createdAt; as createdAt) { <p>{{ 'Created at' | rentalTranslate }} · <bdi>{{ formatTimestamp(createdAt) }}</bdi></p> }
       </div>
       <span class="agreement-state" [class.complete]="signed()">
@@ -29,8 +29,8 @@
     </header>
 
     <div class="agreement-parties">
-      <div><h3>{{ 'Customer' | rentalTranslate }}</h3><p>{{ agreement.customer.name }}</p><small>{{ agreement.customer.id }}</small><br /><small>{{ agreement.customer.email }} {{ agreement.customer.phone }}</small></div>
-      <div><h3>{{ 'Equipment company' | rentalTranslate }}</h3><p>{{ agreement.company.name }}</p><small>{{ agreement.company.id }}</small><br /><small>{{ agreement.company.email }} {{ agreement.company.phone }}</small></div>
+      <div><h3>{{ 'Customer' | rentalTranslate }}</h3><p>{{ agreement.customer.name }}</p><small>{{ agreement.customer.email }} {{ agreement.customer.phone }}</small></div>
+      <div><h3>{{ 'Equipment company' | rentalTranslate }}</h3><p>{{ agreement.company.name | recordName: 'Equipment company' | translate }}</p><small>{{ agreement.company.email }} {{ agreement.company.phone }}</small></div>
     </div>
 
     <section class="agreement-section">

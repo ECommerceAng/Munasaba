@@ -65,10 +65,10 @@
                   <td>{{ r.name }}</td>
                   <td>
                     @if (r.productId) {
-                      <span>{{ productNames()[r.productId] ?? 'Product #' + r.productId }}</span>
+                      <span>{{ productNames()[r.productId] || ('Product unavailable' | translate) }}</span>
                       <button class="link-btn" type="button" (click)="unlink(r)">{{ 'Unlink' | translate }}</button>
                     } @else if (r.serviceId) {
-                      <span>{{ serviceNames()[r.serviceId] ?? 'Service #' + r.serviceId }}</span>
+                      <span>{{ serviceNames()[r.serviceId] || ('Service unavailable' | translate) }}</span>
                       <button class="link-btn" type="button" (click)="unlink(r)">{{ 'Unlink' | translate }}</button>
                     } @else {
                       <button class="btn btn-outline" type="button" (click)="openLink(r)">

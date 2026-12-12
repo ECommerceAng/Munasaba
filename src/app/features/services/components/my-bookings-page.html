@@ -18,7 +18,7 @@
 
       <div class="customer-booking-main">
         <div class="customer-booking-ref">
-          <b>#{{ booking.id }}</b><span>·</span>
+          <b>{{ kindLabel(booking.bookingType) | translate }}</b><span>·</span>
           <span>{{ booking.bookingDate | date:'mediumDate' }} · <bdi>{{ booking.startTime }}–{{ booking.endTime }}</bdi></span>
         </div>
         <h2>{{ booking.offeringTitle }} <span class="customer-booking-kind">{{ kindLabel(booking.bookingType) | translate }}</span></h2>

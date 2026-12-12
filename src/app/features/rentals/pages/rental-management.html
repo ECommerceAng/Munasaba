@@ -70,7 +70,7 @@
       @let payment = paymentSummary(rental);
       <article class="content-panel">
         <header class="card-top">
-          <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental.rentalNumber }}</bdi></h2>
+          <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental | recordName: 'Rental request' | translate }}</bdi></h2>
           <span class="status-pill" [ngClass]="tone(rental.rentalStatus)" role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
         </header>
         <p class="company"><bdi class="date-range">{{ rental.startDate }} → {{ rental.endDate }}</bdi></p>
