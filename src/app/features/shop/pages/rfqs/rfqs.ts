@@ -1,5 +1,8 @@
 import { AuthService } from '@core/auth/auth.service';
 import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { EventsService } from '../../../events/data-access/events.service';
+import { EventItem } from '../../../events/data-access/event.model';
 import { Rfq, RfqOffer, ShopCompany } from '../../data-access/shop-models';
 import { RfqsService, today } from '../../data-access/rfqs-service';
 import { ShopSession } from '../../data-access/shop-session';
@@ -14,6 +17,8 @@ export class Rfqs implements OnInit {
   readonly auth=inject(AuthService);
   readonly requests = signal<Rfq[]>([]);
   readonly companies = signal<ShopCompany[]>([]);
+  readonly events = signal<EventItem[]>([]);
+  private readonly eventsApi = inject(EventsService);
   readonly selected = signal<Rfq | null>(null);
   readonly supplierMode = signal<boolean>(false);
   readonly companyId = signal<string>('');
@@ -70,8 +75,16 @@ export class Rfqs implements OnInit {
         this.service.getRequests(this.supplierMode()),
         this.session.getCompanies(),
       ]);
+      this.requests.set(requests);
+      this.companies.set(companies);
       if (this.supplierMode()) {
         this.companyId.set((await this.session.getSellerCompany()).id);
+      } else if (!this.events().length) {
+        // Events only prefill the form; a failure here must not hide the requests.
+        const events = await Promise.resolve()
+          .then(() => firstValueFrom(this.eventsApi.listByUser(this.auth.requireAccount(['customer']).id)))
+          .catch(() => []);
+        this.events.set(events);
       }
       this.selected.set(this.requests().find((request) => request.id === this.selected()?.id) ||
         this.requests()[0] ||
@@ -86,10 +99,19 @@ export class Rfqs implements OnInit {
     }
   }
 
-  async switchMode(): Promise<void> {
-    this.supplierMode.set(!this.supplierMode());
-    this.selected.set(null);
-    await this.load();
+  /** Prefills the request from one of the customer's events and its requirements list. */
+  useEvent(id: string): void {
+    const event = this.events().find((e) => e.id === id);
+    this.draft.eventId = event?.id ?? null;
+    if (!event) return;
+    this.draft.title ||= event.name;
+    this.draft.eventType = event.eventType;
+    this.draft.eventDate = event.startDate;
+    this.draft.location = [event.location?.city, event.location?.address].filter(Boolean).join(', ');
+    this.draft.budget = event.budget || 0;
+    this.draft.description ||= event.description || `${event.guestsCount} guests`;
+    const needs = (event.requirements ?? []).filter((r) => r.name?.trim() && r.quantity >= 1);
+    if (needs.length) this.draft.requirements = needs.map((r) => ({ name: r.name, quantity: r.quantity }));
   }
   companyName(id: string): string {
     return this.companies().find((company) => company.id === id)?.name || 'الشركة غير متاحة';

@@ -19,7 +19,15 @@
           Tell the AI what to do in your own words. It proposes one change, and nothing changes
           until you click Confirm. It works only on your own records. It can {{ abilities() }}.
         </p>
-        <p class="muted">Payments and checkout stay on their own pages.</p>
+        @if (role() === 'customer') {
+          <p class="muted">
+            Describe what you need: the AI finds products and services with prices, companies and
+            alternatives, adds them to your cart or event requirements, and takes you to checkout.
+            Payment itself happens on the checkout page.
+          </p>
+        } @else {
+          <p class="muted">Payments and checkout stay on their own pages.</p>
+        }
       </div>
     </header>
   }
@@ -87,8 +95,126 @@
     </div>
   }
 
-  @if (choices(); as c) {
+  @if (shop(); as s) {
+    <div class="panel shop">
+      <h2>
+        Options for your needs{{ s.event ? ' · event ' + s.event.name : '' }}
+      </h2>
+      @for (r of s.results; track $index; let n = $index) {
+        <section class="need">
+          <h3>
+            {{ r.need.quantity }} × {{ r.need.item }}
+            @if (r.need.maxPrice) {
+              <small class="muted">· up to {{ r.need.maxPrice }} JOD each</small>
+            }
+          </h3>
+          @if (r.options.length) {
+            <ul class="options">
+              @for (o of r.options; track o.id; let i = $index) {
+                <li [class.picked]="s.picked[n] === i">
+                  <label class="pick">
+                    <input
+                      type="radio"
+                      [name]="'need-' + n"
+                      [checked]="s.picked[n] === i"
+                      (change)="pick(n, i)"
+                    />
+                    <span>
+                      <strong>{{ o.name }}</strong>
+                      <small class="muted">
+                        {{ i === 0 ? 'Suggested' : 'Alternative' }} · {{ o.company }} · {{ o.offer }}
+                        @if (o.rating) {
+                          · ★ {{ o.rating }}
+                        }
+                      </small>
+                      <span>
+                        {{ o.unitPrice }} JOD {{ o.unit }} → <strong>{{ o.total }} JOD</strong>
+                        @if (o.overMax) {
+                          <span class="badge suspended">over your price</span>
+                        }
+                        @if (o.short) {
+                          <span class="badge suspended"
+                            >{{ o.type === 'product' ? 'only ' + (o.available ?? 0) + ' available' : 'capacity ' + o.available }}</span
+                          >
+                        }
+                      </span>
+                    </span>
+                  </label>
+                  <div class="row-actions">
+                    <a class="btn btn-outline" [routerLink]="o.link">{{
+                      o.offer === 'rent' ? 'Rent on product page' : o.type === 'service' ? 'View & book' : 'View product'
+                    }}</a>
+                    @if (o.type === 'product' && o.offer === 'sale') {
+                      <button class="btn btn-outline" type="button" [disabled]="busy() || o.short" (click)="addOption(r, o, 'cart')">
+                        Add to cart
+                      </button>
+                      <button class="btn btn-outline" type="button" [disabled]="busy()" (click)="addOption(r, o, 'quote')">
+                        Request quote
+                      </button>
+                    }
+                    <button class="btn btn-outline" type="button" [disabled]="busy()" (click)="addOption(r, o, 'requirement')">
+                      Add to event requirements
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">
+              Nothing matches. Try other words, or
+              <a routerLink="/shop/rfqs">ask several suppliers for quotes</a>.
+            </p>
+          }
+        </section>
+      }
+      <p class="totals">
+        Picked total: <strong>{{ shopTotals().total }} JOD</strong>
+        @if (shopTotals().perDay) {
+          + {{ shopTotals().perDay }} JOD per rental day
+        }
+        @if (s.budget) {
+          · budget {{ s.budget }} JOD
+          @if (shopTotals().total > s.budget) {
+            <span class="badge suspended">{{ shopTotals().total - s.budget | number: '1.0-2' }} JOD over budget</span>
+          } @else {
+            <span class="badge">within budget</span>
+          }
+        }
+      </p>
+      <div class="buttons">
+        <button class="btn" type="button" [disabled]="busy()" (click)="addPickedToCart()">
+          Add picked products to cart
+        </button>
+        <a class="btn btn-outline" routerLink="/shop/cart">Review cart</a>
+        <a class="btn btn-outline" routerLink="/shop/checkout">Go to checkout</a>
+      </div>
+    </div>
+  }
+
+  @if (cartView(); as c) {
     <div class="panel">
+      <h2>Your cart</h2>
+      <ul class="choices">
+        @for (l of c.lines; track $index) {
+          <li>
+            <strong>{{ l.name }}</strong>
+            <small class="muted">{{ l.detail }}</small>
+            @if (l.total !== null) {
+              · {{ l.total }} JOD
+            }
+          </li>
+        }
+      </ul>
+      <p class="totals">Purchases: <strong>{{ c.total }} JOD</strong> (delivery fees are added at checkout)</p>
+      <div class="buttons">
+        <a class="btn btn-outline" routerLink="/shop/cart">Edit cart</a>
+        <a class="btn" routerLink="/shop/checkout">Go to checkout</a>
+      </div>
+    </div>
+  }
+
+  @if (choices(); as c) {
+    <div class="panel choices-panel">
       <h2>{{ c.question }}</h2>
       <ul class="choices">
         @for (r of c.list; track r.id) {
@@ -173,9 +299,9 @@
                           </div>
                         }
                       </dl>
-                      @if (page(r.entity); as link) {
+                      @if (page(r.entity, x); as link) {
                         <a class="btn btn-outline" [routerLink]="link"
-                          >Open {{ labels[r.entity] }} page</a
+                          >Open {{ r.entity === 'product' || r.entity === 'service' ? x.name : labels[r.entity] }} page</a
                         >
                       }
                     </td>

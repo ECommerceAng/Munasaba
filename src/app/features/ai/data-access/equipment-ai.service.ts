@@ -273,6 +273,7 @@ export class EquipmentAiService {
         Number(p.offerType === 'sale' ? p.salePrice : p.dailyRentalPrice),
       );
       const median = medianPrice(values);
+      const ordered = values.filter((value) => value > 0 && Number.isFinite(value)).sort((a, b) => a - b);
       const company = await this.seller.ownedCompany();
       const [orders, rentals] = await Promise.all([
         subject.id ? this.orders.mine(true) : Promise.resolve([]),
@@ -344,6 +345,12 @@ export class EquipmentAiService {
           ? { rentalDays: periodQuote.days, currentPeriodRentalCost: periodQuote.rentalCost }
           : {}),
         historicalBookings,
+        ...(ordered.length
+          ? { range: {
+              low: ordered[Math.floor((ordered.length - 1) * 0.25)],
+              high: ordered[Math.ceil((ordered.length - 1) * 0.75)],
+            } }
+          : {}),
       };
       system = `${instruction} Explain the supplied pricing calculation and data limitations. Amounts are already calculated; do not replace them. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices.`;
       context = {

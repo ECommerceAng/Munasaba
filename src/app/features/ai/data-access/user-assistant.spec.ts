@@ -166,3 +166,39 @@ describe('parseUserAssistant search cleanup', () => {
     ).toEqual({ kind: 'set-status', entity: 'rental', target: '5', status: 'returned', note: '' });
   });
 });
+
+describe('shopping actions', () => {
+  it('turns needs into a validated shop action for customers only', () => {
+    const raw = {
+      action: 'shop',
+      needs: [
+        { item: 'chairs', keywords: ['chair', 'كرسي'], quantity: 100, type: 'product', maxPrice: 5 },
+        { item: 'photographer', keywords: ['photo'], quantity: '1', type: 'person?' },
+        { item: '' },
+      ],
+      budget: 3000,
+      event: 'Wedding',
+    };
+    expect(parseUserAssistant(raw, 'customer', today)).toEqual({
+      kind: 'shop',
+      needs: [
+        { item: 'chairs', keywords: ['chair', 'كرسي'], quantity: 100, type: 'product', maxPrice: 5 },
+        { item: 'photographer', keywords: ['photo'], quantity: 1, type: 'any', maxPrice: 0 },
+      ],
+      budget: 3000,
+      event: 'Wedding',
+    });
+    expect(parseUserAssistant(raw, 'equipmentOwner', today).kind).toBe('none');
+    expect(parseUserAssistant({ action: 'shop', needs: [] }, 'customer', today).kind).toBe('none');
+  });
+  it('parses requirement, remove and checkout actions', () => {
+    expect(parseUserAssistant({ action: 'add-requirement', item: '20 Tent', quantity: 2 }, 'customer', today)).toEqual({
+      kind: 'add-requirement', item: 'Tent', quantity: 2, event: '',
+    });
+    expect(parseUserAssistant({ action: 'remove-from-cart', product: 'Chair' }, 'customer', today)).toMatchObject({ kind: 'remove-from-cart', product: 'Chair' });
+    expect(parseUserAssistant({ action: 'checkout' }, 'customer', today)).toEqual({ kind: 'checkout' });
+    expect(parseUserAssistant({ action: 'checkout' }, 'serviceProvider', today).kind).toBe('none');
+    expect(userAssistantPrompt('customer', today)).toContain('"action":"shop"');
+    expect(userAssistantPrompt('equipmentOwner', today)).not.toContain('"action":"shop"');
+  });
+});

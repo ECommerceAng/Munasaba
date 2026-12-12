@@ -9,7 +9,7 @@ import { CartItem, sameCartItem, nextOrderStatuses, SalesOrder } from '@core/mod
 import { ProductRfq } from '@core/models/rfq.model';
 import { matchRecords } from '../../admin/data-access/admin-assistant';
 import { EventsService } from '../../events/data-access/events.service';
-import { EventItem, EventStatus, newEvent } from '../../events/data-access/event.model';
+import { EventItem, EventRequirement, EventStatus, newEvent } from '../../events/data-access/event.model';
 import { ProductService } from '../../marketplace/data-access/product.service';
 import { Product } from '../../marketplace/data-access/marketplace.models';
 import { RentalService } from '../../rentals/data-access/rental.service';
@@ -32,6 +32,7 @@ import {
   cartQuantityFollowup,
   UserAction,
 } from '../data-access/user-assistant';
+import { NeedResult, ShopOption, matchNeeds, pickedTotal } from '../data-access/shopping-assistant';
 
 interface Row {
   id: string;
@@ -107,6 +108,7 @@ const BOOKING_NEXT: Record<string, BookingStatus[]> = {
   'in-progress': ['completed', 'cancelled'],
 };
 const RED = ['cancelled', 'rejected', 'draft'];
+const SERVICE_PAGE: Record<string, string> = { service: '/services', venue: '/venues', catering: '/catering' };
 const show = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : String(v));
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -118,7 +120,11 @@ const today = () => new Date().toLocaleDateString('en-CA');
   selector: 'app-user-assistant',
   standalone: false,
   templateUrl: './user-assistant.html',
-  styleUrls: ['../../admin/pages/manage-companies.scss', '../../admin/pages/admin-assistant.scss'],
+  styleUrls: [
+    '../../admin/pages/manage-companies.scss',
+    '../../admin/pages/admin-assistant.scss',
+    './user-assistant.scss',
+  ],
 })
 export class UserAssistantPage {
   /** Floating chat mode: shows the conversation and puts the input at the bottom. */
@@ -144,8 +150,9 @@ export class UserAssistantPage {
         customer: [
           'Show my upcoming events',
           'Create a wedding "Sara & Omar" on 2027-05-20 in Amman for 150 guests, budget 9000',
+          'I need 100 chairs, a sound system and a photographer for a wedding, budget 3000 JOD',
           'Add 2 of product Chair to my cart',
-          'Cancel my pending booking',
+          'Show my cart and go to checkout',
         ],
         equipmentOwner: [
           'Show my pending orders',
@@ -171,6 +178,14 @@ export class UserAssistantPage {
     null,
   );
   readonly pending = signal<Pending | null>(null);
+  /** Needs-based search results: one row per need, best option first, then alternatives. */
+  readonly shop = signal<{ results: NeedResult[]; picked: number[]; budget: number; event: Row | null } | null>(null);
+  readonly shopTotals = computed(() => {
+    const s = this.shop();
+    return s ? pickedTotal(s.results, s.picked) : { total: 0, perDay: 0 };
+  });
+  /** Cart summary shown before the customer goes to checkout. */
+  readonly cartView = signal<{ lines: { name: string; detail: string; total: number | null }[]; total: number } | null>(null);
   readonly labels = LABELS;
   private lastFind: { entity: UserEntity; status: string; search: string } | null = null;
   private cache = new Map<UserEntity, Row[]>();
@@ -186,6 +201,8 @@ export class UserAssistantPage {
       this.chat.set([]);
       this.pending.set(null);
       this.choices.set(null);
+      this.shop.set(null);
+      this.cartView.set(null);
     }
     return actor.id;
   }
@@ -195,7 +212,11 @@ export class UserAssistantPage {
       throw new Error('The account changed. Please ask again.');
   }
 
-  page(entity: UserEntity) {
+  page(entity: UserEntity, row?: Row) {
+    if (row && this.role() === 'customer') {
+      if (entity === 'product') return `/marketplace/products/${row.id}`;
+      if (entity === 'service') return `${SERVICE_PAGE[(row.raw as Offering).kind] ?? '/services'}/${row.id}`;
+    }
     return PAGES[this.role()]?.[entity] ?? null;
   }
 
@@ -251,6 +272,48 @@ export class UserAssistantPage {
           break;
         case 'update-cart':
           await this.proposeCartQuantity(action);
+          break;
+        case 'shop':
+          await this.showShop(action.needs, action.budget, action.event);
+          break;
+        case 'add-requirement': {
+          const event = action.event ? await this.findEvent(action.event) : null;
+          if (event === undefined) return;
+          const catalog = [...(await this.load('product')), ...(await this.load('service'))];
+          this.choose(
+            matchRecords(catalog, action.item, (r) => [r.name, r.detail]),
+            `No product or service matches "${action.item}". Try the shopping search: "I need ${action.item}".`,
+            `Several items match "${action.item}". Which one?`,
+            (row) =>
+              void this.withEvent(event, (ev) =>
+                this.proposeRequirement(ev, row.name, action.quantity, row.raw as Product | Offering),
+              ).catch((e) => this.error.set(e instanceof Error ? e.message : 'The request failed.')),
+          );
+          break;
+        }
+        case 'remove-from-cart': {
+          const rows = await this.cartRows(action.event);
+          if (!rows) return;
+          const found = action.product
+            ? matchRecords(rows, action.product, (r) => [r.name, (r.raw as { item: CartItem }).item.productId])
+            : rows;
+          this.choose(found, 'No matching item is in your cart.', 'Which cart item should I remove?', (row) => {
+            const { item } = row.raw as { item: CartItem };
+            this.pending.set({
+              entity: 'product',
+              danger: true,
+              title: `Remove "${row.name}" (quantity ${item.quantity}${item.eventId ? ', linked to an event' : ''}) from your cart`,
+              run: async () => {
+                this.currentActor();
+                await this.cart.remove(item);
+                if (this.lastCartItem && sameCartItem(this.lastCartItem, item)) this.lastCartItem = null;
+              },
+            });
+          });
+          break;
+        }
+        case 'checkout':
+          await this.showCart();
           break;
         case 'add-to-cart':
         case 'request-quote': {
@@ -558,7 +621,8 @@ export class UserAssistantPage {
       this.pending.set({
         entity: 'rfq',
         title: `Ask ${p.company} for a price quote: ${a.quantity} × ${p.name}${forEvent}${a.requirements ? `, "${a.requirements}"` : ''}`,
-        run: () => this.rfqs.request(row.id, a.quantity, a.requirements ?? '', event?.id ?? null),
+        run: () =>
+          this.rfqs.request(row.id, a.quantity, a.requirements?.trim() || `${a.quantity} × ${p.name}`, event?.id ?? null),
       });
   }
 
@@ -569,7 +633,10 @@ export class UserAssistantPage {
     const p = this.pending();
     if (!p) return;
     this.say('you', 'Confirm');
+    // Keep the search results so the customer can add the next item.
+    const shop = this.shop();
     await this.work(async () => {
+      if (shop) this.shop.set(shop);
       await p.run();
       this.cache.delete(p.entity);
       this.message.set(`Done: ${p.title.replace(/ This cannot be undone\.$/, '')}`);
@@ -643,6 +710,174 @@ export class UserAssistantPage {
         });
         if (!this.busy()) this.logOutcome();
       });
+  }
+
+  // ----- shopping: needs search, requirements list, cart and checkout -----
+
+  private async showShop(needs: Extract<UserAction, { kind: 'shop' }>['needs'], budget: number, eventName: string) {
+    const actor = this.currentActor();
+    // The model may put an event type ("wedding") here; an unknown name only drops the link to an event.
+    const events = eventName ? matchRecords(await this.load('event'), eventName, (r) => [r.name, r.detail]) : [];
+    const event = events.length === 1 ? events[0] : null;
+    const [products, services] = await Promise.all([
+      firstValueFrom(this.catalog.getProducts()),
+      this.services.getOfferings(),
+    ]);
+    const results = matchNeeds(needs, products, services);
+    this.assertActor(actor);
+    this.shop.set({ results, picked: results.map(() => 0), budget, event });
+    const found = results.filter((r) => r.options.length).length;
+    this.reply.set(
+      found
+        ? `I found options for ${found} of ${results.length} needs. The first option is my suggestion; the others are alternatives.`
+        : 'Nothing in the catalog matches these needs. Try other words, or send a quote request to suppliers.',
+    );
+  }
+
+  pick(need: number, option: number) {
+    this.shop.update((s) => (s ? { ...s, picked: s.picked.map((p, i) => (i === need ? option : p)) } : s));
+  }
+
+  /** Buttons on a search option. Each one still goes through Confirm. */
+  async addOption(r: NeedResult, o: ShopOption, how: 'cart' | 'quote' | 'requirement') {
+    this.reply.set('');
+    this.message.set('');
+    this.error.set('');
+    const event = this.shop()?.event ?? null;
+    const row: Row = { id: o.id, name: o.name, detail: '', status: '', raw: o.raw };
+    try {
+      if (how === 'requirement')
+        await this.withEvent(event, (ev) => this.proposeRequirement(ev, o.name, r.need.quantity, o.raw));
+      else
+        this.proposeProduct(
+          { kind: how === 'cart' ? 'add-to-cart' : 'request-quote', quantity: r.need.quantity, requirements: r.need.item },
+          row,
+          event,
+        );
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : 'The request failed. Try again.');
+    }
+    this.logOutcome();
+    setTimeout(() => document.querySelector('.confirm, .choices')?.scrollIntoView({ block: 'center' }));
+  }
+
+  /** One confirmation for every picked sale product that is in stock. */
+  addPickedToCart() {
+    const s = this.shop();
+    if (!s) return;
+    const lines = s.results
+      .map((r, i) => ({ r, o: r.options[s.picked[i]] }))
+      .filter((x) => x.o && x.o.type === 'product' && x.o.offer === 'sale' && !x.o.short);
+    if (!lines.length) {
+      this.reply.set('None of the picked options can be added to the cart directly. Rentals and services are booked from their pages.');
+      this.logOutcome();
+      return;
+    }
+    const eventId = s.event?.id ?? null;
+    this.pending.set({
+      entity: 'product',
+      title: `Add to your cart${s.event ? ` for event "${s.event.name}"` : ''}: ${lines
+        .map((x) => `${x.r.need.quantity} × ${x.o.name} (${x.o.unitPrice} JOD, ${x.o.company})`)
+        .join(', ')}`,
+      run: async () => {
+        const actor = this.currentActor();
+        for (const { r, o } of lines) {
+          const product = await firstValueFrom(this.catalog.getProduct(o.id));
+          this.assertActor(actor);
+          const selection: CartItem = { productId: o.id, eventId, offerType: 'sale', quantity: r.need.quantity };
+          const existing = this.cart.items().find((item) => sameCartItem(item, selection));
+          this.checkCartStock(product, selection, (existing?.quantity ?? 0) + r.need.quantity);
+          await this.cart.add(o.id, r.need.quantity, eventId);
+          this.lastCartItem = { ...selection, quantity: (existing?.quantity ?? 0) + r.need.quantity };
+        }
+      },
+    });
+    this.logOutcome();
+    setTimeout(() => document.querySelector('.confirm')?.scrollIntoView({ block: 'center' }));
+  }
+
+  /** Runs `then` with the given event, or asks which of the customer's open events to use. */
+  private async withEvent(event: Row | null, then: (event: Row) => void) {
+    if (event) return then(event);
+    const open = (await this.load('event')).filter((e) => !['cancelled', 'completed'].includes(e.status));
+    this.choose(
+      open,
+      'Create an event first: the requirements list belongs to an event.',
+      'Which event should get this requirement?',
+      then,
+    );
+  }
+
+  private proposeRequirement(event: Row, name: string, quantity: number, item: Product | Offering) {
+    const isProduct = 'offerType' in item;
+    this.pending.set({
+      entity: 'event',
+      title: `Add ${quantity} × ${name}${'company' in item ? ` (${item.company})` : ` (${item.companyName})`} to the requirements list of event "${event.name}"`,
+      run: async () => {
+        const actor = this.currentActor();
+        const fresh = await firstValueFrom(this.events.get(event.id));
+        this.assertActor(actor);
+        if (fresh.userId !== actor) throw new Error('Select your own event.');
+        const requirement: EventRequirement = {
+          id: crypto.randomUUID(),
+          name,
+          quantity,
+          productId: isProduct ? item.id ?? null : null,
+          serviceId: isProduct ? null : item.id,
+          status: 'linked',
+        };
+        const list = Array.isArray(fresh.requirements) ? fresh.requirements : [];
+        return firstValueFrom(this.events.update(event.id, { requirements: [...list, requirement] }));
+      },
+    });
+  }
+
+  /** The customer's cart lines as rows; null when the named event is not found (reply set). */
+  private async cartRows(eventName = ''): Promise<Row[] | null> {
+    const actor = this.currentActor();
+    this.auth.requireAccount(['customer']);
+    const products = await firstValueFrom(this.catalog.getProducts());
+    this.assertActor(actor);
+    let items = this.cart.items();
+    if (eventName) {
+      const event = await this.findEvent(eventName);
+      this.assertActor(actor);
+      if (!event) return null;
+      items = items.filter((item) => item.eventId === event.id);
+    }
+    return items.map((item, index) => {
+      const product = products.find((p) => p.id === item.productId);
+      return {
+        id: `cart-line-${index + 1}`,
+        name: product?.name || 'Product unavailable',
+        detail: `${item.offerType === 'rent' ? 'rental' : 'purchase'} · quantity ${item.quantity}${item.eventId ? ' · Linked to an event' : ''}`,
+        status: 'in cart',
+        raw: { item, product },
+      };
+    });
+  }
+
+  private async showCart() {
+    const rows = await this.cartRows();
+    if (!rows) return;
+    if (!rows.length) {
+      this.reply.set('Your cart is empty. Tell me what you need and I will find options.');
+      return;
+    }
+    const lines = rows.map((r) => {
+      const { item, product } = r.raw as { item: CartItem; product?: Product };
+      const sale = item.offerType !== 'rent' && product;
+      return {
+        name: r.name,
+        detail: `${r.detail}${product ? ` · ${product.company}` : ' · no longer available'}`,
+        total: sale ? Math.round(product.salePrice * item.quantity * 100) / 100 : null,
+      };
+    });
+    const total = Math.round(lines.reduce((sum, l) => sum + (l.total ?? 0), 0) * 100) / 100;
+    this.cartView.set({ lines, total });
+    this.reply.set(
+      `Your cart has ${lines.length} item(s), ${total} JOD for purchases before delivery fees. Review it, then go to checkout to choose delivery and pay.`,
+    );
   }
 
   // ----- running the change through the feature services -----
@@ -876,6 +1111,8 @@ export class UserAssistantPage {
     this.expanded.set(null);
     this.pending.set(null);
     this.choices.set(null);
+    this.shop.set(null);
+    this.cartView.set(null);
     try {
       await task();
     } catch (e) {
