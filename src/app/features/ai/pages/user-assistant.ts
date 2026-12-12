@@ -93,9 +93,9 @@ const CONDITIONS: Row[] = [
   { id: 'wear', name: 'Normal wear', detail: 'minor signs of use', status: 'condition', raw: null },
   { id: 'damage', name: 'Damaged', detail: 'needs repair', status: 'condition', raw: null },
 ];
-/** Same transitions as RentalService (equipment owner side). */
+/** Rental transitions available to equipment owners through the assistant. */
 const RENTAL_NEXT: Record<string, string[]> = {
-  pending: ['approved', 'rejected'],
+  pending: ['rejected'],
   approved: ['delivered'],
   delivered: ['returned'],
 };
@@ -384,6 +384,10 @@ export class UserAssistantPage {
       this.reply.set(`${row.name} is already ${status}.`);
       return;
     }
+    if (entity === 'rental' && this.role() === 'equipmentOwner' && status === 'approved') {
+      this.reply.set('Open Rental Management to review and sign the rental agreement.');
+      return;
+    }
     const next = this.quickActions(entity, row).map((a) => a.status);
     if (!next.includes(status)) {
       this.reply.set(
@@ -661,7 +665,8 @@ export class UserAssistantPage {
         const companyId = (row.raw as Rental).companyId;
         const notes = note || undefined;
         let change: RentalStatusChange;
-        if (status === 'approved' || status === 'rejected') change = { status };
+        if (status === 'approved') throw new Error('Open Rental Management to review and sign the rental agreement.');
+        if (status === 'rejected') change = { status };
         else if (!condition) throw new Error('Record the equipment condition before saving this step.');
         else if (status === 'delivered') change = { status, condition, notes };
         else change = { status: 'returned', actualReturnDate: today(), condition, notes };

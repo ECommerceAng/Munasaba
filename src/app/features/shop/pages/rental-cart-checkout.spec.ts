@@ -24,7 +24,7 @@ describe('Cart to rental checkout', () => {
   let remove: ReturnType<typeof vi.fn>;
   let checkoutSale: ReturnType<typeof vi.fn>;
   const rental = { id: 'rent-line', productId: '2', offerType: 'rent' as const, quantity: 3, eventId: null, startDate: '2099-12-18', endDate: '2099-12-21' };
-  const equipment = { id: '2', name: 'Rental chairs', companyId: '5', stock: 10, dailyRate: 2, deliveryFee: 7, depositPerItem: 3, minimumDays: 1 };
+  const equipment = { id: '2', name: 'Rental chairs', companyId: '5', stock: 10, dailyRate: 2, deliveryFee: 7, minimumDays: 1 };
   const url = '/rentals/2/checkout?startDate=2099-12-18&endDate=2099-12-21&quantity=3&cartItemId=rent-line';
   beforeEach(() => {
     items = signal([{ productId: '1', quantity: 2, eventId: null }, { ...rental }]);
@@ -87,7 +87,7 @@ describe('Cart to rental checkout', () => {
     await harness.fixture.whenStable();
     expect(page.subtotal()).toBe(40);
     expect(page.delivery()).toBe(5);
-    expect(page.rentalRows()[0].quote?.total).toBe(34);
+    expect(page.rentalRows()[0].quote).toMatchObject({ rentalCost: 18, deposit: 4.5, total: 29.5 });
     expect(harness.routeNativeElement!.textContent).toContain('2099-12-18');
     const button = [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Rental checkout')!;
     button.click();
@@ -118,7 +118,7 @@ describe('Cart to rental checkout', () => {
     submit(harness);
     await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(rental));
     expect(createRental).toHaveBeenCalledWith(expect.objectContaining({ productId: '2', quantity: 3,
-      startDate: rental.startDate, endDate: rental.endDate, userId: '25', checkoutKey: 'rent-line', expectedTotal: 34,
+      startDate: rental.startDate, endDate: rental.endDate, userId: '25', checkoutKey: 'rent-line', expectedTotal: 29.5,
       customerSignatureImage: 'data:image/png;base64,test-signature' }));
     expect(items()).toEqual([expect.objectContaining({ productId: '1' })]);
     expect(navigate).toHaveBeenCalledWith(['/rentals/orders', 'r1', 'confirmation']);

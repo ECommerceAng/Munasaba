@@ -779,6 +779,20 @@
     display: none;
   }
 
+  /* Checkout progress and confirmation */
+  .checkout-steps { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 0 0 18px; padding: 0; counter-reset: none; }
+  .checkout-steps li { display: flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: 14px; font-weight: 600; }
+  .checkout-steps li + li::before { content: ''; width: 26px; height: 1px; background: var(--color-border); margin-inline-end: 6px; }
+  .checkout-steps .step-dot { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-bg); font-size: 13px; }
+  .checkout-steps li.current { color: var(--color-wine); }
+  .checkout-steps li.current .step-dot { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .checkout-steps li.done .step-dot { background: var(--color-secondary); border-color: var(--color-secondary); color: var(--color-wine); }
+
+  .confirm-hero { display: grid; justify-items: center; gap: 8px; padding: 36px 20px; margin-bottom: 20px; text-align: center; border-radius: var(--radius); background: var(--color-accent); }
+  .confirm-hero h2 { margin: 0; }
+  .confirm-hero p { margin: 0; color: var(--color-muted); }
+  .confirm-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-size: 26px; }
+
   /* Status badges for orders, bookings and rentals */
   .status-pill {
     display: inline-flex;

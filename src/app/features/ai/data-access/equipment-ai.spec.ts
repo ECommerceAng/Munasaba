@@ -409,7 +409,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           dailyRate: 2,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );
@@ -427,7 +426,7 @@ describe('Equipment AI validates model suggestions against actual records', () =
       startDate: '2099-12-11',
       endDate: '2099-12-14',
     });
-    expect(result.budget).toEqual({ limit: 60, estimate: 46, complete: true });
+    expect(result.budget).toEqual({ limit: 60, estimate: 40, complete: true });
   });
   it('creates an unpriced photo draft when optional public catalog data is unavailable', async () => {
     owner();
@@ -497,7 +496,6 @@ describe('Equipment AI validates model suggestions against actual records', () =
           weeklyRate: 10,
           minimumDays: 1,
           deliveryFee: 5,
-          depositPerItem: 3,
         })),
       ),
     );
@@ -532,8 +530,8 @@ describe('Equipment AI validates model suggestions against actual records', () =
     expect(rentals.loadRentableProducts).toHaveBeenCalledTimes(1);
     expect(result.offers[0]).toMatchObject({
       product: { id: 'rent2' },
-      total: 23,
-      deposit: 6,
+      total: 20,
+      deposit: 3,
       sufficient: true,
     });
     expect(result.offers.find((o) => o.product.id === 'rent1')).toMatchObject({

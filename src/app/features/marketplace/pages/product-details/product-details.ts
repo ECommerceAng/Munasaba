@@ -8,11 +8,12 @@ import { ProductDetailsService } from '../../data-access/product-details.service
 import { AuthService } from '@core/auth/auth.service';
 import { CartService } from '../../../shop/data-access/cart.service';
 import { RentalService } from '../../../rentals/data-access/rental.service';
-import { RentalPeriod, rentalUnitCost } from '../../../rentals/data-access/rental-quote';
+import { RENTAL_DEPOSIT_RATE, rentalUnitCost, type RentalPeriod } from '../../../rentals/data-access/rental-quote';
 import { firstValueFrom } from 'rxjs';
 
 @Component({ selector: 'app-product-details', standalone: false, templateUrl: './product-details.html', styleUrls: ['./product-details.scss'] })
 export class ProductDetailsComponent implements OnInit, OnDestroy {
+  protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   product = signal<Product | null>(null);
   reviews = signal<ProductReview[]>([]);
   ownCompanyId = signal('');

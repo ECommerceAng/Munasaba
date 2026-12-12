@@ -51,6 +51,15 @@ export interface Rental {
   createdAt: string;
 }
 
+function rentalCreationTime(rental: Rental): number {
+  const createdAt = Date.parse(rental.createdAt);
+  return Number.isFinite(createdAt) ? createdAt : Date.parse(rental.contract?.createdAt ?? '') || 0;
+}
+
+export function newestRentalsFirst(rentals: readonly Rental[]): Rental[] {
+  return [...rentals].sort((first, second) => rentalCreationTime(second) - rentalCreationTime(first));
+}
+
 export interface RentalContractSignature {
   signerId: string;
   signerName: string;

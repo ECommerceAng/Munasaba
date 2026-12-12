@@ -1,31 +1,29 @@
-<main class="rental" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
-  <div class="page-heading">
-    <h1>{{ (isCalendar ? 'Availability calendar' : 'Rental management') | translate }}</h1>
-  </div>
-  @if (isDemo) {
-    <p class="company">{{ 'Demo equipment company dashboard' | translate }}</p>
-  }
-  <div class="actions">
-    @if (isCalendar) {
-      <a class="action" routerLink="/seller/rentals">{{ 'Rental management' | translate }}</a>
-    } @else {
-      <a class="action" routerLink="/seller/availability">{{
-        'Availability calendar' | translate
-      }}</a>
-      <button type="button" [disabled]="loading() || busy() !== null" (click)="refresh()">
-        {{ 'Refresh requests' | translate }}
-      </button>
-    }
-  </div>
+<main class="page-shell rental-page" [attr.lang]="locale.language()" [attr.dir]="locale.direction()">
+  <header class="page-heading">
+    <h1>{{ (isCalendar ? 'Availability calendar' : 'Rental management') | rentalTranslate }}</h1>
+    <div class="actions">
+      @if (isCalendar) {
+        <a class="button button-light" routerLink="/seller/rentals">{{ 'Rental management' | rentalTranslate }}</a>
+      } @else {
+        <a class="button button-light" routerLink="/seller/availability">{{ 'Availability calendar' | rentalTranslate }}</a>
+        <button class="button button-light" type="button" [disabled]="loading() || busy() !== null" (click)="refresh()">{{ 'Refresh requests' | rentalTranslate }}</button>
+      }
+    </div>
+  </header>
+  @if (isDemo) { <p class="company">{{ 'Demo equipment company dashboard' | rentalTranslate }}</p> }
   @if (loading()) {
-    <p role="status">{{ 'Loading data…' | translate }}</p>
+    <div class="rental-skeleton" role="status" aria-busy="true" [attr.aria-label]="'Loading data…' | rentalTranslate">
+      <span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line short"></span>
+    </div>
   } @else if (error()) {
-    <p class="unavailable" role="alert">{{ error() | translate }}</p>
-    <button type="button" (click)="refresh()">{{ 'Try again' | translate }}</button>
+    <div class="notice error" role="alert">
+      <p>{{ error() | rentalTranslate }}</p>
+      <button class="button button-light" type="button" (click)="refresh()">{{ 'Try again' | rentalTranslate }}</button>
+    </div>
   } @else if (isCalendar) {
     @if (product(); as equipment) {
-      <section class="order-card">
-        <h2>{{ equipment.name }} · {{ 'Stock' | translate }} {{ equipment.stock }}</h2>
+      <section class="content-panel calendar-panel">
+        <h2>{{ equipment.name }} · {{ 'Stock {stock}' | rentalTranslate:{stock: equipment.stock} }}</h2>
         @if (products().length > 1) {
           <label
             >{{ 'Equipment' | translate }}
@@ -64,27 +62,32 @@
         </div>
       </section>
     } @else {
-      <section class="empty-state">
-        <p>{{ 'This company has no equipment listed for rental.' | translate }}</p>
-        <a class="button" routerLink="/seller/manage-products">{{ 'Add product' | translate }}</a>
-      </section>
+      <section class="empty-state"><strong>{{ 'This company has no equipment listed for rental.' | rentalTranslate }}</strong></section>
     }
   } @else {
-    @if (actionError()) {
-      <p class="unavailable" role="alert">{{ actionError() | translate }}</p>
-    }
+    @if (actionError()) { <p class="notice error" role="alert">{{ actionError() | rentalTranslate }}</p> }
     @for (rental of orders(); track rental.id) {
       @let payment = paymentSummary(rental);
-      <section class="order-card">
-        <h2>
-          {{ 'Request' | translate }} <bdi>{{ rental.rentalNumber }}</bdi>
-        </h2>
-        <p role="status">
-          <span class="status-badge" [attr.data-status]="rental.rentalStatus">{{
-            label(rental.rentalStatus) | translate
-          }}</span>
-        </p>
-        <p>{{ rental.startDate }} {{ 'to' | translate }} {{ rental.endDate }}</p>
+      <article class="content-panel">
+        <header class="card-top">
+          <h2>{{ 'Request' | rentalTranslate }} <bdi>{{ rental.rentalNumber }}</bdi></h2>
+          <span class="status-pill" [ngClass]="tone(rental.rentalStatus)" role="status">{{ label(rental.rentalStatus) | rentalTranslate }}</span>
+        </header>
+        <p class="company"><bdi class="date-range">{{ rental.startDate }} → {{ rental.endDate }}</bdi></p>
+        <dl class="rental-payment-summary">
+          <div>
+            <dt>{{ 'Payment status' | rentalTranslate }}</dt>
+            <dd role="status">{{ paymentStatusLabel(rental, payment) | rentalTranslate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Paid in demo' | rentalTranslate }}</dt>
+            <dd>{{ (rental.payment.status === 'refunded' ? rental.payment.paidAmount ?? 0 : payment.paid) | number }} {{ 'JOD' | rentalTranslate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Balance due' | rentalTranslate }}</dt>
+            <dd>{{ payment.outstanding | number }} {{ 'JOD' | rentalTranslate }}</dd>
+          </div>
+        </dl>
         <app-rental-agreement-document [rental]="rental" />
         <ul>
           @for (item of rental.items; track $index) {
@@ -118,79 +121,27 @@
                   (signatureChange)="setCompanySignature(rental.id, $event)"
                 />
                 <div class="actions">
-                  <button
-                    class="primary"
-                    type="button"
-                    [disabled]="
-                      busy() !== null ||
-                      !agreementReviewed()[rental.id] ||
-                      !companySignatures()[rental.id]
-                    "
-                    (click)="approveAgreement(rental)"
-                  >
-                    {{ 'Sign and approve agreement' | translate }}
-                  </button>
-                  <button
-                    class="button button-danger"
-                    type="button"
-                    [disabled]="busy() !== null"
-                    (click)="changeStatus(rental, { status: 'rejected' })"
-                  >
-                    {{ 'Reject request' | translate }}
-                  </button>
+                  <button class="button" type="button" [disabled]="busy() !== null || !agreementReviewed()[rental.id] || !companySignatures()[rental.id]" (click)="approveAgreement(rental)">{{ 'Sign and approve agreement' | rentalTranslate }}</button>
+                  <button class="text-danger" type="button" [disabled]="busy() !== null" (click)="changeStatus(rental, {status: 'rejected'})">{{ 'Reject request' | rentalTranslate }}</button>
                 </div>
               </section>
             } @else {
-              <p>{{ 'Waiting for the customer to sign the agreement.' | translate }}</p>
-              <button
-                class="button button-danger"
-                type="button"
-                [disabled]="busy() !== null"
-                (click)="changeStatus(rental, { status: 'rejected' })"
-              >
-                {{ 'Reject request' | translate }}
-              </button>
+              <p>{{ 'Waiting for the customer to sign the agreement.' | rentalTranslate }}</p>
+              <button class="text-danger" type="button" [disabled]="busy() !== null" (click)="changeStatus(rental, {status: 'rejected'})">{{ 'Reject request' | rentalTranslate }}</button>
             }
           }
           @case ('approved') {
             @if (payment.initialPaid) {
-              <p>{{ 'Demo payment is complete.' | translate }}</p>
-              <label
-                >{{ 'Condition at delivery' | translate }}
-                <select
-                  #delivery
-                  [value]="deliveryConditions()[rental.id] ?? ''"
-                  [disabled]="busy() !== null"
-                  (change)="setCondition('delivery', rental.id, delivery.value)"
-                >
-                  <option value="">{{ 'Select a condition' | translate }}</option>
-                  <option value="good">{{ 'Good condition' | translate }}</option>
-                  <option value="wear">{{ 'Normal wear' | translate }}</option>
-                  <option value="damage">{{ 'Damage noted' | translate }}</option>
+              <label>{{ 'Condition at delivery' | rentalTranslate }}
+                <select #delivery [value]="deliveryConditions()[rental.id] ?? ''" [disabled]="busy() !== null" (change)="setCondition('delivery', rental.id, delivery.value)">
+                  <option value="">{{ 'Select a condition' | rentalTranslate }}</option>
+                  <option value="good">{{ 'Good condition' | rentalTranslate }}</option>
+                  <option value="wear">{{ 'Normal wear' | rentalTranslate }}</option>
+                  <option value="damage">{{ 'Damage noted' | rentalTranslate }}</option>
                 </select>
               </label>
-              <label
-                >{{ 'Condition notes' | translate }}
-                <textarea
-                  #deliveryNote
-                  [value]="deliveryNotes()[rental.id] ?? ''"
-                  (input)="setConditionNotes('delivery', rental.id, deliveryNote.value)"
-                ></textarea>
-              </label>
-              <button
-                class="primary"
-                type="button"
-                [disabled]="busy() !== null || !deliveryConditions()[rental.id]"
-                (click)="
-                  changeStatus(rental, {
-                    status: 'delivered',
-                    condition: conditionValue(delivery.value),
-                    notes: deliveryNote.value,
-                  })
-                "
-              >
-                {{ 'Record delivery' | translate }}
-              </button>
+              <label>{{ 'Condition notes' | rentalTranslate }} <textarea #deliveryNote [value]="deliveryNotes()[rental.id] ?? ''" (input)="setConditionNotes('delivery', rental.id, deliveryNote.value)"></textarea></label>
+              <button class="button" type="button" [disabled]="busy() !== null || !deliveryConditions()[rental.id]" (click)="changeStatus(rental, {status: 'delivered', condition: conditionValue(delivery.value), notes: deliveryNote.value})">{{ 'Record delivery' | rentalTranslate }}</button>
             } @else {
               <p>{{ 'Waiting for the customer to pay before delivery.' | translate }}</p>
             }
@@ -219,31 +170,9 @@
                 <option value="damage">{{ 'Damage noted' | translate }}</option>
               </select>
             </label>
-            <label
-              >{{ 'Condition notes' | translate }}
-              <textarea
-                #returnNote
-                [value]="returnNotes()[rental.id] ?? ''"
-                (input)="setConditionNotes('return', rental.id, returnNote.value)"
-              ></textarea>
-            </label>
-            <button
-              class="primary"
-              type="button"
-              [disabled]="
-                !returnDates()[rental.id] || !returnConditions()[rental.id] || busy() !== null
-              "
-              (click)="
-                changeStatus(rental, {
-                  status: 'returned',
-                  actualReturnDate: returned.value,
-                  condition: conditionValue(returnedCondition.value),
-                  notes: returnNote.value,
-                })
-              "
-            >
-              {{ 'Record return' | translate }}
-            </button>
+            <label>{{ 'Condition notes' | rentalTranslate }} <textarea #returnNote [value]="returnNotes()[rental.id] ?? ''" (input)="setConditionNotes('return', rental.id, returnNote.value)"></textarea></label>
+            <button class="button" type="button" [disabled]="!returnDates()[rental.id] || !returnConditions()[rental.id] || busy() !== null"
+              (click)="changeStatus(rental, {status: 'returned', actualReturnDate: returned.value, condition: conditionValue(returnedCondition.value), notes: returnNote.value})">{{ 'Record return' | rentalTranslate }}</button>
           }
           @case ('returned') {
             <p>{{ 'Actual return' | translate }}: {{ rental.actualReturnDate }}</p>
@@ -269,21 +198,12 @@
                   {{ 'JOD' | translate }}
                 </p>
               }
-              <p>
-                {{ 'Balance due' | translate }} {{ payment.outstanding | number }}
-                {{ 'JOD' | translate }}
-              </p>
             }
           }
         }
-      </section>
+      </article>
     } @empty {
-      <section class="empty-state">
-        <p>{{ 'No rental requests found for this company.' | translate }}</p>
-        <a class="button button-light" routerLink="/seller/availability">{{
-          'Availability calendar' | translate
-        }}</a>
-      </section>
+      <section class="empty-state"><strong>{{ 'No rental requests found for this company.' | rentalTranslate }}</strong></section>
     }
   }
 </main>

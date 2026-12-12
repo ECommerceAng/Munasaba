@@ -8,16 +8,16 @@ import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import { hasProductName, MarketplaceCompany, Product, ProductCategory } from '../../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../../marketplace/data-access/product.service';
+import { RENTAL_DEPOSIT_RATE } from '../../../rentals/data-access/rental-quote';
 import { inventoryCounts } from '../../data-access/inventory.models';
 import { SellerProductService } from '../../data-access/seller-product.service';
 import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 
-const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), status: 'active', deliveryFee: 0, securityDeposit: 0, rentalTerms: {minimumDays: 1}, name: '', company: '', companyId: '', categoryId: '', category: '', location: '', description: '', imageUrl: '', salePrice: 0, dailyRentalPrice: 0, weeklyRentalPrice: 0, quantity: 0, totalQuantity: 0, soldQuantity: 0, rentedQuantity: 0, condition: '', rating: 0, offerType: 'sale' });
+const emptyProduct = (): Product => ({ clientRequestId: crypto.randomUUID(), status: 'active', deliveryFee: 0, rentalTerms: {minimumDays: 1}, name: '', company: '', companyId: '', categoryId: '', category: '', location: '', description: '', imageUrl: '', salePrice: 0, dailyRentalPrice: 0, weeklyRentalPrice: 0, quantity: 0, totalQuantity: 0, soldQuantity: 0, rentedQuantity: 0, condition: 'new', rating: 0, offerType: 'sale' });
 
 @Component({ selector: 'app-manage-products', standalone: false, templateUrl: './manage-products.html', styleUrls: ['./manage-products.scss'] })
 export class ManageProductsComponent implements OnInit, OnDestroy {
-  private readonly equipmentAi = inject(EquipmentAiService);
-  private readonly confirmation = inject(ConfirmationService);
+  protected readonly rentalDepositRate = RENTAL_DEPOSIT_RATE;
   products = signal<Product[]>([]);
   companies = signal<MarketplaceCompany[]>([]);
   categories = signal<ProductCategory[]>([]);
@@ -87,12 +87,14 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.form.offerType === 'rent' && (!Number.isSafeInteger(this.minimumRentalDays) || this.minimumRentalDays < 1)) {this.error.set('Use a whole minimum duration of at least one day.'); return;}
-    if ((this.form.availabilityStart && this.form.availabilityEnd && this.form.availabilityEnd < this.form.availabilityStart) || [this.form.deliveryFee, this.form.securityDeposit].some(p => !Number.isFinite(Number(p)) || Number(p) < 0)) {this.error.set('Check the fees and availability dates.'); return;}
+    const deliveryFee = Number(this.form.deliveryFee ?? 0);
+    if ((this.form.availabilityStart && this.form.availabilityEnd && this.form.availabilityEnd < this.form.availabilityStart) ||
+      !Number.isFinite(deliveryFee) || deliveryFee < 0) {this.error.set('Check the fees and availability dates.'); return;}
     const stock = inventoryCounts(this.form);
     const imageUrl = this.form.imageUrl.trim();
     const product: Product = { ...this.form, name: this.form.name.trim(), company: company.name, category: category.name,
       quantity, totalQuantity: quantity + stock.sold + stock.rented + stock.reserved, soldQuantity: Number(this.form.soldQuantity || 0), rentedQuantity: stock.rented,
-      deliveryFee: Number(this.form.deliveryFee || 0), securityDeposit: Number(this.form.securityDeposit || 0),
+      deliveryFee,
       imageUrl, images: [...new Set([imageUrl,...this.additionalPhotos.split(/\r?\n/)].map(s => s.trim()).filter(Boolean))],
       specifications: typeof this.form.specifications === 'object' && this.form.specifications?.['_inventoryTracking'] ? {details:this.specificationsText.trim(),_inventoryTracking:this.form.specifications['_inventoryTracking']} : this.specificationsText.trim(), rentalTerms: {minimumDays: this.minimumRentalDays, terms: this.rentalNotes.trim()},
       salePrice: this.form.offerType === 'sale' ? Number(this.form.salePrice) : 0,

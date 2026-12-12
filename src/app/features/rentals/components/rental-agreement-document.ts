@@ -15,6 +15,16 @@ export class RentalAgreementDocument {
   readonly rental = input.required<Rental>();
   readonly allowDraftPrint = input(false);
   protected readonly locale = inject(RentalLanguageService);
+  private readonly dateTimeFormat = computed(() => new Intl.DateTimeFormat(
+    this.locale.language() === 'ar' ? 'ar-JO' : 'en',
+    { dateStyle: 'medium', timeStyle: 'medium' },
+  ));
+
+  protected formatTimestamp(value: string): string {
+    const timestamp = new Date(value);
+    return Number.isNaN(timestamp.getTime()) ? value : this.dateTimeFormat().format(timestamp);
+  }
+
   protected readonly snapshot = computed(() => {
     const rental = this.rental();
     return rental.contract.snapshot ?? {
