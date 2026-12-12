@@ -11,7 +11,10 @@ import { AdminIntelligenceService } from '../../features/admin/data-access/admin
 })
 export class AdminLayout implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
+  readonly profile = this.auth.profile;
+  readonly failedAvatar = signal('');
   private readonly router = inject(Router);
+  readonly navigationOpen = signal(false);
   readonly loggingOut = signal(false);
   readonly logoutError = signal('');
 

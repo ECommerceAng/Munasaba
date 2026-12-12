@@ -335,7 +335,6 @@ export class EquipmentAiService {
                 salePrice: null,
                 weeklyRate: subject.weeklyRentalPrice,
                 deliveryFee: subject.deliveryFee || 0,
-                depositPerItem: subject.securityDeposit || 0,
                 minimumDays: 1,
               },
               getStockReservations(validRentals, []),
@@ -360,6 +359,12 @@ export class EquipmentAiService {
           ? { rentalDays: periodQuote.days, currentPeriodRentalCost: periodQuote.rentalCost }
           : {}),
         historicalBookings,
+        ...(ordered.length
+          ? { range: {
+              low: ordered[Math.floor((ordered.length - 1) * 0.25)],
+              high: ordered[Math.ceil((ordered.length - 1) * 0.75)],
+            } }
+          : {}),
       };
       if (ordered.length < 3) result.warnings.push('Fewer than three comparable listings. Treat the price reference as weak evidence, not a market valuation.');
       system = `${instruction} Explain the supplied pricing calculation and data limitations. Amounts are already calculated; do not replace them. Do not invent market demand or seasonal trends. There is not enough information for a seasonal forecast. JSON: {"summary":"...","findings":["..."],"warnings":["..."]}. A null estimate means insufficient comparable prices.`;

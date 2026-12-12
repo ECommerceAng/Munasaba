@@ -1,5 +1,6 @@
 import { of } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { Product, MarketplaceCompany } from '../../marketplace/data-access/marketplace.models';
 import { ProductService } from '../../marketplace/data-access/product.service';
@@ -39,6 +40,7 @@ describe('Product photo upload and form persistence', () => {
       {} as ProductService,
       {} as ActivatedRoute,
       {} as AiSessionsApiService,
+      { confirm: vi.fn(async () => true) } as unknown as ConfirmationService,
     );
     page.companies.set([{ id: '5', name: 'Company' } as MarketplaceCompany]);
     page.categories.set([{ id: '1', name: 'Furniture' }]);

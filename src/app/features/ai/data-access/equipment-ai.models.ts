@@ -105,6 +105,8 @@ export interface EquipmentAiResult {
     rentalDays?: number;
     currentPeriodRentalCost?: number;
     historicalBookings?: number;
+    explanationAvailable?: boolean;
+    range?: { low: number; high: number };
   };
   sessionId?: string;
   model?: string;

@@ -1,9 +1,10 @@
 import { ActivatedRoute } from '@angular/router';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import { firstValueFrom } from 'rxjs';
 import { AiSessionsApiService } from '@core/api/ai-sessions-api.service';
 import { EquipmentAiService } from '../../../ai/data-access/equipment-ai.service';
 import { aiRecord, aiText, aiTexts } from '../../../ai/data-access/equipment-ai.models';
-import { Component, OnDestroy, OnInit, signal, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import {
@@ -85,6 +86,7 @@ export class ManageProductsComponent implements OnInit, OnDestroy {
     private productService: ProductService,
     private route: ActivatedRoute,
     private aiHistory: AiSessionsApiService,
+    private confirmation: ConfirmationService,
   ) {}
   ngOnInit(): void {
     const aiSession = this.route.snapshot.queryParamMap.get('aiSession');
