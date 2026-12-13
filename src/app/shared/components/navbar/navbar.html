@@ -94,11 +94,10 @@
         <select
           class="currency"
           [attr.aria-label]="'Currency' | translate"
-          [value]="prefs.currency.currency()"
           (change)="changeCurrency($any($event.target).value)"
         >
           @for (c of prefs.currency.currencies; track c) {
-            <option [value]="c">{{ c }}</option>
+            <option [value]="c" [selected]="c === prefs.currency.currency()">{{ c }}</option>
           }
         </select>
       }

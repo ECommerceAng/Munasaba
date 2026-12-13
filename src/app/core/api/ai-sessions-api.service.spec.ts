@@ -39,6 +39,35 @@ describe('AI history belongs to the current account', () => {
     api = TestBed.inject(AiSessionsApiService);
   });
   afterEach(() => http.verify());
+  it('loads all analyses for exactly the selected owned event, without the recent-history limit', async () => {
+    const pending = firstValueFrom(api.forEvent('e1'));
+    (await request(environment.api.eventPlanning + '/events/e1')).flush({ userId: '1' });
+    (await request(url + '?userId=1&eventId=e1')).flush([
+      ...Array.from({ length: 12 }, (_, i) => ({ ...draft(), id: String(i), eventId: 'e1', createdAt: `2026-12-${String(i+1).padStart(2,'0')}` })),
+      { ...draft(), id: 'substring-event', eventId: 'e11' },
+      { ...draft(), id: 'foreign-user', eventId: 'e1', userId: '11' },
+    ]);
+    const records = await pending;
+    expect(records).toHaveLength(12);
+    expect(records[0].id).toBe('11');
+    expect(records.every(record => record.userId === '1' && record.eventId === 'e1')).toBe(true);
+  });
+  it('does not request history for another customer event', async () => {
+    const pending = firstValueFrom(api.forEvent('foreign'));
+    const rejected = expect(pending).rejects.toThrow('own event');
+    (await request(environment.api.eventPlanning + '/events/foreign')).flush({ userId: '2' });
+    await rejected;
+    http.expectNone(req => req.url === url);
+  });
+  it('rejects history that arrives after an account switch', async () => {
+    const pending = firstValueFrom(api.forEvent('e1'));
+    const rejected = expect(pending).rejects.toThrow();
+    (await request(environment.api.eventPlanning + '/events/e1')).flush({ userId: '1' });
+    const history = await request(url + '?userId=1&eventId=e1');
+    session.user.set(null);
+    history.flush([{ ...draft(), eventId: 'e1' }]);
+    await rejected;
+  });
   async function request(target: string) {
     let result!: TestRequest;
     await vi.waitFor(() => (result = http.expectOne(target)));

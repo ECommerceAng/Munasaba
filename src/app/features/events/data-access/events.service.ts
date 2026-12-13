@@ -8,6 +8,7 @@ import { Observable, catchError, map, of, throwError, from, switchMap, firstValu
 import { AppUser } from '@core/models/user.model';
 import { eventAccess, eventMembers, eventMessages, EventMessage, EventTeamMember } from './event.model';
 import { environment } from '../../../../environments/environment';
+import { EventInvitationEmailService } from './event-invitation-email.service';
 import {
   AiSession,
   CompanySummary,
@@ -18,11 +19,16 @@ import {
   ServiceSummary,
 } from './event.model';
 
+export class InvitationDeliveryError extends Error {
+  constructor(readonly event: EventItem, message: string) { super(message); }
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventsService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly aiHistory = inject(AiSessionsApiService);
+  private readonly invitationEmail = inject(EventInvitationEmailService);
   private readonly url = `${environment.api.eventPlanning}/events`;
 
   /** MockAPI answers a filter with no matches with 404 instead of []. */
@@ -106,7 +112,26 @@ export class EventsService {
     const user=users.find(u=>u.email.toLowerCase()===email.trim().toLowerCase()&&u.role==='customer'&&u.status==='active');
     if(!user||user.id===actor.id)throw new Error('Choose another active customer account.');
     const members=eventMembers(e);if(members.some(m=>m.userId===user.id))throw new Error('This customer is already in the event team.');
-    return firstValueFrom(this.update(id,{teamMembers:[...members,{userId:user.id,name:user.fullName,role,status:'invited'}]}));
+    const saved = await firstValueFrom(this.update(id,{teamMembers:[...members,{userId:user.id,name:user.fullName,role,status:'invited'}]}));
+    await this.deliverInvitation(saved, user, role, actor.id);
+    return saved;
+  }
+  async resendInvitation(id: string, memberId: string): Promise<void> {
+    const event = await firstValueFrom(this.get(id));
+    const actor = this.auth.requireAccount(['customer']);
+    if (event.userId !== actor.id) throw new Error('Only the event owner can manage the team.');
+    const member = eventMembers(event).find(item => item.userId === memberId && item.status === 'invited');
+    if (!member) throw new Error('This invitation is no longer pending.');
+    const user = await firstValueFrom(this.http.get<AppUser>(`${environment.api.accounts}/users/${encodeURIComponent(memberId)}`));
+    if (user.id !== memberId || user.role !== 'customer' || user.status !== 'active') throw new Error('Choose another active customer account.');
+    await this.deliverInvitation(event, user, member.role, actor.id);
+  }
+  private async deliverInvitation(event: EventItem, user: AppUser, role: string, actorId: string): Promise<void> {
+    const actor = this.auth.requireAccount(['customer']);
+    if (actor.id !== actorId || event.userId !== actor.id) throw new Error('The account changed. Please try again.');
+    if (!this.invitationEmail.configured) throw new InvitationDeliveryError(event, 'Invitation saved in the app. Email delivery is not configured yet.');
+    try { await this.invitationEmail.send(user.email, user.fullName, event.name, actor.fullName, role); }
+    catch { throw new InvitationDeliveryError(event, 'Invitation saved, but the email could not be sent. Use Resend email to try again.'); }
   }
   /** Adds a team message to the latest copy of the event, so messages sent at the same time are kept. */
   async postMessage(id:string,text:string) {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '@core/i18n/language.service';
@@ -11,7 +11,11 @@ function makeDialog() {
 }
 
 describe('Shared Sandbox card payment', () => {
-  it('uses the selected site language for both the dialog and the dummy card fields', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'paypal', { value: { Buttons: () => ({ isEligible: () => true, render: async () => {}, close: async () => {} }) }, configurable: true });
+  });
+  afterEach(() => { Reflect.deleteProperty(window, 'paypal'); });
+  it('uses the selected site language for both PayPal checkout and demo completion', () => {
     TestBed.configureTestingModule({ imports: [SandboxPaymentDialog] });
     const fixture = TestBed.createComponent(SandboxPaymentDialog);
     fixture.detectChanges();
@@ -27,17 +31,16 @@ describe('Shared Sandbox card payment', () => {
       void component.open(10, vi.fn());
       fixture.detectChanges();
       const root: HTMLElement = fixture.nativeElement;
-      expect(root.textContent).toContain('Test card payment');
-      expect(root.textContent).toContain('Continue to card details');
+      expect(root.textContent).toContain('PayPal checkout');
+      expect(root.textContent).toContain('Continue to PayPal');
       component.entering.set(true);
       fixture.detectChanges();
-      expect(root.textContent).toContain('Cardholder name');
-      expect(root.textContent).toContain('Confirm demo payment');
+      expect(root.textContent).toContain('Complete demo payment');
       expect(root.textContent).not.toMatch(/[\u0600-\u06ff]/);
       language.setLanguage('ar');
       fixture.detectChanges();
-      expect(root.textContent).toContain('اسم صاحب البطاقة');
-      expect(root.textContent).toContain('تأكيد الدفع التجريبي');
+      expect(root.textContent).toContain('الدفع عبر PayPal');
+      expect(root.textContent).toContain('إكمال الدفع التجريبي');
     } finally { component.cancel(); language.setLanguage(previous); }
   });
   it('does not mark a request paid when the user cancels', async () => {
@@ -47,6 +50,29 @@ describe('Shared Sandbox card payment', () => {
     dialog.cancel();
     expect(await result).toBe(false);
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('commits the request once when demo completion is clicked inside the PayPal dialog', async () => {
+    TestBed.configureTestingModule({ imports: [SandboxPaymentDialog] });
+    const fixture = TestBed.createComponent(SandboxPaymentDialog);
+    fixture.detectChanges();
+    const dialog = fixture.componentInstance;
+    Object.defineProperties(dialog.dialog.nativeElement, {
+      showModal: { value: vi.fn(), configurable: true },
+      close: { value: vi.fn(), configurable: true },
+    });
+    const commit = vi.fn(async () => {});
+    const result = dialog.open(100, commit);
+    dialog.entering.set(true);
+    fixture.detectChanges();
+    const complete: HTMLButtonElement = fixture.nativeElement.querySelector('.demo-complete');
+    complete.click();
+    complete.click();
+    expect(await result).toBe(true);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(dialog.receipt()).toEqual({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 141 });
+    expect(dialog.active()).toBe(false);
+    fixture.destroy();
   });
 
   it('only saves after PayPal approves the payment', async () => {

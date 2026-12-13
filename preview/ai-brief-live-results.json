@@ -1,0 +1,356 @@
+{
+  "checkedAt": "2026-12-13T14:36:37.490Z",
+  "results": [
+    {
+      "name": "feasibility",
+      "valid": true,
+      "status": 200,
+      "ms": 1904,
+      "parsed": {
+        "score": 85,
+        "verdict": "feasible",
+        "summary": "A brief audit meeting for 20 guests is well within budget and venue capacity. The venue size and budget allow for comfortable seating with room for movement.",
+        "challenges": [],
+        "budgetIssues": [],
+        "resourceGaps": [],
+        "nextSteps": [
+          "Confirm venue booking for May 20-21, 2027.",
+          "Finalize seating arrangement and AV requirements.",
+          "Send invitations to attendees."
+        ]
+      }
+    },
+    {
+      "name": "schedule",
+      "valid": true,
+      "status": 200,
+      "ms": 2741,
+      "parsed": {
+        "slots": [
+          {
+            "title": "Brief Audit Meeting",
+            "startTime": "09:00",
+            "endTime": "09:15",
+            "type": "opening",
+            "speaker": ""
+          },
+          {
+            "title": "Planning Session",
+            "startTime": "09:15",
+            "endTime": "10:20",
+            "type": "session",
+            "speaker": "Amal"
+          },
+          {
+            "title": "Coffee break",
+            "startTime": "10:20",
+            "endTime": "10:35",
+            "type": "break",
+            "speaker": ""
+          },
+          {
+            "title": "Session 2",
+            "startTime": "10:35",
+            "endTime": "11:45",
+            "type": "session",
+            "speaker": ""
+          },
+          {
+            "title": "Closing Remarks",
+            "startTime": "11:45",
+            "endTime": "12:00",
+            "type": "closing",
+            "speaker": ""
+          }
+        ],
+        "tips": [
+          "Keep sessions focused and time-bound."
+        ]
+      }
+    },
+    {
+      "name": "risks",
+      "valid": true,
+      "status": 200,
+      "ms": 9208,
+      "parsed": {
+        "summary": "Event: Brief audit meeting (conference) in Amman on 2027-05-20 to 2027-05-21. Budget: 1000 JOD. No suppliers, rentals, or bookings currently recorded. Risks identified are based on the event date, city, and absence of confirmed arrangements.",
+        "risks": [
+          {
+            "id": "a260d2ae-63c9-417b-bf96-18f94d043989",
+            "title": "Venue availability and suitability risk",
+            "category": "other",
+            "likelihood": "medium",
+            "impact": "high",
+            "mitigation": "Confirm venue booking and contract terms immediately, ensuring the space meets the 20-guest capacity and technical requirements for a conference.",
+            "backup": "Identify and secure an alternative venue in Amman with similar capacity and layout; prepare virtual meeting alternative if physical space becomes unavailable."
+          },
+          {
+            "id": "6d28b84e-bd31-46dc-8999-dec832e663b5",
+            "title": "Weather-related disruption for May in Amman",
+            "category": "weather",
+            "likelihood": "medium",
+            "impact": "high",
+            "mitigation": "Monitor seasonal weather forecasts for Amman in May; prepare indoor contingency plans in case of rain or extreme temperatures affecting travel or outdoor components.",
+            "backup": "Arrange covered or indoor alternative spaces; provide guests with weather updates and travel advice; have virtual participation option ready."
+          },
+          {
+            "id": "aa2b8416-a083-41f6-bd23-3162e1f60c45",
+            "title": "Budget overrun due to last-minute bookings",
+            "category": "budget",
+            "likelihood": "medium",
+            "impact": "high",
+            "mitigation": "Adhere to the 1000 JOD budget limit; track all expenses against the budget from the planning stage and avoid unplanned commitments.",
+            "backup": "Prioritize essential expenses; identify non-essential items that can be scaled down or cancelled if costs exceed budget; seek sponsor or participant contributions if needed."
+          },
+          {
+            "id": "b343de84-f967-4d35-b809-c169701a2015",
+            "title": "Schedule conflicts with key participants",
+            "category": "schedule",
+            "likelihood": "medium",
+            "impact": "high",
+            "mitigation": "Send invitations well in advance; confirm availability of all 20 guests and key speakers; avoid conflicting dates with major Jordanian holidays or events.",
+            "backup": "Prepare a rescheduling protocol; have a reduced-format agenda ready; allow remote participation for those who cannot attend on the new date."
+          },
+          {
+            "id": "63f4046c-9229-4ed7-ae60-fcc9fb0b58de",
+            "title": "Safety and health compliance risk",
+            "category": "safety",
+            "likelihood": "medium",
+            "impact": "high",
+            "mitigation": "Ensure venue meets health and safety standards for 20 guests; conduct a risk assessment of the space; have first aid and emergency procedures in place.",
+            "backup": "Identify nearest medical facilities; establish communication plan for emergencies; have contingency for rapid venue evacuation if needed."
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout",
+      "valid": true,
+      "status": 200,
+      "ms": 9991,
+      "parsed": {
+        "summary": "The room is a 20m x 12m rectangle with the stage against the far wall (y=9.6 to 12m). A central aisle runs the full length (x=9.3, width 1.5m) from the entrance at y=0 to the back, dividing the space into left and right zones. Seating A occupies the left zone (x=1.2 to 9.3, y=6.6 to 8.1) and Seating B occupies the right zone (x=10.8 to 19.2, y=6.6 to 8.1), each 8.1m wide and 1.5m deep, providing 20 theater-style seats. The stage is a 8m x 2.4m platform at the far right, and two screens (3m x 0.4m) are mounted at y=11.4 across the width. Entrance is at the front left (x=9, y=0), with two exit doors on the side walls at y=5.3. Wheelchair spaces are allocated at the front left area (x=1.2, y=5.6, width 8.1m, depth 1m).",
+        "seatsPlaced": 20,
+        "items": [
+          {
+            "kind": "exit",
+            "label": "Entrance",
+            "x": 9,
+            "y": 0,
+            "w": 2,
+            "h": 0.4
+          },
+          {
+            "kind": "exit",
+            "label": "Exit",
+            "x": 0,
+            "y": 5.3,
+            "w": 0.4,
+            "h": 1.5
+          },
+          {
+            "kind": "exit",
+            "label": "Exit",
+            "x": 19.6,
+            "y": 5.3,
+            "w": 0.4,
+            "h": 1.5
+          },
+          {
+            "kind": "stage",
+            "label": "Stage",
+            "x": 6,
+            "y": 9.6,
+            "w": 8,
+            "h": 2.4
+          },
+          {
+            "kind": "screen",
+            "label": "Screen",
+            "x": 2.7,
+            "y": 11.4,
+            "w": 3,
+            "h": 0.4
+          },
+          {
+            "kind": "screen",
+            "label": "Screen",
+            "x": 14.3,
+            "y": 11.4,
+            "w": 3,
+            "h": 0.4
+          },
+          {
+            "kind": "seating",
+            "label": "Seating A",
+            "x": 1.2,
+            "y": 6.6,
+            "w": 8.1,
+            "h": 1.5
+          },
+          {
+            "kind": "seating",
+            "label": "Seating B",
+            "x": 10.8,
+            "y": 6.6,
+            "w": 8.1,
+            "h": 1.5
+          },
+          {
+            "kind": "aisle",
+            "label": "Central aisle",
+            "x": 9.3,
+            "y": 0,
+            "w": 1.5,
+            "h": 8.1
+          },
+          {
+            "kind": "other",
+            "label": "Wheelchair spaces",
+            "x": 1.2,
+            "y": 5.6,
+            "w": 8.1,
+            "h": 1
+          }
+        ],
+        "accessibility": [
+          "Wheelchair spaces are located at the front left area (x=1.2, y=5.6), providing an 8.1m-wide by 1m-deep zone. Ensure this area is step-free from the entrance and has clear sight lines to the stage and screens.",
+          "The central aisle (x=9.3, width 1.5m) is step-free and leads to both seating zones and the exits. Keep this aisle clear of cables and obstacles for wheelchair passage.",
+          "The two exit doors at y=5.3 are on the side walls and are reachable from both seating zones via the central aisle. Verify that the route from wheelchair spaces to these exits is unobstructed and well-signposted.",
+          "Check that the stage access at the far wall does not create a barrier; if a ramp is needed, ensure a minimum gradient of 1:12 and a width of at least 1.2m."
+        ],
+        "safety": [
+          "The central aisle (1.5m wide) must remain at least 1.2m clear at all times for egress. Do not place equipment or decorations that reduce this width below the required minimum.",
+          "Exit doors: two doors at y=5.3 (one at x=0, one at x=19.6) each 0.4m wide and 1.5m high. Ensure these doors open outward and are not blocked by seating or cables.",
+          "Stage and screens: the stage (8m x 2.4m) is at the far wall; keep a clear area of at least 1m in front of the stage for presenters. Screens at y=11.4 should have cables secured and routed away from aisles.",
+          "Cable management: route all power and AV cables along the walls or under the carpet. Use cable covers across the central aisle to prevent tripping.",
+          "Capacity: 20 guests within the room dimensions meets fire load limits; ensure aisle widths and exit door widths comply with local regulations (typically 0.9m minimum for exits, 1.05m for aisles)."
+        ],
+        "tips": [
+          "Lighting: install focused spotlights on the stage and screens, with dimmable ambient lighting in the seating zones. Avoid glare on the screens by positioning lights behind the audience.",
+          "Sound: place speakers flanking the stage and ensure even coverage across both seating zones. Test audio from the back of the room to confirm clarity.",
+          "Decor: keep decorations low (under 2m) and away from the central aisle and exit doors. Use wall-mounted signs for wayfinding rather than floor-standing items.",
+          "Comfort: provide adequate legroom; with seating depth of 1.5m, ensure chairs have at least 0.5m between rows if stacking is required. Offer water stations near the entrance for attendee comfort."
+        ],
+        "usedPercent": 22,
+        "overlaps": []
+      }
+    },
+    {
+      "name": "budget",
+      "valid": true,
+      "status": 200,
+      "ms": 2755,
+      "parsed": {
+        "plan": {
+          "venue": 200,
+          "equipment": 150,
+          "catering": 250,
+          "decor": 100,
+          "photography": 100,
+          "services": 100,
+          "reserve": 100
+        },
+        "tips": [
+          "Confirm if the venue includes tables and AV equipment; renting separately can add 100-150 JOD.",
+          "Stick to coffee/tea and pastries for a 2-day conference to keep catering costs under 300 JOD."
+        ],
+        "minimumNeeded": 800,
+        "alternatives": [
+          {
+            "item": "venue",
+            "instead": "use a university lecture hall or community center",
+            "savesJod": 150
+          },
+          {
+            "item": "catering",
+            "instead": "self-serve coffee and pastries instead of plated lunch",
+            "savesJod": 100
+          },
+          {
+            "item": "photography",
+            "instead": "ask a friend with a good camera or use a short video recap",
+            "savesJod": 100
+          },
+          {
+            "item": "decor",
+            "instead": "minimal branding with potted plants and simple signage",
+            "savesJod": 50
+          }
+        ]
+      }
+    },
+    {
+      "name": "sustainability",
+      "valid": true,
+      "status": 200,
+      "ms": 7507,
+      "parsed": {
+        "summary": "Sustainable actions for a 20-person conference in Amman over 2 days, focusing on cost savings and high impact across all event areas.",
+        "actions": [
+          {
+            "area": "materials",
+            "action": "Use reusable or rented name tags, badges, and signage instead of single-use printed materials.",
+            "impact": "high",
+            "cost": "saves"
+          },
+          {
+            "area": "energy",
+            "action": "Use energy-efficient LED lighting and ensure sound systems are powered down or on standby when not in use.",
+            "impact": "medium",
+            "cost": "saves"
+          },
+          {
+            "area": "waste",
+            "action": "Set up clearly labeled recycling and compost bins at the venue; donate leftover materials after the event.",
+            "impact": "high",
+            "cost": "saves"
+          },
+          {
+            "area": "transport",
+            "action": "Encourage shared transport or public transit for guests; provide a list of carpooling options or nearby transit routes.",
+            "impact": "medium",
+            "cost": "saves"
+          },
+          {
+            "area": "food",
+            "action": "Serve local, seasonal food in appropriate portions to minimize waste; avoid individually packaged items.",
+            "impact": "high",
+            "cost": "saves"
+          },
+          {
+            "area": "suppliers",
+            "action": "Choose suppliers who rent and reuse event equipment (e.g., furniture, AV gear) rather than providing single-use disposables.",
+            "impact": "high",
+            "cost": "saves"
+          },
+          {
+            "area": "materials",
+            "action": "Digital invitations and program guides sent via email or a event app to eliminate paper printing.",
+            "impact": "medium",
+            "cost": "saves"
+          },
+          {
+            "area": "energy",
+            "action": "Maximize natural daylight during the event and use motion-sensor lighting in adjacent areas.",
+            "impact": "medium",
+            "cost": "saves"
+          },
+          {
+            "area": "waste",
+            "action": "Avoid single-use cutlery and plates; use rented or reusable dishware for any catering.",
+            "impact": "high",
+            "cost": "saves"
+          },
+          {
+            "area": "transport",
+            "action": "If providing shuttles, use fuel-efficient or electric vehicles and consolidate trips to reduce total distance traveled.",
+            "impact": "medium",
+            "cost": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

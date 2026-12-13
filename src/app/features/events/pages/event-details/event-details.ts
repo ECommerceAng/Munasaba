@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AiService } from '@core/ai/ai.service';
 import { AuthService } from '@core/auth/auth.service';
-import { EventsService } from '../../data-access/events.service';
+import { EventsService, InvitationDeliveryError } from '../../data-access/events.service';
 import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
 import {
   EventItem,
@@ -42,8 +42,9 @@ export class EventDetails {
     { id: 'bookings', label: 'Orders & bookings' },
     { id: 'team', label: 'Team & schedule' },
     { id: 'report', label: 'Report' },
+    { id: 'analyses', label: 'AI analyses' },
   ] as const;
-  protected readonly tab = signal<'overview' | 'budget' | 'bookings' | 'team' | 'report'>('overview');
+  protected readonly tab = signal<'overview' | 'budget' | 'bookings' | 'team' | 'report' | 'analyses'>('overview');
   protected statusTone(status: string): string {
     if (['confirmed', 'completed'].includes(status)) return 'success';
     if (status === 'cancelled') return 'danger';
@@ -154,7 +155,21 @@ export class EventDetails {
   protected async removeTask(id:string){const task=this.tasks.find(t=>t.id===id);if(!task||!(await this.confirmation.confirm({title:`Remove task “${task.title}”?`,message:'This task will be removed from the event plan.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({tasks:this.tasks.filter(t=>t.id!==id)});}
   protected async addSlot(){if(!this.scheduleTitle.trim()||!this.canPlan)return;await this.savePlanning({schedule:[...this.event()!.schedule,{id:crypto.randomUUID(),title:this.scheduleTitle.trim().slice(0,200),startTime:this.scheduleStart,endTime:this.scheduleEnd}].sort((a,b)=>a.startTime.localeCompare(b.startTime))});if(!this.planningError())this.scheduleTitle='';}
   protected async removeSlot(id:string){const event=this.event();const slot=event?.schedule.find(s=>s.id===id);if(!event||!slot||!(await this.confirmation.confirm({title:`Remove “${slot.title}” from the schedule?`,message:'This schedule item will be removed from the event.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({schedule:event.schedule.filter(s=>s.id!==id)});}
-  protected async invite(){if(this.working())return;this.working.set(true);this.planningError.set('');try{this.event.set(await this.api.invite(this.event()!.id,this.teamEmail,this.teamRole));this.teamEmail='';}catch(e){this.planningError.set(e instanceof Error?e.message:'Could not invite this customer.');}finally{this.working.set(false);}}
+  protected readonly invitationNotice = signal('');
+  protected async invite(){
+    if(this.working())return;
+    this.working.set(true);this.planningError.set('');this.invitationNotice.set('');
+    try{this.event.set(await this.api.invite(this.event()!.id,this.teamEmail,this.teamRole));this.teamEmail='';this.invitationNotice.set('Invitation saved and email sent.');}
+    catch(e){if(e instanceof InvitationDeliveryError){this.event.set(e.event);this.teamEmail='';}this.planningError.set(e instanceof Error?e.message:'Could not invite this customer.');}
+    finally{this.working.set(false);}
+  }
+  protected async resendInvitation(memberId:string){
+    if(this.working())return;
+    this.working.set(true);this.planningError.set('');this.invitationNotice.set('');
+    try{await this.api.resendInvitation(this.event()!.id,memberId);this.invitationNotice.set('Invitation email sent.');}
+    catch(e){this.planningError.set(e instanceof Error?e.message:'The invitation email could not be sent.');}
+    finally{this.working.set(false);}
+  }
   protected async removeMember(id:string){const member=this.team.find(m=>m.userId===id);if(!member||!(await this.confirmation.confirm({title:`Remove ${member.name} from the team?`,message:'This person will lose access to the event team.',confirmLabel:'Remove',tone:'danger'})))return;await this.savePlanning({teamMembers:this.team.filter(m=>m.userId!==id)});}
   protected complete(){void this.savePlanning({status:'completed'});}
   // AI Budget Planner: suggestion is shown first and saved only when the user applies it.

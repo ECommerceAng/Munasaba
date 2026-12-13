@@ -105,42 +105,107 @@ describe('PayPal Sandbox result validation', () => {
   });
 });
 
-describe('Local payment simulation', () => {
-  it('accepts arbitrary expired card fields without loading PayPal and emits one mock receipt', async () => {
-    shopConfig.simulatePayments = true;
-    const sdk = { Buttons: vi.fn() };
+describe('PayPal preview with local demo completion', () => {
+  beforeEach(() => { shopConfig.simulatePayments = true; });
+  afterEach(() => { Reflect.deleteProperty(window, 'paypal'); vi.restoreAllMocks(); });
+
+  it('renders the official PayPal buttons and completes once without card validation or a capture', async () => {
+    let callbacks!: Parameters<PaypalSdk['Buttons']>[0];
+    const render = vi.fn(async () => {});
+    const sdk: PaypalSdk = { Buttons: vi.fn(options => {
+      callbacks = options;
+      return { isEligible: () => true, render, close: async () => {} };
+    }) };
     Object.defineProperty(window, 'paypal', { value: sdk, configurable: true });
     TestBed.configureTestingModule({ imports: [PaypalButton] });
     const fixture = TestBed.createComponent(PaypalButton);
     const component = fixture.componentInstance;
+    component.fundingSource = 'all';
     component.prepare = vi.fn(async () => 84.6);
     const received = vi.fn();
     component.approved.subscribe(received);
     fixture.detectChanges();
-    const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
-    expect(form.noValidate).toBe(true);
-    const inputs = form.querySelectorAll('input');
-    inputs[1].value = '0000 0000 0000 0000';
-    inputs[2].value = '12/23';
-    inputs[3].value = 'wrong';
-    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    await vi.waitFor(() => expect(received).toHaveBeenCalledTimes(1));
-    await component.simulate(new Event('submit', { cancelable: true }));
-    expect(sdk.Buttons).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(render).toHaveBeenCalledOnce());
+    expect(callbacks.fundingSource).toBeUndefined();
+    const actions: PaypalActions = { order: { create: vi.fn(async () => 'PREVIEW'), capture: vi.fn() } };
+    await callbacks.createOrder({}, actions);
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.demo-complete');
+    button.click();
+    await vi.waitFor(() => expect(received).toHaveBeenCalledOnce());
+    await callbacks.onApprove({ orderID: 'PREVIEW' }, actions);
+    await component.simulate(new Event('click', { cancelable: true }));
+    expect(actions.order.capture).not.toHaveBeenCalled();
     expect(received).toHaveBeenCalledTimes(1);
     expect(received).toHaveBeenCalledWith({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 84.6 });
-    expect(JSON.stringify(received.mock.calls)).not.toContain('0000');
+    await expect(callbacks.createOrder({}, actions)).rejects.toThrow('cannot be submitted again');
+    expect(fixture.nativeElement.querySelector('input')).toBeNull();
     fixture.destroy();
-    Reflect.deleteProperty(window, 'paypal');
   });
+
+  it('keeps demo completion available when the PayPal SDK fails', async () => {
+    Object.defineProperty(window, 'paypal', { value: { Buttons: () => { throw new Error('offline'); } }, configurable: true });
+    const component = new PaypalButton();
+    component.container = new ElementRef(document.createElement('div'));
+    component.prepare = vi.fn(async () => 14.1);
+    const received = vi.fn(), failed = vi.fn();
+    component.approved.subscribe(received);
+    component.failed.subscribe(failed);
+    await component.ngAfterViewInit();
+    expect(component.gatewayLoading()).toBe(false);
+    expect(component.gatewayError()).toContain('complete the demo payment');
+    expect(failed).not.toHaveBeenCalled();
+    await component.simulate(new Event('click', { cancelable: true }));
+    expect(received).toHaveBeenCalledWith({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 14.1 });
+    component.ngOnDestroy();
+  });
+
+  it('loads only the public Sandbox client in simulation mode', async () => {
+    const previous = shopConfig.paypalClientId;
+    shopConfig.paypalClientId = 'some-other-client';
+    const component = new PaypalButton();
+    component.container = new ElementRef(document.createElement('div'));
+    const loading = component.ngAfterViewInit();
+    const script = document.querySelector<HTMLScriptElement>('script[src*="paypal.com/sdk/js"]')!;
+    try {
+      expect(new URL(script.src).searchParams.get('client-id')).toBe('sb');
+      script.dispatchEvent(new Event('error'));
+      await loading;
+      expect(component.gatewayError()).toContain('complete the demo payment');
+    } finally {
+      shopConfig.paypalClientId = previous;
+      script.remove();
+      component.ngOnDestroy();
+    }
+  });
+
+  it('never captures through PayPal in simulation mode even after hosted approval', async () => {
+    let callbacks!: Parameters<PaypalSdk['Buttons']>[0];
+    Object.defineProperty(window, 'paypal', { value: { Buttons: (options: typeof callbacks) => {
+      callbacks = options;
+      return { isEligible: () => true, render: async () => {}, close: async () => {} };
+    } }, configurable: true });
+    const component = new PaypalButton();
+    component.container = new ElementRef(document.createElement('div'));
+    component.prepare = async () => 20;
+    const received = vi.fn();
+    component.approved.subscribe(received);
+    await component.ngAfterViewInit();
+    const actions: PaypalActions = { order: { create: vi.fn(async () => 'PREVIEW'), capture: vi.fn() } };
+    await callbacks.createOrder({}, actions);
+    await callbacks.onApprove({ orderID: 'PREVIEW' }, actions);
+    expect(actions.order.capture).not.toHaveBeenCalled();
+    expect(received).toHaveBeenCalledWith({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 20 });
+    component.ngOnDestroy();
+  });
+
   it('keeps order and amount validation before confirming a simulated payment', async () => {
     const component = new PaypalButton();
     component.prepare = vi.fn().mockRejectedValueOnce(new Error('Stock unavailable')).mockResolvedValueOnce(0);
     const received = vi.fn();
     component.approved.subscribe(received);
-    await component.simulate(new Event('submit', { cancelable: true }));
+    await component.simulate(new Event('click', { cancelable: true }));
     expect(component.simulationError()).toBe('Stock unavailable');
-    await component.simulate(new Event('submit', { cancelable: true }));
+    await component.simulate(new Event('click', { cancelable: true }));
     expect(received).not.toHaveBeenCalled();
     expect(component.simulationDone()).toBe(false);
     component.ngOnDestroy();

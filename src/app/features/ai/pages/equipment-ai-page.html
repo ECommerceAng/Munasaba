@@ -38,13 +38,6 @@
   @if (!loading()) {
     @if (mode !== 'tracking') {
       <section class="content-panel">
-        <p class="model-status">
-          <span [class.ready]="modelReady()"></span
-          >{{ (modelReady() ? 'Local AI is ready' : 'Local AI is not connected') | translate }}
-          <button type="button" class="button button-light" (click)="checkModel()">
-            {{ 'Check connection' | translate }}
-          </button>
-        </p>
         <p *ngIf="photoRequired" class="muted">
           {{
             'Photo analysis runs locally. Uploaded photo pixels are not saved to MockAPI.'

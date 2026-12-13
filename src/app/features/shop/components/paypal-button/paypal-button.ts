@@ -41,7 +41,7 @@ interface PaypalButtons {
 }
 export interface PaypalSdk {
   Buttons(options: {
-    fundingSource: 'card' | 'paypal';
+    fundingSource?: 'card' | 'paypal';
     style: { shape: string; color: string; layout: string; label: string };
     createOrder(data: unknown, actions: PaypalActions): Promise<string>;
     onApprove(data: { orderID: string }, actions: PaypalActions): Promise<void>;
@@ -55,7 +55,7 @@ let sdkPromise: Promise<PaypalSdk> | null = null;
 @Component({ selector: 'app-paypal-button', standalone: true, imports: [SharedModule], templateUrl: './paypal-button.html', styleUrl: './paypal-button.scss' })
 export class PaypalButton implements AfterViewInit, OnDestroy {
   @Input({ required: true }) prepare!: () => Promise<number>;
-  @Input() fundingSource: 'card' | 'paypal' = 'paypal';
+  @Input() fundingSource: 'card' | 'paypal' | 'all' = 'paypal';
   @Output() approved = new EventEmitter<PaypalReceipt>();
   @Output() failed = new EventEmitter<string>();
   @Output() cancelled = new EventEmitter<void>();
@@ -67,6 +67,8 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
   readonly simulationBusy = signal(false);
   readonly simulationDone = signal(false);
   readonly simulationError = signal('');
+  readonly gatewayLoading = signal(true);
+  readonly gatewayError = signal('');
 
   async simulate(event: Event): Promise<void> {
     event.preventDefault();
@@ -78,7 +80,7 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
       if (!Number.isFinite(amount) || amount <= 0) throw new Error('Invalid payment amount.');
       if (this.destroyed) return;
       this.simulationDone.set(true);
-      // Card fields deliberately remain unbound: they are neither checked nor persisted.
+      // Only the order is validated; the hosted PayPal form is not submitted by this button.
       this.approved.emit({ transactionId: `SIM-${crypto.randomUUID()}`, amountUsd: amount });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not complete the payment simulation.';
@@ -90,16 +92,16 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
   }
 
   async ngAfterViewInit(): Promise<void> {
-    if (this.simulation) return;
     try {
       const paypal = await this.loadSdk();
       if (this.destroyed) {
         return;
       }
       this.buttons = paypal.Buttons({
-        fundingSource: this.fundingSource,
+        ...(this.fundingSource !== 'all' ? { fundingSource: this.fundingSource } : {}),
         style: { shape: 'rect', color: this.fundingSource === 'card' ? 'black' : 'gold', layout: 'vertical', label: 'paypal' },
         createOrder: async (data, actions) => {
+          if (this.destroyed || this.simulationBusy() || this.simulationDone()) throw new Error('This payment cannot be submitted again.');
           this.expectedAmount = await this.prepare();
           if (!Number.isFinite(this.expectedAmount) || this.expectedAmount <= 0) {
             throw new Error('مبلغ التجربة غير صالح.');
@@ -111,6 +113,10 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
           });
         },
         onApprove: async (data, actions) => {
+          if (this.simulation) {
+            await this.simulate(new Event('submit', { cancelable: true }));
+            return;
+          }
           const result = await actions.order.capture();
           const captures = result.purchase_units.flatMap((unit) => unit.payments?.captures || []);
           const total = captures.reduce((sum, capture) => sum + Number(capture.amount.value), 0);
@@ -130,8 +136,7 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
           this.approved.emit({ transactionId: result.id, amountUsd: total });
         },
         onCancel: () => this.cancelled.emit(),
-        onError: (error) =>
-          this.failed.emit(error instanceof Error ? error.message : 'تعذر إتمام تجربة PayPal.'),
+        onError: (error) => this.gatewayFailed(error),
       });
       if (!this.buttons.isEligible()) {
         throw new Error(this.fundingSource === 'card'
@@ -141,9 +146,17 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
       await this.buttons.render(this.container.nativeElement);
     } catch (error) {
       if (!this.destroyed) {
-        this.failed.emit(error instanceof Error ? error.message : 'تعذر تحميل PayPal.');
+        this.gatewayFailed(error);
       }
+    } finally {
+      this.gatewayLoading.set(false);
     }
+  }
+
+  private gatewayFailed(error: unknown): void {
+    if (this.destroyed) return;
+    if (this.simulation) this.gatewayError.set('PayPal Sandbox is unavailable. You can still complete the demo payment below.');
+    else this.failed.emit(error instanceof Error ? error.message : 'تعذر تحميل PayPal.');
   }
 
   private loadSdk(): Promise<PaypalSdk> {
@@ -156,7 +169,8 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
     }
     sdkPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(shopConfig.paypalClientId)}&currency=USD&components=buttons,funding-eligibility&intent=capture&enable-funding=card`;
+      const clientId = this.simulation ? 'sb' : shopConfig.paypalClientId;
+      script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD&components=buttons,funding-eligibility&intent=capture&enable-funding=card`;
       script.onload = () => {
         if (paypalWindow.paypal) {
           resolve(paypalWindow.paypal);

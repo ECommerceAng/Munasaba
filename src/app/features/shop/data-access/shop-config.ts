@@ -5,7 +5,7 @@ export const shopConfig = {
   companiesUrl: 'https://6b190801024dcaf4a4c1c0fd.mockapi.io/companies',
   productsUrl: 'https://6b190b9f024dcaf4a4c1c7c1.mockapi.io/api/v1/products',
   paypalClientId: 'sb',
-  // Local demo checkout accepts arbitrary example card fields; no payment provider is contacted.
+  // Show official PayPal Sandbox checkout; the demo completion action records a local mock receipt without capturing funds.
   simulatePayments: true,
   // معامل تحويل تجريبي للـSandbox، وليس سعر صرف مباشرًا.
   paypalDemoUsdPerJod: 1.41,

@@ -198,7 +198,7 @@ export class ShopPage implements OnInit {
         quotes: 'Price requests',
         cart: 'Shopping cart',
         checkout: 'Checkout',
-        payment: 'Mock payment',
+        payment: 'PayPal checkout',
         confirmation: 'Order confirmation',
         orders: this.seller ? 'Manage orders' : 'My orders',
         detail: 'Order details',

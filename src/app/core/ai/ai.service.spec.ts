@@ -78,6 +78,36 @@ describe('Local equipment inference transport', () => {
 });
 
 describe('Hosted AI JSON answers', () => {
+  it('accepts a vision response that takes longer than the text timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      const http = TestBed.inject(HttpTestingController);
+      const result = TestBed.inject(AiService).json('Inspect the room', 'Visible facts', 'data:image/jpeg;base64,AAAA');
+      const request = http.expectOne(environment.ai.url + '/chat/completions');
+      await vi.advanceTimersByTimeAsync(104000);
+      expect(request.cancelled).toBe(false);
+      request.flush({ choices: [{ message: { content: '{"summary":"Room analysis ready"}' } }] });
+      expect((await result).data).toEqual({ summary: 'Room analysis ready' });
+      http.verify();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('keeps a bounded timeout for text requests', async () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      const http = TestBed.inject(HttpTestingController);
+      const result = TestBed.inject(AiService).json('Plan an event', 'A meeting');
+      const rejected = expect(result).rejects.toThrow();
+      const request = http.expectOne(environment.ai.url + '/chat/completions');
+      await vi.advanceTimersByTimeAsync(45001);
+      await rejected;
+      expect(request.cancelled).toBe(true);
+      http.verify();
+    } finally { vi.useRealTimers(); }
+  });
+
   it.each([
     ['{"a":1}', { a: 1 }],
     ['```json\n{"a":1}\n```', { a: 1 }],

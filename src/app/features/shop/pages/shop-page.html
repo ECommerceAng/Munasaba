@@ -293,7 +293,7 @@
             </dl>
             @if (view === 'payment') {
               <label class="confirm"><input type="checkbox" [(ngModel)]="paymentAccepted" /> {{ 'I confirm this simulated payment.' | translate }}</label>
-              <button class="button block" (click)="pay(order)" [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'">{{ 'Pay with mock payment' | translate }}</button>
+              <button class="button block" (click)="pay(order)" [disabled]="busy() || !paymentAccepted || order.payment.status === 'paid'">{{ 'Continue to PayPal' | translate }}</button>
               <p class="summary-note">{{ 'Mock payment · no real money' | translate }}</p>
             } @else {
               <a *ngIf="!seller && order.payment?.status === 'pending' && ['pending', 'confirmed'].includes(order.orderStatus)" class="button block" [routerLink]="['/shop/payment', order.id]">{{ 'Pay now' | translate }}</a>

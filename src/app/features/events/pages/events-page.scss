@@ -306,3 +306,10 @@ table {
 .event-tabs button.active { background: var(--color-wine, var(--color-primary)); color: #fff; }
 
 .card.section { padding: 22px 24px; border-radius: 22px; }
+
+.event-team-card .team-invite-form { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(180px,.8fr) auto; align-items: end; gap: 16px; padding: 20px; margin-block: 20px; border: 1px solid var(--color-border); border-radius: 16px; background: #fffaf4; }
+.team-invite-form label { display: grid; gap: 8px; min-width: 0; }
+.team-invite-form .button { min-height: 48px; white-space: nowrap; }
+.team-invite-form > .muted { grid-column: 1/-1; margin: 0; font-size: 13px; }
+.team-member-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media(max-width:700px) { .event-team-card .team-invite-form { grid-template-columns: minmax(0,1fr); padding: 16px; } }

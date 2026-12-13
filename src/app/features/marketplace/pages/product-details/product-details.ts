@@ -386,7 +386,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     const title = product?.name || review?.productName || 'Munasaba product';
     const price = product ? this.currency.format(product.offerType === 'rent' ? product.dailyRentalPrice : product.salePrice,
       document.documentElement.lang === 'ar' ? 'ar-JO' : 'en-US') + (product.offerType === 'rent' ? ' / day' : '') : '';
-    const text = [title, review ? review.comment : product?.description?.slice(0, 220), price].filter(Boolean).join('\n');
+    const text = [title, review ? review.comment : product?.description, price].filter(Boolean).join('\n');
     this.shareData.set({ title, text, url, image: product ? getProductImage(product) : '' });
     this.shareDialog?.nativeElement.showModal();
     const version = this.shareVersion;
@@ -448,7 +448,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     if (!photo) { this.shareError.set('The photo could not be prepared. You can still share the product details.'); return; }
     if (!this.photoSharing()) { this.shareError.set('Download the photo and attach it in your app.'); return; }
     // The photo is prepared before this click, retaining the required user activation.
-    const payload: ShareData = { files: [photo] };
+    const payload: ShareData = { files: [photo], title: data.title, text: data.text, url: data.url };
     const version = this.shareVersion;
     this.shareBusy.set(true);
     this.shareError.set('');
@@ -457,6 +457,45 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
       if (version === this.shareVersion) this.closeShare();
     } catch (error) {
       if (version === this.shareVersion && !(error && typeof error === 'object' && 'name' in error && error.name === 'AbortError')) this.shareError.set('Download the photo and attach it in your app.');
+    } finally { this.shareBusy.set(false); }
+  }
+
+  async shareToApp(app: 'whatsapp' | 'telegram'): Promise<void> {
+    const data = this.shareData();
+    const photo = this.sharePhoto();
+    if (!data || !photo || !this.sharePhotoUrl() || this.sharePhotoLoading() || this.shareBusy() || this.copyingPhoto()) return;
+    const version = this.shareVersion;
+    this.shareBusy.set(true);
+    this.shareError.set('');
+    const clipboardPhoto = this.shareClipboardPhoto();
+    const copy = this.canCopyPhoto() && clipboardPhoto;
+    try {
+      // Start clipboard access and open the app in the click's activation scope.
+      // App web links cannot attach files; the user pastes or attaches the image.
+      let copying: Promise<boolean> = Promise.resolve(false);
+      if (copy) {
+        try {
+          copying = navigator.clipboard.write([new ClipboardItem({ 'image/png': clipboardPhoto! })])
+            .then(() => true, () => false);
+        } catch { /* Offer the download action when clipboard access is denied. */ }
+      } else {
+        const download = document.createElement('a');
+        download.href = this.sharePhotoUrl();
+        download.download = photo.name;
+        download.click();
+      }
+      const productUrl = data.url;
+      const message = [data.text, productUrl].filter(Boolean).join('\n\n');
+      const appUrl = app === 'whatsapp'
+        ? `https://wa.me/?text=${encodeURIComponent(message)}`
+        : `https://t.me/share/url?url=${encodeURIComponent(productUrl)}&text=${encodeURIComponent(data.text)}`;
+      window.open(appUrl, '_blank', 'noopener,noreferrer');
+      const copied = await copying;
+      if (version !== this.shareVersion) return;
+      this.shareError.set(copy
+        ? copied ? 'Photo copied. Choose a chat in the opened app and paste the photo to send it.'
+          : 'Photo copying was blocked. Download the product photo below, then attach it in the opened app.'
+        : 'Photo downloaded. Choose a chat in the opened app and attach the downloaded photo.');
     } finally { this.shareBusy.set(false); }
   }
 

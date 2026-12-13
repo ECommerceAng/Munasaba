@@ -36,6 +36,7 @@ import {
   medianPrice,
   parseNeeds,
   positiveUnits,
+  requestedEquipmentQuantity,
   trackingFor,
   equipmentPdfUrl,
 } from './equipment-ai.models';
@@ -190,7 +191,7 @@ export class EquipmentAiService {
     if (mode === 'recommend' || mode === 'visual') {
       if (mode === 'recommend' && !input.request.trim())
         throw new Error('Describe the equipment you need.');
-      system = `${instruction} Identify required equipment${mode === 'visual' ? ' visible in the photo. Do not infer hidden specifications. Use the requested quantity for each visible product type' : ' for the request and guest count. Requested quantity is the minimum per equipment type, not a multiplier of the guest count'}. Use only supplied category IDs or null. Keywords should include useful English and Arabic product terms. JSON: {"summary":"...","needs":[{"name":"...","quantity":1,"categoryId":null,"keywords":["chair","كرسي"]}],"warnings":["..."]}. Maximum 8 needs.`;
+      system = `${instruction} Identify required equipment${mode === 'visual' ? ' visible in the photo. Do not infer hidden specifications. Use the requested quantity for each visible product type' : ' for the request and guest count. Requested quantity is the minimum per equipment type, not a multiplier of the guest count. Honor each explicit equipment quantity in the request: for example, 10 round tables means quantity 10 for tables, even when the minimum quantity field is 1'}. Use only supplied category IDs or null. Keywords should include useful English and Arabic product terms. JSON: {"summary":"...","needs":[{"name":"...","quantity":1,"categoryId":null,"keywords":["chair","كرسي"]}],"warnings":["..."]}. Maximum 8 needs.`;
       context = {
         request: input.request.slice(0, 2000),
         ...(mode === 'recommend' ? { guests: input.guests } : {}),
@@ -417,7 +418,7 @@ export class EquipmentAiService {
       );
       result.needs = result.needs.map((need) => ({
         ...need,
-        quantity: mode === 'visual' ? input.quantity : Math.max(need.quantity, input.quantity),
+        quantity: mode === 'visual' ? input.quantity : requestedEquipmentQuantity(input.request, need, input.quantity),
       }));
       // Refresh after inference: a model can take long enough for prices and stock to change.
       products = await firstValueFrom(this.catalog.getProducts());

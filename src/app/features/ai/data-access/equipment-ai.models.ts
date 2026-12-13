@@ -203,6 +203,50 @@ function normalizeEquipmentText(value: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
+// A shared shape or colour is not enough to make two kinds of equipment interchangeable.
+const EQUIPMENT_KINDS = [
+  'tables?|طاولات|طاوله|طاولة|موائد|مائدة',
+  'chairs?|armchairs?|كراسي|كرسي|مقاعد|مقعد',
+  'sofas?|couches|couch|كنبات|كنبة|كنب|ارائك|اريكة',
+  'ottomans?|poufs?|عثمانيات|عثماني|بوف',
+  'lecterns?|podiums?|منابر|منبر|منصة خطاب',
+  'screens?|projectors?|شاشات|شاشة|بروجكتر',
+  'lights?|lighting|اضاءة|اضاءات|كشافات|كشاف',
+  'microphones?|ميكروفونات|ميكروفون|مايك',
+  'speakers?|loudspeakers?|sound system|audio system|سماعات|سماعة|نظام صوت',
+  'stages?|منصات|منصة|مسرح',
+  'canop(?:y|ies)|tents?|خيام|خيمة|مظلات|مظلة',
+  'barriers?|حواجز|حاجز',
+];
+const equipmentKindPattern = (kind: string) =>
+  new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:ال)?(?:${kind})(?=$|[^\\p{L}\\p{N}])`, 'u');
+function equipmentKinds(text: string): string[] {
+  return EQUIPMENT_KINDS.filter(kind => equipmentKindPattern(kind).test(text));
+}
+
+/** Explicit quantities in the request take precedence over a model's placeholder quantity. */
+export function requestedEquipmentQuantity(request: string, need: EquipmentNeed, minimum: number): number {
+  const text = normalizeEquipmentText(request.replace(/[٠-٩۰-۹]/g, digit =>
+    String(digit.charCodeAt(0) - (digit >= '۰' ? 0x6f0 : 0x660))));
+  const kinds = equipmentKinds(normalizeEquipmentText(need.name));
+  const quantities: number[] = [];
+  for (const kind of kinds) {
+    const before = new RegExp(`(?:^| )([0-9]+) ((?:[\\p{L}]+ ){0,3})(?:ال)?(?:${kind})(?=$| )`, 'gu');
+    for (const match of text.matchAll(before)) {
+      // Do not turn a guest count, budget or price into an equipment quantity.
+      if (/guests?|people|attendees?|jod|usd|eur|dinars?|dollars?|budget|and|ضيف|ضيوف|شخص|اشخاص|دينار|دولار|ميزانية|و /u.test(match[2])) continue;
+      const value = Number(match[1]);
+      if (Number.isSafeInteger(value) && value >= 1 && value <= 100000) quantities.push(value);
+    }
+    const after = new RegExp(`(?:^| )(?:ال)?(?:${kind}) (?:quantity |qty |x )([0-9]+)(?=$| )`, 'gu');
+    for (const match of text.matchAll(after)) {
+      const value = Number(match[1]);
+      if (Number.isSafeInteger(value) && value >= 1 && value <= 100000) quantities.push(value);
+    }
+  }
+  return Math.max(minimum, quantities.length ? Math.max(...quantities) : need.quantity);
+}
+
 export function matchEquipment(need: EquipmentNeed, products: Product[]): Product[] {
   const generic = new Set([
     'event',
@@ -227,8 +271,16 @@ export function matchEquipment(need: EquipmentNeed, products: Product[]): Produc
     .filter((w) => w.length > 1 && !generic.has(w));
   const matches = (text: string, word: string) =>
     text.split(' ').some((token) => token === word || token === word + 's' || word === token + 's');
+  const kinds = equipmentKinds(normalizeEquipmentText(need.name));
+  const requiredKinds = kinds.length ? kinds : equipmentKinds(normalizeEquipmentText(need.keywords.join(' ')));
   return products
     .filter((p) => !need.categoryId || !p.categoryId || p.categoryId === need.categoryId)
+    .filter(p => {
+      if (!requiredKinds.length) return true;
+      const titleKinds = equipmentKinds(normalizeEquipmentText(p.name));
+      const productKinds = titleKinds.length ? titleKinds : equipmentKinds(normalizeEquipmentText(p.description || ''));
+      return requiredKinds.some(kind => productKinds.includes(kind));
+    })
     .map((product) => {
       const title = normalizeEquipmentText(product.name);
       const text = normalizeEquipmentText(

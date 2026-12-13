@@ -37,6 +37,7 @@ export const environment = {
   testEmailDomain: '@munasaba.com',
   // EmailJS (sends the 6-digit email code). From https://dashboard.emailjs.com
   emailjs: {
+    invitationTemplateId: '', // Dedicated invitation template; see preview/event-invitation-email.html.
     accountServiceId: 'service_tcm82hw',
     accountPublicKey: 'SeoeZW8ELn8RaNe74',
     accountTemplateId: 'template_dhi1oq2', // EmailJS account email: to_email, to_name, password, login_url

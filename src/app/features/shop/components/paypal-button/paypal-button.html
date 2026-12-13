@@ -1,15 +1,13 @@
-@if (simulation) {
-  <form class="demo-card" novalidate autocomplete="off" (submit)="simulate($event)" [attr.aria-label]="'Payment simulation' | translate">
-    <span class="demo-badge">{{ 'Payment simulation' | translate }}</span>
-    <p>{{ 'This is a payment simulation. Any dummy card details are accepted, even if incorrect. No money is charged and card details are not saved.' | translate }}</p>
-    <label>{{ 'Cardholder name' | translate }} <input type="text" value="Demo User" autocomplete="off" /></label>
-    <label>{{ 'Dummy card number' | translate }} <input type="text" inputmode="numeric" value="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
-    <div class="demo-card-row">
-      <label>{{ 'Expiry date' | translate }} <input type="text" value="12/23" autocomplete="off" dir="ltr" /></label>
-      <label>{{ 'Security code' | translate }} <input type="text" inputmode="numeric" value="123" autocomplete="off" dir="ltr" /></label>
+<section class="paypal-checkout" [attr.aria-label]="'PayPal Sandbox payment' | translate">
+  <p *ngIf="gatewayLoading()" class="gateway-note" role="status">{{ 'Loading PayPal Sandbox…' | translate }}</p>
+  <p *ngIf="gatewayError()" class="gateway-note" role="status">{{ gatewayError() | translate }}</p>
+  <div #container></div>
+  @if (simulation) {
+    <div class="demo-payment">
+      <span class="demo-badge">{{ 'Payment simulation' | translate }}</span>
+      <p>{{ 'Use PayPal Sandbox above to preview checkout. To finish the demo without valid card details, use the button below. No real money is charged.' | translate }}</p>
+      @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() | translate }}</p> }
+      <button type="button" class="demo-complete" (click)="simulate($event)" [disabled]="simulationBusy() || simulationDone()">{{ (simulationBusy() ? 'Checking the order…' : simulationDone() ? 'Demo payment confirmed' : 'Complete demo payment') | translate }}</button>
     </div>
-    @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() | translate }}</p> }
-    <button type="submit" [disabled]="simulationBusy() || simulationDone()">{{ (simulationBusy() ? 'Checking the order…' : simulationDone() ? 'Demo payment confirmed' : 'Confirm demo payment') | translate }}</button>
-  </form>
-}
-<div #container [hidden]="simulation" [attr.aria-label]="'PayPal Sandbox payment' | translate"></div>
+  }
+</section>

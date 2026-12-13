@@ -23,6 +23,7 @@ import {
   positiveUnits,
   productFromAssetCode,
   matchEquipment,
+  requestedEquipmentQuantity,
 } from './equipment-ai.models';
 
 const product = (id = 'p1', overrides: Partial<Product> = {}): Product => ({
@@ -541,6 +542,19 @@ describe('Equipment AI validates model suggestions against actual records', () =
     expect(result.needs[0].quantity).toBe(7);
     expect(result.offers.every((offer) => offer.quantity === 7)).toBe(true);
   });
+  it('honors ten requested round tables and never substitutes round ottomans', async () => {
+    catalog.getCategories.mockReturnValue(of([{ id: 'furniture', name: 'Furniture', type: 'product' }]));
+    catalog.getProducts.mockReturnValue(of([
+      product('table', { name: 'Apex Round Table', description: 'Round wooden conference table', categoryId: 'furniture', quantity: 100 }),
+      product('ottoman', { name: 'Round Beige Upholstered Ottoman', description: 'A round seat', categoryId: 'furniture', quantity: 15, salePrice: 5 }),
+    ]));
+    answer({ summary: 'Ten round tables.', needs: [{ name: 'Round Table', quantity: 1, categoryId: 'furniture', keywords: ['round', 'table', 'furniture'] }] });
+    const result = await api.run('recommend', { ...input(), request: 'I need 10 round tables for an indoor conference.', quantity: 1 });
+    expect(result.needs[0].quantity).toBe(10);
+    expect(result.offers.map(offer => offer.product.id)).toEqual(['table']);
+    expect(result.offers[0].quantity).toBe(10);
+    expect(result.offers[0].total).toBe(250);
+  });
   it('does not recommend products solely because they share a category', async () => {
     catalog.getProducts.mockReturnValue(
       of([product('table', { name: 'Dining table', description: 'A table for dining' })]),
@@ -752,5 +766,27 @@ describe('Equipment quantities, references and company labels', () => {
     expect(trackingFor(product()).location).toBe('Amman');
     const p = product('p1',{specifications:{_inventoryTracking:{inspections:[{at:'2026-12-01',condition:'new'},{at:'2026-12-11',condition:'used'}]}}});
     expect(trackingFor(p).inspections[0].condition).toBe('used');
+  });
+});
+
+describe('Quantities written in equipment requests', () => {
+  const tables = { name: 'Round tables', quantity: 1, categoryId: null, keywords: ['round', 'table'] };
+  const chairs = { name: 'Chairs', quantity: 1, categoryId: null, keywords: ['chair'] };
+  it('keeps the quantities for separate equipment types independent', () => {
+    const request = 'For 150 guests I need 50 chairs and 10 round tables';
+    expect(requestedEquipmentQuantity(request, tables, 1)).toBe(10);
+    expect(requestedEquipmentQuantity(request, chairs, 1)).toBe(50);
+  });
+  it('does not interpret attendance or a monetary amount as an equipment quantity', () => {
+    expect(requestedEquipmentQuantity('For 50 guests provide round tables', tables, 1)).toBe(1);
+    expect(requestedEquipmentQuantity('Budget 100 JOD for tables', tables, 1)).toBe(1);
+    expect(requestedEquipmentQuantity('Tables cost 100 JOD each', tables, 1)).toBe(1);
+  });
+  it('accepts Arabic quantities and respects the form minimum', () => {
+    const need = { ...tables, name: 'طاولات دائرية' };
+    expect(requestedEquipmentQuantity('بدي ١٠ طاولات دائرية و ٥٠ كرسي', need, 1)).toBe(10);
+    expect(requestedEquipmentQuantity('بدي ۱۰ طاولات', need, 1)).toBe(10);
+    expect(requestedEquipmentQuantity('I need 2 tables', tables, 7)).toBe(7);
+    expect(requestedEquipmentQuantity('tables quantity 10', tables, 1)).toBe(10);
   });
 });

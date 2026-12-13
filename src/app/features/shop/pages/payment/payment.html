@@ -49,7 +49,7 @@
             إكمال تحديث الطلب دون دفع جديد
           </button>
         } @else if (paymentConfirmed()) {
-          <p>{{ simulation ? 'أدخل أي بيانات وهمية ثم اضغط تأكيد الدفع التجريبي. رقم البطاقة وتاريخ الانتهاء لا يخضعان للتحقق في المحاكاة.' : 'اضغط زر البطاقة أدناه لإدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان داخل نموذج PayPal، ثم راجع المبلغ وأكّد الدفع هناك. لا تُدخل بطاقة حقيقية.' }}</p>
+          <p>{{ simulation ? 'تقدر تستعرض بوابة PayPal Sandbox الرسمية، ثم تضغط إكمال الدفع التجريبي أسفلها لتكمل الطلب دون الحاجة لبيانات بطاقة صحيحة.' : 'اضغط زر البطاقة أدناه لإدخال رقم البطاقة التجريبية وتاريخ الانتهاء ورمز الأمان داخل نموذج PayPal، ثم راجع المبلغ وأكّد الدفع هناك. لا تُدخل بطاقة حقيقية.' }}</p>
           <app-paypal-button
             [prepare]="preparePaypal"
             [fundingSource]="paymentMethod"
@@ -62,9 +62,9 @@
           <label for="payment-method">طريقة الدفع التجريبي</label>
           <select id="payment-method" [(ngModel)]="paymentMethod">
             <option value="card">بطاقة بنكية تجريبية</option>
-            @if (!simulation) { <option value="paypal">حساب PayPal تجريبي</option> }
+            <option value="paypal">حساب PayPal تجريبي</option>
           </select>
-          <p>{{ simulation ? 'يمكنك إكمال المحاكاة ببيانات خاطئة أو بتاريخ منتهٍ. لا حاجة لحساب PayPal.' : 'بيانات البطاقة تُدخل في نموذج PayPal، ثم يظهر تأكيد الدفع النهائي. لا تُحفظ بيانات البطاقة هنا.' }}</p>
+          <p>{{ simulation ? 'بوابة PayPal للعرض التجريبي. استخدم زر إكمال الدفع التجريبي أسفل البوابة لتكمل السايكل دون حساب أو بطاقة صحيحة.' : 'بيانات البطاقة تُدخل في نموذج PayPal، ثم يظهر تأكيد الدفع النهائي. لا تُحفظ بيانات البطاقة هنا.' }}</p>
           <button type="button" class="btn" (click)="requestPayment()">متابعة إلى بيانات الدفع</button>
         }
         <dialog #paymentDialog aria-labelledby="payment-confirm-title" aria-describedby="payment-confirm-description">

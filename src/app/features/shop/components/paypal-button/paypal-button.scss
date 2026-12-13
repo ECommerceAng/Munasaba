@@ -1,10 +1,9 @@
 :host { display: block; min-width: 0; }
-.demo-card { display: grid; gap: 14px; color: var(--color-text); font: inherit; }
-.demo-badge { justify-self: start; padding: 6px 12px; border-radius: 999px; color: var(--color-wine); background: var(--color-secondary); font-size: .8rem; font-weight: 600; }
-.demo-card p { margin: 0; color: var(--color-muted); font-size: .85rem; line-height: 1.7; }
-.demo-card label { display: grid; gap: 7px; min-width: 0; font-size: .85rem; font-weight: 600; }
-.demo-card input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm, 12px); background: var(--color-bg, white); color: var(--color-text); font: inherit; }
-.demo-card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.demo-card button { min-height: 44px; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary, white); font: inherit; font-weight: 600; cursor: pointer; }
-.demo-card button:disabled { opacity: .65; cursor: default; }
-.demo-card .demo-error { color: var(--color-danger); }
+.gateway-note { margin: 0 0 12px; color: var(--color-muted); font-size: .85rem; line-height: 1.6; }
+.demo-payment { display: grid; gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--color-border); color: var(--color-text); font: inherit; }
+.demo-badge { justify-self: start; padding: 5px 11px; border-radius: 999px; color: var(--color-wine); background: var(--color-secondary); font-size: .8rem; font-weight: 600; }
+.demo-payment p { margin: 0; color: var(--color-muted); font-size: .85rem; line-height: 1.7; }
+.demo-complete { width: 100%; min-height: 46px; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary, white); font: inherit; font-weight: 600; cursor: pointer; }
+.demo-complete:disabled { opacity: .65; cursor: default; }
+.demo-complete:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.demo-payment .demo-error { color: var(--color-danger); }

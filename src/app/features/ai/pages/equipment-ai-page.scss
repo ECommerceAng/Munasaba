@@ -138,21 +138,6 @@ fieldset {
   background: var(--color-bg);
   border-radius: 10px;
 }
-.model-status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.model-status > span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--color-danger);
-}
-.model-status > span.ready {
-  background: var(--color-success);
-}
 .photo-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -31,6 +31,8 @@ module.exports = {
     changeOrigin: true,
     secure: true,
     pathRewrite: { '^/ai-api': '/v1' },
+    timeout: 180000,
+    proxyTimeout: 180000,
     headers: { Authorization: `Bearer ${process.env.NVIDIA_API_KEY ?? ''}` },
   },
   // NVIDIA image generation (same key, different host).

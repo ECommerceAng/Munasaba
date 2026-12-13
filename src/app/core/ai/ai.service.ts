@@ -129,7 +129,8 @@ export class AiService {
       const res = await firstValueFrom(
         this.http
           .post<{ choices: { message: { content: string | null } }[] }>(`${environment.ai.url}/chat/completions`, body)
-          .pipe(timeout(45000)),
+          // Vision inference can take over a minute, especially for room/video frames.
+          .pipe(timeout(images.length ? 180000 : 45000)),
       );
       data = parseJsonObject<T>(res.choices?.[0]?.message?.content ?? '');
     }

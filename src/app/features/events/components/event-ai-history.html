@@ -1,0 +1,43 @@
+<section class="analysis-history" aria-labelledby="event-analysis-title">
+  <header class="history-heading"><div><span class="eyebrow">{{ 'Saved for this event' | translate }}</span><h2 id="event-analysis-title">{{ 'AI analyses' | translate }} <span>{{ analyses().length }}</span></h2></div><button type="button" class="button button-light" (click)="load()" [disabled]="loading()">{{ 'Refresh' | translate }}</button></header>
+  <p class="muted">{{ 'All saved AI results for this event, in one place.' | translate }}</p>
+  @if (loading()) { <p role="status">{{ 'Loading…' | translate }}</p> }
+  @if (error()) { <p role="alert" class="notice error">{{ error() | translate }}</p> }
+  @if (!loading() && !error()) {
+    @if (selected(); as analysis) {
+      <article class="analysis-detail">
+        <button type="button" class="button button-light" (click)="selected.set(null)">← {{ 'All analyses' | translate }}</button>
+        <header><div><span class="eyebrow">{{ 'Saved analysis' | translate }}</span><h3>{{ title(analysis) | translate }}</h3></div><time>{{ analysis.createdAt | date:'medium' }}</time></header>
+        <div class="analysis-detail-body" tabindex="0" role="region" [attr.aria-label]="'Analysis details' | translate">
+        @if (summary(analysis)) { <div class="analysis-summary"><span aria-hidden="true">✦</span><div><h4>{{ 'Summary' | translate }}</h4><p>{{ summary(analysis) }}</p></div></div> }
+        @if (request().length) { <details class="analysis-request"><summary>{{ 'Original request' | translate }}</summary><ng-container *ngTemplateOutlet="tree; context: { $implicit: request() }" /></details> }
+        @if (schedule().length) {
+          <section class="analysis-schedule"><h4>{{ 'Event schedule' | translate }}</h4><div class="schedule-scroll"><table><thead><tr><th>{{ 'Time' | translate }}</th><th>{{ 'Activity' | translate }}</th><th>{{ 'Speaker' | translate }}</th></tr></thead><tbody>@for (slot of schedule(); track $index) { <tr><td><bdi>{{ slot.startTime }}–{{ slot.endTime }}</bdi></td><td>{{ slot.title }}</td><td>{{ slot.speaker || '—' }}</td></tr> }</tbody></table></div></section>
+        }
+        @if (details().length) { <ng-container *ngTemplateOutlet="tree; context: { $implicit: details() }" /> }
+        @else if (!summary(analysis) && !schedule().length) { <p class="muted">{{ 'No saved result details are available for this analysis.' | translate }}</p> }
+        </div>
+      </article>
+    } @else if (analyses().length) {
+      <div class="analysis-scroll" tabindex="0" role="region" [attr.aria-label]="'Saved AI analyses' | translate"><div class="analysis-grid">
+        @for (analysis of analyses(); track analysis.id) {
+          <article class="analysis-card"><span class="analysis-icon" aria-hidden="true">✦</span><div><h3>{{ title(analysis) | translate }}</h3><time>{{ analysis.createdAt | date:'medium' }}</time></div><p>{{ summary(analysis) }}</p><button type="button" class="button button-light" (click)="open(analysis)">{{ 'View analysis' | translate }} →</button></article>
+        }
+      </div></div>
+    } @else {
+      <div class="analysis-empty"><span aria-hidden="true">✦</span><h3>{{ 'No saved analyses yet' | translate }}</h3><p>{{ 'Choose a tool from AI tools above, generate your analysis, then save it to this event.' | translate }}</p></div>
+    }
+  }
+</section>
+<ng-template #tree let-items>
+  <dl class="analysis-values">
+    @for (node of items; track $index) {
+      <div [class.analysis-bullet]="!node.label" [class.analysis-group]="!!node.children"><dt *ngIf="node.label">{{ node.label | translate }}</dt><dd>
+        @if (node.children) { <ng-container *ngTemplateOutlet="tree; context: { $implicit: node.children }" /> }
+        @else if (node.image) { <img [src]="node.image" [alt]="node.label | translate" loading="lazy" /> }
+        @else if (node.money != null) { {{ node.money | money }} }
+        @else { {{ node.text | translate }} }
+      </dd></div>
+    }
+  </dl>
+</ng-template>

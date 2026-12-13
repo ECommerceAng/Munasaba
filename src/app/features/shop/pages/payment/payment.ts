@@ -81,7 +81,7 @@ export class Payment implements OnInit {
   }
 
   readonly preparePaypal = async (): Promise<number> => {
-    if (this.isBusy() || this.receipt() || this.paypalOpen()) {
+    if (this.isBusy() || this.receipt() || (this.paypalOpen() && !this.simulation)) {
       throw new Error('يجري حفظ الدفع، انتظر أو أكمل التحديث.');
     }
     if (!Number.isFinite(this.conversionRate) || this.conversionRate <= 0) {
