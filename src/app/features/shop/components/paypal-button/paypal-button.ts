@@ -73,6 +73,15 @@ export class PaypalButton implements AfterViewInit, OnDestroy {
     this.simulationBusy.set(true);
     this.simulationError.set('');
     try {
+      if (this.fundingSource === 'card') {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) throw new Error('أدخل بيانات البطاقة التجريبية.');
+        const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value.trim() || '';
+        if (!value('holder')) throw new Error('أدخل اسم صاحب البطاقة.');
+        if (!/^\d{16}$/.test(value('number').replace(/\s/g, ''))) throw new Error('رقم البطاقة يجب أن يتكون من 16 رقماً.');
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(value('expiry'))) throw new Error('أدخل تاريخ الانتهاء بصيغة MM/YY، مثل 12/30.');
+        if (!/^\d{3,4}$/.test(value('security'))) throw new Error('رمز الأمان يجب أن يتكون من 3 أو 4 أرقام.');
+      }
       const amount = await this.prepare();
       if (!Number.isFinite(amount) || amount <= 0) throw new Error('مبلغ الدفع التجريبي غير صالح.');
       if (this.destroyed) return;

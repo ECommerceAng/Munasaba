@@ -9,6 +9,14 @@ function makeDialog() {
 }
 
 describe('Shared Sandbox card payment', () => {
+  it('opens the simulated card entry directly', async () => {
+    const dialog = makeDialog();
+    const result = dialog.open(10, vi.fn());
+    expect(dialog.entering()).toBe(true);
+    expect(dialog.paymentMethod()).toBe('card');
+    dialog.cancel();
+    expect(await result).toBe(false);
+  });
   it('does not mark a request paid when the user cancels', async () => {
     const dialog = makeDialog();
     const commit = vi.fn();

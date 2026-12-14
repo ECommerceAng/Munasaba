@@ -68,3 +68,8 @@ button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 
 @media (max-width: 480px) {
   .payment-primary, .payment-secondary { width: 100%; margin-inline: 0; }
 }
+
+.payment-processing { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; }
+.payment-spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: payment-spin .8s linear infinite; }
+@keyframes payment-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .payment-spinner { animation: none; } }

@@ -8,3 +8,8 @@
 .demo-card button { min-height: 44px; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary, white); font: inherit; font-weight: 600; cursor: pointer; }
 .demo-card button:disabled { opacity: .65; cursor: default; }
 .demo-card .demo-error { color: var(--color-danger); }
+
+.payment-processing { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; }
+.payment-spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: payment-spin .8s linear infinite; }
+@keyframes payment-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .payment-spinner { animation: none; } }

@@ -1,14 +1,19 @@
 @if (simulation) {
   <form class="demo-card" novalidate autocomplete="off" (submit)="simulate($event)" aria-label="الدفع بالمحاكاة">
     <span class="demo-badge">دفع تجريبي · Simulation</span>
-    <p>يمكنك استخدام أي بيانات وهمية، حتى لو رقم البطاقة أو تاريخها غير صحيح. لن تُخصم أموال ولن تُحفظ بيانات البطاقة.</p>
-    <label>اسم صاحب البطاقة <input type="text" value="Demo User" autocomplete="off" /></label>
-    <label>رقم بطاقة وهمي <input type="text" inputmode="numeric" value="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
+    <p>استخدم بيانات وهمية بصيغة صحيحة. نتحقق من عدد الأرقام والتنسيق فقط، بدون تحقق بنكي أو خصم أموال أو حفظ بيانات البطاقة.</p>
+    @if (fundingSource === 'paypal') {
+      <p>محاكاة لمسار PayPal فقط، بدون تسجيل دخول أو إدخال بطاقة. سيُحفظ الدفع كتجريبي عند التأكيد.</p>
+    } @else {
+    <label>اسم صاحب البطاقة <input name="holder" type="text" placeholder="Demo User" autocomplete="off" /></label>
+    <label>رقم بطاقة وهمي <input name="number" type="text" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000" autocomplete="off" dir="ltr" /></label>
     <div class="demo-card-row">
-      <label>تاريخ الانتهاء <input type="text" value="12/23" autocomplete="off" dir="ltr" /></label>
-      <label>رمز الأمان <input type="text" inputmode="numeric" value="123" autocomplete="off" dir="ltr" /></label>
+      <label>تاريخ الانتهاء <input name="expiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="off" dir="ltr" /></label>
+      <label>رمز الأمان <input name="security" type="password" inputmode="numeric" maxlength="4" placeholder="123" autocomplete="off" dir="ltr" /></label>
     </div>
+    }
     @if (simulationError()) { <p class="demo-error" role="alert">{{ simulationError() }}</p> }
+    @if (simulationBusy()) { <p class="payment-processing" role="status"><span class="payment-spinner" aria-hidden="true"></span><span aria-hidden="true">🔒</span> جاري معالجة الدفع التجريبي...</p> }
     <button type="submit" [disabled]="simulationBusy() || simulationDone()">{{ simulationBusy() ? 'جاري التحقق من الطلب...' : simulationDone() ? 'تم تأكيد الدفع التجريبي' : 'تأكيد الدفع التجريبي' }}</button>
   </form>
 }

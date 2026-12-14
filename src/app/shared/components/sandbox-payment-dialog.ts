@@ -15,6 +15,7 @@ export class SandboxPaymentDialog implements OnDestroy {
   @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   readonly active = signal(false);
   readonly entering = signal(false);
+  readonly paymentMethod = signal<'card' | 'paypal'>('card');
   readonly saving = signal(false);
   readonly receipt = signal<PaypalReceipt | null>(null);
   readonly error = signal('');
@@ -34,7 +35,8 @@ export class SandboxPaymentDialog implements OnDestroy {
     this.commit = commit;
     this.error.set('');
     this.receipt.set(null);
-    this.entering.set(false);
+    this.entering.set(true);
+    this.paymentMethod.set(this.simulation ? 'card' : 'paypal');
     this.active.set(true);
     this.dialog.nativeElement.showModal();
     return new Promise(resolve => { this.finish = resolve; });

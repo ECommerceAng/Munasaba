@@ -117,6 +117,7 @@ describe('Local payment simulation', () => {
     TestBed.configureTestingModule({ imports: [PaypalButton] });
     const fixture = TestBed.createComponent(PaypalButton);
     const component = fixture.componentInstance;
+    component.fundingSource = 'card';
     component.prepare = vi.fn(async () => 84.6);
     const received = vi.fn();
     component.approved.subscribe(received);
@@ -124,9 +125,20 @@ describe('Local payment simulation', () => {
     const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
     expect(form.noValidate).toBe(true);
     const inputs = form.querySelectorAll('input');
+    inputs[0].value = 'Demo User';
     inputs[1].value = '0000 0000 0000 0000';
     inputs[2].value = '12/23';
-    inputs[3].value = 'wrong';
+    inputs[3].value = '123';
+    inputs[1].value = '123';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(component.simulationError()).toContain('16'));
+    expect(component.prepare).not.toHaveBeenCalled();
+    inputs[1].value = '0000 0000 0000 0000';
+    inputs[3].value = '12';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(component.simulationError()).toContain('3 أو 4'));
+    expect(received).not.toHaveBeenCalled();
+    inputs[3].value = '123';
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(received).toHaveBeenCalledTimes(1));
     await component.simulate(new Event('submit', { cancelable: true }));
@@ -136,6 +148,25 @@ describe('Local payment simulation', () => {
     expect(JSON.stringify(received.mock.calls)).not.toContain('0000');
     fixture.destroy();
     Reflect.deleteProperty(window, 'paypal');
+  });
+  it('completes the PayPal demo without a login or card and emits only once', async () => {
+    shopConfig.simulatePayments = true;
+    TestBed.configureTestingModule({ imports: [PaypalButton] });
+    const fixture = TestBed.createComponent(PaypalButton);
+    const component = fixture.componentInstance;
+    component.fundingSource = 'paypal';
+    component.prepare = vi.fn(async () => 14.1);
+    const received = vi.fn();
+    component.approved.subscribe(received);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('input')).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain('بدون تسجيل دخول');
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(received).toHaveBeenCalledTimes(1));
+    await component.simulate(new Event('submit', { cancelable: true }));
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(received).toHaveBeenCalledWith({ transactionId: expect.stringMatching(/^SIM-/), amountUsd: 14.1 });
+    fixture.destroy();
   });
   it('keeps order and amount validation before confirming a simulated payment', async () => {
     const component = new PaypalButton();

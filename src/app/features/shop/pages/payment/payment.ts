@@ -19,8 +19,8 @@ export class Payment implements OnInit {
   readonly errorMessage = signal<string>('');
   conversionRate: number = shopConfig.paypalDemoUsdPerJod;
   readonly paypalOpen = signal<boolean>(false);
-  paymentMethod: 'card' | 'paypal' = 'card';
-  readonly paymentConfirmed = signal(false);
+  paymentMethod: 'card' | 'paypal' = this.simulation ? 'card' : 'paypal';
+  readonly paymentConfirmed = signal(true);
   @ViewChild('paymentDialog') paymentDialog?: ElementRef<HTMLDialogElement>;
 
   requestPayment(): void {
