@@ -4,6 +4,15 @@ import { firstValueFrom } from 'rxjs';
 import { CompaniesApiService } from '@core/api/companies-api.service';
 import { AuthService } from '@core/auth/auth.service';
 import { Company } from '@core/models/user.model';
+import { LanguageService } from '@core/i18n/language.service';
+import { ConfirmationService } from '@shared/components/confirmation-dialog/confirmation.service';
+import { SAMPLE_COMPANY_GALLERY } from '@core/models/company-gallery';
+import {
+  CompanyGalleryService,
+  LOCAL_GALLERY_BUDGET,
+  MAX_GALLERY_PHOTOS,
+  validateGallerySelection,
+} from '../../data-access/company-gallery.service';
 
 /** Supplier creates / edits their own company (companies.ownerId = users.id). */
 @Component({
@@ -17,6 +26,9 @@ export class MyCompany implements OnInit {
   protected readonly companySteps = ['Business details', 'Contact & location', 'Public profile'] as const;
   private readonly api = inject(CompaniesApiService);
   private readonly auth = inject(AuthService);
+  private readonly galleryApi = inject(CompanyGalleryService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly language = inject(LanguageService);
 
   protected readonly company = signal<Company | null>(null);
   protected readonly loading = signal(true);
@@ -24,6 +36,14 @@ export class MyCompany implements OnInit {
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly formHasErrors = signal(false);
+
+  /** Gallery is saved on its own (upload / delete / reorder), separate from the wizard form. */
+  protected readonly maxGalleryPhotos = MAX_GALLERY_PHOTOS;
+  protected readonly samplePhotos = SAMPLE_COMPANY_GALLERY;
+  protected readonly galleryBusy = signal(false);
+  protected readonly galleryProgress = signal('');
+  protected readonly galleryMessage = signal('');
+  protected readonly galleryError = signal('');
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', Validators.required],
@@ -37,7 +57,6 @@ export class MyCompany implements OnInit {
     close: ['17:00'],
     logo: [''],
     coverImage: [''],
-    gallery: [''], // one image URL per line
   });
 
   async ngOnInit(): Promise<void> {
@@ -72,7 +91,6 @@ export class MyCompany implements OnInit {
       businessHours: { open: v.open, close: v.close },
       logo: v.logo,
       coverImage: v.coverImage,
-      gallery: v.gallery.split('\n').map((s) => s.trim()).filter(Boolean),
     };
 
     this.saving.set(true);
@@ -103,6 +121,7 @@ export class MyCompany implements OnInit {
             ownerId: user.id,
             status: 'pending',
             documents: [],
+            gallery: [],
             rejectionReason: null,
             createdAt: new Date().toISOString(),
           }),
@@ -169,7 +188,85 @@ export class MyCompany implements OnInit {
       close: c.businessHours?.close ?? '',
       logo: c.logo,
       coverImage: c.coverImage,
-      gallery: (c.gallery ?? []).join('\n'),
     });
+  }
+
+  protected gallery(): string[] {
+    return this.company()?.gallery ?? [];
+  }
+
+  async addGalleryPhotos(input: HTMLInputElement): Promise<void> {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    const company = this.company();
+    if (!company || !files.length || this.galleryBusy()) return;
+    this.galleryMessage.set('');
+    this.galleryError.set('');
+    try {
+      validateGallerySelection(files, this.gallery().length);
+    } catch (error) {
+      this.galleryError.set((error as Error).message);
+      return;
+    }
+    this.galleryBusy.set(true);
+    const added: string[] = [];
+    try {
+      for (const [index, file] of files.entries()) {
+        this.galleryProgress.set(`${index + 1} / ${files.length}`);
+        // Room left in the MockAPI record if this photo has to be stored locally.
+        const used = JSON.stringify({ ...company, gallery: [...this.gallery(), ...added] }).length;
+        const room = Math.floor((LOCAL_GALLERY_BUDGET - used) / (files.length - index));
+        added.push(await this.galleryApi.upload(company.id, file, Math.min(room, 60_000)));
+      }
+    } catch (error) {
+      this.galleryError.set((error as Error).message || 'companies.galleryUploadError');
+    } finally {
+      this.galleryProgress.set('');
+    }
+    // Save whatever uploaded, even if a later file failed.
+    if (added.length) await this.saveGallery([...this.gallery(), ...added], 'companies.galleryAdded');
+    this.galleryBusy.set(false);
+  }
+
+  async removeGalleryPhoto(index: number): Promise<void> {
+    if (this.galleryBusy()) return;
+    const ok = await this.confirmation.confirm({
+      title: this.language.translate('companies.galleryDeleteTitle'),
+      message: this.language.translate('companies.galleryDeleteText'),
+      confirmLabel: this.language.translate('companies.galleryDelete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    this.galleryBusy.set(true);
+    await this.saveGallery(this.gallery().filter((_, i) => i !== index), 'companies.galleryDeleted');
+    this.galleryBusy.set(false);
+  }
+
+  async moveGalleryPhoto(index: number, step: -1 | 1): Promise<void> {
+    const list = [...this.gallery()];
+    const target = index + step;
+    if (this.galleryBusy() || target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    this.galleryBusy.set(true);
+    await this.saveGallery(list, 'companies.gallerySaved');
+    this.galleryBusy.set(false);
+  }
+
+  /** Saves only the gallery field, so unsaved wizard edits and the company status are untouched. */
+  private async saveGallery(gallery: string[], success: string): Promise<void> {
+    const company = this.company();
+    if (!company) return;
+    this.galleryMessage.set('');
+    try {
+      const user = this.auth.requireAccount(['equipmentOwner', 'serviceProvider'], true);
+      const latest = await firstValueFrom(this.api.getById(company.id));
+      if (!latest || latest.ownerId !== user.id || latest.status === 'suspended')
+        throw new Error('This company cannot be edited by your account.');
+      const saved = await firstValueFrom(this.api.update(company.id, { gallery }));
+      this.company.set({ ...company, gallery: saved.gallery ?? gallery });
+      this.galleryMessage.set(success);
+    } catch {
+      this.galleryError.set('companies.gallerySaveError');
+    }
   }
 }

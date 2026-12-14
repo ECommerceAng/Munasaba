@@ -50,6 +50,14 @@
                 @if (plan.complete) {
                   @if (plan.offers.length > 1) {
                     <p>{{ 'The requested quantity is covered. Each company requires a separate request, payment, and delivery.' | rentalTranslate }}</p>
+                    @if (auth.canUseCustomerFeatures()) {
+                      <button type="button" class="button" (click)="addSplitOffersToCart()" [disabled]="addingSplit() || adding()" [attr.aria-busy]="addingSplit()">
+                        {{ (addingSplit() ? 'Checking availability and prices…' : 'Add all suggested offers to cart') | rentalTranslate }}
+                      </button>
+                      @if (splitCartError()) {
+                        <p role="alert" class="unavailable">{{ splitCartError() | rentalTranslate }}</p>
+                      }
+                    }
                   } @else {
                     <p>{{ 'This company can provide the full quantity in a separate rental request.' | rentalTranslate }}</p>
                   }

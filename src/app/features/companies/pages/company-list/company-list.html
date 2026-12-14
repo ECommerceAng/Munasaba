@@ -44,6 +44,13 @@
             <strong>{{ c.name }}</strong>
             <p class="muted">{{ 'companies.' + c.businessType | t }} @if (c.location?.city) { · {{ c.location.city }} }</p>
             <p class="desc">{{ c.description }}</p>
+            @if (c.gallery?.length) {
+              <div class="card-thumbs" aria-hidden="true">
+                @for (img of c.gallery.slice(0, 3); track img) {
+                  <img [src]="img" alt="" loading="lazy" />
+                }
+              </div>
+            }
           </div>
         </a>
       } @empty {

@@ -12,12 +12,19 @@ try {
 const {
   createEquipmentPdfHandler,
 } = require('./src/app/features/ai/data-access/equipment-pdf-proxy.cjs');
+const {
+  createCompanyGalleryHandler,
+} = require('./src/app/features/seller/data-access/company-gallery-proxy.cjs');
 const { environment } = require('./src/environments/environment.ts');
 
 module.exports = {
   '/equipment-pdf-api': {
     target: 'http://127.0.0.1',
     bypass: createEquipmentPdfHandler({ environment }),
+  },
+  '/company-gallery-api': {
+    target: 'http://127.0.0.1',
+    bypass: createCompanyGalleryHandler({ environment }),
   },
   '/ollama-api': {
     target: 'http://127.0.0.1:11434',

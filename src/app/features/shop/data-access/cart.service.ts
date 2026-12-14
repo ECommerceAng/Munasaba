@@ -101,6 +101,51 @@ export class CartService {
     await this.saveRental({ productId, quantity, eventId, ...period, offerType: 'rent' }, true);
   }
 
+  /**
+   * Adds several suggested rental offers (usually from different companies) in one save.
+   * Every line is checked again for availability and price; nothing is added if one fails.
+   * Each line stays a separate rental cart item, so each company gets its own request and contract.
+   */
+  async addRentals(
+    offers: readonly { productId: string; quantity: number; expectedTotal: number }[],
+    period: RentalPeriod,
+    eventId: string | null,
+  ): Promise<void> {
+    if (this.busy()) throw new Error('Please wait for your cart to finish saving.');
+    const actor = this.auth.requireAccount(['customer']);
+    if (!offers.length) throw new Error('There are no suggested offers to add.');
+    if (offers.some((offer) => !Number.isSafeInteger(offer.quantity) || offer.quantity < 1))
+      throw new Error('Use positive whole quantities.');
+    if (!period.startDate || !period.endDate || period.startDate < new Date().toLocaleDateString('en-CA'))
+      throw new Error('Choose a current or future rental period.');
+    this.busy.set(true);
+    try {
+      const [products, reservations] = await Promise.all([
+        Promise.all(offers.map((offer) => firstValueFrom(this.rentals.loadProduct(offer.productId)))),
+        firstValueFrom(this.rentals.loadReservations()),
+      ]);
+      if (this.auth.requireAccount(['customer']).id !== actor.id) throw new Error('The account changed. Please try again.');
+      const items = this.items().map((item) => ({ ...item }));
+      offers.forEach((offer, index) => {
+        const product = products[index];
+        if (!product) throw new Error('This item is not available for rental.');
+        const selection: CartItem = { productId: product.id, quantity: offer.quantity, eventId, ...period, offerType: 'rent' };
+        const existing = items.find((item) => sameCartItem(item, selection));
+        const otherCartReservations: StockReservation[] = items
+          .filter((item) => item.offerType === 'rent' && item.productId === product.id && !sameCartItem(item, selection) && item.startDate && item.endDate)
+          .map((item) => ({ productId: product.id, companyId: product.companyId, startDate: item.startDate!, endDate: item.endDate!, quantity: item.quantity, kind: 'rental' }));
+        const bookings = [...reservations, ...otherCartReservations];
+        const quote = calculateRentalQuote(product, bookings, period, offer.quantity + (existing?.quantity || 0));
+        if (!quote?.canRent) throw new Error('The requested rental dates or quantity are not available.');
+        if (calculateRentalQuote(product, bookings, period, offer.quantity)?.total !== offer.expectedTotal)
+          throw new Error('The price of a suggested offer changed. Review the updated offers and try again.');
+        if (existing) { existing.quantity += offer.quantity; existing.id ||= crypto.randomUUID(); }
+        else items.push({ ...selection, id: crypto.randomUUID() });
+      });
+      await this.persist(items);
+    } finally { this.busy.set(false); }
+  }
+
   async updateRental(target: CartItem, quantity: number): Promise<void> {
     await this.saveRental({ ...target, quantity }, false);
   }

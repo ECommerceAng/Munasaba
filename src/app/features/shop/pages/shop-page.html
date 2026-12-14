@@ -153,6 +153,7 @@
                   <a class="item-name" [routerLink]="['/marketplace/products', row.productId]">{{ row.equipment?.name || row.product?.name || ('Product unavailable' | translate) }}</a>
                   <p class="item-meta"><span class="date-range">{{ row.startDate }} → {{ row.endDate }}</span><span *ngIf="row.quote">· {{ row.quote.days }} {{ 'days' | translate }}</span></p>
                   <p class="item-meta" *ngIf="row.quote as quote">{{ 'Deposit' | translate }} {{ quote.deposit | money }} · {{ 'Delivery' | translate }} {{ row.equipment?.deliveryFee | money }}</p>
+                  <p *ngIf="row.equipment?.companyName as companyName" class="item-meta"><bdi>{{ companyName }}</bdi> · {{ 'Separate rental request and contract with this company' | translate }}</p>
                   <p *ngIf="row.eventId" class="item-meta"><a [routerLink]="['/events', row.eventId]">{{ 'Linked event' | translate }}</a></p>
                   <p *ngIf="row.quote && !row.quote.canRent" class="item-alert" role="alert">{{ 'Not available for these dates' | translate }}</p>
                   <p *ngIf="!row.quote && !rentalError()" class="item-alert">{{ 'Choose valid dates again' | translate }}</p>

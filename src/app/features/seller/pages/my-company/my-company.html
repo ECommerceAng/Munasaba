@@ -62,7 +62,6 @@
             <div class="form-field"><label for="logo">{{ 'Logo URL' | translate }}</label><input id="logo" type="url" formControlName="logo" placeholder="https://…" /></div>
             <div class="form-field"><label for="coverImage">{{ 'Cover image URL' | translate }}</label><input id="coverImage" type="url" formControlName="coverImage" placeholder="https://…" /></div>
           </div>
-          <div class="form-field"><label for="gallery">{{ 'Gallery (one image URL per line)' | translate }}</label><textarea id="gallery" rows="4" formControlName="gallery"></textarea><small class="muted">{{ 'Paste one image address on each line.' | translate }}</small></div>
           <aside class="company-preview"><span class="eyebrow">{{ 'Public preview' | translate }}</span><h3>{{ form.controls.name.value || ('Your company name' | translate) }}</h3><p>{{ form.controls.description.value || ('Your company description will appear here.' | translate) }}</p><span>{{ form.controls.city.value || ('Your city' | translate) }}</span></aside>
       }
       </div>
@@ -82,5 +81,62 @@
         }
       </footer>
     </form>
+
+    <section class="card company-gallery" aria-labelledby="gallery-title">
+      <header class="gallery-head">
+        <div>
+          <h2 id="gallery-title">{{ 'companies.gallery' | t }} <span class="gallery-count">{{ gallery().length }} / {{ maxGalleryPhotos }}</span></h2>
+          <p class="muted">{{ 'companies.galleryHint' | t }}</p>
+        </div>
+        @if (company()) {
+          <label class="btn gallery-add" [class.is-disabled]="galleryBusy() || gallery().length >= maxGalleryPhotos">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+              [disabled]="galleryBusy() || gallery().length >= maxGalleryPhotos"
+              (change)="addGalleryPhotos($any($event.target))" />
+            {{ (galleryBusy() ? 'companies.galleryWorking' : 'companies.galleryAdd') | t }}
+            @if (galleryProgress()) { <span dir="ltr">({{ galleryProgress() }})</span> }
+          </label>
+        }
+      </header>
+
+      @if (!company()) {
+        <p class="gallery-empty">{{ 'companies.galleryCreateFirst' | t }}</p>
+      } @else {
+        @if (galleryMessage()) { <p class="success-text" role="status">{{ galleryMessage() | t }}</p> }
+        @if (galleryError()) { <p class="error-text" role="alert">{{ galleryError() | t }}</p> }
+
+        @if (gallery().length) {
+          <ol class="gallery-manage" [attr.aria-busy]="galleryBusy()">
+            @for (img of gallery(); track img; let i = $index, first = $first, last = $last) {
+              <li>
+                <img [src]="img" [alt]="('companies.galleryPhoto' | t) + ' ' + (i + 1)" loading="lazy" />
+                @if (first) { <span class="gallery-cover-tag">{{ 'companies.galleryFirst' | t }}</span> }
+                <div class="gallery-tools">
+                  <button type="button" (click)="moveGalleryPhoto(i, -1)" [disabled]="galleryBusy() || first" [attr.aria-label]="'companies.galleryMoveBack' | t" [title]="'companies.galleryMoveBack' | t">
+                    <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                  </button>
+                  <button type="button" class="danger" (click)="removeGalleryPhoto(i)" [disabled]="galleryBusy()" [attr.aria-label]="'companies.galleryDelete' | t" [title]="'companies.galleryDelete' | t">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                  </button>
+                  <button type="button" (click)="moveGalleryPhoto(i, 1)" [disabled]="galleryBusy() || last" [attr.aria-label]="'companies.galleryMoveForward' | t" [title]="'companies.galleryMoveForward' | t">
+                    <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+                  </button>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="gallery-empty">{{ 'companies.galleryEmptyOwner' | t }}</p>
+        }
+      }
+      @if (!gallery().length) {
+        <p class="muted gallery-sample-note">{{ 'companies.gallerySampleNote' | t }}</p>
+        <ol class="gallery-manage is-sample" aria-hidden="true">
+          @for (img of samplePhotos; track img) {
+            <li><img [src]="img" alt="" loading="lazy" /></li>
+          }
+        </ol>
+      }
+    </section>
   }
 </section>

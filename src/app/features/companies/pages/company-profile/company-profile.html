@@ -15,12 +15,17 @@
       }
       <div class="profile-head">
         @if (c.logo) {
-          <img class="logo big" [src]="c.logo" [alt]="c.name" />
+          <img class="logo big avatar" [src]="c.logo" [alt]="c.name" />
         } @else {
-          <div class="logo big placeholder" aria-hidden="true">{{ c.name.charAt(0) }}</div>
+          <div class="logo big avatar placeholder" aria-hidden="true">{{ c.name.charAt(0) }}</div>
         }
         <div class="head-text">
           <h1 class="company-name" [title]="c.name">{{ c.name }}</h1>
+          <ul class="profile-stats">
+            <li><strong>{{ photos().length }}</strong> {{ 'companies.photos' | t }}</li>
+            <li><strong>{{ products().length }}</strong> {{ 'companies.products' | t }}</li>
+            <li><strong>{{ services().length }}</strong> {{ 'companies.services' | t }}</li>
+          </ul>
           <div class="meta">
             <span class="chip">{{ 'companies.' + c.businessType | t }}</span>
             @if (c.location?.city) {
@@ -32,17 +37,56 @@
           </div>
         </div>
       </div>
+      @if (c.description) {
+        <p class="bio">{{ c.description }}</p>
+      }
     </header>
+
+    <section class="card section ig-gallery" aria-labelledby="company-gallery-title">
+      <h2 id="company-gallery-title">
+        <svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
+        {{ 'companies.gallery' | t }}
+        @if (photos().length) { <span class="count">{{ photos().length }}</span> }
+      </h2>
+      @if (photos().length) {
+        <div class="photo-grid">
+          @for (img of photos(); track img; let i = $index) {
+            <button type="button" class="photo-tile" (click)="openPhoto(i)" [attr.aria-label]="('companies.openPhoto' | t) + ' ' + (i + 1)">
+              <img [src]="img" [alt]="c.name + ' – ' + (i + 1)" loading="lazy" (error)="markBroken(img)" />
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="empty-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></svg>
+          <strong>{{ 'companies.noPhotos' | t }}</strong>
+          <span>{{ 'companies.checkBack' | t }}</span>
+        </div>
+      }
+    </section>
+
+    @if (viewerIndex() !== null && photos()[viewerIndex()!]; as current) {
+      <div class="photo-viewer" role="dialog" aria-modal="true" [attr.aria-label]="'companies.gallery' | t" (click)="closePhoto()">
+        <button type="button" class="viewer-close" (click)="closePhoto()" [attr.aria-label]="'companies.closePhoto' | t">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <figure (click)="$event.stopPropagation()">
+          <img [src]="current" [alt]="c.name + ' – ' + (viewerIndex()! + 1)" (error)="markBroken(current)" />
+          <figcaption dir="ltr">{{ viewerIndex()! + 1 }} / {{ photos().length }}</figcaption>
+        </figure>
+        @if (photos().length > 1) {
+          <button type="button" class="viewer-nav prev" (click)="$event.stopPropagation(); stepPhoto(-1)" [attr.aria-label]="'companies.prevPhoto' | t">
+            <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <button type="button" class="viewer-nav next" (click)="$event.stopPropagation(); stepPhoto(1)" [attr.aria-label]="'companies.nextPhoto' | t">
+            <svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+        }
+      </div>
+    }
 
     <div class="layout">
       <div class="main">
-        @if (c.description) {
-          <div class="card section">
-            <h2>{{ 'companies.about' | t }}</h2>
-            <p class="about">{{ c.description }}</p>
-          </div>
-        }
-
         @if (c.businessType === 'equipmentOwner' || c.businessType === 'both' || products().length) {
           <div class="card section">
             <h2>{{ 'companies.products' | t }} @if (products().length) { <span class="count">{{ products().length }}</span> }</h2>
@@ -82,17 +126,6 @@
                 <span>{{ 'companies.checkBack' | t }}</span>
               </div>
             }
-          </div>
-        }
-
-        @if (c.gallery?.length) {
-          <div class="card section">
-            <h2>{{ 'companies.gallery' | t }}</h2>
-            <div class="gallery">
-              @for (img of c.gallery; track img) {
-                <img [src]="img" alt="" />
-              }
-            </div>
           </div>
         }
       </div>

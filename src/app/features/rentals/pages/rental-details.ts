@@ -47,6 +47,8 @@ export class RentalDetails {
   private readonly router = inject(Router);
   protected readonly adding = signal(false);
   protected readonly cartError = signal('');
+  protected readonly addingSplit = signal(false);
+  protected readonly splitCartError = signal('');
   private readonly productService = inject(ProductService);
   protected readonly locale = inject(RentalLanguageService);
   private readonly rentalAi = inject(RentalAiService);
@@ -272,6 +274,26 @@ export class RentalDetails {
     } catch (error) {
       this.cartError.set(error instanceof Error ? error.message : 'Could not save your rental cart. Please try again.');
     } finally { this.adding.set(false); }
+  }
+
+  /** Adds every suggested company offer as its own rental cart line; each line is checked out as a separate request. */
+  protected async addSplitOffersToCart(): Promise<void> {
+    const plan = this.multiCompanyPlan();
+    const { startDate, endDate } = this.selection();
+    if (!plan?.complete || plan.offers.length < 2 || this.addingSplit() || this.adding()) return;
+    this.addingSplit.set(true);
+    this.splitCartError.set('');
+    try {
+      await this.cart.addRentals(
+        plan.offers.map(offer => ({ productId: offer.product.id, quantity: offer.quantity, expectedTotal: offer.total })),
+        { startDate, endDate },
+        this.route.snapshot.queryParamMap.get('eventId'),
+      );
+      await this.router.navigate(['/shop/cart']);
+    } catch (error) {
+      this.splitCartError.set(error instanceof Error ? error.message : 'Could not save your rental cart. Please try again.');
+      this.reloadReservations();
+    } finally { this.addingSplit.set(false); }
   }
 
   protected openBuyAdvisorChat(): void {
